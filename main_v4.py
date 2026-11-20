@@ -1,0 +1,812 @@
+import os
+import re
+import json
+import uuid
+from typing import Optional, List, Dict, Any
+
+from dotenv import load_dotenv
+from sagecell_client import run_sagecell
+from math_verifier import (
+    FORMAT_CONTRACT,
+    PASSING_VERDICTS,
+    SUPPORTED_TYPES,
+    get_runner,
+    notebook_code,
+    spec_hash,
+    verify,
+)
+from crewai import Agent, Task, Crew
+from crewai.tools import tool
+import nbformat
+from nbformat.v4 import new_notebook, new_markdown_cell, new_code_cell, new_output
+
+
+load_dotenv()
+
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
+if not ANTHROPIC_API_KEY:
+    raise RuntimeError(
+        "ANTHROPIC_API_KEY is not set. Add it to .env or set the environment variable:\n"
+        "  $env:ANTHROPIC_API_KEY = 'sk-ant-...'"
+    )
+
+LLM_FAST  = "anthropic/claude-haiku-5-5"
+LLM_SMART = "anthropic/claude-sonnet-5-5"
+
+USER_PROFILE = {
+    "question":     "Tentukan nilai x dari |(3-4x)/7| > 3+2x",
+    "education":    "High School",
+    "style":        "Casual & easy to understand",
+    "language":     "English",
+    "detail_level": "Detailed",
+}
+
+SAGEMATH_RULES = """\
+STRICT SAGEMATH SYNTAX & PEDAGOGY RULES:
+
+1. ABSOLUTELY NO BLACK-BOX SOLVERS:
+   • DO NOT use solve(), desolve(), find_root(), or solve_ineq().
+   • The tutorial MUST teach procedural mathematics by showing each algebraic
+     step clearly so the student learns how to solve by hand using computation.
+
+2. ALLOWED SYMBOLIC MANIPULATION OPERATIONS:
+   • var('x')                          — declare symbolic variable first
+   • expr.expand()                     — expand algebraic products and powers
+   • expr.collect(x)                   — collect terms by variable x
+   • expr.coefficient(x, 1)            — extract coefficient of x
+   • expr.subs(x=value)               — substitute numerical/symbolic value
+   • bool(lhs > rhs)                   — verify inequality numerically
+   • Rational(a, b)                    — exact rational fractions (e.g. Rational(3, 4))
+   • show(expr) or print(label, expr)  — print every intermediate step clearly
+
+3. ABSOLUTE VALUE PIECEWISE WORKFLOW (|A| > B):
+   • Step A: Clear positive denominators by multiplying both sides.
+   • Step B: Case 1: Assume inner expression A >= 0.
+             Replace |A| with A. Solve inequality by:
+             1. Subtracting terms to collect x on LHS.
+             2. Dividing by coefficient (if negative, reverse inequality!).
+             3. Intersecting the result with the Case 1 domain condition (A >= 0).
+   • Step C: Case 2: Assume inner expression A < 0.
+             Replace |A| with -A. Solve inequality by:
+             1. Expanding and moving terms.
+             2. Dividing by coefficient (reversing sign if negative).
+             3. Intersecting with the Case 2 domain condition (A < 0).
+                CRITICAL: If the intersection is empty, explicitly explain that
+                Case 2 yields NO valid solutions!
+   • Step D: Union the valid solution sets from both cases.
+   • Step E: Verify test values inside and outside the solution set with bool().
+"""
+
+
+def _parse_json(raw: str) -> dict:
+    text = str(raw).strip()
+
+    try:
+        return json.loads(text)
+    except Exception:
+        pass
+
+    cleaned = re.sub(r"^```(?:json)?\s*\n?", "", text, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\n?```\s*$", "", cleaned)
+    try:
+        return json.loads(cleaned)
+    except Exception:
+        pass
+
+    s = text.find("{")
+    e = text.rfind("}")
+    if s != -1 and e > s:
+        candidate = text[s:e+1]
+        try:
+            return json.loads(candidate)
+        except Exception:
+            pass
+
+    sl = text.find("[")
+    el = text.rfind("]")
+    if sl != -1 and el > sl:
+        candidate = text[sl:el+1]
+        try:
+            return json.loads(candidate)
+        except Exception:
+            pass
+
+    return json.loads(text)
+
+
+def detect_banned_functions(notebook_path: str = "output_tutorial.ipynb") -> List[Dict[str, Any]]:
+    if not os.path.exists(notebook_path):
+        return []
+
+    with open(notebook_path, "r", encoding="utf-8") as f:
+        nb = nbformat.read(f, as_version=4)
+
+    violations = []
+    banned_pattern = re.compile(r"\b(solve|desolve|find_root|solve_ineq)\s*\(")
+    for i, cell in enumerate(nb.cells):
+        if cell.cell_type == "code":
+            matches = banned_pattern.findall(cell.source)
+            if matches:
+                violations.append({
+                    "cell_index": i,
+                    "banned_calls": matches,
+                    "snippet": cell.source[:120],
+                })
+    return violations
+
+
+MAX_REPL_RETRIES     = 2
+REPL_OVERALL_TIMEOUT = 90
+
+def _execute_sagemath(code: str) -> str:
+    try:
+        out, err = run_sagecell(code, timeout=REPL_OVERALL_TIMEOUT, retries=MAX_REPL_RETRIES)
+    except Exception as e:
+        return f"FAILED:\n{e}\nOUTPUT:\n"
+    err, out = err.strip(), out.strip()
+    return f"FAILED:\n{err}\nOUTPUT:\n{out}" if err else f"SUCCESS:\n{out}"
+
+
+def deterministic_notebook_cleanup(notebook_path: str = "output_tutorial.ipynb") -> str:
+    if not os.path.exists(notebook_path):
+        return "MIDDLEWARE: File not found."
+
+    with open(notebook_path, "r", encoding="utf-8") as f:
+        nb = nbformat.read(f, as_version=4)
+
+    changes = []
+    for i, cell in enumerate(nb.cells):
+        src = cell.source
+
+        if cell.cell_type == "code":
+            cleaned = re.sub(r"^```(?:python|sage|json)?\n?", "", src, flags=re.MULTILINE)
+            cleaned = re.sub(r"\n?```$", "", cleaned, flags=re.MULTILINE).strip()
+            if cleaned != src:
+                cell.source = cleaned
+                changes.append(f"Cell {i}: stripped code fences")
+
+        if cell.cell_type == "markdown":
+            cleaned = cell.source.replace("\\\\n", "\n").replace("\\n", "\n")
+            if cleaned != cell.source:
+                cell.source = cleaned
+                changes.append(f"Cell {i}: unescaped newlines")
+
+        for ent, ch in {
+            "&#x27;": "'", "&amp;": "&", "&lt;": "<",
+            "&gt;": ">", "&quot;": '"', "&#39;": "'",
+        }.items():
+            if ent in cell.source:
+                cell.source = cell.source.replace(ent, ch)
+                changes.append(f"Cell {i}: decoded {ent}")
+
+        cleaned = cell.source.replace("\r\n", "\n").replace("\r", "\n")
+        if cleaned != cell.source:
+            cell.source = cleaned
+            changes.append(f"Cell {i}: normalized line endings")
+
+    with open(notebook_path, "w", encoding="utf-8") as f:
+        nbformat.write(nb, f)
+
+    return f"MIDDLEWARE: {len(changes)} fix(es) applied." if changes else "MIDDLEWARE: Notebook clean."
+
+
+def embed_notebook_outputs(notebook_path: str = "output_tutorial.ipynb") -> str:
+    if not os.path.exists(notebook_path):
+        return "ERROR: Notebook not found for output embedding."
+
+    with open(notebook_path, "r", encoding="utf-8") as f:
+        nb = nbformat.read(f, as_version=4)
+
+    code_indices = [i for i, c in enumerate(nb.cells) if c.cell_type == "code"]
+    if not code_indices:
+        return "No code cells found to embed."
+
+    BOUNDARY = f"__SAGECELL_SEP_{uuid.uuid4().hex[:12]}__"
+    script = f'\nprint("{BOUNDARY}")\n'.join(
+        nb.cells[idx].source for idx in code_indices
+    ) + f'\nprint("{BOUNDARY}")'
+
+    result = _execute_sagemath(script)
+    if result.startswith("FAILED"):
+        return f"Output embedding skipped due to REPL failure:\n{result}"
+
+    raw_out  = result.replace("SUCCESS:\n", "").replace("SUCCESS:", "").strip()
+    segments = raw_out.split(BOUNDARY)
+
+    embedded = 0
+    for j, cell_idx in enumerate(code_indices):
+        cell_out = segments[j].strip() if j < len(segments) else ""
+        nb.cells[cell_idx].execution_count = j + 1
+        if cell_out:
+            nb.cells[cell_idx].outputs = [
+                new_output(
+                    output_type="stream",
+                    name="stdout",
+                    text=cell_out + "\n",
+                )
+            ]
+            embedded += 1
+        else:
+            nb.cells[cell_idx].outputs = []
+
+    with open(notebook_path, "w", encoding="utf-8") as f:
+        nbformat.write(nb, f)
+
+    return f"SUCCESS: Embedded outputs in {embedded}/{len(code_indices)} code cells."
+
+
+@tool("NotebookWriterTool")
+def notebook_writer_tool(cells_json_str: str) -> str:
+    """
+    Parses a JSON array of {cell_type, source} objects and writes a valid
+    SageMath Jupyter notebook to 'output_tutorial.ipynb'.
+    """
+    try:
+        cells_data = _parse_json(cells_json_str)
+        if isinstance(cells_data, dict) and "cells" in cells_data:
+            cells_data = cells_data["cells"]
+
+        if not isinstance(cells_data, list):
+            return "ERROR: Expected JSON array of cells or object with 'cells' array."
+
+        nb = new_notebook()
+        nb.metadata["kernelspec"] = {
+            "display_name": "SageMath",
+            "language":     "sage",
+            "name":         "sagemath",
+        }
+
+        for cell in cells_data:
+            src = cell.get("source", "")
+            if isinstance(src, list):
+                src = "".join(src)
+            c_type = cell.get("cell_type", "markdown")
+            if c_type == "markdown":
+                nb.cells.append(new_markdown_cell(src))
+            elif c_type == "code":
+                nb.cells.append(new_code_cell(src))
+
+        with open("output_tutorial.ipynb", "w", encoding="utf-8") as f:
+            nbformat.write(nb, f)
+        return "SUCCESS: output_tutorial.ipynb saved successfully."
+    except Exception as e:
+        return f"ERROR saving notebook: {e}"
+
+
+@tool("NotebookMarkdownUpdaterTool")
+def notebook_markdown_updater_tool(updates_json: str) -> str:
+    """
+    Updates ONLY the markdown narrative cells in 'output_tutorial.ipynb'.
+    Preserves all code cells and pre-computed outputs intact.
+    Input: JSON array of {"index": <int>, "source": "<markdown>"}.
+    """
+    try:
+        updates = _parse_json(updates_json)
+        if isinstance(updates, dict) and "updates" in updates:
+            updates = updates["updates"]
+
+        update_map = {
+            item["index"]: item["source"]
+            for item in updates
+            if "index" in item and "source" in item
+        }
+
+        if not os.path.exists("output_tutorial.ipynb"):
+            return "ERROR: output_tutorial.ipynb does not exist."
+
+        with open("output_tutorial.ipynb", "r", encoding="utf-8") as f:
+            nb = nbformat.read(f, as_version=4)
+
+        changed = 0
+        for i, cell in enumerate(nb.cells):
+            if cell.cell_type == "markdown" and i in update_map:
+                cell.source = update_map[i]
+                changed += 1
+
+        with open("output_tutorial.ipynb", "w", encoding="utf-8") as f:
+            nbformat.write(nb, f)
+
+        return f"SUCCESS: Updated {changed} markdown cell(s). Code cells and outputs preserved."
+    except Exception as e:
+        return f"ERROR updating markdown: {e}"
+
+
+@tool("NotebookReaderTool")
+def notebook_reader_tool() -> str:
+    """
+    Reads 'output_tutorial.ipynb' and returns all cells as structured JSON:
+    [{"index": 0, "type": "markdown", "source": "..."}, ...]
+    """
+    try:
+        if not os.path.exists("output_tutorial.ipynb"):
+            return "ERROR: File output_tutorial.ipynb does not exist."
+        with open("output_tutorial.ipynb", "r", encoding="utf-8") as f:
+            nb = nbformat.read(f, as_version=4)
+        return json.dumps(
+            [{"index": i, "type": c.cell_type, "source": c.source}
+             for i, c in enumerate(nb.cells)],
+            indent=2,
+        )
+    except Exception as e:
+        return f"ERROR reading notebook: {e}"
+
+
+@tool("SageMathREPLTool")
+def sagemath_repl_tool(code: str) -> str:
+    """
+    Executes a SageMath script against sagecell.sagemath.org WebSocket kernel.
+    Returns 'SUCCESS:\\n<stdout>' or 'FAILED:\\n<traceback>'.
+    """
+    return _execute_sagemath(code)
+
+
+modeler = Agent(
+    role="Mathematical Modeler",
+    goal="Translate natural language word problems into a rigorous symbolic mathematical specification.",
+    backstory=(
+        "Expert in formalizing mathematical problems into symbolic contracts. "
+        "Locks down variables, constraints, domain conditions, and implicit questions."
+    ),
+    llm=LLM_FAST,
+    verbose=True,
+)
+
+architect = Agent(
+    role="Pedagogical Architect",
+    goal=(
+        "Select the best step-by-step mathematical approach and design a typed pedagogical scaffold. "
+        "ALWAYS mandates step-by-step algebraic manipulation and strictly bans black-box solvers."
+    ),
+    backstory=(
+        "Master mathematics educator and SageMath expert. "
+        "Designs instructional blueprints that teach students the exact algebraic steps to solve problems."
+    ),
+    llm=LLM_FAST,
+    verbose=True,
+)
+
+cell_writer = Agent(
+    role="Cell Writer and Assembler",
+    goal=(
+        "Generate paired markdown + SageMath code cells for each scaffold step. "
+        "Every code cell shows one explicit algebraic operation without black-box solve() calls."
+    ),
+    backstory=(
+        "Expert author of interactive computational tutorials. "
+        "Pairs clear pedagogical explanations with clean, executable, step-by-step SageMath code."
+    ),
+    llm=LLM_SMART,
+    verbose=True,
+    tools=[notebook_writer_tool],
+)
+
+narrative_reviser = Agent(
+    role="Narrative Reviser and Pedagogical Editor",
+    goal="Revise ONLY markdown cells via NotebookMarkdownUpdaterTool to meet the student profile.",
+    backstory=(
+        "Pedagogical editor who refines markdown prose, tone, and explanations. "
+        "Never alters code cells or pre-computed outputs."
+    ),
+    llm=LLM_SMART,
+    verbose=True,
+    tools=[notebook_markdown_updater_tool],
+)
+
+evaluator = Agent(
+    role="Evaluator and Technical QA Engineer",
+    goal=(
+        "Validate code execution against a live SageMath kernel and verify that NO code cell "
+        "uses black-box solvers like solve(). Deliver precise line-level feedback on failures."
+    ),
+    backstory=(
+        "Rigorous technical auditor. Cares only about functional execution correctness "
+        "and strict compliance with the step-by-step pedagogical rules."
+    ),
+    llm=LLM_SMART,
+    verbose=True,
+    tools=[notebook_reader_tool, sagemath_repl_tool],
+)
+
+validator = Agent(
+    role="Validator and Pedagogical Quality Gate",
+    goal="Evaluate markdown narrative cells against the user profile across 6 pedagogical dimensions.",
+    backstory=(
+        "Student champion and pedagogical reviewer. "
+        "Ensures explanations are intuitive, friendly, and completely answer the student's question."
+    ),
+    llm=LLM_SMART,
+    verbose=True,
+    tools=[notebook_reader_tool],
+)
+
+
+class PipelineState:
+    def __init__(self):
+        self.math_spec:             dict = {}
+        self.verification_spec:     Optional[dict] = None
+        self.verification_hash:     Optional[str]  = None
+        self.math_verdict:          str  = "not_run"
+        self.scaffold:              dict = {}
+        self.technical_iteration:   int  = 1
+        self.pedagogical_iteration: int  = 1
+
+
+def run_pipeline():
+    print("🚀 Initializing 5-Agent Step-by-Step SageMath Tutorial Pipeline (v4)...\n")
+    state = PipelineState()
+
+    q, edu, style, lang, detail = (
+        USER_PROFILE["question"],
+        USER_PROFILE["education"],
+        USER_PROFILE["style"],
+        USER_PROFILE["language"],
+        USER_PROFILE["detail_level"],
+    )
+
+    print("📐 Stage 1: Modeler — Formalizing mathematical structure...")
+    task1 = Task(
+        description=f"""\
+Analyze this mathematical problem: '{q}'
+User Profile: {USER_PROFILE}
+
+Deconstruct every implicit mathematical relationship.
+Identify variables, equations/inequalities, domain constraints, and candidate step-by-step strategies.
+Emphasize strategies that break down the problem algebraically rather than black-box solvers.
+
+Also emit "verification_spec": a machine-checkable statement of the problem, written in
+SageMath syntax (use abs() for |...|, ^ for powers, * for every multiplication).
+Pick exactly one "type" from: {sorted(SUPPORTED_TYPES)}
+  inequality_solution: {{"type": "inequality_solution", "vars": ["x"], "var": "x", "inequality": "<lhs> <op> <rhs>"}}
+  solve_equation:      {{"type": "solve_equation", "vars": ["x"], "var": "x", "equation": "<lhs> == <rhs>"}}
+  derivative:          {{"type": "derivative", "vars": ["x"], "function": "<f(x)>"}}
+  indefinite_integral: {{"type": "indefinite_integral", "vars": ["x"], "integrand": "<f(x)>"}}
+State the problem exactly as given. Never include the answer in verification_spec.
+
+Return ONLY valid JSON (no surrounding markdown or prose):
+{{
+  "topic": "Main mathematical topic",
+  "subtopic": "Specific subtopic",
+  "operation_type": "symbolic",
+  "entities": {{"x": "real variable"}},
+  "formal_model": ["|(3-4x)/7| > 3+2x"],
+  "implicit_question": "Find all real x satisfying the absolute value inequality.",
+  "approach_candidates": [
+    "Step-by-step algebraic case split",
+    "Graphical function intersection",
+    "Critical point interval test"
+  ],
+  "verification_spec": {{"type": "inequality_solution", "vars": ["x"], "var": "x", "inequality": "abs((3-4*x)/7) > 3+2*x"}}
+}}""",
+        expected_output="JSON: formal mathematical specification",
+        agent=modeler,
+    )
+
+    raw1 = str(Crew(agents=[modeler], tasks=[task1], verbose=False).kickoff()).strip()
+    try:
+        state.math_spec = _parse_json(raw1)
+    except Exception as e:
+        print(f"⚠️ Modeler parse notice ({e}) — applying safe fallback.")
+        state.math_spec = {
+            "topic": "Absolute Value Inequality",
+            "subtopic": "Piecewise Case Analysis with Algebraic Manipulation",
+            "operation_type": "symbolic",
+            "entities": {"x": "real variable"},
+            "formal_model": ["|(3-4x)/7| > 3+2x"],
+            "implicit_question": "Find all real x satisfying the absolute value inequality.",
+            "approach_candidates": [
+                "Step-by-step algebraic case split",
+                "Critical point sign analysis",
+            ],
+            "verification_spec": {
+                "type": "inequality_solution",
+                "vars": ["x"],
+                "var": "x",
+                "inequality": "abs((3-4*x)/7) > 3+2*x",
+            },
+        }
+    vspec = state.math_spec.pop("verification_spec", None)
+    if isinstance(vspec, dict) and vspec.get("type") in SUPPORTED_TYPES:
+        state.verification_spec = vspec
+        state.verification_hash = spec_hash(vspec)
+        print(f"🔒 Verification spec locked: {vspec.get('type')} (sha256 {state.verification_hash[:12]})")
+    else:
+        state.math_verdict = "unverifiable"
+        print(f"⚠️ No usable verification_spec from Modeler ({vspec!r}) — math verification will be skipped.")
+    print("✅ Stage 1 complete — Mathematical specification locked.\n")
+
+    print("📐 Stage 2: Architect — Building step-by-step pedagogical scaffold...")
+    task2 = Task(
+        description=f"""\
+Mathematical specification: {json.dumps(state.math_spec, ensure_ascii=False)}
+Student profile: Level={edu}, Style={style}, Language={lang}, Detail={detail}
+
+CRITICAL PEDAGOGICAL REQUIREMENT (NO solve()):
+  Select "Step-by-step algebraic case split".
+  DO NOT use solve() or desolve(). The student must see each algebraic manipulation:
+    - Clearing denominators by multiplying
+    - Splitting into Case 1 (3-4x >= 0) and Case 2 (3-4x < 0)
+    - Isolating x step-by-step in each case (moving terms, dividing by coefficient)
+    - Reversing the inequality sign when dividing by a negative number
+    - Intersecting each case result with its domain condition
+      (Highlight: Case 2 result x < -2.4 intersects with x > 0.75 to give the EMPTY SET!)
+    - Taking the union of valid cases
+    - Numerical verification of test values with bool()
+
+Produce a typed step-by-step outline where each step maps to ONE paired (markdown + code) cell.
+
+Return ONLY valid JSON (no fences):
+{{
+  "primary_approach": "Step-by-step algebraic case split",
+  "why_this_approach": "Shows every intermediate manipulation explicitly, teaching procedural problem solving.",
+  "sagemath_functions": ["var", "expand", "collect", "coefficient", "subs", "Rational", "bool"],
+  "steps_outline": [
+    {{
+      "step_id": 1,
+      "step_title": "Declare symbolic variable and state original inequality",
+      "math_operation": "Define x and expressions for LHS and RHS",
+      "sage_function": "var, print",
+      "output_type": "symbolic expressions"
+    }}
+  ]
+}}""",
+        expected_output="JSON: typed pedagogical scaffold",
+        agent=architect,
+    )
+
+    raw2 = str(Crew(agents=[architect], tasks=[task2], verbose=True).kickoff()).strip()
+    try:
+        state.scaffold = _parse_json(raw2)
+    except Exception as e:
+        print(f"⚠️ Architect parse notice ({e}) — applying safe fallback.")
+        state.scaffold = {
+            "primary_approach": "Step-by-step algebraic case split",
+            "why_this_approach": "Explicit procedural steps without black-box solver.",
+            "sagemath_functions": ["var", "expand", "collect", "coefficient", "subs", "Rational", "bool"],
+            "steps_outline": [
+                {"step_id": 1, "step_title": "Declare variable and inequality",
+                 "math_operation": "Initialize variable and display problem", "sage_function": "var", "output_type": "symbolic"},
+                {"step_id": 2, "step_title": "Clear the denominator",
+                 "math_operation": "Multiply both sides by 7", "sage_function": "expand", "output_type": "inequality"},
+                {"step_id": 3, "step_title": "Case 1: Inner expression >= 0 (x <= 3/4)",
+                 "math_operation": "Replace |3-4x| with 3-4x and isolate x", "sage_function": "expand, collect", "output_type": "inequality"},
+                {"step_id": 4, "step_title": "Case 1: Intersect with domain condition",
+                 "math_operation": "Intersect x < -1 with x <= 3/4 -> x < -1", "sage_function": "bool", "output_type": "interval"},
+                {"step_id": 5, "step_title": "Case 2: Inner expression < 0 (x > 3/4)",
+                 "math_operation": "Replace |3-4x| with -(3-4x) and isolate x", "sage_function": "expand, collect", "output_type": "inequality"},
+                {"step_id": 6, "step_title": "Case 2: Intersect with domain condition",
+                 "math_operation": "Intersect x < -12/5 with x > 3/4 -> EMPTY SET", "sage_function": "bool", "output_type": "empty set"},
+                {"step_id": 7, "step_title": "Combine cases and numerical verification",
+                 "math_operation": "Union valid cases (x < -1) and verify with test values", "sage_function": "subs, bool", "output_type": "boolean checks"},
+            ],
+        }
+    print("✅ Stage 2 complete — Pedagogical scaffold locked.\n")
+
+    tech_feedback = "First generation pass — build initial step-by-step notebook."
+    MAX_TECH      = 3
+    tech_status   = "technical_approved"
+
+    if state.verification_spec:
+        final_answer_rule = (
+            "• The LAST code cell MUST assign the final result to a variable named FINAL_ANSWER.\n"
+            f"  FINAL_ANSWER must be {FORMAT_CONTRACT[state.verification_spec['type']]}.\n"
+            "  Build it from the variables computed in earlier cells; do not hard-code numbers you did not compute.\n"
+            "  Still no solve(): FINAL_ANSWER is assembled from your own step-by-step results."
+        )
+    else:
+        final_answer_rule = "• The LAST code cell should assign the final result to a variable named FINAL_ANSWER."
+
+    while state.technical_iteration <= MAX_TECH:
+        print(f"\n🔧 Technical Iteration {state.technical_iteration}/{MAX_TECH}")
+
+        task3 = Task(
+            description=f"""\
+Mathematical specification: {json.dumps(state.math_spec, ensure_ascii=False)}
+Pedagogical scaffold: {json.dumps(state.scaffold, ensure_ascii=False)}
+Student profile: Level={edu}, Style={style}, Language={lang}, Detail={detail}
+Feedback from Evaluator: {tech_feedback}
+
+{SAGEMATH_RULES}
+
+Assemble the complete Jupyter notebook:
+1. Title markdown cell (Problem statement, approach name, student level)
+2. Approach rationale cell (Warm, supportive tutor voice in {lang})
+3. For each step in steps_outline:
+   - ONE markdown cell explaining the exact algebraic operation to be performed and WHY.
+   - ONE executable SageMath code cell performing that exact step and printing the output.
+4. Conclusion markdown cell summarizing the final solution set.
+
+STRICT CODE RULES:
+• First code cell starts with: var('x')
+• DO NOT USE solve() or desolve() — use expand(), collect(), coefficient(), subs(), Rational()
+• Print every intermediate algebraic result with descriptive labels.
+• Correctly handle case intersections: Case 2 (x < -12/5) intersected with (x > 3/4) is EMPTY!
+{final_answer_rule}
+• Call NotebookWriterTool with the JSON array of cells. Confirm save.""",
+            expected_output="Confirmation that output_tutorial.ipynb was saved.",
+            agent=cell_writer,
+        )
+        crew3_out = str(Crew(agents=[cell_writer], tasks=[task3], verbose=True).kickoff())
+
+        if not os.path.exists("output_tutorial.ipynb"):
+            print("  ⚠️ Notebook file not found on disk — extracting from kickoff response...")
+            notebook_writer_tool.run(cells_json_str=crew3_out)
+
+        cleanup_report = deterministic_notebook_cleanup("output_tutorial.ipynb")
+        print(f"  {cleanup_report}")
+
+        banned_calls = detect_banned_functions("output_tutorial.ipynb")
+
+        math_report = None
+        if state.verification_spec:
+            print("  🧮 Verifying FINAL_ANSWER against the Modeler's verification_spec...")
+            math_report = verify(
+                notebook_code("output_tutorial.ipynb"),
+                state.verification_spec,
+                get_runner(),
+                expected_hash=state.verification_hash,
+            )
+            state.math_verdict = math_report.verdict
+            failed = [f"{c.name}: {c.detail}" for c in math_report.checks if c.passed is False]
+            print(f"  🧮 Math verification: {state.math_verdict}" + (f" — {'; '.join(failed)}" if failed else ""))
+            if state.math_verdict == "spec_tampered":
+                print("  ⛔ verification_spec changed after Stage 1 — verification disabled for this run.")
+                state.verification_spec = None
+
+        task4 = Task(
+            description=f"""\
+Technical QA validation only (Do not critique prose or style).
+Technical iteration: {state.technical_iteration}/{MAX_TECH}
+Banned function pre-check detected: {banned_calls}
+
+Protocol:
+1. Use NotebookReaderTool to inspect all cells.
+2. Check if any code cell calls solve(), desolve(), or find_root().
+   If any banned function is found, REJECT IMMEDIATELY with status="needs_technical_revision".
+3. Concatenate all code cells in sequential order.
+4. Run the concatenated code via SageMathREPLTool.
+5. Verify that execution returns SUCCESS and that intermediate algebraic prints match mathematical expectations.
+
+Decision Rules:
+• If banned functions detected or REPL failed and iteration < {MAX_TECH}:
+    status = "needs_technical_revision"
+    revision_instructions = detailed line-level fix instructions
+• If REPL SUCCESS and NO banned functions:
+    status = "technical_approved"
+• If iteration = {MAX_TECH}:
+    status = "technical_approved_with_warnings"
+
+Return ONLY valid JSON (no markdown fences):
+{{
+  "status": "technical_approved | needs_technical_revision | technical_approved_with_warnings",
+  "execution_output": "...",
+  "revision_instructions": "... or null"
+}}""",
+            expected_output="JSON: technical QA status",
+            agent=evaluator,
+        )
+
+        raw4 = str(Crew(agents=[evaluator], tasks=[task4], verbose=True).kickoff()).strip()
+        try:
+            eval4       = _parse_json(raw4)
+            tech_status = eval4.get("status", "technical_approved")
+        except Exception:
+            tech_status = "technical_approved" if ("SUCCESS" in raw4 and not banned_calls) else "needs_technical_revision"
+            eval4 = {"revision_instructions": raw4[:500]}
+
+        if banned_calls and tech_status == "technical_approved" and state.technical_iteration < MAX_TECH:
+            tech_status = "needs_technical_revision"
+            eval4["revision_instructions"] = f"Banned solver calls detected in cells: {banned_calls}. Replace with step-by-step algebra."
+
+        if (math_report is not None
+                and state.math_verdict not in PASSING_VERDICTS
+                and state.math_verdict not in ("spec_tampered", "verifier_unavailable")
+                and state.technical_iteration < MAX_TECH):
+            previous = eval4.get("revision_instructions") if tech_status == "needs_technical_revision" else None
+            tech_status = "needs_technical_revision"
+            eval4["revision_instructions"] = " ".join(
+                part for part in (previous, math_report.revision_instruction()) if part
+            )
+
+        if tech_status in ("technical_approved", "technical_approved_with_warnings"):
+            print(f"✅ Technical loop cleared — {tech_status} (iteration {state.technical_iteration})")
+            break
+
+        print(f"🔁 Technical revision requested. Routing back to Cell Writer...")
+        tech_feedback = eval4.get("revision_instructions", "Ensure code runs without error and avoids solve().")
+        state.technical_iteration += 1
+
+    print("\n📊 Embedding pre-computed outputs into notebook cells...")
+    embed_report = embed_notebook_outputs("output_tutorial.ipynb")
+    print(f"  {embed_report}")
+
+    ped_feedback = "First pedagogical review pass."
+    MAX_PED      = 2
+    ped_status   = "approved"
+
+    while state.pedagogical_iteration <= MAX_PED:
+        print(f"\n📚 Pedagogical Iteration {state.pedagogical_iteration}/{MAX_PED}")
+
+        if state.pedagogical_iteration > 1:
+            task3b = Task(
+                description=f"""\
+Code cells and pre-computed outputs are FROZEN — do NOT touch or regenerate them.
+Use NotebookMarkdownUpdaterTool to update ONLY the specified markdown cells.
+
+Validator feedback: {ped_feedback}
+Student profile: Level={edu}, Style={style}, Language={lang}, Detail={detail}
+
+Pass a JSON array of: [{{"index": <cell_index>, "source": "<revised markdown>"}}]
+Confirm save.""",
+                expected_output="Confirmation of markdown narrative update.",
+                agent=narrative_reviser,
+            )
+            Crew(agents=[narrative_reviser], tasks=[task3b], verbose=True).kickoff()
+            deterministic_notebook_cleanup("output_tutorial.ipynb")
+
+        task5 = Task(
+            description=f"""\
+Review ONLY markdown cells against the 6 pedagogical dimensions from the paper:
+1. Implicit question answered: Does the conclusion explicitly state the final solution of '{q}'?
+2. Tone match: Does the tone reflect '{style}'?
+3. Language consistency: Is the text written consistently in '{lang}'?
+4. Education level: Is the explanation suitable for '{edu}'?
+5. Detail level: Does it provide step-by-step depth matching '{detail}'?
+6. No meta-commentary: Is it completely free of AI system jargon or prompt leakage?
+
+Iteration: {state.pedagogical_iteration}/{MAX_PED}
+Call NotebookReaderTool first.
+
+Decision Rules:
+• All 6 dimensions pass OR iteration = {MAX_PED}:
+    status = "approved" (or "approved_with_warnings")
+• Dimension issues found AND iteration < {MAX_PED}:
+    status = "needs_narrative_revision"
+    revision_instructions = specific cell indices and needed prose revisions
+
+Return ONLY valid JSON (no markdown fences):
+{{
+  "status": "approved | approved_with_warnings | needs_narrative_revision",
+  "dimension_scores": {{
+    "implicit_question_answered": true,
+    "tone_match": true,
+    "language_consistency": true,
+    "level_appropriateness": true,
+    "detail_level_match": true,
+    "no_meta_commentary": true
+  }},
+  "revision_instructions": "... or null"
+}}""",
+            expected_output="JSON: pedagogical validation assessment",
+            agent=validator,
+        )
+
+        raw5 = str(Crew(agents=[validator], tasks=[task5], verbose=True).kickoff()).strip()
+        try:
+            eval5      = _parse_json(raw5)
+            ped_status = eval5.get("status", "approved")
+        except Exception:
+            ped_status = "approved"
+            eval5 = {}
+
+        if ped_status in ("approved", "approved_with_warnings"):
+            print(f"✅ Pedagogical loop cleared — {ped_status} (iteration {state.pedagogical_iteration})")
+            break
+
+        print(f"📝 Narrative revision requested. Routing to Narrative Reviser...")
+        ped_feedback = eval5.get("revision_instructions", "Refine explanations for clarity and tone.")
+        state.pedagogical_iteration += 1
+
+    print(f"\n{'=' * 60}")
+    print("  MAS PIPELINE COMPLETE ✅ (v4 Step-by-Step Architecture)")
+    print(f"  Technical Status       : {tech_status}")
+    print(f"  Math Verification      : {state.math_verdict}")
+    print(f"  Pedagogical Status     : {ped_status}")
+    print(f"  Technical Iterations   : {state.technical_iteration}")
+    print(f"  Pedagogical Iterations : {state.pedagogical_iteration}")
+    print(f"  Output Notebook        : output_tutorial.ipynb")
+    print(f"                           (with pre-computed outputs embedded)")
+    print(f"{'=' * 60}\n")
+
+
+if __name__ == "__main__":
+    run_pipeline()
