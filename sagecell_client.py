@@ -1,4 +1,5 @@
 import json
+import os
 import time
 import uuid
 
@@ -55,8 +56,10 @@ def run_sagecell_once(code: str, timeout: int = DEFAULT_TIMEOUT) -> tuple[str, s
     deadline = time.time() + timeout
     try:
         while True:
-            if time.time() > deadline:
+            remaining = deadline - time.time()
+            if remaining <= 0:
                 raise TimeoutError(f"SageMath execution exceeded {timeout}s timeout")
+            ws.settimeout(remaining)
             msg = json.loads(ws.recv())
             mtype = msg.get("header", {}).get("msg_type")
             content = msg.get("content", {})
@@ -86,3 +89,17 @@ def run_sagecell(code: str, timeout: int = DEFAULT_TIMEOUT, retries: int = MAX_R
             if attempt < retries:
                 time.sleep(2 * attempt)
     raise RuntimeError(f"Kernel execution failed after {retries} attempts: {last_err}")
+
+
+def sagecell_runner(script: str, timeout: float) -> tuple[str, str]:
+    return run_sagecell(script, int(timeout) + 1, retries=3)
+
+
+def select_runner(kind: str | None = None):
+    kind = (kind or os.environ.get("VERIFIER_RUNNER") or "sagecell").strip().lower()
+    if kind == "sagecell":
+        return sagecell_runner
+    if kind == "local":
+        from verifier import local_runner
+        return local_runner()
+    raise ValueError(f"Unknown VERIFIER_RUNNER {kind!r}; use 'sagecell' or 'local'")
