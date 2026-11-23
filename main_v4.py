@@ -19,8 +19,7 @@ OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
 OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "").strip()
 if not OPENAI_API_KEY or not OPENAI_MODEL:
     raise RuntimeError(
-        "OPENAI_API_KEY and OPENAI_MODEL must be set. Add them to .env or set the environment variables:\n"
-        "  $env:OPENAI_API_KEY = 'sk-...'; $env:OPENAI_MODEL = '<model name>'"
+        "OPENAI_API_KEY and OPENAI_MODEL must be set."
     )
 
 _OPENAI_LLM = OPENAI_MODEL if OPENAI_MODEL.startswith("openai/") else f"openai/{OPENAI_MODEL}"
