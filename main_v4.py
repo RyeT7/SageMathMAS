@@ -110,6 +110,50 @@ def _parse_json(raw: str) -> dict:
     return json.loads(text)
 
 
+LOCK_KEY = "mas_locked"
+PROBLEM_STATEMENT_LOCK = "problem_statement"
+_RUN: Dict[str, Any] = {"question": USER_PROFILE["question"]}
+
+
+def problem_statement_markdown(question: str) -> str:
+    counter = iter(range(1, 100000))
+    body = re.sub(r"\[ANS\]", lambda _: f"**({next(counter)})** \\_\\_\\_", question.strip())
+    return f"# Problem\n\n{body}"
+
+
+def problem_statement_cell(question: str):
+    cell = new_markdown_cell(problem_statement_markdown(question))
+    cell.metadata[LOCK_KEY] = PROBLEM_STATEMENT_LOCK
+    return cell
+
+
+def _is_locked(cell) -> bool:
+    return bool(cell.get("metadata", {}).get(LOCK_KEY))
+
+
+def enforce_problem_statement(nb, question: str) -> List[str]:
+    changes = []
+    expected = problem_statement_markdown(question)
+    first = nb.cells[0] if nb.cells else None
+    others = [c for c in nb.cells[1:] if not _is_locked(c)]
+    if len(others) != len(nb.cells) - 1:
+        changes.append("removed a duplicate problem statement cell")
+    if first is None or not _is_locked(first):
+        if first is not None and first.cell_type == "markdown" and first.source.lstrip().startswith("# "):
+            changes.append("replaced the agent's own title cell with the fixed problem statement")
+        else:
+            if first is not None:
+                others.insert(0, first)
+            changes.append("inserted the fixed problem statement as cell 0")
+        nb.cells = [problem_statement_cell(question)] + others
+    elif first.source != expected or first.cell_type != "markdown":
+        nb.cells = [problem_statement_cell(question)] + others
+        changes.append("restored the fixed problem statement in cell 0")
+    else:
+        nb.cells = [first] + others
+    return changes
+
+
 def detect_banned_functions(notebook_path: str = "output_tutorial.ipynb") -> List[Dict[str, Any]]:
     if not os.path.exists(notebook_path):
         return []
@@ -181,6 +225,8 @@ def deterministic_notebook_cleanup(notebook_path: str = "output_tutorial.ipynb")
         if cleaned != cell.source:
             cell.source = cleaned
             changes.append(f"Cell {i}: normalized line endings")
+
+    changes += enforce_problem_statement(nb, _RUN["question"])
 
     with open(notebook_path, "w", encoding="utf-8") as f:
         nbformat.write(nb, f)
@@ -264,9 +310,12 @@ def notebook_writer_tool(cells_json_str: str) -> str:
             elif c_type == "code":
                 nb.cells.append(new_code_cell(src))
 
+        changes = enforce_problem_statement(nb, _RUN["question"])
+
         with open("output_tutorial.ipynb", "w", encoding="utf-8") as f:
             nbformat.write(nb, f)
-        return "SUCCESS: output_tutorial.ipynb saved successfully."
+        note = f" Note: {'; '.join(changes)}." if changes else ""
+        return "SUCCESS: output_tutorial.ipynb saved successfully. Cell 0 is the fixed problem statement." + note
     except Exception as e:
         return f"ERROR saving notebook: {e}"
 
@@ -295,16 +344,21 @@ def notebook_markdown_updater_tool(updates_json: str) -> str:
         with open("output_tutorial.ipynb", "r", encoding="utf-8") as f:
             nb = nbformat.read(f, as_version=4)
 
-        changed = 0
+        changed, refused = 0, []
         for i, cell in enumerate(nb.cells):
             if cell.cell_type == "markdown" and i in update_map:
+                if _is_locked(cell):
+                    refused.append(i)
+                    continue
                 cell.source = update_map[i]
                 changed += 1
 
         with open("output_tutorial.ipynb", "w", encoding="utf-8") as f:
             nbformat.write(nb, f)
 
-        return f"SUCCESS: Updated {changed} markdown cell(s). Code cells and outputs preserved."
+        note = (f" Cell(s) {refused} are the fixed problem statement and cannot be edited; "
+                "explain or restate the problem in a later cell instead.") if refused else ""
+        return f"SUCCESS: Updated {changed} markdown cell(s). Code cells and outputs preserved." + note
     except Exception as e:
         return f"ERROR updating markdown: {e}"
 
@@ -321,7 +375,7 @@ def notebook_reader_tool() -> str:
         with open("output_tutorial.ipynb", "r", encoding="utf-8") as f:
             nb = nbformat.read(f, as_version=4)
         return json.dumps(
-            [{"index": i, "type": c.cell_type, "source": c.source}
+            [{"index": i, "type": c.cell_type, "source": c.source, "locked": _is_locked(c)}
              for i, c in enumerate(nb.cells)],
             indent=2,
         )
@@ -440,6 +494,7 @@ def run_pipeline():
         USER_PROFILE["language"],
         USER_PROFILE["detail_level"],
     )
+    _RUN["question"] = q
 
     print("Stage 1: Modeler — Formalizing mathematical structure...")
     task1 = Task(
@@ -636,12 +691,13 @@ Feedback from Evaluator: {tech_feedback}
 {SAGEMATH_RULES}
 
 Assemble the complete Jupyter notebook:
-1. Title markdown cell (Problem statement, approach name, student level)
-2. Approach rationale cell (Warm, supportive tutor voice in {lang})
-3. For each step in steps_outline:
+0. Do NOT write a title or problem statement cell. The exact problem statement is inserted
+   automatically as cell 0 (an H1 "# Problem" heading); use only ## or ### headings yourself.
+1. Approach rationale cell (approach name, student level; warm, supportive tutor voice in {lang})
+2. For each step in steps_outline:
    - ONE markdown cell explaining the exact algebraic operation to be performed and WHY.
    - ONE executable SageMath code cell performing that exact step and printing the output.
-4. Conclusion markdown cell summarizing the final solution set.
+3. Conclusion markdown cell summarizing the final solution set.
 
 STRICT CODE RULES:
 • First code cell starts with: var('x')
@@ -758,6 +814,7 @@ Return ONLY valid JSON (no markdown fences):
             task3b = Task(
                 description=f"""\
 Code cells and pre-computed outputs are FROZEN — do NOT touch or regenerate them.
+Cell 0 is the fixed problem statement ("locked": true) and cannot be edited.
 Use NotebookMarkdownUpdaterTool to update ONLY the specified markdown cells.
 
 Validator feedback: {ped_feedback}
