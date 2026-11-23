@@ -164,7 +164,9 @@ MATH_FAILURES = ("incorrect", "format_error", "execution_error")
 
 
 def decide_technical_status(llm_status: str, banned_calls: List[Dict[str, Any]], math_status: Optional[str],
-                            iteration: int, max_iter: int):
+                            iteration: int, max_iter: int, notebook_written: bool = True):
+    if not notebook_written:
+        return ("rejected" if iteration >= max_iter else "needs_technical_revision"), ["notebook_not_written"]
     failed = []
     if banned_calls:
         failed.append("banned_calls")
@@ -788,13 +790,17 @@ STRICT CODE RULES:
             print("  Notebook file not found on disk — extracting from kickoff response...")
             notebook_writer_tool.run(cells_json_str=crew3_out)
 
-        cleanup_report = deterministic_notebook_cleanup("output_tutorial.ipynb")
-        print(f"  {cleanup_report}")
-
-        banned_calls = detect_banned_functions("output_tutorial.ipynb")
+        notebook_written = os.path.exists("output_tutorial.ipynb")
+        banned_calls = []
+        if notebook_written:
+            cleanup_report = deterministic_notebook_cleanup("output_tutorial.ipynb")
+            print(f"  {cleanup_report}")
+            banned_calls = detect_banned_functions("output_tutorial.ipynb")
+        else:
+            print("  No notebook was written in this iteration — skipping verification and technical review.")
 
         math_verdict = None
-        if state.formal_claim:
+        if notebook_written and state.formal_claim:
             print("  Verifying FINAL_ANSWER against the Modeler's FormalClaim...")
             math_verdict = verify(state.formal_claim, notebook_code("output_tutorial.ipynb"), runner=select_runner())
             state.math_verdict = math_verdict.status
@@ -838,25 +844,31 @@ Return ONLY valid JSON (no markdown fences):
             agent=evaluator,
         )
 
-        raw4 = str(Crew(agents=[evaluator], tasks=[task4], verbose=True).kickoff()).strip()
-        try:
-            eval4     = _parse_json(raw4)
-            llm_tech  = str(eval4.get("status", "")) if isinstance(eval4, dict) else "unparseable"
-            if not isinstance(eval4, dict):
+        if notebook_written:
+            raw4 = str(Crew(agents=[evaluator], tasks=[task4], verbose=True).kickoff()).strip()
+            try:
+                eval4     = _parse_json(raw4)
+                llm_tech  = str(eval4.get("status", "")) if isinstance(eval4, dict) else "unparseable"
+                if not isinstance(eval4, dict):
+                    eval4 = {}
+            except Exception:
+                llm_tech = "unparseable"
                 eval4 = {}
-        except Exception:
-            llm_tech = "unparseable"
-            eval4 = {}
+        else:
+            llm_tech, eval4 = "skipped", {}
 
         math_status = math_verdict.status if math_verdict is not None else None
         tech_status, tech_failed = decide_technical_status(
-            llm_tech, banned_calls, math_status, state.technical_iteration, MAX_TECH)
+            llm_tech, banned_calls, math_status, state.technical_iteration, MAX_TECH, notebook_written)
 
         if tech_status == "technical_approved":
             print(f"Technical loop cleared — {tech_status} (iteration {state.technical_iteration})")
             break
 
         parts = []
+        if not notebook_written:
+            parts.append("No notebook was saved. You must call NotebookWriterTool with the complete JSON array "
+                         "of cells; describing the notebook in your reply is not enough.")
         if llm_tech not in ("technical_approved", "unparseable") and eval4.get("revision_instructions"):
             parts.append(str(eval4["revision_instructions"]))
         if llm_tech == "unparseable":
