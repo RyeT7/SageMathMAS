@@ -659,7 +659,7 @@ Return ONLY valid JSON (no fences):
     try:
         state.scaffold = _parse_json(raw2)
     except Exception as e:
-        print(f"⚠️ Architect parse notice ({e}) — applying safe fallback.")
+        print(f"Architect parse notice ({e}) — applying safe fallback.")
         state.scaffold = {
             "primary_approach": "Step-by-step algebraic case split",
             "why_this_approach": "Explicit procedural steps without black-box solver.",
@@ -698,7 +698,7 @@ Return ONLY valid JSON (no fences):
         final_answer_rule = "• The LAST code cell should assign the final result to a variable named FINAL_ANSWER."
 
     while state.technical_iteration <= MAX_TECH:
-        print(f"\n🔧 Technical Iteration {state.technical_iteration}/{MAX_TECH}")
+        print(f"\nTechnical Iteration {state.technical_iteration}/{MAX_TECH}")
 
         task3 = Task(
             description=f"""\
@@ -732,7 +732,7 @@ STRICT CODE RULES:
         crew3_out = str(Crew(agents=[cell_writer], tasks=[task3], verbose=True).kickoff())
 
         if not os.path.exists("output_tutorial.ipynb"):
-            print("  ⚠️ Notebook file not found on disk — extracting from kickoff response...")
+            print("  Notebook file not found on disk — extracting from kickoff response...")
             notebook_writer_tool.run(cells_json_str=crew3_out)
 
         cleanup_report = deterministic_notebook_cleanup("output_tutorial.ipynb")
