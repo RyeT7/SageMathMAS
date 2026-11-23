@@ -129,6 +129,25 @@ def decide_pedagogical_status(evaluation: Dict[str, Any], llm_status: str, itera
     return status, failed
 
 
+MATH_FAILURES = ("incorrect", "format_error", "execution_error")
+
+
+def decide_technical_status(llm_status: str, banned_calls: List[Dict[str, Any]], math_status: Optional[str],
+                            iteration: int, max_iter: int):
+    failed = []
+    if banned_calls:
+        failed.append("banned_calls")
+    if math_status in MATH_FAILURES:
+        failed.append(f"verifier: {math_status}")
+    if llm_status == "unparseable":
+        failed.append("evaluator_output_unparseable")
+    elif llm_status != "technical_approved":
+        failed.append(f"evaluator: {llm_status or 'status_missing'}")
+    if not failed:
+        return "technical_approved", []
+    return ("rejected" if iteration >= max_iter else "needs_technical_revision"), failed
+
+
 LOCK_KEY = "mas_locked"
 PROBLEM_STATEMENT_LOCK = "problem_statement"
 _RUN: Dict[str, Any] = {"question": USER_PROFILE["question"]}
@@ -686,6 +705,7 @@ Return ONLY valid JSON (no fences):
     tech_feedback = "First generation pass — build initial step-by-step notebook."
     MAX_TECH      = 3
     tech_status   = "technical_approved"
+    tech_failed: List[str] = []
 
     if state.formal_claim:
         final_answer_rule = (
@@ -767,18 +787,17 @@ Protocol:
 4. Run the concatenated code via SageMathREPLTool.
 5. Verify that execution returns SUCCESS and that intermediate algebraic prints match mathematical expectations.
 
-Decision Rules:
-• If banned functions detected or REPL failed and iteration < {MAX_TECH}:
+Decision Rules (apply them the same way on every iteration, including the last;
+the pipeline decides the final status):
+• If banned functions detected, REPL failed, or the printed steps are mathematically wrong:
     status = "needs_technical_revision"
     revision_instructions = detailed line-level fix instructions
-• If REPL SUCCESS and NO banned functions:
+• If REPL SUCCESS, NO banned functions, and the printed steps are correct:
     status = "technical_approved"
-• If iteration = {MAX_TECH}:
-    status = "technical_approved_with_warnings"
 
 Return ONLY valid JSON (no markdown fences):
 {{
-  "status": "technical_approved | needs_technical_revision | technical_approved_with_warnings",
+  "status": "technical_approved | needs_technical_revision",
   "execution_output": "...",
   "revision_instructions": "... or null"
 }}""",
@@ -788,35 +807,47 @@ Return ONLY valid JSON (no markdown fences):
 
         raw4 = str(Crew(agents=[evaluator], tasks=[task4], verbose=True).kickoff()).strip()
         try:
-            eval4       = _parse_json(raw4)
-            tech_status = eval4.get("status", "technical_approved")
+            eval4     = _parse_json(raw4)
+            llm_tech  = str(eval4.get("status", "")) if isinstance(eval4, dict) else "unparseable"
+            if not isinstance(eval4, dict):
+                eval4 = {}
         except Exception:
-            tech_status = "technical_approved" if ("SUCCESS" in raw4 and not banned_calls) else "needs_technical_revision"
-            eval4 = {"revision_instructions": raw4[:500]}
+            llm_tech = "unparseable"
+            eval4 = {}
 
-        if banned_calls and tech_status == "technical_approved" and state.technical_iteration < MAX_TECH:
-            tech_status = "needs_technical_revision"
-            eval4["revision_instructions"] = (
-                f"Banned calls detected in cells: {banned_calls}. Replace solver calls with step-by-step algebra, "
-                "and write fractions as QQ(a)/b, never Rational(a, b) (its second argument is a number base in Sage)."
-            )
+        math_status = math_verdict.status if math_verdict is not None else None
+        tech_status, tech_failed = decide_technical_status(
+            llm_tech, banned_calls, math_status, state.technical_iteration, MAX_TECH)
 
-        if (math_verdict is not None
-                and math_verdict.status in ("incorrect", "format_error", "execution_error")
-                and state.technical_iteration < MAX_TECH):
-            previous = eval4.get("revision_instructions") if tech_status == "needs_technical_revision" else None
-            tech_status = "needs_technical_revision"
-            eval4["revision_instructions"] = " ".join(
-                part for part in (previous, math_verdict.revision_instruction) if part
-            )
-
-        if tech_status in ("technical_approved", "technical_approved_with_warnings"):
+        if tech_status == "technical_approved":
             print(f"Technical loop cleared — {tech_status} (iteration {state.technical_iteration})")
             break
 
-        print(f"Technical revision requested. Routing back to Cell Writer...")
-        tech_feedback = eval4.get("revision_instructions", "Ensure code runs without error and avoids solve().")
+        parts = []
+        if llm_tech not in ("technical_approved", "unparseable") and eval4.get("revision_instructions"):
+            parts.append(str(eval4["revision_instructions"]))
+        if llm_tech == "unparseable":
+            parts.append("The technical review could not be read; make sure every code cell runs and prints each step.")
+        if banned_calls:
+            parts.append(
+                f"Banned calls detected in cells: {banned_calls}. Replace solver calls with step-by-step algebra, "
+                "and write fractions as QQ(a)/b, never Rational(a, b) (its second argument is a number base in Sage)."
+            )
+        if math_status in MATH_FAILURES and math_verdict.revision_instruction:
+            parts.append(math_verdict.revision_instruction)
+
+        if tech_status == "rejected":
+            print(f"Technical loop exhausted — rejected; still failing: {', '.join(tech_failed)}")
+            break
+
+        print(f"Technical revision requested ({', '.join(tech_failed)}). Routing back to Cell Writer...")
+        tech_feedback = " ".join(parts) or "Ensure code runs without error and avoids solve()."
         state.technical_iteration += 1
+
+    if tech_status == "rejected":
+        print("Stopping: the notebook failed the technical checks, so the pedagogical stage is skipped.")
+        print_summary(state, tech_status, tech_failed, "skipped", [], outputs_embedded=False)
+        return
 
     print("\nEmbedding pre-computed outputs into notebook cells...")
     embed_report = embed_notebook_outputs("output_tutorial.ipynb")
@@ -912,17 +943,25 @@ Return ONLY valid JSON (no markdown fences):
         ped_feedback = eval5.get("revision_instructions", "Refine explanations for clarity and tone.")
         state.pedagogical_iteration += 1
 
+    print_summary(state, tech_status, [], ped_status, ped_failed_dims, outputs_embedded=True)
+
+
+def print_summary(state, tech_status: str, tech_failed: List[str], ped_status: str, ped_failed: List[str],
+                  outputs_embedded: bool) -> None:
+    stopped = tech_status == "rejected"
     print(f"\n{'=' * 60}")
-    print("  MAS PIPELINE COMPLETE (v4 Step-by-Step Architecture)")
-    print(f"  Technical Status       : {tech_status}")
+    print("  MAS PIPELINE STOPPED (rejected)" if stopped else "  MAS PIPELINE COMPLETE (v4 Step-by-Step Architecture)")
+    tech_text = f" (failing: {', '.join(tech_failed)})" if tech_failed else ""
+    print(f"  Technical Status       : {tech_status}{tech_text}")
     p_text = f" (p={state.math_p_correct:.4f})" if state.math_p_correct is not None else ""
     print(f"  Math Verification      : {state.math_verdict}{p_text}")
-    failed_text = f" (failing: {', '.join(ped_failed_dims)})" if ped_failed_dims else ""
-    print(f"  Pedagogical Status     : {ped_status}{failed_text}")
+    ped_text = f" (failing: {', '.join(ped_failed)})" if ped_failed else ""
+    print(f"  Pedagogical Status     : {ped_status}{ped_text}")
     print(f"  Technical Iterations   : {state.technical_iteration}")
-    print(f"  Pedagogical Iterations : {state.pedagogical_iteration}")
+    print(f"  Pedagogical Iterations : {state.pedagogical_iteration if not stopped else 0}")
     print(f"  Output Notebook        : output_tutorial.ipynb")
-    print(f"                           (with pre-computed outputs embedded)")
+    print("                           (with pre-computed outputs embedded)" if outputs_embedded
+          else "                           (as last written; outputs not embedded)")
     print(f"{'=' * 60}\n")
 
 
