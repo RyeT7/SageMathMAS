@@ -120,10 +120,10 @@ def decide_pedagogical_status(evaluation: Dict[str, Any], llm_status: str, itera
     if isinstance(scores, dict) and scores:
         failed = [d for d in PED_DIMENSIONS if scores.get(d) is not True]
         status = "needs_narrative_revision" if failed else "approved"
-    elif llm_status in ("approved", "approved_with_warnings"):
-        failed, status = [], llm_status
+    elif llm_status == "unparseable":
+        failed, status = ["validator_output_unparseable"], "needs_narrative_revision"
     else:
-        failed, status = ["unspecified"], "needs_narrative_revision"
+        failed, status = ["dimension_scores_missing"], "needs_narrative_revision"
     if status == "needs_narrative_revision" and iteration >= max_iter:
         status = "rejected"
     return status, failed
@@ -890,9 +890,11 @@ Return ONLY valid JSON (no markdown fences):
         raw5 = str(Crew(agents=[validator], tasks=[task5], verbose=True).kickoff()).strip()
         try:
             eval5      = _parse_json(raw5)
-            ped_status = eval5.get("status", "approved")
+            ped_status = str(eval5.get("status", "")) if isinstance(eval5, dict) else "unparseable"
+            if not isinstance(eval5, dict):
+                eval5 = {}
         except Exception:
-            ped_status = "approved"
+            ped_status = "unparseable"
             eval5 = {}
 
         ped_status, ped_failed_dims = decide_pedagogical_status(
