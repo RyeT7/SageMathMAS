@@ -23,15 +23,17 @@ from nbformat.v4 import new_notebook, new_markdown_cell, new_code_cell, new_outp
 
 load_dotenv()
 
-ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
-if not ANTHROPIC_API_KEY:
+OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
+OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "").strip()
+if not OPENAI_API_KEY or not OPENAI_MODEL:
     raise RuntimeError(
-        "ANTHROPIC_API_KEY is not set. Add it to .env or set the environment variable:\n"
-        "  $env:ANTHROPIC_API_KEY = 'sk-ant-...'"
+        "OPENAI_API_KEY and OPENAI_MODEL must be set. Add them to .env or set the environment variables:\n"
+        "  $env:OPENAI_API_KEY = 'sk-...'; $env:OPENAI_MODEL = '<model name>'"
     )
 
-LLM_FAST  = "anthropic/claude-haiku-5-5"
-LLM_SMART = "anthropic/claude-sonnet-5-5"
+_OPENAI_LLM = OPENAI_MODEL if OPENAI_MODEL.startswith("openai/") else f"openai/{OPENAI_MODEL}"
+LLM_FAST  = _OPENAI_LLM
+LLM_SMART = _OPENAI_LLM
 
 USER_PROFILE = {
     "question":     "Tentukan nilai x dari |(3-4x)/7| > 3+2x",
