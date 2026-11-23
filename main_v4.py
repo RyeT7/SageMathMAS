@@ -28,7 +28,7 @@ LLM_FAST  = _OPENAI_LLM
 LLM_SMART = _OPENAI_LLM
 
 USER_PROFILE = {
-    "question":     "Tentukan nilai x dari |(3-4x)/7| > 3+2x",
+    "question":     "determine x from |(3-4x)/7| > 3+2x",
     "education":    "High School",
     "style":        "Casual & easy to understand",
     "language":     "English",
