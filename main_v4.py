@@ -110,6 +110,25 @@ def _parse_json(raw: str) -> dict:
     return json.loads(text)
 
 
+PED_DIMENSIONS = (
+    "implicit_question_answered", "tone_match", "language_consistency",
+    "level_appropriateness", "detail_level_match", "no_meta_commentary",
+)
+
+def decide_pedagogical_status(evaluation: Dict[str, Any], llm_status: str, iteration: int, max_iter: int):
+    scores = evaluation.get("dimension_scores")
+    if isinstance(scores, dict) and scores:
+        failed = [d for d in PED_DIMENSIONS if scores.get(d) is not True]
+        status = "needs_narrative_revision" if failed else "approved"
+    elif llm_status in ("approved", "approved_with_warnings"):
+        failed, status = [], llm_status
+    else:
+        failed, status = ["unspecified"], "needs_narrative_revision"
+    if status == "needs_narrative_revision" and iteration >= max_iter:
+        status = "rejected"
+    return status, failed
+
+
 LOCK_KEY = "mas_locked"
 PROBLEM_STATEMENT_LOCK = "problem_statement"
 _RUN: Dict[str, Any] = {"question": USER_PROFILE["question"]}
@@ -806,6 +825,7 @@ Return ONLY valid JSON (no markdown fences):
     ped_feedback = "First pedagogical review pass."
     MAX_PED      = 2
     ped_status   = "approved"
+    ped_failed_dims: List[str] = []
 
     while state.pedagogical_iteration <= MAX_PED:
         print(f"\nPedagogical Iteration {state.pedagogical_iteration}/{MAX_PED}")
@@ -842,15 +862,17 @@ Iteration: {state.pedagogical_iteration}/{MAX_PED}
 Call NotebookReaderTool first.
 
 Decision Rules:
-• All 6 dimensions pass OR iteration = {MAX_PED}:
-    status = "approved" (or "approved_with_warnings")
-• Dimension issues found AND iteration < {MAX_PED}:
+• Score every dimension honestly, also on the last iteration: false means it fails.
+  The pipeline derives the final status from your dimension_scores.
+• All 6 dimensions pass:
+    status = "approved"
+• Any dimension fails:
     status = "needs_narrative_revision"
     revision_instructions = specific cell indices and needed prose revisions
 
 Return ONLY valid JSON (no markdown fences):
 {{
-  "status": "approved | approved_with_warnings | needs_narrative_revision",
+  "status": "approved | needs_narrative_revision",
   "dimension_scores": {{
     "implicit_question_answered": true,
     "tone_match": true,
@@ -873,6 +895,13 @@ Return ONLY valid JSON (no markdown fences):
             ped_status = "approved"
             eval5 = {}
 
+        ped_status, ped_failed_dims = decide_pedagogical_status(
+            eval5, ped_status, state.pedagogical_iteration, MAX_PED)
+
+        if ped_status == "rejected":
+            print(f"Pedagogical loop exhausted — rejected; still failing: {', '.join(ped_failed_dims)}")
+            break
+
         if ped_status in ("approved", "approved_with_warnings"):
             print(f"Pedagogical loop cleared — {ped_status} (iteration {state.pedagogical_iteration})")
             break
@@ -886,7 +915,8 @@ Return ONLY valid JSON (no markdown fences):
     print(f"  Technical Status       : {tech_status}")
     p_text = f" (p={state.math_p_correct:.4f})" if state.math_p_correct is not None else ""
     print(f"  Math Verification      : {state.math_verdict}{p_text}")
-    print(f"  Pedagogical Status     : {ped_status}")
+    failed_text = f" (failing: {', '.join(ped_failed_dims)})" if ped_failed_dims else ""
+    print(f"  Pedagogical Status     : {ped_status}{failed_text}")
     print(f"  Technical Iterations   : {state.technical_iteration}")
     print(f"  Pedagogical Iterations : {state.pedagogical_iteration}")
     print(f"  Output Notebook        : output_tutorial.ipynb")
