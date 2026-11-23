@@ -115,18 +115,49 @@ PED_DIMENSIONS = (
     "level_appropriateness", "detail_level_match", "no_meta_commentary",
 )
 
-def decide_pedagogical_status(evaluation: Dict[str, Any], llm_status: str, iteration: int, max_iter: int):
+ANSWER_CHECK_PASS = ("verified", "unverifiable", "unchecked")
+
+
+def decide_pedagogical_status(evaluation: Dict[str, Any], llm_status: str, iteration: int, max_iter: int,
+                              answer_check: str = "unchecked"):
     scores = evaluation.get("dimension_scores")
     if isinstance(scores, dict) and scores:
         failed = [d for d in PED_DIMENSIONS if scores.get(d) is not True]
-        status = "needs_narrative_revision" if failed else "approved"
     elif llm_status == "unparseable":
-        failed, status = ["validator_output_unparseable"], "needs_narrative_revision"
+        failed = ["validator_output_unparseable"]
     else:
-        failed, status = ["dimension_scores_missing"], "needs_narrative_revision"
-    if status == "needs_narrative_revision" and iteration >= max_iter:
-        status = "rejected"
-    return status, failed
+        failed = ["dimension_scores_missing"]
+    if answer_check not in ANSWER_CHECK_PASS:
+        failed.append(f"conclusion_matches_answer ({answer_check})")
+    if not failed:
+        return "approved", []
+    return ("rejected" if iteration >= max_iter else "needs_narrative_revision"), failed
+
+
+def check_stated_answer(claim: Optional[dict], stated: Any) -> Dict[str, Any]:
+    if not claim:
+        return {"status": "unchecked", "stated": stated, "detail": "no FormalClaim, so the conclusion cannot be checked"}
+    if stated is None or not str(stated).strip() or str(stated).strip().lower() in ("null", "none"):
+        return {"status": "missing", "stated": None, "detail": "the conclusion does not state a final answer"}
+    text = str(stated).strip()
+    if "\n" in text or "\r" in text or len(text) > 2000:
+        return {"status": "unreadable", "stated": text, "detail": "the stated answer is not a single Sage expression"}
+    verdict = verify(claim, f"FINAL_ANSWER = {text}", runner=select_runner())
+    status = {"verified": "verified", "unverifiable": "unverifiable", "incorrect": "incorrect"}.get(
+        verdict.status, "unreadable")
+    return {"status": status, "stated": text, "detail": verdict.status}
+
+
+def stated_answer_feedback(check: Dict[str, Any]) -> str:
+    if check["status"] == "missing":
+        return ("The conclusion cell does not state the final answer. State it explicitly, "
+                "taken from the result printed by the FINAL_ANSWER code cell.")
+    if check["status"] == "incorrect":
+        return (f"The conclusion cell states the final answer as {check['stated']}, which the verifier found to be "
+                "incorrect. Rewrite the conclusion so it states exactly the result printed by the FINAL_ANSWER "
+                "code cell, and make the step explanations agree with the code outputs.")
+    return (f"The final answer stated in the conclusion could not be read ({check['stated']!r}). State the final "
+            "answer explicitly and unambiguously, exactly as printed by the FINAL_ANSWER code cell.")
 
 
 MATH_FAILURES = ("incorrect", "format_error", "execution_error")
@@ -519,6 +550,8 @@ class PipelineState:
         self.scaffold:              dict = {}
         self.technical_iteration:   int  = 1
         self.pedagogical_iteration: int  = 1
+        self.stated_answer:         Optional[str] = None
+        self.stated_answer_check:   str  = "not_run"
 
 
 def run_pipeline():
@@ -858,6 +891,17 @@ Return ONLY valid JSON (no markdown fences):
     ped_status   = "approved"
     ped_failed_dims: List[str] = []
 
+    if state.formal_claim:
+        stated_answer_rule = (
+            "\nAlso report the final answer that the conclusion cell states, for a deterministic check:\n"
+            "• Copy what the conclusion actually says, even if you believe it is wrong; do not use the code cells.\n"
+            f"• Rewrite it as a single-line SageMath expression in this format: {state.formal_claim['answer_format']}.\n"
+            "• Use null if the conclusion states no final answer.\n"
+        )
+        stated_answer_field = ',\n  "stated_final_answer": "<single-line SageMath expression or null>"'
+    else:
+        stated_answer_rule, stated_answer_field = "", ""
+
     while state.pedagogical_iteration <= MAX_PED:
         print(f"\nPedagogical Iteration {state.pedagogical_iteration}/{MAX_PED}")
 
@@ -900,7 +944,7 @@ Decision Rules:
 • Any dimension fails:
     status = "needs_narrative_revision"
     revision_instructions = specific cell indices and needed prose revisions
-
+{stated_answer_rule}
 Return ONLY valid JSON (no markdown fences):
 {{
   "status": "approved | needs_narrative_revision",
@@ -912,7 +956,7 @@ Return ONLY valid JSON (no markdown fences):
     "detail_level_match": true,
     "no_meta_commentary": true
   }},
-  "revision_instructions": "... or null"
+  "revision_instructions": "... or null"{stated_answer_field}
 }}""",
             expected_output="JSON: pedagogical validation assessment",
             agent=validator,
@@ -928,8 +972,16 @@ Return ONLY valid JSON (no markdown fences):
             ped_status = "unparseable"
             eval5 = {}
 
+        answer_check = {"status": "unchecked", "stated": None, "detail": "no FormalClaim"}
+        if state.formal_claim:
+            print("  Checking the final answer stated in the conclusion...")
+            answer_check = check_stated_answer(state.formal_claim, eval5.get("stated_final_answer"))
+            print(f"  Stated answer {answer_check['stated']!r}: {answer_check['status']}")
+        state.stated_answer = answer_check["stated"]
+        state.stated_answer_check = answer_check["status"]
+
         ped_status, ped_failed_dims = decide_pedagogical_status(
-            eval5, ped_status, state.pedagogical_iteration, MAX_PED)
+            eval5, ped_status, state.pedagogical_iteration, MAX_PED, answer_check["status"])
 
         if ped_status == "rejected":
             print(f"Pedagogical loop exhausted — rejected; still failing: {', '.join(ped_failed_dims)}")
@@ -940,7 +992,9 @@ Return ONLY valid JSON (no markdown fences):
             break
 
         print(f"Narrative revision requested. Routing to Narrative Reviser...")
-        ped_feedback = eval5.get("revision_instructions", "Refine explanations for clarity and tone.")
+        ped_feedback = eval5.get("revision_instructions") or "Refine explanations for clarity and tone."
+        if answer_check["status"] not in ANSWER_CHECK_PASS:
+            ped_feedback = f"{ped_feedback} {stated_answer_feedback(answer_check)}"
         state.pedagogical_iteration += 1
 
     print_summary(state, tech_status, [], ped_status, ped_failed_dims, outputs_embedded=True)
@@ -955,6 +1009,8 @@ def print_summary(state, tech_status: str, tech_failed: List[str], ped_status: s
     print(f"  Technical Status       : {tech_status}{tech_text}")
     p_text = f" (p={state.math_p_correct:.4f})" if state.math_p_correct is not None else ""
     print(f"  Math Verification      : {state.math_verdict}{p_text}")
+    stated_text = f" ({state.stated_answer})" if state.stated_answer else ""
+    print(f"  Stated Answer Check    : {state.stated_answer_check}{stated_text}")
     ped_text = f" (failing: {', '.join(ped_failed)})" if ped_failed else ""
     print(f"  Pedagogical Status     : {ped_status}{ped_text}")
     print(f"  Technical Iterations   : {state.technical_iteration}")
