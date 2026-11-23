@@ -5,16 +5,8 @@ import uuid
 from typing import Optional, List, Dict, Any
 
 from dotenv import load_dotenv
-from sagecell_client import run_sagecell
-from math_verifier import (
-    FORMAT_CONTRACT,
-    PASSING_VERDICTS,
-    SUPPORTED_TYPES,
-    get_runner,
-    notebook_code,
-    spec_hash,
-    verify,
-)
+from sagecell_client import run_sagecell, select_runner
+from verifier import implemented_kinds, new_claim, notebook_code, verify
 from crewai import Agent, Task, Crew
 from crewai.tools import tool
 import nbformat
@@ -425,16 +417,16 @@ validator = Agent(
 class PipelineState:
     def __init__(self):
         self.math_spec:             dict = {}
-        self.verification_spec:     Optional[dict] = None
-        self.verification_hash:     Optional[str]  = None
+        self.formal_claim:          Optional[dict] = None
         self.math_verdict:          str  = "not_run"
+        self.math_p_correct:        Optional[float] = None
         self.scaffold:              dict = {}
         self.technical_iteration:   int  = 1
         self.pedagogical_iteration: int  = 1
 
 
 def run_pipeline():
-    print("🚀 Initializing 5-Agent Step-by-Step SageMath Tutorial Pipeline (v4)...\n")
+    print("Initializing 5-Agent Step-by-Step SageMath Tutorial Pipeline (v4)...\n")
     state = PipelineState()
 
     q, edu, style, lang, detail = (
@@ -445,7 +437,7 @@ def run_pipeline():
         USER_PROFILE["detail_level"],
     )
 
-    print("📐 Stage 1: Modeler — Formalizing mathematical structure...")
+    print("Stage 1: Modeler — Formalizing mathematical structure...")
     task1 = Task(
         description=f"""\
 Analyze this mathematical problem: '{q}'
@@ -455,14 +447,31 @@ Deconstruct every implicit mathematical relationship.
 Identify variables, equations/inequalities, domain constraints, and candidate step-by-step strategies.
 Emphasize strategies that break down the problem algebraically rather than black-box solvers.
 
-Also emit "verification_spec": a machine-checkable statement of the problem, written in
+Also emit "formal_claim": a machine-checkable statement of the problem, written in
 SageMath syntax (use abs() for |...|, ^ for powers, * for every multiplication).
-Pick exactly one "type" from: {sorted(SUPPORTED_TYPES)}
-  inequality_solution: {{"type": "inequality_solution", "vars": ["x"], "var": "x", "inequality": "<lhs> <op> <rhs>"}}
-  solve_equation:      {{"type": "solve_equation", "vars": ["x"], "var": "x", "equation": "<lhs> == <rhs>"}}
-  derivative:          {{"type": "derivative", "vars": ["x"], "function": "<f(x)>"}}
-  indefinite_integral: {{"type": "indefinite_integral", "vars": ["x"], "integrand": "<f(x)>"}}
-State the problem exactly as given. Never include the answer in verification_spec.
+Fields: "kind", "domain" (real, complex, rational or integer), "vars", "assumptions" (e.g. "x > 0"), "objects".
+Pick exactly one "kind" from: {list(implemented_kinds())}
+  inequality_solution (find all real x satisfying the inequalities; the list is a conjunction):
+    {{"kind": "inequality_solution", "domain": "real", "vars": ["x"], "assumptions": [], "objects": {{"inequalities": ["<lhs> <op> <rhs>"], "var": "x"}}}}
+  solution_set (find all solutions of equations):
+    {{"kind": "solution_set", "domain": "real", "vars": [], "assumptions": [], "objects": {{"equations": ["<lhs> == <rhs>"], "unknowns": ["x"]}}}}
+  equality (compute one value):
+    {{"kind": "equality", "domain": "real", "vars": ["x"], "assumptions": [], "objects": {{"lhs_op": "integrate", "expr": "<f(x)>", "var": "x"}}}}
+    lhs_op is one of: integrate, diff (add "order"), limit (add "point", optional "dir": "+" or "-"),
+    definite_integral or sum (add "lower" and "upper"), simplify, evaluate.
+  optimum (find a minimum or maximum; constraints use <, <=, >, >= or ==):
+    {{"kind": "optimum", "domain": "real", "vars": ["x"], "assumptions": [], "objects": {{"objective": "<f(x)>", "sense": "min", "constraints": ["x >= 0"]}}}}
+  inequality (prove or disprove that a statement holds on a region):
+    {{"kind": "inequality", "domain": "real", "vars": ["x", "y"], "assumptions": [], "objects": {{"statement": "<lhs> >= <rhs>", "region": ["x > 0"]}}}}
+  witness (linear algebra or ODE objects; "property" is eigenpair, kernel_basis, inverse, linear_solution, basis_of_span or ode_solution;
+    matrices are lists of rows of strings or integers):
+    {{"kind": "witness", "domain": "real", "vars": [], "assumptions": [], "objects": {{"property": "linear_solution", "matrix": [["1","2"],["3","4"]], "rhs": ["5","6"]}}}}
+    {{"kind": "witness", "domain": "real", "vars": ["x"], "assumptions": [], "objects": {{"property": "ode_solution", "ode": "diff(y(x), x, 2) + y(x) == 0", "function": "y", "var": "x", "ics": [{{"order": 0, "at": "0", "value": "1"}}]}}}}
+    (eigenpair, kernel_basis and inverse take only "matrix"; basis_of_span takes "vectors"; omit "ics" for a general solution)
+  decomposition ("type" is factorization, partial_fractions, LU, QR, SVD or diagonalization; "target" is a polynomial string or a matrix;
+    use domain "rational" for factoring or partial fractions over the rationals):
+    {{"kind": "decomposition", "domain": "rational", "vars": ["x"], "assumptions": [], "objects": {{"type": "factorization", "target": "<polynomial>"}}}}
+State the problem exactly as given. Never include the answer in formal_claim.
 
 Return ONLY valid JSON (no surrounding markdown or prose):
 {{
@@ -477,7 +486,7 @@ Return ONLY valid JSON (no surrounding markdown or prose):
     "Graphical function intersection",
     "Critical point interval test"
   ],
-  "verification_spec": {{"type": "inequality_solution", "vars": ["x"], "var": "x", "inequality": "abs((3-4*x)/7) > 3+2*x"}}
+  "formal_claim": {{"kind": "inequality_solution", "domain": "real", "vars": ["x"], "assumptions": [], "objects": {{"inequalities": ["abs((3-4*x)/7) > 3+2*x"], "var": "x"}}}}
 }}""",
         expected_output="JSON: formal mathematical specification",
         agent=modeler,
@@ -487,7 +496,7 @@ Return ONLY valid JSON (no surrounding markdown or prose):
     try:
         state.math_spec = _parse_json(raw1)
     except Exception as e:
-        print(f"⚠️ Modeler parse notice ({e}) — applying safe fallback.")
+        print(f"Modeler parse notice ({e}) — applying safe fallback.")
         state.math_spec = {
             "topic": "Absolute Value Inequality",
             "subtopic": "Piecewise Case Analysis with Algebraic Manipulation",
@@ -499,24 +508,37 @@ Return ONLY valid JSON (no surrounding markdown or prose):
                 "Step-by-step algebraic case split",
                 "Critical point sign analysis",
             ],
-            "verification_spec": {
-                "type": "inequality_solution",
+            "formal_claim": {
+                "kind": "inequality_solution",
+                "domain": "real",
                 "vars": ["x"],
-                "var": "x",
-                "inequality": "abs((3-4*x)/7) > 3+2*x",
+                "assumptions": [],
+                "objects": {"inequalities": ["abs((3-4*x)/7) > 3+2*x"], "var": "x"},
             },
         }
-    vspec = state.math_spec.pop("verification_spec", None)
-    if isinstance(vspec, dict) and vspec.get("type") in SUPPORTED_TYPES:
-        state.verification_spec = vspec
-        state.verification_hash = spec_hash(vspec)
-        print(f"🔒 Verification spec locked: {vspec.get('type')} (sha256 {state.verification_hash[:12]})")
+    fc = state.math_spec.pop("formal_claim", None)
+    claim, problems = None, ["formal_claim is missing or is not a JSON object"]
+    if isinstance(fc, dict):
+        try:
+            claim, problems = new_claim(
+                fc.get("kind", ""),
+                fc.get("objects") or {},
+                vars=fc.get("vars") or [],
+                domain=fc.get("domain", "real"),
+                assumptions=fc.get("assumptions") or [],
+                claim_id="pipeline",
+            )
+        except Exception as e:
+            claim, problems = None, [f"{type(e).__name__}: {e}"]
+    if claim is not None and not problems:
+        state.formal_claim = claim
+        print(f"FormalClaim locked: {claim['kind']} (sha256 {claim['claim_hash'][:12]})")
     else:
         state.math_verdict = "unverifiable"
-        print(f"⚠️ No usable verification_spec from Modeler ({vspec!r}) — math verification will be skipped.")
-    print("✅ Stage 1 complete — Mathematical specification locked.\n")
+        print(f"No usable formal_claim from Modeler ({'; '.join(problems)}) — math verification will be skipped.")
+    print("Stage 1 complete — Mathematical specification locked.\n")
 
-    print("📐 Stage 2: Architect — Building step-by-step pedagogical scaffold...")
+    print("Stage 2: Architect — Building step-by-step pedagogical scaffold...")
     task2 = Task(
         description=f"""\
 Mathematical specification: {json.dumps(state.math_spec, ensure_ascii=False)}
@@ -581,16 +603,16 @@ Return ONLY valid JSON (no fences):
                  "math_operation": "Union valid cases (x < -1) and verify with test values", "sage_function": "subs, bool", "output_type": "boolean checks"},
             ],
         }
-    print("✅ Stage 2 complete — Pedagogical scaffold locked.\n")
+    print("Stage 2 complete — Pedagogical scaffold locked.\n")
 
     tech_feedback = "First generation pass — build initial step-by-step notebook."
     MAX_TECH      = 3
     tech_status   = "technical_approved"
 
-    if state.verification_spec:
+    if state.formal_claim:
         final_answer_rule = (
             "• The LAST code cell MUST assign the final result to a variable named FINAL_ANSWER.\n"
-            f"  FINAL_ANSWER must be {FORMAT_CONTRACT[state.verification_spec['type']]}.\n"
+            f"  FINAL_ANSWER must be {state.formal_claim['answer_format']}.\n"
             "  Build it from the variables computed in earlier cells; do not hard-code numbers you did not compute.\n"
             "  Still no solve(): FINAL_ANSWER is assembled from your own step-by-step results."
         )
@@ -638,21 +660,18 @@ STRICT CODE RULES:
 
         banned_calls = detect_banned_functions("output_tutorial.ipynb")
 
-        math_report = None
-        if state.verification_spec:
-            print("  🧮 Verifying FINAL_ANSWER against the Modeler's verification_spec...")
-            math_report = verify(
-                notebook_code("output_tutorial.ipynb"),
-                state.verification_spec,
-                get_runner(),
-                expected_hash=state.verification_hash,
-            )
-            state.math_verdict = math_report.verdict
-            failed = [f"{c.name}: {c.detail}" for c in math_report.checks if c.passed is False]
-            print(f"  🧮 Math verification: {state.math_verdict}" + (f" — {'; '.join(failed)}" if failed else ""))
-            if state.math_verdict == "spec_tampered":
-                print("  ⛔ verification_spec changed after Stage 1 — verification disabled for this run.")
-                state.verification_spec = None
+        math_verdict = None
+        if state.formal_claim:
+            print("  Verifying FINAL_ANSWER against the Modeler's FormalClaim...")
+            math_verdict = verify(state.formal_claim, notebook_code("output_tutorial.ipynb"), runner=select_runner())
+            state.math_verdict = math_verdict.status
+            state.math_p_correct = math_verdict.p_correct
+            failed = [f"T{e.tier} {e.checker} {e.property}: {e.detail}" for e in math_verdict.evidence if e.verdict == "fail"]
+            p_text = f" (p={math_verdict.p_correct:.4f})" if math_verdict.p_correct is not None else ""
+            print(f"  Math verification: {state.math_verdict}{p_text}" + (f" — {'; '.join(failed)}" if failed else ""))
+            if state.math_verdict == "claim_tampered":
+                print("  FormalClaim changed after Stage 1 — verification disabled for this run.")
+                state.formal_claim = None
 
         task4 = Task(
             description=f"""\
@@ -699,25 +718,24 @@ Return ONLY valid JSON (no markdown fences):
             tech_status = "needs_technical_revision"
             eval4["revision_instructions"] = f"Banned solver calls detected in cells: {banned_calls}. Replace with step-by-step algebra."
 
-        if (math_report is not None
-                and state.math_verdict not in PASSING_VERDICTS
-                and state.math_verdict not in ("spec_tampered", "verifier_unavailable")
+        if (math_verdict is not None
+                and math_verdict.status in ("incorrect", "format_error", "execution_error")
                 and state.technical_iteration < MAX_TECH):
             previous = eval4.get("revision_instructions") if tech_status == "needs_technical_revision" else None
             tech_status = "needs_technical_revision"
             eval4["revision_instructions"] = " ".join(
-                part for part in (previous, math_report.revision_instruction()) if part
+                part for part in (previous, math_verdict.revision_instruction) if part
             )
 
         if tech_status in ("technical_approved", "technical_approved_with_warnings"):
-            print(f"✅ Technical loop cleared — {tech_status} (iteration {state.technical_iteration})")
+            print(f"Technical loop cleared — {tech_status} (iteration {state.technical_iteration})")
             break
 
-        print(f"🔁 Technical revision requested. Routing back to Cell Writer...")
+        print(f"Technical revision requested. Routing back to Cell Writer...")
         tech_feedback = eval4.get("revision_instructions", "Ensure code runs without error and avoids solve().")
         state.technical_iteration += 1
 
-    print("\n📊 Embedding pre-computed outputs into notebook cells...")
+    print("\nEmbedding pre-computed outputs into notebook cells...")
     embed_report = embed_notebook_outputs("output_tutorial.ipynb")
     print(f"  {embed_report}")
 
@@ -726,7 +744,7 @@ Return ONLY valid JSON (no markdown fences):
     ped_status   = "approved"
 
     while state.pedagogical_iteration <= MAX_PED:
-        print(f"\n📚 Pedagogical Iteration {state.pedagogical_iteration}/{MAX_PED}")
+        print(f"\nPedagogical Iteration {state.pedagogical_iteration}/{MAX_PED}")
 
         if state.pedagogical_iteration > 1:
             task3b = Task(
@@ -791,17 +809,18 @@ Return ONLY valid JSON (no markdown fences):
             eval5 = {}
 
         if ped_status in ("approved", "approved_with_warnings"):
-            print(f"✅ Pedagogical loop cleared — {ped_status} (iteration {state.pedagogical_iteration})")
+            print(f"Pedagogical loop cleared — {ped_status} (iteration {state.pedagogical_iteration})")
             break
 
-        print(f"📝 Narrative revision requested. Routing to Narrative Reviser...")
+        print(f"Narrative revision requested. Routing to Narrative Reviser...")
         ped_feedback = eval5.get("revision_instructions", "Refine explanations for clarity and tone.")
         state.pedagogical_iteration += 1
 
     print(f"\n{'=' * 60}")
-    print("  MAS PIPELINE COMPLETE ✅ (v4 Step-by-Step Architecture)")
+    print("  MAS PIPELINE COMPLETE (v4 Step-by-Step Architecture)")
     print(f"  Technical Status       : {tech_status}")
-    print(f"  Math Verification      : {state.math_verdict}")
+    p_text = f" (p={state.math_p_correct:.4f})" if state.math_p_correct is not None else ""
+    print(f"  Math Verification      : {state.math_verdict}{p_text}")
     print(f"  Pedagogical Status     : {ped_status}")
     print(f"  Technical Iterations   : {state.technical_iteration}")
     print(f"  Pedagogical Iterations : {state.pedagogical_iteration}")
