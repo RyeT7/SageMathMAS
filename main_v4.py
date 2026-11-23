@@ -50,7 +50,9 @@ STRICT SAGEMATH SYNTAX & PEDAGOGY RULES:
    • expr.coefficient(x, 1)            — extract coefficient of x
    • expr.subs(x=value)               — substitute numerical/symbolic value
    • bool(lhs > rhs)                   — verify inequality numerically
-   • Rational(a, b)                    — exact rational fractions (e.g. Rational(3, 4))
+   • QQ(a)/b                           — exact rational fraction a/b (e.g. QQ(3)/4 is 3/4)
+     NEVER write Rational(a, b): in Sage the second argument is a number base,
+     so Rational(3, 4) is 3, not 3/4.
    • show(expr) or print(label, expr)  — print every intermediate step clearly
 
 3. ABSOLUTE VALUE PIECEWISE WORKFLOW (|A| > B):
@@ -117,9 +119,11 @@ def detect_banned_functions(notebook_path: str = "output_tutorial.ipynb") -> Lis
 
     violations = []
     banned_pattern = re.compile(r"\b(solve|desolve|find_root|solve_ineq)\s*\(")
+    rational_base_pattern = re.compile(r"\bRational\s*\(\s*[^(),]+,\s*[^()]+\)")
     for i, cell in enumerate(nb.cells):
         if cell.cell_type == "code":
             matches = banned_pattern.findall(cell.source)
+            matches += ["Rational(a, b)"] * len(rational_base_pattern.findall(cell.source))
             if matches:
                 violations.append({
                     "cell_index": i,
@@ -562,7 +566,7 @@ Return ONLY valid JSON (no fences):
 {{
   "primary_approach": "Step-by-step algebraic case split",
   "why_this_approach": "Shows every intermediate manipulation explicitly, teaching procedural problem solving.",
-  "sagemath_functions": ["var", "expand", "collect", "coefficient", "subs", "Rational", "bool"],
+  "sagemath_functions": ["var", "expand", "collect", "coefficient", "subs", "QQ", "bool"],
   "steps_outline": [
     {{
       "step_id": 1,
@@ -585,7 +589,7 @@ Return ONLY valid JSON (no fences):
         state.scaffold = {
             "primary_approach": "Step-by-step algebraic case split",
             "why_this_approach": "Explicit procedural steps without black-box solver.",
-            "sagemath_functions": ["var", "expand", "collect", "coefficient", "subs", "Rational", "bool"],
+            "sagemath_functions": ["var", "expand", "collect", "coefficient", "subs", "QQ", "bool"],
             "steps_outline": [
                 {"step_id": 1, "step_title": "Declare variable and inequality",
                  "math_operation": "Initialize variable and display problem", "sage_function": "var", "output_type": "symbolic"},
@@ -641,7 +645,8 @@ Assemble the complete Jupyter notebook:
 
 STRICT CODE RULES:
 • First code cell starts with: var('x')
-• DO NOT USE solve() or desolve() — use expand(), collect(), coefficient(), subs(), Rational()
+• DO NOT USE solve() or desolve() — use expand(), collect(), coefficient(), subs(), QQ(a)/b
+• Write fractions as QQ(a)/b or a/b, never Rational(a, b)
 • Print every intermediate algebraic result with descriptive labels.
 • Correctly handle case intersections: Case 2 (x < -12/5) intersected with (x > 3/4) is EMPTY!
 {final_answer_rule}
@@ -716,7 +721,10 @@ Return ONLY valid JSON (no markdown fences):
 
         if banned_calls and tech_status == "technical_approved" and state.technical_iteration < MAX_TECH:
             tech_status = "needs_technical_revision"
-            eval4["revision_instructions"] = f"Banned solver calls detected in cells: {banned_calls}. Replace with step-by-step algebra."
+            eval4["revision_instructions"] = (
+                f"Banned calls detected in cells: {banned_calls}. Replace solver calls with step-by-step algebra, "
+                "and write fractions as QQ(a)/b, never Rational(a, b) (its second argument is a number base in Sage)."
+            )
 
         if (math_verdict is not None
                 and math_verdict.status in ("incorrect", "format_error", "execution_error")
