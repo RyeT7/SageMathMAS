@@ -1,3 +1,4 @@
+import ast
 import os
 import re
 import json
@@ -42,8 +43,12 @@ STRICT SAGEMATH SYNTAX & PEDAGOGY RULES:
    • The tutorial MUST teach procedural mathematics by showing each algebraic
      step clearly so the student learns how to solve by hand using computation.
 
-2. ALLOWED SYMBOLIC MANIPULATION OPERATIONS:
-   • var('x')                          — declare symbolic variable first
+2. PREFERRED OPERATIONS (show every intermediate result):
+   • Prefer elementary operations that expose each step (listed below).
+   • diff(), integrate(), limit(), sum(), series and matrix methods are allowed when the
+     problem needs them, but print the expression before and after each such call and
+     explain the rule being applied; never jump straight to the final answer.
+   • var('x')                          — declare every symbolic variable first
    • expr.expand()                     — expand algebraic products and powers
    • expr.collect(x)                   — collect terms by variable x
    • expr.coefficient(x, 1)            — extract coefficient of x
@@ -54,7 +59,7 @@ STRICT SAGEMATH SYNTAX & PEDAGOGY RULES:
      so Rational(3, 4) is 3, not 3/4.
    • show(expr) or print(label, expr)  — print every intermediate step clearly
 
-3. ABSOLUTE VALUE PIECEWISE WORKFLOW (|A| > B):
+3. ONLY WHEN THE PROBLEM IS AN ABSOLUTE VALUE INEQUALITY (|A| > B), use this workflow:
    • Step A: Clear positive denominators by multiplying both sides.
    • Step B: Case 1: Assume inner expression A >= 0.
              Replace |A| with A. Solve inequality by:
@@ -163,10 +168,13 @@ MATH_FAILURES = ("incorrect", "format_error", "execution_error")
 
 
 def decide_technical_status(llm_status: str, banned_calls: List[Dict[str, Any]], math_status: Optional[str],
-                            iteration: int, max_iter: int, notebook_written: bool = True):
+                            iteration: int, max_iter: int, notebook_written: bool = True,
+                            answers_problem: Optional[str] = None):
     if not notebook_written:
         return ("rejected" if iteration >= max_iter else "needs_technical_revision"), ["notebook_not_written"]
     failed = []
+    if answers_problem:
+        failed.append(f"answers: {answers_problem}")
     if banned_calls:
         failed.append("banned_calls")
     if math_status in MATH_FAILURES:
@@ -182,7 +190,23 @@ def decide_technical_status(llm_status: str, banned_calls: List[Dict[str, Any]],
 
 LOCK_KEY = "mas_locked"
 PROBLEM_STATEMENT_LOCK = "problem_statement"
-_RUN: Dict[str, Any] = {"question": USER_PROFILE["question"]}
+DEFAULT_NOTEBOOK = "output_tutorial.ipynb"
+_RUN: Dict[str, Any] = {"question": USER_PROFILE["question"], "notebook_path": DEFAULT_NOTEBOOK, "usage": {}}
+
+USAGE_FIELDS = ("prompt_tokens", "cached_prompt_tokens", "completion_tokens", "reasoning_tokens",
+                "total_tokens", "successful_requests")
+
+
+def _nb_path(path: Optional[str] = None) -> str:
+    return path or _RUN["notebook_path"]
+
+
+def _kickoff(agent, task, verbose: bool = True) -> str:
+    out = Crew(agents=[agent], tasks=[task], verbose=verbose).kickoff()
+    usage = getattr(out, "token_usage", None)
+    for f in USAGE_FIELDS:
+        _RUN["usage"][f] = _RUN["usage"].get(f, 0) + int(getattr(usage, f, 0) or 0)
+    return str(out)
 
 
 def problem_statement_markdown(question: str) -> str:
@@ -224,7 +248,8 @@ def enforce_problem_statement(nb, question: str) -> List[str]:
     return changes
 
 
-def detect_banned_functions(notebook_path: str = "output_tutorial.ipynb") -> List[Dict[str, Any]]:
+def detect_banned_functions(notebook_path: Optional[str] = None) -> List[Dict[str, Any]]:
+    notebook_path = _nb_path(notebook_path)
     if not os.path.exists(notebook_path):
         return []
 
@@ -259,7 +284,8 @@ def _execute_sagemath(code: str) -> str:
     return f"FAILED:\n{err}\nOUTPUT:\n{out}" if err else f"SUCCESS:\n{out}"
 
 
-def deterministic_notebook_cleanup(notebook_path: str = "output_tutorial.ipynb") -> str:
+def deterministic_notebook_cleanup(notebook_path: Optional[str] = None) -> str:
+    notebook_path = _nb_path(notebook_path)
     if not os.path.exists(notebook_path):
         return "MIDDLEWARE: File not found."
 
@@ -304,7 +330,37 @@ def deterministic_notebook_cleanup(notebook_path: str = "output_tutorial.ipynb")
     return f"MIDDLEWARE: {len(changes)} fix(es) applied." if changes else "MIDDLEWARE: Notebook clean."
 
 
-def embed_notebook_outputs(notebook_path: str = "output_tutorial.ipynb") -> str:
+def capture_answers(notebook_path: Optional[str] = None) -> Dict[str, Any]:
+    marker = f"__MAS_ANSWERS_{uuid.uuid4().hex[:12]}__"
+    probe = (
+        "\ntry:\n"
+        "    _mas_answers = [str(_a) for _a in ANSWERS] if isinstance(ANSWERS, (list, tuple)) else 'not_a_list'\n"
+        "except NameError:\n"
+        "    _mas_answers = 'undefined'\n"
+        f"print('{marker}' + repr(_mas_answers))\n"
+    )
+    result = _execute_sagemath(notebook_code(_nb_path(notebook_path)) + probe)
+    for line in result.splitlines():
+        if line.startswith(marker):
+            try:
+                value = ast.literal_eval(line[len(marker):])
+            except Exception:
+                return {"answers": None, "error": "ANSWERS could not be read back"}
+            if value == "undefined":
+                return {"answers": None, "error": "ANSWERS is not defined"}
+            if value == "not_a_list":
+                return {"answers": None, "error": "ANSWERS is not a list"}
+            return {"answers": value, "error": None}
+    tail = "no ANSWERS output"
+    if result.startswith("FAILED"):
+        lines = [l.strip() for l in re.sub(r"\x1b\[[0-9;]*m", "", result.split("\nOUTPUT:")[0]).splitlines()]
+        errors = [l for l in lines if re.match(r"^[A-Za-z_.]*(Error|Exception)\b", l)]
+        tail = (errors or [l for l in lines if l] or ["unknown error"])[-1][:300]
+    return {"answers": None, "error": f"the notebook did not run to the end: {tail}"}
+
+
+def embed_notebook_outputs(notebook_path: Optional[str] = None) -> str:
+    notebook_path = _nb_path(notebook_path)
     if not os.path.exists(notebook_path):
         return "ERROR: Notebook not found for output embedding."
 
@@ -353,7 +409,7 @@ def embed_notebook_outputs(notebook_path: str = "output_tutorial.ipynb") -> str:
 def notebook_writer_tool(cells_json_str: str) -> str:
     """
     Parses a JSON array of {cell_type, source} objects and writes a valid
-    SageMath Jupyter notebook to 'output_tutorial.ipynb'.
+    SageMath Jupyter notebook to the tutorial notebook file.
     """
     try:
         cells_data = _parse_json(cells_json_str)
@@ -382,10 +438,10 @@ def notebook_writer_tool(cells_json_str: str) -> str:
 
         changes = enforce_problem_statement(nb, _RUN["question"])
 
-        with open("output_tutorial.ipynb", "w", encoding="utf-8") as f:
+        with open(_nb_path(), "w", encoding="utf-8") as f:
             nbformat.write(nb, f)
         note = f" Note: {'; '.join(changes)}." if changes else ""
-        return "SUCCESS: output_tutorial.ipynb saved successfully. Cell 0 is the fixed problem statement." + note
+        return "SUCCESS: notebook saved successfully. Cell 0 is the fixed problem statement." + note
     except Exception as e:
         return f"ERROR saving notebook: {e}"
 
@@ -393,7 +449,7 @@ def notebook_writer_tool(cells_json_str: str) -> str:
 @tool("NotebookMarkdownUpdaterTool")
 def notebook_markdown_updater_tool(updates_json: str) -> str:
     """
-    Updates ONLY the markdown narrative cells in 'output_tutorial.ipynb'.
+    Updates ONLY the markdown narrative cells in the tutorial notebook.
     Preserves all code cells and pre-computed outputs intact.
     Input: JSON array of {"index": <int>, "source": "<markdown>"}.
     """
@@ -408,10 +464,10 @@ def notebook_markdown_updater_tool(updates_json: str) -> str:
             if "index" in item and "source" in item
         }
 
-        if not os.path.exists("output_tutorial.ipynb"):
-            return "ERROR: output_tutorial.ipynb does not exist."
+        if not os.path.exists(_nb_path()):
+            return "ERROR: the tutorial notebook does not exist."
 
-        with open("output_tutorial.ipynb", "r", encoding="utf-8") as f:
+        with open(_nb_path(), "r", encoding="utf-8") as f:
             nb = nbformat.read(f, as_version=4)
 
         changed, refused = 0, []
@@ -423,7 +479,7 @@ def notebook_markdown_updater_tool(updates_json: str) -> str:
                 cell.source = update_map[i]
                 changed += 1
 
-        with open("output_tutorial.ipynb", "w", encoding="utf-8") as f:
+        with open(_nb_path(), "w", encoding="utf-8") as f:
             nbformat.write(nb, f)
 
         note = (f" Cell(s) {refused} are the fixed problem statement and cannot be edited; "
@@ -436,13 +492,13 @@ def notebook_markdown_updater_tool(updates_json: str) -> str:
 @tool("NotebookReaderTool")
 def notebook_reader_tool() -> str:
     """
-    Reads 'output_tutorial.ipynb' and returns all cells as structured JSON:
+    Reads the tutorial notebook and returns all cells as structured JSON:
     [{"index": 0, "type": "markdown", "source": "..."}, ...]
     """
     try:
-        if not os.path.exists("output_tutorial.ipynb"):
-            return "ERROR: File output_tutorial.ipynb does not exist."
-        with open("output_tutorial.ipynb", "r", encoding="utf-8") as f:
+        if not os.path.exists(_nb_path()):
+            return "ERROR: the tutorial notebook does not exist."
+        with open(_nb_path(), "r", encoding="utf-8") as f:
             nb = nbformat.read(f, as_version=4)
         return json.dumps(
             [{"index": i, "type": c.cell_type, "source": c.source, "locked": _is_locked(c)}
@@ -553,26 +609,42 @@ class PipelineState:
         self.pedagogical_iteration: int  = 1
         self.stated_answer:         Optional[str] = None
         self.stated_answer_check:   str  = "not_run"
+        self.answers:               Optional[List[str]] = None
+        self.answers_error:         Optional[str] = "not_run"
 
 
-def run_pipeline():
+def run_pipeline(question: Optional[str] = None, profile: Optional[Dict[str, str]] = None,
+                 notebook_path: Optional[str] = None, n_blanks: Optional[int] = None) -> Dict[str, Any]:
     print("Initializing 5-Agent Step-by-Step SageMath Tutorial Pipeline (v4)...\n")
     state = PipelineState()
 
+    profile = {**USER_PROFILE, **(profile or {})}
+    if question is not None:
+        profile["question"] = question
     q, edu, style, lang, detail = (
-        USER_PROFILE["question"],
-        USER_PROFILE["education"],
-        USER_PROFILE["style"],
-        USER_PROFILE["language"],
-        USER_PROFILE["detail_level"],
+        profile["question"],
+        profile["education"],
+        profile["style"],
+        profile["language"],
+        profile["detail_level"],
     )
-    _RUN["question"] = q
+    if n_blanks is None:
+        n_blanks = q.count("[ANS]")
+    _RUN.update(question=q, notebook_path=notebook_path or DEFAULT_NOTEBOOK, usage={})
+    if n_blanks:
+        blanks_text = (
+            f"The problem has {n_blanks} answer blank(s), shown as [ANS] and numbered (1) to ({n_blanks}) "
+            "in the problem statement cell. Every blank must be answered."
+        )
+    else:
+        blanks_text = "The problem has no numbered answer blanks."
 
     print("Stage 1: Modeler — Formalizing mathematical structure...")
     task1 = Task(
         description=f"""\
 Analyze this mathematical problem: '{q}'
-User Profile: {USER_PROFILE}
+{blanks_text}
+User Profile: Level={edu}, Style={style}, Language={lang}, Detail={detail}
 
 Deconstruct every implicit mathematical relationship.
 Identify variables, equations/inequalities, domain constraints, and candidate step-by-step strategies.
@@ -603,7 +675,11 @@ Pick exactly one "kind" from: {list(implemented_kinds())}
     use domain "rational" for factoring or partial fractions over the rationals):
     {{"kind": "decomposition", "domain": "rational", "vars": ["x"], "assumptions": [], "objects": {{"type": "factorization", "target": "<polynomial>"}}}}
 State the problem exactly as given. Never include the answer in formal_claim.
+If the problem has several parts or blanks, formalise its single central computation.
+If no kind fits the problem (for example a multiple-choice or conceptual question), set "formal_claim" to null.
+List "approach_candidates" best first: the first entry is the approach you recommend.
 
+The JSON below is an EXAMPLE for a different problem (|(3-4x)/7| > 3+2x); describe THIS problem.
 Return ONLY valid JSON (no surrounding markdown or prose):
 {{
   "topic": "Main mathematical topic",
@@ -623,30 +699,14 @@ Return ONLY valid JSON (no surrounding markdown or prose):
         agent=modeler,
     )
 
-    raw1 = str(Crew(agents=[modeler], tasks=[task1], verbose=False).kickoff()).strip()
+    raw1 = _kickoff(modeler, task1, verbose=False).strip()
     try:
         state.math_spec = _parse_json(raw1)
+        if not isinstance(state.math_spec, dict):
+            raise ValueError("the Modeler did not return a JSON object")
     except Exception as e:
-        print(f"Modeler parse notice ({e}) — applying safe fallback.")
-        state.math_spec = {
-            "topic": "Absolute Value Inequality",
-            "subtopic": "Piecewise Case Analysis with Algebraic Manipulation",
-            "operation_type": "symbolic",
-            "entities": {"x": "real variable"},
-            "formal_model": ["|(3-4x)/7| > 3+2x"],
-            "implicit_question": "Find all real x satisfying the absolute value inequality.",
-            "approach_candidates": [
-                "Step-by-step algebraic case split",
-                "Critical point sign analysis",
-            ],
-            "formal_claim": {
-                "kind": "inequality_solution",
-                "domain": "real",
-                "vars": ["x"],
-                "assumptions": [],
-                "objects": {"inequalities": ["abs((3-4*x)/7) > 3+2*x"], "var": "x"},
-            },
-        }
+        print(f"Modeler parse notice ({e}) — continuing without a specification or FormalClaim.")
+        state.math_spec = {"implicit_question": q, "approach_candidates": [], "formal_claim": None}
     fc = state.math_spec.pop("formal_claim", None)
     claim, problems = None, ["formal_claim is missing or is not a JSON object"]
     if isinstance(fc, dict):
@@ -675,20 +735,21 @@ Return ONLY valid JSON (no surrounding markdown or prose):
 Mathematical specification: {json.dumps(state.math_spec, ensure_ascii=False)}
 Student profile: Level={edu}, Style={style}, Language={lang}, Detail={detail}
 
-CRITICAL PEDAGOGICAL REQUIREMENT (NO solve()):
-  Select "Step-by-step algebraic case split".
-  DO NOT use solve() or desolve(). The student must see each algebraic manipulation:
-    - Clearing denominators by multiplying
-    - Splitting into Case 1 (3-4x >= 0) and Case 2 (3-4x < 0)
-    - Isolating x step-by-step in each case (moving terms, dividing by coefficient)
-    - Reversing the inequality sign when dividing by a negative number
-    - Intersecting each case result with its domain condition
-      (Highlight: Case 2 result x < -2.4 intersects with x > 0.75 to give the EMPTY SET!)
-    - Taking the union of valid cases
-    - Numerical verification of test values with bool()
+Problem: '{q}'
+{blanks_text}
+
+CRITICAL PEDAGOGICAL REQUIREMENT (NO black-box solvers):
+  Choose the primary approach, normally the first of the Modeler's approach_candidates
+  unless another candidate is clearly better for this student.
+  DO NOT use solve(), desolve(), find_root() or solve_ineq(). The student must see each step of the method:
+    - every transformation of the expression, equation, matrix or series, one at a time
+    - the rule or theorem that justifies each step
+    - a check of the result (substitution, a test value, or recomputing a quantity)
+  Every answer blank must be produced by at least one step.
 
 Produce a typed step-by-step outline where each step maps to ONE paired (markdown + code) cell.
 
+The JSON below shows the format with an example for a different problem; describe THIS problem.
 Return ONLY valid JSON (no fences):
 {{
   "primary_approach": "Step-by-step algebraic case split",
@@ -708,31 +769,18 @@ Return ONLY valid JSON (no fences):
         agent=architect,
     )
 
-    raw2 = str(Crew(agents=[architect], tasks=[task2], verbose=True).kickoff()).strip()
+    raw2 = _kickoff(architect, task2).strip()
     try:
         state.scaffold = _parse_json(raw2)
+        if not isinstance(state.scaffold, dict):
+            raise ValueError("the Architect did not return a JSON object")
     except Exception as e:
-        print(f"Architect parse notice ({e}) — applying safe fallback.")
+        print(f"Architect parse notice ({e}) — the Cell Writer will design the steps itself.")
+        candidates = state.math_spec.get("approach_candidates") or []
         state.scaffold = {
-            "primary_approach": "Step-by-step algebraic case split",
-            "why_this_approach": "Explicit procedural steps without black-box solver.",
-            "sagemath_functions": ["var", "expand", "collect", "coefficient", "subs", "QQ", "bool"],
-            "steps_outline": [
-                {"step_id": 1, "step_title": "Declare variable and inequality",
-                 "math_operation": "Initialize variable and display problem", "sage_function": "var", "output_type": "symbolic"},
-                {"step_id": 2, "step_title": "Clear the denominator",
-                 "math_operation": "Multiply both sides by 7", "sage_function": "expand", "output_type": "inequality"},
-                {"step_id": 3, "step_title": "Case 1: Inner expression >= 0 (x <= 3/4)",
-                 "math_operation": "Replace |3-4x| with 3-4x and isolate x", "sage_function": "expand, collect", "output_type": "inequality"},
-                {"step_id": 4, "step_title": "Case 1: Intersect with domain condition",
-                 "math_operation": "Intersect x < -1 with x <= 3/4 -> x < -1", "sage_function": "bool", "output_type": "interval"},
-                {"step_id": 5, "step_title": "Case 2: Inner expression < 0 (x > 3/4)",
-                 "math_operation": "Replace |3-4x| with -(3-4x) and isolate x", "sage_function": "expand, collect", "output_type": "inequality"},
-                {"step_id": 6, "step_title": "Case 2: Intersect with domain condition",
-                 "math_operation": "Intersect x < -12/5 with x > 3/4 -> EMPTY SET", "sage_function": "bool", "output_type": "empty set"},
-                {"step_id": 7, "step_title": "Combine cases and numerical verification",
-                 "math_operation": "Union valid cases (x < -1) and verify with test values", "sage_function": "subs, bool", "output_type": "boolean checks"},
-            ],
+            "primary_approach": candidates[0] if candidates else "Step-by-step solution",
+            "why_this_approach": "Fallback: no scaffold was produced, so design the steps directly from the problem.",
+            "steps_outline": [],
         }
     print("Stage 2 complete — Pedagogical scaffold locked.\n")
 
@@ -750,9 +798,18 @@ Return ONLY valid JSON (no fences):
         )
     else:
         final_answer_rule = "• The LAST code cell should assign the final result to a variable named FINAL_ANSWER."
+    if n_blanks:
+        final_answer_rule += (
+            f"\n• The LAST code cell MUST also define ANSWERS, a Python list with exactly {n_blanks} entries:\n"
+            f"  ANSWERS[0] answers blank (1), ..., ANSWERS[{n_blanks - 1}] answers blank ({n_blanks}).\n"
+            "  Use the values computed in earlier cells (numbers, expressions, intervals, tuples), or strings\n"
+            "  such as 'A', 'AC', 'T' or 'NONE' for multiple-choice, true/false or 'none' blanks."
+        )
 
     while state.technical_iteration <= MAX_TECH:
         print(f"\nTechnical Iteration {state.technical_iteration}/{MAX_TECH}")
+        if os.path.exists(_nb_path()):
+            os.remove(_nb_path())
 
         task3 = Task(
             description=f"""\
@@ -761,47 +818,58 @@ Pedagogical scaffold: {json.dumps(state.scaffold, ensure_ascii=False)}
 Student profile: Level={edu}, Style={style}, Language={lang}, Detail={detail}
 Feedback from Evaluator: {tech_feedback}
 
+Problem: '{q}'
+{blanks_text}
+
 {SAGEMATH_RULES}
 
 Assemble the complete Jupyter notebook:
 0. Do NOT write a title or problem statement cell. The exact problem statement is inserted
    automatically as cell 0 (an H1 "# Problem" heading); use only ## or ### headings yourself.
 1. Approach rationale cell (approach name, student level; warm, supportive tutor voice in {lang})
-2. For each step in steps_outline:
-   - ONE markdown cell explaining the exact algebraic operation to be performed and WHY.
+2. For each step in steps_outline (design the steps yourself if the outline is empty):
+   - ONE markdown cell explaining the exact operation to be performed and WHY.
    - ONE executable SageMath code cell performing that exact step and printing the output.
-3. Conclusion markdown cell summarizing the final solution set.
+3. Conclusion markdown cell stating the final answer to every part of the problem.
 
 STRICT CODE RULES:
-• First code cell starts with: var('x')
-• DO NOT USE solve() or desolve() — use expand(), collect(), coefficient(), subs(), QQ(a)/b
+• Declare every symbolic variable with var() before using it.
+• DO NOT USE solve(), desolve(), find_root() or solve_ineq().
 • Write fractions as QQ(a)/b or a/b, never Rational(a, b)
-• Print every intermediate algebraic result with descriptive labels.
-• Correctly handle case intersections: Case 2 (x < -12/5) intersected with (x > 3/4) is EMPTY!
+• Print every intermediate result with descriptive labels.
 {final_answer_rule}
 • Call NotebookWriterTool with the JSON array of cells. Confirm save.""",
-            expected_output="Confirmation that output_tutorial.ipynb was saved.",
+            expected_output="Confirmation that the notebook was saved.",
             agent=cell_writer,
         )
-        crew3_out = str(Crew(agents=[cell_writer], tasks=[task3], verbose=True).kickoff())
+        crew3_out = _kickoff(cell_writer, task3)
 
-        if not os.path.exists("output_tutorial.ipynb"):
+        if not os.path.exists(_nb_path()):
             print("  Notebook file not found on disk — extracting from kickoff response...")
             notebook_writer_tool.run(cells_json_str=crew3_out)
 
-        notebook_written = os.path.exists("output_tutorial.ipynb")
+        notebook_written = os.path.exists(_nb_path())
         banned_calls = []
         if notebook_written:
-            cleanup_report = deterministic_notebook_cleanup("output_tutorial.ipynb")
+            cleanup_report = deterministic_notebook_cleanup()
             print(f"  {cleanup_report}")
-            banned_calls = detect_banned_functions("output_tutorial.ipynb")
+            banned_calls = detect_banned_functions()
         else:
             print("  No notebook was written in this iteration — skipping verification and technical review.")
+
+        answers_problem = None
+        if notebook_written and n_blanks:
+            captured = capture_answers()
+            state.answers, state.answers_error = captured["answers"], captured["error"]
+            if state.answers is not None and len(state.answers) != n_blanks:
+                state.answers_error = f"ANSWERS has {len(state.answers)} entries, expected {n_blanks}"
+            answers_problem = state.answers_error
+            print(f"  ANSWERS: {state.answers!r}" + (f" — {answers_problem}" if answers_problem else ""))
 
         math_verdict = None
         if notebook_written and state.formal_claim:
             print("  Verifying FINAL_ANSWER against the Modeler's FormalClaim...")
-            math_verdict = verify(state.formal_claim, notebook_code("output_tutorial.ipynb"), runner=select_runner())
+            math_verdict = verify(state.formal_claim, notebook_code(_nb_path()), runner=select_runner())
             state.math_verdict = math_verdict.status
             state.math_p_correct = math_verdict.p_correct
             failed = [f"T{e.tier} {e.checker} {e.property}: {e.detail}" for e in math_verdict.evidence if e.verdict == "fail"]
@@ -844,7 +912,7 @@ Return ONLY valid JSON (no markdown fences):
         )
 
         if notebook_written:
-            raw4 = str(Crew(agents=[evaluator], tasks=[task4], verbose=True).kickoff()).strip()
+            raw4 = _kickoff(evaluator, task4).strip()
             try:
                 eval4     = _parse_json(raw4)
                 llm_tech  = str(eval4.get("status", "")) if isinstance(eval4, dict) else "unparseable"
@@ -858,7 +926,8 @@ Return ONLY valid JSON (no markdown fences):
 
         math_status = math_verdict.status if math_verdict is not None else None
         tech_status, tech_failed = decide_technical_status(
-            llm_tech, banned_calls, math_status, state.technical_iteration, MAX_TECH, notebook_written)
+            llm_tech, banned_calls, math_status, state.technical_iteration, MAX_TECH, notebook_written,
+            answers_problem)
 
         if tech_status == "technical_approved":
             print(f"Technical loop cleared — {tech_status} (iteration {state.technical_iteration})")
@@ -879,6 +948,11 @@ Return ONLY valid JSON (no markdown fences):
             )
         if math_status in MATH_FAILURES and math_verdict.revision_instruction:
             parts.append(math_verdict.revision_instruction)
+        if answers_problem:
+            parts.append(
+                f"{answers_problem}. The last code cell must define ANSWERS as a list with exactly {n_blanks} "
+                "entries, one per answer blank in order, and every code cell must run without errors."
+            )
 
         if tech_status == "rejected":
             print(f"Technical loop exhausted — rejected; still failing: {', '.join(tech_failed)}")
@@ -891,10 +965,10 @@ Return ONLY valid JSON (no markdown fences):
     if tech_status == "rejected":
         print("Stopping: the notebook failed the technical checks, so the pedagogical stage is skipped.")
         print_summary(state, tech_status, tech_failed, "skipped", [], outputs_embedded=False)
-        return
+        return build_result(state, tech_status, tech_failed, "skipped", [], n_blanks)
 
     print("\nEmbedding pre-computed outputs into notebook cells...")
-    embed_report = embed_notebook_outputs("output_tutorial.ipynb")
+    embed_report = embed_notebook_outputs()
     print(f"  {embed_report}")
 
     ped_feedback = "First pedagogical review pass."
@@ -931,8 +1005,8 @@ Confirm save.""",
                 expected_output="Confirmation of markdown narrative update.",
                 agent=narrative_reviser,
             )
-            Crew(agents=[narrative_reviser], tasks=[task3b], verbose=True).kickoff()
-            deterministic_notebook_cleanup("output_tutorial.ipynb")
+            _kickoff(narrative_reviser, task3b)
+            deterministic_notebook_cleanup()
 
         task5 = Task(
             description=f"""\
@@ -973,7 +1047,7 @@ Return ONLY valid JSON (no markdown fences):
             agent=validator,
         )
 
-        raw5 = str(Crew(agents=[validator], tasks=[task5], verbose=True).kickoff()).strip()
+        raw5 = _kickoff(validator, task5).strip()
         try:
             eval5      = _parse_json(raw5)
             ped_status = str(eval5.get("status", "")) if isinstance(eval5, dict) else "unparseable"
@@ -1009,6 +1083,36 @@ Return ONLY valid JSON (no markdown fences):
         state.pedagogical_iteration += 1
 
     print_summary(state, tech_status, [], ped_status, ped_failed_dims, outputs_embedded=True)
+    return build_result(state, tech_status, [], ped_status, ped_failed_dims, n_blanks)
+
+
+def build_result(state, tech_status: str, tech_failed: List[str], ped_status: str, ped_failed: List[str],
+                 n_blanks: int) -> Dict[str, Any]:
+    spec = state.math_spec if isinstance(state.math_spec, dict) else {}
+    scaffold = state.scaffold if isinstance(state.scaffold, dict) else {}
+    return {
+        "question": _RUN["question"],
+        "notebook_path": _RUN["notebook_path"],
+        "approach_candidates": spec.get("approach_candidates") or [],
+        "primary_approach": scaffold.get("primary_approach"),
+        "formal_claim": state.formal_claim,
+        "math_verdict": state.math_verdict,
+        "math_p_correct": state.math_p_correct,
+        "stated_answer": state.stated_answer,
+        "stated_answer_check": state.stated_answer_check,
+        "n_blanks": n_blanks,
+        "answers": state.answers,
+        "answers_error": state.answers_error if n_blanks else None,
+        "technical_status": tech_status,
+        "technical_failed": tech_failed,
+        "technical_iterations": state.technical_iteration,
+        "pedagogical_status": ped_status,
+        "pedagogical_failed": ped_failed,
+        "pedagogical_iterations": state.pedagogical_iteration if tech_status != "rejected" else 0,
+        "usage": dict(_RUN["usage"]),
+        "math_spec": spec,
+        "scaffold": scaffold,
+    }
 
 
 def print_summary(state, tech_status: str, tech_failed: List[str], ped_status: str, ped_failed: List[str],
@@ -1026,7 +1130,10 @@ def print_summary(state, tech_status: str, tech_failed: List[str], ped_status: s
     print(f"  Pedagogical Status     : {ped_status}{ped_text}")
     print(f"  Technical Iterations   : {state.technical_iteration}")
     print(f"  Pedagogical Iterations : {state.pedagogical_iteration if not stopped else 0}")
-    print(f"  Output Notebook        : output_tutorial.ipynb")
+    print(f"  Answers                : {state.answers!r}" + (f" ({state.answers_error})" if state.answers_error and state.answers_error != "not_run" else ""))
+    usage = _RUN["usage"]
+    print(f"  Tokens                 : {usage.get('prompt_tokens', 0)} prompt, {usage.get('completion_tokens', 0)} completion")
+    print(f"  Output Notebook        : {_RUN['notebook_path']}")
     print("                           (with pre-computed outputs embedded)" if outputs_embedded
           else "                           (as last written; outputs not embedded)")
     print(f"{'=' * 60}\n")
