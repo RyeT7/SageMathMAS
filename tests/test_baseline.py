@@ -1,0 +1,68 @@
+import types
+
+import nbformat
+
+from evaluation import baseline
+
+
+def test_markdown_to_cells_splits_sage_blocks_and_keeps_other_fences():
+    text = ("## Step 1\nDifferentiate.\n\n```sage\nvar('x')\nd = diff(x^2, x)\n```\n\nIn short:\n"
+            "```text\nnot code\n```\n\n```python\nANSWERS = [d]\n```\nDone.")
+    cells = baseline.markdown_to_cells(text)
+    assert [c.cell_type for c in cells] == ["markdown", "code", "markdown", "code", "markdown"]
+    assert cells[1].source == "var('x')\nd = diff(x^2, x)"
+    assert "not code" in cells[2].source
+    assert cells[3].source == "ANSWERS = [d]" and cells[4].source == "Done."
+
+
+def test_baseline_status_and_claim_loading(tmp_path):
+    assert baseline.baseline_status(None, 2, "verified") == "accepted"
+    assert baseline.baseline_status(None, 2, "unverifiable") == "accepted"
+    assert baseline.baseline_status("ANSWERS is not defined", 2, "verified") == "rejected"
+    assert baseline.baseline_status(None, 1, "format_error") == "rejected"
+    (tmp_path / "P_v1").mkdir()
+    (tmp_path / "P_v1" / "result.json").write_text('{"formal_claim": {"kind": "equality"}}', encoding="utf-8")
+    (tmp_path / "Q_v1").mkdir()
+    (tmp_path / "Q_v1" / "result.json").write_text('{"formal_claim": null}', encoding="utf-8")
+    assert baseline.load_claim(str(tmp_path), "P_v1") == {"kind": "equality"}
+    assert baseline.load_claim(str(tmp_path), "Q_v1") is None
+    assert baseline.load_claim(str(tmp_path), "missing") is None
+
+
+def test_run_baseline_writes_notebook_and_captures_answers(tmp_path, monkeypatch):
+    sent = {}
+    reply = "Solve it.\n\n```sage\nANSWERS = [2, 3]\n```\n"
+    usage = types.SimpleNamespace(prompt_tokens=50, completion_tokens=20, total_tokens=70,
+                                  prompt_tokens_details=types.SimpleNamespace(cached_tokens=10),
+                                  completion_tokens_details=types.SimpleNamespace(reasoning_tokens=5))
+
+    def create(model, messages):
+        sent.update(model=model, prompt=messages[-1]["content"])
+        return types.SimpleNamespace(usage=usage, choices=[
+            types.SimpleNamespace(message=types.SimpleNamespace(content=reply))])
+
+    client = types.SimpleNamespace(chat=types.SimpleNamespace(completions=types.SimpleNamespace(create=create)))
+    monkeypatch.setattr(baseline, "_client", lambda: client)
+    monkeypatch.setattr(baseline.main_v4, "embed_notebook_outputs", lambda path: "embedded")
+    monkeypatch.setattr(baseline.main_v4, "capture_answers", lambda path: {"answers": ["2", "3"], "error": None})
+
+    verified = []
+    monkeypatch.setattr(baseline.main_v4, "select_runner", lambda: "runner")
+    monkeypatch.setattr(baseline.main_v4, "verify", lambda claim, code, runner: verified.append((claim, code, runner))
+                        or types.SimpleNamespace(status="incorrect", p_correct=0.001))
+
+    path = tmp_path / "run" / "notebook.ipynb"
+    claim = {"kind": "solution_set", "answer_format": "a list of values"}
+    result = baseline.run_baseline("x+1=[ANS], y=[ANS]", {"education": "University"}, str(path), 2, claim=claim)
+
+    assert sent["model"] == baseline.main_v4.OPENAI_MODEL.removeprefix("openai/")
+    assert "exactly 2 entries" in sent["prompt"] and "education level University" in sent["prompt"]
+    assert "FINAL_ANSWER, which must be a list of values" in sent["prompt"]
+    assert verified[0][0] is claim and "ANSWERS = [2, 3]" in verified[0][1] and verified[0][2] == "runner"
+    assert result["math_verdict"] == "incorrect" and result["technical_status"] == "rejected"
+    nb = nbformat.read(str(path), as_version=4)
+    assert nb.cells[0].source == baseline.main_v4.problem_statement_markdown("x+1=[ANS], y=[ANS]")
+    assert [c.cell_type for c in nb.cells] == ["markdown", "markdown", "code"]
+    assert result["answers"] == ["2", "3"] and result["system"] == "baseline"
+    assert result["usage"] == {"prompt_tokens": 50, "cached_prompt_tokens": 10, "completion_tokens": 20,
+                               "reasoning_tokens": 5, "total_tokens": 70, "successful_requests": 1}
