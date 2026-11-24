@@ -138,6 +138,24 @@ def decide_pedagogical_status(evaluation: Dict[str, Any], llm_status: str, itera
     return ("rejected" if iteration >= max_iter else "needs_narrative_revision"), failed
 
 
+def claim_symbols(claim: dict) -> List[str]:
+    objects = claim.get("objects") or {}
+    names = list(claim.get("vars") or [])
+    for key in ("var", "unknowns"):
+        value = objects.get(key)
+        names += value if isinstance(value, list) else [value] if value else []
+    return [n for n in dict.fromkeys(str(n) for n in names) if re.fullmatch(r"[A-Za-z_]\w*", n)]
+
+
+def stated_answer_code(claim: dict, text: str) -> str:
+    names = claim_symbols(claim)
+    header = f"var({' '.join(names)!r})\n" if names else ""
+    fn = str((claim.get("objects") or {}).get("function") or "")
+    if re.fullmatch(r"[A-Za-z_]\w*", fn):
+        header += f"{fn} = function({fn!r})\n"
+    return f"{header}FINAL_ANSWER = {text}"
+
+
 def check_stated_answer(claim: Optional[dict], stated: Any) -> Dict[str, Any]:
     if not claim:
         return {"status": "unchecked", "stated": stated, "detail": "no FormalClaim, so the conclusion cannot be checked"}
@@ -146,7 +164,7 @@ def check_stated_answer(claim: Optional[dict], stated: Any) -> Dict[str, Any]:
     text = str(stated).strip()
     if "\n" in text or "\r" in text or len(text) > 2000:
         return {"status": "unreadable", "stated": text, "detail": "the stated answer is not a single Sage expression"}
-    verdict = verify(claim, f"FINAL_ANSWER = {text}", runner=select_runner())
+    verdict = verify(claim, stated_answer_code(claim, text), runner=select_runner())
     status = {"verified": "verified", "unverifiable": "unverifiable", "incorrect": "incorrect"}.get(
         verdict.status, "unreadable")
     return {"status": status, "stated": text, "detail": verdict.status}
