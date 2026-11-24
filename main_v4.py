@@ -201,11 +201,18 @@ def _nb_path(path: Optional[str] = None) -> str:
     return path or _RUN["notebook_path"]
 
 
+def _llm_usage(agent) -> Dict[str, int]:
+    getter = getattr(getattr(agent, "llm", None), "get_token_usage_summary", None)
+    usage = getter() if callable(getter) else None
+    return {f: int(getattr(usage, f, 0) or 0) for f in USAGE_FIELDS}
+
+
 def _kickoff(agent, task, verbose: bool = True) -> str:
+    before = _llm_usage(agent)
     out = Crew(agents=[agent], tasks=[task], verbose=verbose).kickoff()
-    usage = getattr(out, "token_usage", None)
+    after = _llm_usage(agent)
     for f in USAGE_FIELDS:
-        _RUN["usage"][f] = _RUN["usage"].get(f, 0) + int(getattr(usage, f, 0) or 0)
+        _RUN["usage"][f] = _RUN["usage"].get(f, 0) + max(after[f] - before[f], 0)
     return str(out)
 
 
