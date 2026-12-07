@@ -84,6 +84,17 @@ def ode(eqn, ics=None):
     return wi("ode_solution", **objects)
 
 
+def ode_param(eqn, ics=None):
+    objects = {"property": "ode_solution", "ode": eqn, "function": "y", "var": "x"}
+    if ics:
+        objects["ics"] = [{"order": o, "at": a, "value": v} for o, a, v in ics]
+    return make_claim("witness", objects, vars=("x", "k"), assumptions=("k > 0",))
+
+
+DRAG = "diff(y(x), x) + (k/5)*y(x) == -9.8"
+KX = "x, k = var('x k')\n"
+
+
 DIAG = [[2, 0], [0, 3]]
 SYM = [[2, 1], [1, 2]]
 RANK1 = [[1, 2, 3], [2, 4, 6], [3, 6, 9]]
@@ -106,6 +117,8 @@ WITNESS = [
     ("ode_initial_conditions", ode(OSC, OSC_ICS), X + "FINAL_ANSWER = cos(x)", OK),
     ("ode_first_order", ode("x*diff(y(x), x) - 2*y(x) == x^3"), "x, c = var('x c')\nFINAL_ANSWER = x^3 + c*x^2", OK),
     ("ode_relation_answer", ode("diff(y(x), x) == y(x)"), "x, C = var('x C')\ny = function('y')\nFINAL_ANSWER = y(x) == C*exp(x)", OK),
+    ("ode_parameter_with_ics", ode_param(DRAG, [(0, "0", "77")]), KX + "FINAL_ANSWER = (77 + 49/k)*exp(-k*x/5) - 49/k", OK),
+    ("ode_parameter_general", ode_param("diff(y(x), x) == k*y(x)"), "x, k, C = var('x k C')\nFINAL_ANSWER = C*exp(k*x)", OK),
     ("eigen_missing_value", wi("eigenpair", matrix=DIAG), "FINAL_ANSWER = [(2, [vector([1, 0])])]", BAD),
     ("eigen_wrong_vector", wi("eigenpair", matrix=SYM), "FINAL_ANSWER = [(3, [vector([1, -1])]), (1, [vector([1, -1])])]", BAD),
     ("kernel_too_small", wi("kernel_basis", matrix=RANK1), "FINAL_ANSWER = [vector([2, -1, 0])]", BAD),
@@ -116,6 +129,10 @@ WITNESS = [
     ("ode_missing_constant", ode(OSC), X + "FINAL_ANSWER = cos(x)", BAD),
     ("ode_wrong_initial_condition", ode(OSC, OSC_ICS), X + "FINAL_ANSWER = sin(x)", BAD),
     ("ode_wrong_sign", ode("diff(y(x), x) == 2*y(x)"), "x, C = var('x C')\nFINAL_ANSWER = C*exp(-2*x)", BAD),
+    ("ode_parameter_wrong_constant", ode_param(DRAG, [(0, "0", "77")]), KX + "FINAL_ANSWER = (77 + 48/k)*exp(-k*x/5) - 48/k", BAD),
+    ("ode_parameter_wrong_ic", ode_param(DRAG, [(0, "0", "77")]), KX + "FINAL_ANSWER = (70 + 49/k)*exp(-k*x/5) - 49/k", BAD),
+    ("ode_parameter_particular_for_general", ode_param("diff(y(x), x) == k*y(x)"), KX + "FINAL_ANSWER = exp(k*x)", BAD),
+    ("format_ode_piecewise", ode_param(DRAG, [(0, "0", "77")]), KX + "FINAL_ANSWER = piecewise([([0, 0], -49/5*x + 77), ((0, oo), (77 + 49/k)*exp(-k*x/5) - 49/k)], var=x)", FMT),
     ("format_inverse_list_of_numbers", wi("inverse", matrix=[[1, 2], [3, 4]]), "FINAL_ANSWER = [1, 2]", FMT),
     ("format_kernel_wrong_length", wi("kernel_basis", matrix=RANK1), "FINAL_ANSWER = [vector([1, 2])]", FMT),
     ("format_ode_string", ode(OSC), "FINAL_ANSWER = 'cos(x)'", FMT),

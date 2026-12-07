@@ -508,10 +508,13 @@ def _wi_prep_ode():
         y = SR(raw)
     except Exception:
         raise _FormatError('FINAL_ANSWER must be an expression in %s, got %s' % (x, type(raw).__name__))
+    if 'piecewise' in str(y.operator()) or 'piecewise' in str(y):
+        raise _FormatError('FINAL_ANSWER must be a single formula, not a piecewise function; give the solution for the general case of the parameters')
     if y.has(F(x)) or (fname + '(') in str(y):
         raise _FormatError('FINAL_ANSWER still contains the unknown function %s' % fname)
-    consts = sorted([v for v in y.variables() if v != x and str(v) not in _V], key=str)
-    others = [v for v in y.variables() if v != x and str(v) in _V]
+    params = sorted([v for v in E.variables() if v != x], key=str)
+    consts = sorted([v for v in y.variables() if v != x and v not in params and str(v) not in _V], key=str)
+    others = [v for v in y.variables() if v != x and v not in params and str(v) in _V]
     if others:
         raise _FormatError('FINAL_ANSWER contains the claim variables %s' % ', '.join(map(str, others)))
     try:
@@ -527,12 +530,16 @@ def _wi_prep_ode():
         val = SR(_parse(str(ic.get('value'))))
         lhs = y.diff(x, o) if o else y
         ics.append(('%s%s(%s) = %s' % (fname, "'" * o, at, val), SR(lhs.subs({x: at}) - val)))
-    _WI.update(x=x, F=F, n=n, y=y, consts=consts, res=SR(res), ics=ics)
+    _WI.update(x=x, F=F, n=n, y=y, consts=consts, params=params, res=SR(res), ics=ics)
 
 def _wi_ode_points(tag, count):
     x = _WI['x']
-    syms = [x] + _WI['consts']
+    syms = [x] + _WI['consts'] + _WI['params']
     return _points(tag, syms, count, domain='real')
+
+def _wi_ic_points(tag):
+    syms = _WI['consts'] + _WI['params']
+    return _points(tag, syms, 4, domain='real') if syms else [{}]
 
 def _wi_t0_satisfies():
     _wi_exact()
@@ -601,7 +608,7 @@ def _wi_t1_initial_conditions():
 
 def _wi_t3_initial_conditions():
     _wi_exact()
-    pts = _points('wi-t3-ic', _WI['consts'], 4, domain='real') if _WI['consts'] else [{}]
+    pts = _wi_ic_points('wi-t3-ic')
     for name, d in _WI['ics']:
         for pt in pts:
             try:
@@ -614,7 +621,7 @@ def _wi_t3_initial_conditions():
     _ev('initial_conditions', 'undecided', False, 'every enclosure contains 0')
 
 def _wi_t4_initial_conditions():
-    pts = _points('wi-t4-ic', _WI['consts'], 4, domain='real') if _WI['consts'] else [{}]
+    pts = _wi_ic_points('wi-t4-ic')
     tol = 1e-9 if _WI['inexact'] else 1e-25
     for name, d in _WI['ics']:
         for pt in pts:
@@ -639,7 +646,7 @@ def _wi_t0_general():
     _wi_exact()
     ren = {c: SR.var('wiconst%d' % i) for i, c in enumerate(_WI['consts'])}
     J = [[SR(t).subs(ren) for t in row] for row in _wi_jac()]
-    syms = [_WI['x']] + list(ren.values())
+    syms = [_WI['x']] + list(ren.values()) + _WI['params']
     for Fr in _ratfield(syms):
         try:
             M = matrix(Fr, [[Fr(t) for t in row] for row in J])
