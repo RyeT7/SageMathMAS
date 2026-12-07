@@ -58,6 +58,10 @@ def _eq_prepare():
     if op in ('definite_integral', 'sum'):
         _EQ['lo'] = SR(_parse(_O['lower']))
         _EQ['hi'] = SR(_parse(_O['upper']))
+        if v in _eq_bound_syms():
+            u = SR.symbol('_eq_u')
+            _EQ['f'] = _EQ['f'].subs({v: u})
+            _EQ['v'] = v = u
 
     A = FINAL_ANSWER
     if isinstance(A, (str, bytes, list, tuple, dict, set, frozenset, _Vector)) or hasattr(A, 'nrows'):
@@ -85,6 +89,16 @@ def _eq_prepare():
         _EQ['sides'] = (A, diff(f, v, _EQ['order']))
     elif op in ('simplify', 'evaluate'):
         _EQ['sides'] = (A, f)
+
+def _eq_bound_syms():
+    if 'lo' not in _EQ:
+        return []
+    return sorted(set(SR(_EQ['lo']).variables()) | set(SR(_EQ['hi']).variables()), key=str)
+
+def _eq_fixed_bounds(what):
+    syms = _eq_bound_syms()
+    if syms:
+        raise _NA('the bounds of the %s depend on %s' % (what, ', '.join(map(str, syms))))
 
 def _eq_residual():
     L, R = _EQ['sides']
@@ -200,6 +214,7 @@ def _eq_t0_limit():
 
 def _eq_t0_defint():
     f, v, A = _EQ['f'], _EQ['v'], _EQ['A']
+    _eq_fixed_bounds('integral')
     if any(s != v for s in f.variables()):
         raise _NA('the integrand has free parameters')
     try:
@@ -214,6 +229,7 @@ def _eq_t0_defint():
 
 def _eq_t0_sum():
     f, v, A = _EQ['f'], _EQ['v'], _EQ['A']
+    _eq_fixed_bounds('sum')
     if _infk(_EQ['hi']) or _infk(_EQ['lo']):
         raise _NA('infinite sum')
     lo, hi = ZZ(_EQ['lo']), ZZ(_EQ['hi'])
@@ -259,6 +275,21 @@ def _eq_bk_value(b, op):
         return SR(sum(f, v, _EQ['lo'], _EQ['hi'], algorithm=b))
 
 def _eq_same(A, B, rel=1e-25):
+    syms = sorted(set(SR(A).variables()) | set(SR(B).variables()), key=str)
+    if syms:
+        used = 0
+        for pt in _points('same', syms, 5):
+            try:
+                same, hint = _eq_same(SR(A).subs(pt), SR(B).subs(pt), rel)
+            except Exception:
+                continue
+            used += 1
+            if not same:
+                where = ', '.join('%s = %s' % (k, w) for k, w in pt.items())
+                return False, ' at %s%s' % (where, hint)
+        if used == 0:
+            raise ValueError('no sample point gave finite values')
+        return True, ''
     ka, kb = _infk(A), _infk(B)
     if ka or kb:
         return ka == kb, ''
@@ -342,6 +373,7 @@ def _eq_t3():
     op = _EQ['op']
     if op == 'definite_integral':
         f, v = _EQ['f'], _EQ['v']
+        _eq_fixed_bounds('integral')
         if any(s != v for s in f.variables()) or _infk(_EQ['lo']) or _infk(_EQ['hi']):
             raise _NA('interval quadrature needs finite bounds and no parameters')
         if not _eq_entire_like(f):
@@ -458,14 +490,9 @@ def _eq_t4_limit():
     else:
         _ev('value', 'undecided', False, 'numerical approach to the limit point was inconclusive')
 
-def _eq_t4_defint():
-    f, v, A = _EQ['f'], _EQ['v'], _EQ['A']
-    if any(s != v for s in f.variables()):
-        raise _NA('the integrand has free parameters')
-    if _infk(A):
-        raise _NA('FINAL_ANSWER is infinite')
-    lo = _EQ['lo'] if not _infk(_EQ['lo']) else -Infinity
-    hi = _EQ['hi'] if not _infk(_EQ['hi']) else Infinity
+def _eq_quad(f, lo, hi, A):
+    lo = lo if not _infk(lo) else -Infinity
+    hi = hi if not _infk(hi) else Infinity
     val, err = numerical_integral(f, lo, hi, eps_abs=1e-14, eps_rel=1e-12)
     a = _cnum(A)
     if abs(a.imag()) > 1e-20:
@@ -473,14 +500,50 @@ def _eq_t4_defint():
     d = abs(a.real() - val)
     scale = max(1, abs(val))
     if d <= max(10 * err, 1e-9 * scale):
+        return 'pass', d, err
+    if d > max(1000 * err, 1e-5 * scale):
+        return 'fail', d, err
+    return 'undecided', d, err
+
+def _eq_t4_defint():
+    f, v, A = _EQ['f'], _EQ['v'], _EQ['A']
+    if any(s != v for s in f.variables()):
+        raise _NA('the integrand has free parameters')
+    if _infk(A):
+        raise _NA('FINAL_ANSWER is infinite')
+    syms = _eq_bound_syms()
+    if syms:
+        results = []
+        for pt in _points('t4-bounds', syms, 4):
+            try:
+                results.append((pt, _eq_quad(f, SR(_EQ['lo']).subs(pt), SR(_EQ['hi']).subs(pt), SR(A).subs(pt))))
+            except _NA:
+                raise
+            except Exception:
+                continue
+        if not results:
+            raise _NA('quadrature failed at every sample of the bounds')
+        for pt, (verdict, d, err) in results:
+            if verdict == 'fail':
+                where = ', '.join('%s = %s' % (k, w) for k, w in pt.items())
+                _ev('value', 'fail', False, 'adaptive quadrature at %s differs from FINAL_ANSWER by %.3e (error estimate %.1e)' % (where, float(d), float(err)))
+                return
+        if all(r[0] == 'pass' for _p, r in results):
+            _ev('value', 'pass', False, 'adaptive quadrature agrees with FINAL_ANSWER at %d sampled values of %s' % (len(results), ', '.join(map(str, syms))))
+        else:
+            _ev('value', 'undecided', False, 'adaptive quadrature is too close to call at some sampled bounds')
+        return
+    verdict, d, err = _eq_quad(f, _EQ['lo'], _EQ['hi'], A)
+    if verdict == 'pass':
         _ev('value', 'pass', False, 'adaptive quadrature agrees with FINAL_ANSWER (error estimate %.1e)' % float(err))
-    elif d > max(1000 * err, 1e-5 * scale):
+    elif verdict == 'fail':
         _ev('value', 'fail', False, 'adaptive quadrature differs from FINAL_ANSWER by %.3e (error estimate %.1e)' % (float(d), float(err)))
     else:
         _ev('value', 'undecided', False, 'adaptive quadrature is too close to call (difference %.1e, error estimate %.1e)' % (float(d), float(err)))
 
 def _eq_t4_sum():
     f, v, A = _EQ['f'], _EQ['v'], _EQ['A']
+    _eq_fixed_bounds('sum')
     if any(s != v for s in f.variables()):
         raise _NA('the summand has free parameters')
     if _infk(A):
