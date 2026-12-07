@@ -36,8 +36,13 @@ def baseline_prompt(question: str, profile: Dict[str, str], n_blanks: int,
         f"language {profile['language']}, detail level {profile['detail_level']}.",
         "Write the tutorial in Markdown. Put every piece of SageMath code in a ```sage fenced block. Each block "
         "becomes a code cell of a Jupyter notebook with a SageMath kernel, run top to bottom, and the text "
-        "between blocks becomes Markdown cells. The notebook already starts with the problem statement, so do "
-        "not repeat it.",
+        "between blocks becomes Markdown cells. Start with the lesson purpose; the problem statement is inserted "
+        "right after it automatically, so do not repeat it.",
+        "",
+        main_v4.LESSON_STANDARDS,
+        "Display computed results as rendered math with show(...) or display(Math(latex(...))), never print(). "
+        "Draw figures in 2D and call .show() on them; do not use plot3d.",
+        "",
     ]
     if n_blanks:
         lines.append(

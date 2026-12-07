@@ -1,5 +1,7 @@
+import base64
 import json
 import os
+import re
 import time
 import uuid
 
@@ -20,7 +22,49 @@ def strip_fences(code: str) -> str:
     return clean
 
 
-def run_sagecell_once(code: str, timeout: int = DEFAULT_TIMEOUT) -> tuple[str, str]:
+SHOW_HTML = re.compile(r"^\s*<html>\s*\\\((.*)\\\)\s*</html>\s*$", re.DOTALL)
+
+
+def display_text(data: dict) -> str:
+    if "text/markdown" in data:
+        return data["text/markdown"]
+    if "text/latex" in data:
+        return data["text/latex"]
+    if "text/image-filename" in data or "image/png" in data:
+        return "[figure]"
+    html = data.get("text/html")
+    if html:
+        m = SHOW_HTML.match(html)
+        return f"${m.group(1).strip()}$" if m else re.sub(r"<[^>]+>", "", html)
+    return data.get("text/plain", "")
+
+
+def notebook_data(data: dict, fetch=None) -> dict:
+    out = {}
+    name = data.get("text/image-filename")
+    if name and fetch is not None:
+        content = fetch(name)
+        if content:
+            out["image/png"] = base64.b64encode(content).decode("ascii")
+            out["text/plain"] = "<Figure>"
+            return out
+    if "image/png" in data:
+        return {"image/png": data["image/png"], "text/plain": "<Figure>"}
+    for mime in ("text/markdown", "text/latex"):
+        if mime in data:
+            out[mime] = data[mime]
+    html = data.get("text/html")
+    if html and not out:
+        m = SHOW_HTML.match(html)
+        if m:
+            out["text/latex"] = f"$\\displaystyle {m.group(1).strip()}$"
+        else:
+            out["text/html"] = html
+    out["text/plain"] = display_text(data) if out else data.get("text/plain", "")
+    return out
+
+
+def run_sagecell_events(code: str, timeout: int = DEFAULT_TIMEOUT, fetch_files: bool = False) -> list[dict]:
     resp = requests.post(
         f"{BASE_URL}/kernel",
         headers={"User-Agent": "Mozilla/5.0", "Origin": BASE_URL},
@@ -52,7 +96,15 @@ def run_sagecell_once(code: str, timeout: int = DEFAULT_TIMEOUT) -> tuple[str, s
         "parent_header": {},
     }))
 
-    stdout_parts, stderr_parts = [], []
+    def fetch(name):
+        try:
+            r = requests.get(f"{BASE_URL}/kernel/{kdata['id']}/files/{name}",
+                             headers={"User-Agent": "Mozilla/5.0"}, timeout=25)
+            return r.content if r.status_code == 200 else None
+        except Exception:
+            return None
+
+    events = []
     deadline = time.time() + timeout
     try:
         while True:
@@ -64,18 +116,47 @@ def run_sagecell_once(code: str, timeout: int = DEFAULT_TIMEOUT) -> tuple[str, s
             mtype = msg.get("header", {}).get("msg_type")
             content = msg.get("content", {})
             if mtype == "stream":
-                target = stdout_parts if content.get("name") == "stdout" else stderr_parts
-                target.append(content.get("text", ""))
+                events.append({"type": "stream", "name": content.get("name", "stdout"), "text": content.get("text", "")})
             elif mtype in ("execute_result", "display_data"):
-                stdout_parts.append(content.get("data", {}).get("text/plain", "") + "\n")
+                data = content.get("data", {})
+                events.append({"type": "display", "text": display_text(data),
+                               "data": notebook_data(data, fetch if fetch_files else None)})
             elif mtype == "error":
-                stderr_parts.append("\n".join(content.get("traceback", [])))
+                events.append({"type": "error", "text": "\n".join(content.get("traceback", []))})
             elif mtype == "status" and content.get("execution_state") == "idle":
                 break
     finally:
         ws.close()
+    return events
 
+
+def events_text(events: list[dict]) -> tuple[str, str]:
+    stdout_parts, stderr_parts = [], []
+    for e in events:
+        if e["type"] == "stream":
+            (stdout_parts if e["name"] == "stdout" else stderr_parts).append(e["text"])
+        elif e["type"] == "display":
+            stdout_parts.append(e["text"] + "\n")
+        else:
+            stderr_parts.append(e["text"])
     return "".join(stdout_parts), "".join(stderr_parts)
+
+
+def run_sagecell_once(code: str, timeout: int = DEFAULT_TIMEOUT) -> tuple[str, str]:
+    return events_text(run_sagecell_events(code, timeout))
+
+
+def run_sagecell_rich(code: str, timeout: int = DEFAULT_TIMEOUT, retries: int = MAX_RETRIES) -> list[dict]:
+    clean = strip_fences(code)
+    last_err = ""
+    for attempt in range(1, retries + 1):
+        try:
+            return run_sagecell_events(clean, timeout, fetch_files=True)
+        except Exception as e:
+            last_err = str(e)
+            if attempt < retries:
+                time.sleep(2 * attempt)
+    raise RuntimeError(f"Kernel execution failed after {retries} attempts: {last_err}")
 
 
 def run_sagecell(code: str, timeout: int = DEFAULT_TIMEOUT, retries: int = MAX_RETRIES) -> tuple[str, str]:

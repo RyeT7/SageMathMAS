@@ -6,7 +6,7 @@ import uuid
 from typing import Optional, List, Dict, Any
 
 from dotenv import load_dotenv
-from sagecell_client import run_sagecell, select_runner
+from sagecell_client import run_sagecell, run_sagecell_rich, select_runner
 from verifier import implemented_kinds, new_claim, notebook_code, verify
 from crewai import Agent, Task, Crew
 from crewai.tools import tool
@@ -35,51 +35,117 @@ USER_PROFILE = {
     "detail_level": "Detailed",
 }
 
-SAGEMATH_RULES = """\
-STRICT SAGEMATH SYNTAX & PEDAGOGY RULES:
-
-1. ABSOLUTELY NO BLACK-BOX SOLVERS:
-   • DO NOT use solve(), desolve(), find_root(), or solve_ineq().
-   • The tutorial MUST teach procedural mathematics by showing each algebraic
-     step clearly so the student learns how to solve by hand using computation.
-
-2. PREFERRED OPERATIONS (show every intermediate result):
-   • Prefer elementary operations that expose each step (listed below).
-   • diff(), integrate(), limit(), sum(), series and matrix methods are allowed when the
-     problem needs them, but print the expression before and after each such call and
-     explain the rule being applied; never jump straight to the final answer.
-   • var('x')                          — declare every symbolic variable first
-   • expr.expand()                     — expand algebraic products and powers
-   • expr.collect(x)                   — collect terms by variable x
-   • expr.coefficient(x, 1)            — extract coefficient of x
-   • expr.subs(x=value)               — substitute numerical/symbolic value
-   • bool(lhs > rhs)                   — verify inequality numerically
-   • QQ(a)/b                           — exact rational fraction a/b (e.g. QQ(3)/4 is 3/4)
-     NEVER write Rational(a, b): in Sage the second argument is a number base,
-     so Rational(3, 4) is 3, not 3/4.
-   • show(expr) or print(label, expr)  — print every intermediate step clearly
-
-3. ONLY WHEN THE PROBLEM IS AN ABSOLUTE VALUE INEQUALITY (|A| > B), use this workflow:
-   • Step A: Clear positive denominators by multiplying both sides.
-   • Step B: Case 1: Assume inner expression A >= 0.
-             Replace |A| with A. Solve inequality by:
-             1. Subtracting terms to collect x on LHS.
-             2. Dividing by coefficient (if negative, reverse inequality!).
-             3. Intersecting the result with the Case 1 domain condition (A >= 0).
-   • Step C: Case 2: Assume inner expression A < 0.
-             Replace |A| with -A. Solve inequality by:
-             1. Expanding and moving terms.
-             2. Dividing by coefficient (reversing sign if negative).
-             3. Intersecting with the Case 2 domain condition (A < 0).
-                CRITICAL: If the intersection is empty, explicitly explain that
-                Case 2 yields NO valid solutions!
-   • Step D: Union the valid solution sets from both cases.
-   • Step E: Verify test values inside and outside the solution set with bool().
+SAGEMATH_RULES = r"""SAGEMATH RULES
+• No solve(), desolve(), find_root() or solve_ineq(): show each step yourself. diff, integral, limit, sum,
+  series and matrix methods are allowed; display the expression before and after.
+• Declare symbols with var() first. Fractions: QQ(3)/4 or 3/4, never Rational(3, 4) (its 2nd argument is a base).
+• Display every result with show_step(r"Label with $math$", value) from the setup cell; never print().
+  Write labels as double-quoted raw strings: a prime in r'$f'(x)$' ends the string.
+• These are methods, not functions: expr.trig_reduce(), expr.simplify_full(), expr.simplify_trig(),
+  expr.collect(x), expr.coefficient(x, n), expr.partial_fraction(x), expr.roots(x).
+• Substitute with expr.subs(t=value); never call an expression, expr(value). In an ODE declare
+  v = function('v') and write v(t) and v(0).
+• Series: expr.series(k == 0, n) or expr.taylor(k, 0, n), never expr.series(k, 0, n).
+• Definite integral with a symbolic bound: simplify the integrand first, add assume(t > 0) if Sage asks.
+  To show a formula without evaluating it, pass hold=True: integral(f, u, 0, t, hold=True).
+• Never name a variable after a Sage function (point, plot, line, arrow, text, vector, sum, diff, limit).
+• Code is Python: no math notation such as [0, oo) inside code.
+• Figures: 2D only (plot, parametric_plot, implicit_plot, region_plot, list_plot, plot_vector_field,
+  point, line, arrow), label the axes, and call .show().
 """
 
 
+LESSON_STANDARDS = r"""LESSON STANDARDS
+• Purpose first: "# <lesson title>", "## What you will learn" (2-4 objectives, "You will be able to ...")
+  and why the skill matters. No solving here.
+• "## The big idea": one everyday analogy or short story, mapped part by part to the math, and where it
+  stops working. It must be mathematically faithful.
+• All mathematics in LaTeX, $...$ inline or $$...$$ displayed, also in result labels. Never plain text
+  (x^2, sqrt(2), <=), Unicode symbols (≤, π) or backticks.
+• Every computed result is shown as rendered math with a short label, never as printed text.
+• At least one figure; for a process (iteration, sum, ODE, sequence), a simulation that plots successive
+  states. Say what to look for before the figure and what it shows after it.
+• The last cell is "## Summary": the answer to every part, "### What you learned" (3-5 bullets matching
+  the objectives) and "### Watch out for" (the most common mistake).
+"""
+
+
+INVALID_ESCAPE = re.compile(r'\\\\|\\u(?![0-9a-fA-F]{4})|\\(?!["\\/bfnrtu])')
+LATEX_AFTER_ESCAPE = {
+    "\f": ("f", "rac|orall|lat"),
+    "\b": ("b", "egin|eta|ar|inom|ig|igl|igr|igcup|igcap|oldsymbol|oxed|ullet|ackslash|ecause|mod"),
+    "\t": ("t", "heta|imes|o|an|anh|ext|extbf|extit|extrm|extstyle|frac|op|au|ilde|herefore|riangle"),
+    "\r": ("r", "ight|ho|angle|ightarrow|m|floor|ceil|vert|brace"),
+    "\n": ("n", "eq|e|abla|u|eg|ot|otin|mid|ewline|olimits"),
+}
+
+
+def repair_latex_escapes(text: str) -> str:
+    return INVALID_ESCAPE.sub(lambda m: m.group(0) if m.group(0) == "\\\\" else "\\\\" + m.group(0)[1:], text)
+
+
+def _open_math(before: str) -> bool:
+    line = before[before.rfind("\n") + 1:]
+    return len(re.findall(r"(?<!\\)\$\$|(?<!\\)\$", line)) % 2 == 1
+
+
+def unescape_newlines(text: str) -> str:
+    out, i = [], 0
+    for x in re.finditer(r"\\?\\n", text):
+        out.append(text[i:x.start()])
+        latex = re.match(rf"(?:{LATEX_AFTER_ESCAPE[chr(10)][1]})(?![A-Za-z])", text[x.end():])
+        out.append(x.group(0) if latex and _open_math("".join(out)) else "\n")
+        i = x.end()
+    out.append(text[i:])
+    return "".join(out)
+
+
+def restore_latex(s: str) -> str:
+    out: List[str] = []
+    for i, ch in enumerate(s):
+        if ch in LATEX_AFTER_ESCAPE:
+            letter, rest = LATEX_AFTER_ESCAPE[ch]
+            if re.match(rf"(?:{rest})(?![A-Za-z])", s[i + 1:]):
+                prev = out[-1][-1] if out else "\n"
+                if (ch in "\f\b" or (ch in "\t\r" and prev not in "\n\t")
+                        or (ch == "\n" and _open_math("".join(out)))):
+                    out.append("\\" + letter)
+                    continue
+        out.append(ch)
+    return "".join(out)
+
+
+def _restore_latex_in(value):
+    if isinstance(value, str):
+        return restore_latex(value)
+    if isinstance(value, list):
+        return [_restore_latex_in(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _restore_latex_in(v) for k, v in value.items()}
+    return value
+
+
+SPACE_BEFORE_PRIME = r"(?<!\\)\\(?:[,:;! >]|quad|qquad|thinspace|medspace|thickspace|negthinspace)\s*(?='{0})"
+
+
+def katex_safe(text: str, code: bool = False) -> str:
+    return re.sub(SPACE_BEFORE_PRIME.format(r"[\w(]" if code else ""), "", text)
+
+
+def katex_safe_outputs(outputs) -> None:
+    for o in outputs:
+        data = o.get("data") or {}
+        for kind in ("text/markdown", "text/latex"):
+            if isinstance(data.get(kind), str):
+                data[kind] = katex_safe(data[kind])
+
+
 def _parse_json(raw: str) -> dict:
-    text = str(raw).strip()
+    return _restore_latex_in(_decode_json(raw))
+
+
+def _decode_json(raw: str) -> dict:
+    text = repair_latex_escapes(str(raw).strip())
 
     try:
         return json.loads(text)
@@ -117,13 +183,14 @@ def _parse_json(raw: str) -> dict:
 PED_DIMENSIONS = (
     "implicit_question_answered", "tone_match", "language_consistency",
     "level_appropriateness", "detail_level_match", "no_meta_commentary",
+    "purpose_stated", "intuition_built", "visualization_explained", "summary_recaps_learning",
 )
 
 ANSWER_CHECK_PASS = ("verified", "unverifiable", "unchecked")
 
 
 def decide_pedagogical_status(evaluation: Dict[str, Any], llm_status: str, iteration: int, max_iter: int,
-                              answer_check: str = "unchecked"):
+                              answer_check: str = "unchecked", notation_ok: bool = True):
     scores = evaluation.get("dimension_scores")
     if isinstance(scores, dict) and scores:
         failed = [d for d in PED_DIMENSIONS if scores.get(d) is not True]
@@ -133,6 +200,8 @@ def decide_pedagogical_status(evaluation: Dict[str, Any], llm_status: str, itera
         failed = ["dimension_scores_missing"]
     if answer_check not in ANSWER_CHECK_PASS:
         failed.append(f"conclusion_matches_answer ({answer_check})")
+    if not notation_ok:
+        failed.append("latex_notation")
     if not failed:
         return "approved", []
     return ("rejected" if iteration >= max_iter else "needs_narrative_revision"), failed
@@ -172,14 +241,14 @@ def check_stated_answer(claim: Optional[dict], stated: Any) -> Dict[str, Any]:
 
 def stated_answer_feedback(check: Dict[str, Any]) -> str:
     if check["status"] == "missing":
-        return ("The conclusion cell does not state the final answer. State it explicitly, "
-                "taken from the result printed by the FINAL_ANSWER code cell.")
+        return ("The summary cell does not state the final answer. State it explicitly, "
+                "taken from the result displayed by the FINAL_ANSWER code cell.")
     if check["status"] == "incorrect":
-        return (f"The conclusion cell states the final answer as {check['stated']}, which the verifier found to be "
-                "incorrect. Rewrite the conclusion so it states exactly the result printed by the FINAL_ANSWER "
+        return (f"The summary cell states the final answer as {check['stated']}, which the verifier found to be "
+                "incorrect. Rewrite the summary so it states exactly the result displayed by the FINAL_ANSWER "
                 "code cell, and make the step explanations agree with the code outputs.")
-    return (f"The final answer stated in the conclusion could not be read ({check['stated']!r}). State the final "
-            "answer explicitly and unambiguously, exactly as printed by the FINAL_ANSWER code cell.")
+    return (f"The final answer stated in the summary could not be read ({check['stated']!r}). State the final "
+            "answer explicitly and unambiguously, exactly as displayed by the FINAL_ANSWER code cell.")
 
 
 MATH_FAILURES = ("incorrect", "format_error", "execution_error")
@@ -187,10 +256,10 @@ MATH_FAILURES = ("incorrect", "format_error", "execution_error")
 
 def decide_technical_status(llm_status: str, banned_calls: List[Dict[str, Any]], math_status: Optional[str],
                             iteration: int, max_iter: int, notebook_written: bool = True,
-                            answers_problem: Optional[str] = None):
+                            answers_problem: Optional[str] = None, structure_problems: Optional[List[str]] = None):
     if not notebook_written:
         return ("rejected" if iteration >= max_iter else "needs_technical_revision"), ["notebook_not_written"]
-    failed = []
+    failed = [f"structure: {p}" for p in structure_problems or []]
     if answers_problem:
         failed.append(f"answers: {answers_problem}")
     if banned_calls:
@@ -234,10 +303,21 @@ def _kickoff(agent, task, verbose: bool = True) -> str:
     return str(out)
 
 
+ROLE_KEY = "mas_role"
+ROLES = ("purpose", "intuition", "approach", "step", "visualization", "check", "summary")
+SETUP_LOCK = "setup"
+SETUP_CODE = r'''from IPython.display import display, Markdown, Math
+
+
+def show_step(label, *values):
+    body = r",\quad ".join(latex(v) for v in values)
+    display(Markdown(rf"**{label}:** $\displaystyle {body}$"))'''
+
+
 def problem_statement_markdown(question: str) -> str:
     counter = iter(range(1, 100000))
     body = re.sub(r"\[ANS\]", lambda _: f"**({next(counter)})** \\_\\_\\_", question.strip())
-    return f"# Problem\n\n{body}"
+    return f"## Problem\n\n{body}"
 
 
 def problem_statement_cell(question: str):
@@ -246,31 +326,268 @@ def problem_statement_cell(question: str):
     return cell
 
 
+def setup_cell():
+    cell = new_code_cell(SETUP_CODE)
+    cell.metadata[LOCK_KEY] = SETUP_LOCK
+    return cell
+
+
 def _is_locked(cell) -> bool:
     return bool(cell.get("metadata", {}).get(LOCK_KEY))
 
 
-def enforce_problem_statement(nb, question: str) -> List[str]:
+def _role(cell) -> str:
+    return str(cell.get("metadata", {}).get(ROLE_KEY, ""))
+
+
+def _signature(cells) -> List[tuple]:
+    return [(c.cell_type, c.source, c.get("metadata", {}).get(LOCK_KEY)) for c in cells]
+
+
+def enforce_structure(nb, question: str, setup: bool = True) -> List[str]:
     changes = []
-    expected = problem_statement_markdown(question)
-    first = nb.cells[0] if nb.cells else None
-    others = [c for c in nb.cells[1:] if not _is_locked(c)]
-    if len(others) != len(nb.cells) - 1:
-        changes.append("removed a duplicate problem statement cell")
-    if first is None or not _is_locked(first):
-        if first is not None and first.cell_type == "markdown" and first.source.lstrip().startswith("# "):
-            changes.append("replaced the agent's own title cell with the fixed problem statement")
-        else:
-            if first is not None:
-                others.insert(0, first)
-            changes.append("inserted the fixed problem statement as cell 0")
-        nb.cells = [problem_statement_cell(question)] + others
-    elif first.source != expected or first.cell_type != "markdown":
-        nb.cells = [problem_statement_cell(question)] + others
-        changes.append("restored the fixed problem statement in cell 0")
-    else:
-        nb.cells = [first] + others
+    before = _signature(nb.cells)
+    rest = [c for c in nb.cells if not _is_locked(c)]
+    lead = []
+    while rest and rest[0].cell_type == "markdown" and _role(rest[0]) == "purpose":
+        lead.append(rest.pop(0))
+    if (not lead and rest and rest[0].cell_type == "markdown" and not _role(rest[0])
+            and rest[0].source.lstrip().startswith("# ")):
+        rest[0].metadata[ROLE_KEY] = "purpose"
+        lead.append(rest.pop(0))
+        changes.append("treated the leading title cell as the lesson purpose")
+    nb.cells = lead + [problem_statement_cell(question)] + ([setup_cell()] if setup else []) + rest
+    if _signature(nb.cells) != before:
+        fixed = "the fixed problem statement" + (" and setup cell" if setup else "")
+        changes.append(f"placed {fixed} after the lesson purpose" if lead else f"placed {fixed} at the top")
     return changes
+
+
+def enforce_problem_statement(nb, question: str) -> List[str]:
+    return enforce_structure(nb, question, setup=False)
+
+
+STRUCTURE_FEEDBACK = {
+    "purpose_missing": ('Start the notebook with a markdown cell with "role": "purpose" (lesson title, What you will '
+                        'learn, why it matters); the problem statement is inserted right after it automatically.'),
+    "intuition_missing": ('Add a markdown cell with "role": "intuition" ("## The big idea"): an everyday analogy or '
+                          'short story, mapped part by part to the math, with where the analogy stops working.'),
+    "summary_missing": ('End the notebook with a markdown cell with "role": "summary" ("## Summary": the answer to '
+                        'every part, What you learned, Watch out for). It must be the very last cell, after the '
+                        'FINAL_ANSWER code cell.'),
+    "visualization_missing": ('No figure was produced. Add a code cell with "role": "visualization" that builds a 2D '
+                              'graphic (plot, parametric_plot, implicit_plot, contour_plot, region_plot, list_plot, '
+                              'plot_vector_field, points, line, arrow, ...) and calls .show() on it, with a markdown '
+                              'cell before it saying what to look for. Do not use plot3d.'),
+    "print_used": ('Do not use print(). Display every result as rendered math with show_step("label", value) from '
+                   'the setup cell, or show(value); use display(Markdown("...")) for a sentence.'),
+    "notebook_did_not_run": "The notebook did not run to the end; every code cell must run without errors.",
+    "output_not_latex": ('A displayed output contains math written as plain text. Write math in show_step labels and '
+                         'display(Markdown(...)) text as LaTeX, e.g. show_step(r"Derivative $f\'(x)$", d), and pass '
+                         'expressions as values so they are rendered with latex().'),
+}
+
+
+MATH_DELIMITED = re.compile(r"\$\$.*?\$\$|\$[^$\n]+?\$|\\\(.*?\\\)|\\\[.*?\\\]", re.DOTALL)
+PLAIN_MATH = (
+    re.compile(r"[A-Za-z0-9)\]]\s*\^\s*[-\w({]"),
+    re.compile(r"\b(?:sqrt|sin|cos|tan|cot|sec|csc|arcsin|arccos|arctan|sinh|cosh|tanh|ln|log|exp)\s*\("),
+    re.compile(r"(?<![*\w])(?:\d+|[A-Za-z])\s*\*\s*(?:\d+|[A-Za-z(])(?![*\w])"),
+    re.compile(r"<=|>=|!=|=<|=>"),
+    re.compile(r"[≤≥≠√π∞∫∑∏±×÷⇒∈∉∪∩⊆⊂ℝ]"),
+    re.compile(r"(?<![\w$\\])[A-Za-z]\s*(?:<|>|=)\s*-?\d"),
+    re.compile(r"(?<![\w./])\d+\s*/\s*\d+(?![\w./])"),
+)
+
+
+def plain_math(text: str, limit: int = 4) -> List[str]:
+    t = re.sub(r"```.*?```", " ", str(text), flags=re.DOTALL)
+    t = MATH_DELIMITED.sub(" ", t)
+    t = re.sub(r"`([^`\n]+)`", r" \1 ", t)
+    t = t.replace("**", " ").replace("__", " ")
+    hits: List[str] = []
+    for pattern in PLAIN_MATH:
+        for m in pattern.finditer(t):
+            snippet = t[max(0, m.start() - 12):m.end() + 12].strip().replace("\n", " ")
+            if snippet not in hits:
+                hits.append(snippet)
+    return hits[:limit]
+
+
+def notation_issues(nb) -> List[Dict[str, Any]]:
+    issues = []
+    for i, c in enumerate(nb.cells):
+        if c.cell_type == "markdown" and not _is_locked(c):
+            hits = plain_math(c.source)
+            if hits:
+                issues.append({"cell": i, "plain_text_math": hits})
+    return issues
+
+
+def notation_feedback(issues: List[Dict[str, Any]]) -> str:
+    cells = "; ".join(f"cell {x['cell']}: " + ", ".join(repr(h) for h in x["plain_text_math"]) for x in issues)
+    return ("Write all mathematics in LaTeX ($...$ inline, $$...$$ displayed), never as plain text, Unicode symbols "
+            f"or inside backticks. Plain-text math found in {cells}.")
+
+
+def output_plain_math(nb) -> List[str]:
+    hits = []
+    for c in nb.cells:
+        if c.cell_type == "code" and not _is_locked(c):
+            for o in c.get("outputs", []):
+                text = (o.get("data") or {}).get("text/markdown")
+                if text:
+                    hits += plain_math(text)
+    return hits
+
+
+def has_figure(cell) -> bool:
+    return any("image/png" in (o.get("data") or {}) for o in cell.get("outputs", []))
+
+
+def check_structure(nb, outputs_embedded: bool = True) -> List[str]:
+    problems = []
+    cells = nb.cells
+    problem_at = next((i for i, c in enumerate(cells)
+                       if c.get("metadata", {}).get(LOCK_KEY) == PROBLEM_STATEMENT_LOCK), None)
+    purpose = [i for i, c in enumerate(cells) if c.cell_type == "markdown" and _role(c) == "purpose"]
+    if not purpose or problem_at is None or purpose[0] > problem_at:
+        problems.append("purpose_missing")
+    if not any(c.cell_type == "markdown" and _role(c) == "intuition" for c in cells):
+        problems.append("intuition_missing")
+    if not cells or cells[-1].cell_type != "markdown" or _role(cells[-1]) != "summary":
+        problems.append("summary_missing")
+    if not outputs_embedded:
+        problems.append("notebook_did_not_run")
+    elif not any(c.cell_type == "code" and has_figure(c) for c in cells):
+        problems.append("visualization_missing")
+    if any(c.cell_type == "code" and not _is_locked(c) and re.search(r"\bprint\s*\(", c.source) for c in cells):
+        problems.append("print_used")
+    if outputs_embedded and output_plain_math(nb):
+        problems.append("output_not_latex")
+    return problems
+
+
+def outputs_text(cell, limit: int = 600) -> str:
+    parts = []
+    for o in cell.get("outputs", []):
+        if o.get("output_type") == "stream":
+            parts.append(o.get("text", ""))
+        else:
+            d = o.get("data") or {}
+            parts.append("[figure]" if "image/png" in d
+                         else d.get("text/markdown") or d.get("text/latex") or d.get("text/plain", ""))
+    text = "\n".join(p.strip() for p in parts if p and p.strip())
+    return text[:limit] + (" ..." if len(text) > limit else "")
+
+
+METHOD_ONLY = ("trig_reduce", "trig_expand", "trig_simplify", "simplify_trig", "simplify_full", "full_simplify",
+               "simplify_rational", "rational_simplify", "simplify_log", "log_simplify", "canonicalize_radical",
+               "simplify_factorial", "factorial_simplify", "expand_trig", "expand_log", "log_expand",
+               "expand_rational", "collect", "collect_common_factors", "coefficient", "coefficients",
+               "partial_fraction", "combine", "roots", "subs", "substitute", "reduce_trig")
+
+
+def _defined_names(source: str) -> set:
+    return set(re.findall(r"^\s*def\s+(\w+)", source, re.M)) | set(re.findall(r"^\s*(\w+)\s*=(?!=)", source, re.M))
+
+
+def _calls(source: str, names, skip: set = frozenset()) -> List[Dict[str, Any]]:
+    import io
+    import tokenize
+    names = [n for n in names if n not in skip]
+    if not names:
+        return []
+    try:
+        toks = [t for t in tokenize.generate_tokens(io.StringIO(source).readline)
+                if t.type not in (tokenize.COMMENT, tokenize.NL, tokenize.NEWLINE, tokenize.INDENT, tokenize.DEDENT)]
+    except (tokenize.TokenError, IndentationError, SyntaxError):
+        return [{"name": n, "start": None} for n in re.findall(rf"(?<![\w.])({'|'.join(names)})\s*\(", source)]
+    lines = source.splitlines(keepends=True)
+    offset = lambda pos: sum(len(l) for l in lines[:pos[0] - 1]) + pos[1]
+    calls = []
+    for k, t in enumerate(toks[:-1]):
+        if (t.type != tokenize.NAME or t.string not in names
+                or toks[k + 1].string != "(" or (k and toks[k - 1].string in (".", "def"))):
+            continue
+        depth, commas, end, after = 0, [], None, ""
+        for j, u in enumerate(toks[k + 1:], start=k + 1):
+            if u.string in "([{" and u.type == tokenize.OP:
+                depth += 1
+            elif u.string in ")]}" and u.type == tokenize.OP:
+                depth -= 1
+                if depth == 0:
+                    end = offset(u.start)
+                    after = toks[j + 1].string if j + 1 < len(toks) else ""
+                    break
+            elif u.string == "," and depth == 1:
+                commas.append(offset(u.start))
+        calls.append({"name": t.string, "start": offset(t.start), "open": offset(toks[k + 1].start),
+                      "end": end, "commas": commas, "after": after})
+    return calls
+
+
+def _call_args(source: str, call: Dict[str, Any]) -> List[str]:
+    bounds = [call["open"]] + call["commas"] + [call["end"]]
+    return [source[a + 1:b].strip() for a, b in zip(bounds, bounds[1:])]
+
+
+def _method_calls(source: str, skip: set = frozenset()) -> List[Dict[str, Any]]:
+    return _calls(source, METHOD_ONLY, skip)
+
+
+APPLIED_FUNCTION = re.compile(r"^[ \t]*(\w+)[ \t]*=[ \t]*function\(\s*['\"]\w+['\"]\s*\)\(([\w\s,]+)\)[ \t]*$", re.M)
+
+
+def applied_functions(source: str) -> Dict[str, List[str]]:
+    found = {}
+    for name, args in APPLIED_FUNCTION.findall(source):
+        if len(re.findall(rf"^[ \t]*{name}[ \t]*=(?!=)", source, re.M)) == 1:
+            found[name] = [a.strip() for a in args.split(",") if a.strip()]
+    return found
+
+
+def fix_applied_function_calls(source: str, applied: Dict[str, List[str]]) -> tuple:
+    fixed, skip = [], set()
+    for _ in range(50):
+        call = next((c for c in _calls(source, applied, skip)
+                     if c["start"] is not None and c["end"] is not None and c["after"] != "="), None)
+        if call is None:
+            break
+        args, params = _call_args(source, call), applied[call["name"]]
+        if len(args) != len(params) or any(re.match(r"^\w+\s*=(?!=)", a) for a in args):
+            skip.add(call["name"])
+            continue
+        if args == params:
+            new = call["name"]
+        else:
+            new = f"{call['name']}.subs(" + ", ".join(f"{p}={a}" for p, a in zip(params, args)) + ")"
+        source = source[:call["start"]] + new + source[call["end"] + 1:]
+        fixed.append(f"{call['name']}({', '.join(args)})")
+    return source, fixed
+
+
+def fix_method_calls(source: str, skip: set = frozenset()) -> tuple:
+    fixed = []
+    for _ in range(50):
+        call = next((c for c in _method_calls(source, skip) if c["start"] is not None and c["end"] is not None), None)
+        if call is None:
+            break
+        args = _call_args(source, call)
+        if not args[0]:
+            break
+        receiver = args[0] if re.fullmatch(r"[\w.]+", args[0]) else f"({args[0]})"
+        rest = ", ".join(a for a in args[1:] if a)
+        source = source[:call["start"]] + f"{receiver}.{call['name']}({rest})" + source[call["end"] + 1:]
+        fixed.append(call["name"])
+    return source, fixed
+
+
+def method_call_feedback(names: List[str]) -> str:
+    listed = ", ".join(sorted(set(names)))
+    return (f"These Sage operations exist only as methods, not as functions: {listed}. "
+            "Call them on the expression, e.g. expr.trig_reduce(), expr.simplify_full(), expr.collect(x), "
+            "expr.subs(x=2).")
 
 
 def detect_banned_functions(notebook_path: Optional[str] = None) -> List[Dict[str, Any]]:
@@ -284,10 +601,12 @@ def detect_banned_functions(notebook_path: Optional[str] = None) -> List[Dict[st
     violations = []
     banned_pattern = re.compile(r"\b(solve|desolve|find_root|solve_ineq)\s*\(")
     rational_base_pattern = re.compile(r"\bRational\s*\(\s*[^(),]+,\s*[^()]+\)")
+    defined = _defined_names("\n".join(c.source for c in nb.cells if c.cell_type == "code"))
     for i, cell in enumerate(nb.cells):
         if cell.cell_type == "code":
             matches = banned_pattern.findall(cell.source)
             matches += ["Rational(a, b)"] * len(rational_base_pattern.findall(cell.source))
+            matches += [f"{c['name']}() as a function" for c in _method_calls(cell.source, defined)]
             if matches:
                 violations.append({
                     "cell_index": i,
@@ -318,6 +637,9 @@ def deterministic_notebook_cleanup(notebook_path: Optional[str] = None) -> str:
         nb = nbformat.read(f, as_version=4)
 
     changes = []
+    all_code = "\n".join(c.source for c in nb.cells if c.cell_type == "code" and not _is_locked(c))
+    defined = _defined_names(all_code)
+    applied = applied_functions(all_code)
     for i, cell in enumerate(nb.cells):
         src = cell.source
 
@@ -327,9 +649,16 @@ def deterministic_notebook_cleanup(notebook_path: Optional[str] = None) -> str:
             if cleaned != src:
                 cell.source = cleaned
                 changes.append(f"Cell {i}: stripped code fences")
+            if not _is_locked(cell):
+                cell.source, fixed = fix_method_calls(cell.source, defined)
+                if fixed:
+                    changes.append(f"Cell {i}: rewrote {', '.join(fixed)}(...) as method call(s)")
+                cell.source, subs = fix_applied_function_calls(cell.source, applied)
+                if subs:
+                    changes.append(f"Cell {i}: rewrote {', '.join(subs)} as .subs(...) on the applied function")
 
         if cell.cell_type == "markdown":
-            cleaned = cell.source.replace("\\\\n", "\n").replace("\\n", "\n")
+            cleaned = unescape_newlines(cell.source)
             if cleaned != cell.source:
                 cell.source = cleaned
                 changes.append(f"Cell {i}: unescaped newlines")
@@ -347,12 +676,12 @@ def deterministic_notebook_cleanup(notebook_path: Optional[str] = None) -> str:
             cell.source = cleaned
             changes.append(f"Cell {i}: normalized line endings")
 
-    changes += enforce_problem_statement(nb, _RUN["question"])
+    changes += enforce_structure(nb, _RUN["question"])
 
     with open(notebook_path, "w", encoding="utf-8") as f:
         nbformat.write(nb, f)
 
-    return f"MIDDLEWARE: {len(changes)} fix(es) applied." if changes else "MIDDLEWARE: Notebook clean."
+    return f"MIDDLEWARE: {len(changes)} fix(es) applied: {'; '.join(changes)}" if changes else "MIDDLEWARE: Notebook clean."
 
 
 def capture_answers(notebook_path: Optional[str] = None) -> Dict[str, Any]:
@@ -401,33 +730,54 @@ def embed_notebook_outputs(notebook_path: Optional[str] = None) -> str:
         nb.cells[idx].source for idx in code_indices
     ) + f'\nprint("{BOUNDARY}")'
 
-    result = _execute_sagemath(script)
-    if result.startswith("FAILED"):
-        return f"Output embedding skipped due to REPL failure:\n{result}"
+    try:
+        events = run_sagecell_rich(script, timeout=REPL_OVERALL_TIMEOUT, retries=MAX_REPL_RETRIES)
+    except Exception as e:
+        return f"Output embedding skipped due to REPL failure:\n{e}"
+    errors = [e["text"] for e in events if e["type"] == "error"]
+    if errors:
+        return "Output embedding skipped due to REPL failure:\n" + re.sub(r"\x1b\[[0-9;]*m", "", errors[-1])[-800:]
 
-    raw_out  = result.replace("SUCCESS:\n", "").replace("SUCCESS:", "").strip()
-    segments = raw_out.split(BOUNDARY)
-
-    embedded = 0
+    per_cell = outputs_from_events(events, BOUNDARY, len(code_indices))
+    embedded = figures = 0
     for j, cell_idx in enumerate(code_indices):
-        cell_out = segments[j].strip() if j < len(segments) else ""
         nb.cells[cell_idx].execution_count = j + 1
-        if cell_out:
-            nb.cells[cell_idx].outputs = [
-                new_output(
-                    output_type="stream",
-                    name="stdout",
-                    text=cell_out + "\n",
-                )
-            ]
-            embedded += 1
-        else:
-            nb.cells[cell_idx].outputs = []
+        katex_safe_outputs(per_cell[j])
+        nb.cells[cell_idx].outputs = per_cell[j]
+        embedded += bool(per_cell[j])
+        figures += sum("image/png" in (o.get("data") or {}) for o in per_cell[j])
 
     with open(notebook_path, "w", encoding="utf-8") as f:
         nbformat.write(nb, f)
 
-    return f"SUCCESS: Embedded outputs in {embedded}/{len(code_indices)} code cells."
+    return f"SUCCESS: Embedded outputs in {embedded}/{len(code_indices)} code cells ({figures} figure(s))."
+
+
+def outputs_from_events(events: List[Dict[str, Any]], boundary: str, n_cells: int) -> List[List[Any]]:
+    segments: List[List[tuple]] = [[] for _ in range(n_cells)]
+    i = 0
+    for e in events:
+        if e["type"] == "stream":
+            for piece in re.split(r"(?<=\n)", e["text"]):
+                if piece.strip() == boundary:
+                    i += 1
+                elif piece and i < n_cells:
+                    segments[i].append(("stream", e["name"], piece))
+        elif e["type"] == "display" and i < n_cells and e.get("data"):
+            segments[i].append(("display", e["data"]))
+    result = []
+    for seg in segments:
+        outs = []
+        for item in seg:
+            if item[0] == "stream":
+                if outs and outs[-1].output_type == "stream" and outs[-1].name == item[1]:
+                    outs[-1].text += item[2]
+                else:
+                    outs.append(new_output("stream", name=item[1], text=item[2]))
+            else:
+                outs.append(new_output("display_data", data=item[1]))
+        result.append([o for o in outs if o.output_type != "stream" or o.text.strip()])
+    return result
 
 
 @tool("NotebookWriterTool")
@@ -456,17 +806,25 @@ def notebook_writer_tool(cells_json_str: str) -> str:
             if isinstance(src, list):
                 src = "".join(src)
             c_type = cell.get("cell_type", "markdown")
+            src = katex_safe(src, code=c_type == "code")
             if c_type == "markdown":
-                nb.cells.append(new_markdown_cell(src))
+                new = new_markdown_cell(src)
             elif c_type == "code":
-                nb.cells.append(new_code_cell(src))
+                new = new_code_cell(src)
+            else:
+                continue
+            role = str(cell.get("role", "")).strip().lower()
+            if role:
+                new.metadata[ROLE_KEY] = role
+            nb.cells.append(new)
 
-        changes = enforce_problem_statement(nb, _RUN["question"])
+        changes = enforce_structure(nb, _RUN["question"])
 
         with open(_nb_path(), "w", encoding="utf-8") as f:
             nbformat.write(nb, f)
         note = f" Note: {'; '.join(changes)}." if changes else ""
-        return "SUCCESS: notebook saved successfully. Cell 0 is the fixed problem statement." + note
+        return ("SUCCESS: notebook saved successfully. The fixed problem statement and the setup code cell "
+                "(which defines show_step) follow the purpose cell." + note)
     except Exception as e:
         return f"ERROR saving notebook: {e}"
 
@@ -501,7 +859,7 @@ def notebook_markdown_updater_tool(updates_json: str) -> str:
                 if _is_locked(cell):
                     refused.append(i)
                     continue
-                cell.source = update_map[i]
+                cell.source = katex_safe(update_map[i])
                 changed += 1
 
         with open(_nb_path(), "w", encoding="utf-8") as f:
@@ -518,18 +876,21 @@ def notebook_markdown_updater_tool(updates_json: str) -> str:
 def notebook_reader_tool() -> str:
     """
     Reads the tutorial notebook and returns all cells as structured JSON:
-    [{"index": 0, "type": "markdown", "source": "..."}, ...]
+    [{"index": 0, "type": "markdown", "role": "purpose", "locked": false, "source": "..."}, ...]
+    Code cells also carry "outputs": their displayed results, with [figure] for each figure.
     """
     try:
         if not os.path.exists(_nb_path()):
             return "ERROR: the tutorial notebook does not exist."
         with open(_nb_path(), "r", encoding="utf-8") as f:
             nb = nbformat.read(f, as_version=4)
-        return json.dumps(
-            [{"index": i, "type": c.cell_type, "source": c.source, "locked": _is_locked(c)}
-             for i, c in enumerate(nb.cells)],
-            indent=2,
-        )
+        cells = []
+        for i, c in enumerate(nb.cells):
+            item = {"index": i, "type": c.cell_type, "role": _role(c), "locked": _is_locked(c), "source": c.source}
+            if c.cell_type == "code":
+                item["outputs"] = outputs_text(c)
+            cells.append(item)
+        return json.dumps(cells, indent=2, ensure_ascii=False)
     except Exception as e:
         return f"ERROR reading notebook: {e}"
 
@@ -545,39 +906,24 @@ def sagemath_repl_tool(code: str) -> str:
 
 modeler = Agent(
     role="Mathematical Modeler",
-    goal="Translate natural language word problems into a rigorous symbolic mathematical specification.",
-    backstory=(
-        "Expert in formalizing mathematical problems into symbolic contracts. "
-        "Locks down variables, constraints, domain conditions, and implicit questions."
-    ),
+    goal="Turn the problem into a precise symbolic specification and a machine-checkable claim.",
+    backstory="Mathematician who states variables, constraints and the exact question without solving it.",
     llm=LLM_FAST,
     verbose=True,
 )
 
 architect = Agent(
     role="Pedagogical Architect",
-    goal=(
-        "Select the best step-by-step mathematical approach and design a typed pedagogical scaffold. "
-        "ALWAYS mandates step-by-step algebraic manipulation and strictly bans black-box solvers."
-    ),
-    backstory=(
-        "Master mathematics educator and SageMath expert. "
-        "Designs instructional blueprints that teach students the exact algebraic steps to solve problems."
-    ),
+    goal="Plan the lesson: purpose, analogy, steps, figure and summary.",
+    backstory="Experienced mathematics teacher who plans lessons a student can follow step by step.",
     llm=LLM_FAST,
     verbose=True,
 )
 
 cell_writer = Agent(
     role="Cell Writer and Assembler",
-    goal=(
-        "Generate paired markdown + SageMath code cells for each scaffold step. "
-        "Every code cell shows one explicit algebraic operation without black-box solve() calls."
-    ),
-    backstory=(
-        "Expert author of interactive computational tutorials. "
-        "Pairs clear pedagogical explanations with clean, executable, step-by-step SageMath code."
-    ),
+    goal="Write the lesson notebook: markdown explanations paired with SageMath code that runs.",
+    backstory="Author of computational tutorials who writes correct, runnable SageMath.",
     llm=LLM_SMART,
     verbose=True,
     tools=[notebook_writer_tool],
@@ -585,26 +931,17 @@ cell_writer = Agent(
 
 narrative_reviser = Agent(
     role="Narrative Reviser and Pedagogical Editor",
-    goal="Revise ONLY markdown cells via NotebookMarkdownUpdaterTool to meet the student profile.",
-    backstory=(
-        "Pedagogical editor who refines markdown prose, tone, and explanations. "
-        "Never alters code cells or pre-computed outputs."
-    ),
+    goal="Fix the markdown cells the Validator flagged; never touch code.",
+    backstory="Editor who improves explanations, tone and analogies.",
     llm=LLM_SMART,
     verbose=True,
-    tools=[notebook_markdown_updater_tool],
+    tools=[notebook_reader_tool, notebook_markdown_updater_tool],
 )
 
 evaluator = Agent(
     role="Evaluator and Technical QA Engineer",
-    goal=(
-        "Validate code execution against a live SageMath kernel and verify that NO code cell "
-        "uses black-box solvers like solve(). Deliver precise line-level feedback on failures."
-    ),
-    backstory=(
-        "Rigorous technical auditor. Cares only about functional execution correctness "
-        "and strict compliance with the step-by-step pedagogical rules."
-    ),
+    goal="Check that the code's displayed results are mathematically correct, and give exact fixes for errors.",
+    backstory="Careful reviewer of SageMath code.",
     llm=LLM_SMART,
     verbose=True,
     tools=[notebook_reader_tool, sagemath_repl_tool],
@@ -612,11 +949,8 @@ evaluator = Agent(
 
 validator = Agent(
     role="Validator and Pedagogical Quality Gate",
-    goal="Evaluate markdown narrative cells against the user profile across 6 pedagogical dimensions.",
-    backstory=(
-        "Student champion and pedagogical reviewer. "
-        "Ensures explanations are intuitive, friendly, and completely answer the student's question."
-    ),
+    goal=f"Score the lesson text on {len(PED_DIMENSIONS)} teaching dimensions for this student.",
+    backstory="Teacher who reviews lessons from the student's point of view.",
     llm=LLM_SMART,
     verbose=True,
     tools=[notebook_reader_tool],
@@ -636,6 +970,7 @@ class PipelineState:
         self.stated_answer_check:   str  = "not_run"
         self.answers:               Optional[List[str]] = None
         self.answers_error:         Optional[str] = "not_run"
+        self.notation_issues:       List[Dict[str, Any]] = []
 
 
 def run_pipeline(question: Optional[str] = None, profile: Optional[Dict[str, str]] = None,
@@ -667,13 +1002,11 @@ def run_pipeline(question: Optional[str] = None, profile: Optional[Dict[str, str
     print("Stage 1: Modeler — Formalizing mathematical structure...")
     task1 = Task(
         description=f"""\
-Analyze this mathematical problem: '{q}'
+Problem: '{q}'
 {blanks_text}
-User Profile: Level={edu}, Style={style}, Language={lang}, Detail={detail}
 
-Deconstruct every implicit mathematical relationship.
-Identify variables, equations/inequalities, domain constraints, and candidate step-by-step strategies.
-Emphasize strategies that break down the problem algebraically rather than black-box solvers.
+Identify the variables, equations or inequalities, domain constraints, the exact question, and
+step-by-step solution strategies (no black-box solvers).
 
 Also emit "formal_claim": a machine-checkable statement of the problem, written in
 SageMath syntax (use abs() for |...|, ^ for powers, * for every multiplication).
@@ -707,9 +1040,6 @@ List "approach_candidates" best first: the first entry is the approach you recom
 The JSON below is an EXAMPLE for a different problem (|(3-4x)/7| > 3+2x); describe THIS problem.
 Return ONLY valid JSON (no surrounding markdown or prose):
 {{
-  "topic": "Main mathematical topic",
-  "subtopic": "Specific subtopic",
-  "operation_type": "symbolic",
   "entities": {{"x": "real variable"}},
   "formal_model": ["|(3-4x)/7| > 3+2x"],
   "implicit_question": "Find all real x satisfying the absolute value inequality.",
@@ -758,37 +1088,34 @@ Return ONLY valid JSON (no surrounding markdown or prose):
     task2 = Task(
         description=f"""\
 Mathematical specification: {json.dumps(state.math_spec, ensure_ascii=False)}
-Student profile: Level={edu}, Style={style}, Language={lang}, Detail={detail}
-
+Student: level {edu}, style {style}, language {lang}, detail {detail}
 Problem: '{q}'
 {blanks_text}
 
-CRITICAL PEDAGOGICAL REQUIREMENT (NO black-box solvers):
-  Choose the primary approach, normally the first of the Modeler's approach_candidates
-  unless another candidate is clearly better for this student.
-  DO NOT use solve(), desolve(), find_root() or solve_ineq(). The student must see each step of the method:
-    - every transformation of the expression, equation, matrix or series, one at a time
-    - the rule or theorem that justifies each step
-    - a check of the result (substitution, a test value, or recomputing a quantity)
-  Every answer blank must be produced by at least one step.
+Plan a lesson for this student. Use the first of the Modeler's approach_candidates unless another is
+clearly better. Every step shows one transformation and the rule behind it; no solve(), desolve(),
+find_root() or solve_ineq(). Every answer blank comes out of a step. End with a check of the result.
+- lesson_title, 2-4 learning_objectives ("You will be able to ...") and why_it_matters.
+- intuition: an everyday analogy a {edu} student has lived through, its mapping to the math, and its limits.
+- visualization: a 2D figure and what to notice in it; for a process, a simulation plotting successive states.
+- steps_outline: one entry per step (one markdown cell and one code cell each).
+- summary_points (3-5) and the most common_mistake.
 
-Produce a typed step-by-step outline where each step maps to ONE paired (markdown + code) cell.
-
-The JSON below shows the format with an example for a different problem; describe THIS problem.
-Return ONLY valid JSON (no fences):
+Return ONLY JSON in this format (the example is for a different problem):
 {{
-  "primary_approach": "Step-by-step algebraic case split",
-  "why_this_approach": "Shows every intermediate manipulation explicitly, teaching procedural problem solving.",
-  "sagemath_functions": ["var", "expand", "collect", "coefficient", "subs", "QQ", "bool"],
-  "steps_outline": [
-    {{
-      "step_id": 1,
-      "step_title": "Declare symbolic variable and state original inequality",
-      "math_operation": "Define x and expressions for LHS and RHS",
-      "sage_function": "var, print",
-      "output_type": "symbolic expressions"
-    }}
-  ]
+  "lesson_title": "Solving absolute value inequalities by splitting into cases",
+  "learning_objectives": ["You will be able to split an absolute value into two cases"],
+  "why_it_matters": "Absolute values measure distance, so these inequalities describe tolerances.",
+  "intuition": {{
+    "analogy": "A thermostat set to 20 degrees reacts only when the room is more than 3 degrees off.",
+    "mapping": "$|T - 20|$ is the distance from the setting; too hot and too cold are the two cases.",
+    "limits": "The thermostat compares with a fixed number; here the right side $3+2x$ changes with $x$."
+  }},
+  "visualization": {{"what": "The V-shaped graph and the line $y = 3+2x$.", "notice": "Solutions are where the V is above the line."}},
+  "primary_approach": "Algebraic case split",
+  "summary_points": ["Absolute value means distance", "Each case keeps its own condition"],
+  "common_mistake": "Forgetting to intersect a case's result with that case's condition.",
+  "steps_outline": [{{"step_id": 1, "step_title": "Split into two cases", "math_operation": "A >= 0 and A < 0"}}]
 }}""",
         expected_output="JSON: typed pedagogical scaffold",
         agent=architect,
@@ -804,31 +1131,24 @@ Return ONLY valid JSON (no fences):
         candidates = state.math_spec.get("approach_candidates") or []
         state.scaffold = {
             "primary_approach": candidates[0] if candidates else "Step-by-step solution",
-            "why_this_approach": "Fallback: no scaffold was produced, so design the steps directly from the problem.",
+            "why_this_approach": ("Fallback: no scaffold was produced, so design the purpose, analogy, steps, "
+                                  "visualization and summary directly from the problem."),
             "steps_outline": [],
         }
     print("Stage 2 complete — Pedagogical scaffold locked.\n")
 
-    tech_feedback = "First generation pass — build initial step-by-step notebook."
+    tech_feedback = "none, this is the first attempt."
     MAX_TECH      = 3
     tech_status   = "technical_approved"
     tech_failed: List[str] = []
 
+    final_answer_rule = "FINAL_ANSWER is built from values computed in earlier cells, never typed in."
     if state.formal_claim:
-        final_answer_rule = (
-            "• The LAST code cell MUST assign the final result to a variable named FINAL_ANSWER.\n"
-            f"  FINAL_ANSWER must be {state.formal_claim['answer_format']}.\n"
-            "  Build it from the variables computed in earlier cells; do not hard-code numbers you did not compute.\n"
-            "  Still no solve(): FINAL_ANSWER is assembled from your own step-by-step results."
-        )
-    else:
-        final_answer_rule = "• The LAST code cell should assign the final result to a variable named FINAL_ANSWER."
+        final_answer_rule += f" It must be {state.formal_claim['answer_format']}."
     if n_blanks:
         final_answer_rule += (
-            f"\n• The LAST code cell MUST also define ANSWERS, a Python list with exactly {n_blanks} entries:\n"
-            f"  ANSWERS[0] answers blank (1), ..., ANSWERS[{n_blanks - 1}] answers blank ({n_blanks}).\n"
-            "  Use the values computed in earlier cells (numbers, expressions, intervals, tuples), or strings\n"
-            "  such as 'A', 'AC', 'T' or 'NONE' for multiple-choice, true/false or 'none' blanks."
+            f"\nANSWERS is a list of exactly {n_blanks} entries, one per blank in order: computed values, or strings "
+            "such as 'A', 'T' or 'NONE' for multiple-choice, true/false or 'none' blanks."
         )
 
     while state.technical_iteration <= MAX_TECH:
@@ -838,32 +1158,43 @@ Return ONLY valid JSON (no fences):
 
         task3 = Task(
             description=f"""\
+Lesson plan: {json.dumps(state.scaffold, ensure_ascii=False)}
 Mathematical specification: {json.dumps(state.math_spec, ensure_ascii=False)}
-Pedagogical scaffold: {json.dumps(state.scaffold, ensure_ascii=False)}
-Student profile: Level={edu}, Style={style}, Language={lang}, Detail={detail}
-Feedback from Evaluator: {tech_feedback}
-
+Student: level {edu}, style {style}, language {lang}, detail {detail}
 Problem: '{q}'
 {blanks_text}
+Feedback on the previous attempt: {tech_feedback}
 
 {SAGEMATH_RULES}
-
-Assemble the complete Jupyter notebook:
-0. Do NOT write a title or problem statement cell. The exact problem statement is inserted
-   automatically as cell 0 (an H1 "# Problem" heading); use only ## or ### headings yourself.
-1. Approach rationale cell (approach name, student level; warm, supportive tutor voice in {lang})
-2. For each step in steps_outline (design the steps yourself if the outline is empty):
-   - ONE markdown cell explaining the exact operation to be performed and WHY.
-   - ONE executable SageMath code cell performing that exact step and printing the output.
-3. Conclusion markdown cell stating the final answer to every part of the problem.
-
-STRICT CODE RULES:
-• Declare every symbolic variable with var() before using it.
-• DO NOT USE solve(), desolve(), find_root() or solve_ineq().
-• Write fractions as QQ(a)/b or a/b, never Rational(a, b)
-• Print every intermediate result with descriptive labels.
+Write the notebook as a JSON array of cells, each with "cell_type", "role" and "source", in a warm
+tutor voice in {lang}. All mathematics in markdown and in labels is LaTeX ($...$ or $$...$$). Order:
+1. "purpose" markdown: "# <title>", "## What you will learn" (the objectives) and why it matters.
+   The problem statement and a setup cell defining show_step are inserted after it automatically.
+2. "intuition" markdown: "## The big idea": the analogy, its mapping to the math, and its limits.
+3. "approach" markdown: the plan and why it fits.
+4. Per step: a "step" markdown cell (the operation and the rule behind it) and a "step" code cell that
+   does it and shows the result with show_step.
+5. "visualization": markdown on what to look for, code that draws the figure and calls .show(), and
+   markdown on what it shows (refer to curves by their colors or legend labels).
+6. The last code cell ("step") defines FINAL_ANSWER{' and ANSWERS' if n_blanks else ''}.
+7. "summary" markdown, the last cell: "## Summary" with the answer to every part, "### What you learned"
+   and "### Watch out for".
 {final_answer_rule}
-• Call NotebookWriterTool with the JSON array of cells. Confirm save.""",
+Save the notebook by calling NotebookWriterTool with the JSON array.
+
+Format (sources shortened):
+[
+  {{"cell_type": "markdown", "role": "purpose", "source": "# ...\\n\\n## What you will learn\\n- You will be able to ..."}},
+  {{"cell_type": "markdown", "role": "intuition", "source": "## The big idea\\n\\n..."}},
+  {{"cell_type": "markdown", "role": "approach", "source": "## Our plan\\n\\n..."}},
+  {{"cell_type": "markdown", "role": "step", "source": "### Step 1: ..."}},
+  {{"cell_type": "code", "role": "step", "source": "var('x')\\nlhs = ...\\nshow_step(r\\"Left side $L(x)$\\", lhs)"}},
+  {{"cell_type": "markdown", "role": "visualization", "source": "### Seeing it\\n\\nIn the graph below, look for ..."}},
+  {{"cell_type": "code", "role": "visualization", "source": "g = plot(..., legend_label='...') + plot(...)\\ng.show()"}},
+  {{"cell_type": "markdown", "role": "visualization", "source": "The graph shows ..."}},
+  {{"cell_type": "code", "role": "step", "source": "FINAL_ANSWER = ...\\nshow_step(r\\"Final answer\\", FINAL_ANSWER)"}},
+  {{"cell_type": "markdown", "role": "summary", "source": "## Summary\\n\\n...\\n\\n### What you learned\\n- ...\\n\\n### Watch out for\\n..."}}
+]""",
             expected_output="Confirmation that the notebook was saved.",
             agent=cell_writer,
         )
@@ -875,10 +1206,17 @@ STRICT CODE RULES:
 
         notebook_written = os.path.exists(_nb_path())
         banned_calls = []
+        structure_problems: List[str] = []
         if notebook_written:
             cleanup_report = deterministic_notebook_cleanup()
             print(f"  {cleanup_report}")
             banned_calls = detect_banned_functions()
+            embed_report = embed_notebook_outputs()
+            print(f"  {embed_report.splitlines()[0]}")
+            with open(_nb_path(), "r", encoding="utf-8") as f:
+                structure_problems = check_structure(nbformat.read(f, as_version=4),
+                                                     outputs_embedded=embed_report.startswith("SUCCESS"))
+            print(f"  Lesson structure: {', '.join(structure_problems) or 'complete'}")
         else:
             print("  No notebook was written in this iteration — skipping verification and technical review.")
 
@@ -904,34 +1242,26 @@ STRICT CODE RULES:
                 print("  FormalClaim changed after Stage 1 — verification disabled for this run.")
                 state.formal_claim = None
 
+        run_status = "not run"
+        if notebook_written:
+            if embed_report.startswith("SUCCESS"):
+                run_status = "the notebook ran to the end" + (f", but {answers_problem}" if answers_problem else "")
+            else:
+                run_status = answers_problem or re.sub(r"\x1b\[[0-9;]*m", "", embed_report)[-600:]
         task4 = Task(
             description=f"""\
-Technical QA validation only (Do not critique prose or style).
-Technical iteration: {state.technical_iteration}/{MAX_TECH}
-Banned function pre-check detected: {banned_calls}
+Technical review of the SageMath notebook (not the prose).
+The pipeline already ran it: {run_status}.
+Banned calls found by the pipeline: {banned_calls or 'none'}.
 
-Protocol:
-1. Use NotebookReaderTool to inspect all cells.
-2. Check if any code cell calls solve(), desolve(), or find_root().
-   If any banned function is found, REJECT IMMEDIATELY with status="needs_technical_revision".
-3. Concatenate all code cells in sequential order.
-4. Run the concatenated code via SageMathREPLTool.
-5. Verify that execution returns SUCCESS and that intermediate algebraic prints match mathematical expectations.
+Read the notebook with NotebookReaderTool; each code cell lists its displayed outputs ([figure] = a plot).
+• If the run failed, find the failing line and give the exact fix. You may test a fix with SageMathREPLTool.
+• Otherwise check that every displayed result is mathematically correct.
+status is "technical_approved" if the notebook ran and every displayed result is correct, otherwise
+"needs_technical_revision" with line-level revision_instructions.
 
-Decision Rules (apply them the same way on every iteration, including the last;
-the pipeline decides the final status):
-• If banned functions detected, REPL failed, or the printed steps are mathematically wrong:
-    status = "needs_technical_revision"
-    revision_instructions = detailed line-level fix instructions
-• If REPL SUCCESS, NO banned functions, and the printed steps are correct:
-    status = "technical_approved"
-
-Return ONLY valid JSON (no markdown fences):
-{{
-  "status": "technical_approved | needs_technical_revision",
-  "execution_output": "...",
-  "revision_instructions": "... or null"
-}}""",
+Return ONLY JSON:
+{{"status": "technical_approved | needs_technical_revision", "execution_output": "...", "revision_instructions": "... or null"}}""",
             expected_output="JSON: technical QA status",
             agent=evaluator,
         )
@@ -952,7 +1282,7 @@ Return ONLY valid JSON (no markdown fences):
         math_status = math_verdict.status if math_verdict is not None else None
         tech_status, tech_failed = decide_technical_status(
             llm_tech, banned_calls, math_status, state.technical_iteration, MAX_TECH, notebook_written,
-            answers_problem)
+            answers_problem, structure_problems)
 
         if tech_status == "technical_approved":
             print(f"Technical loop cleared — {tech_status} (iteration {state.technical_iteration})")
@@ -965,12 +1295,15 @@ Return ONLY valid JSON (no markdown fences):
         if llm_tech not in ("technical_approved", "unparseable") and eval4.get("revision_instructions"):
             parts.append(str(eval4["revision_instructions"]))
         if llm_tech == "unparseable":
-            parts.append("The technical review could not be read; make sure every code cell runs and prints each step.")
+            parts.append("The technical review could not be read; make sure every code cell runs and shows each step.")
         if banned_calls:
             parts.append(
                 f"Banned calls detected in cells: {banned_calls}. Replace solver calls with step-by-step algebra, "
                 "and write fractions as QQ(a)/b, never Rational(a, b) (its second argument is a number base in Sage)."
             )
+            method_names = [c.split("()")[0] for v in banned_calls for c in v["banned_calls"] if "as a function" in c]
+            if method_names:
+                parts.append(method_call_feedback(method_names))
         if math_status in MATH_FAILURES and math_verdict.revision_instruction:
             parts.append(math_verdict.revision_instruction)
         if answers_problem:
@@ -978,6 +1311,11 @@ Return ONLY valid JSON (no markdown fences):
                 f"{answers_problem}. The last code cell must define ANSWERS as a list with exactly {n_blanks} "
                 "entries, one per answer blank in order, and every code cell must run without errors."
             )
+        parts += [STRUCTURE_FEEDBACK[p] for p in structure_problems if p in STRUCTURE_FEEDBACK]
+        if "output_not_latex" in structure_problems:
+            with open(_nb_path(), "r", encoding="utf-8") as f:
+                flagged = output_plain_math(nbformat.read(f, as_version=4))
+            parts.append("Plain-text math in the outputs: " + ", ".join(repr(s) for s in flagged) + ".")
 
         if tech_status == "rejected":
             print(f"Technical loop exhausted — rejected; still failing: {', '.join(tech_failed)}")
@@ -992,10 +1330,6 @@ Return ONLY valid JSON (no markdown fences):
         print_summary(state, tech_status, tech_failed, "skipped", [], outputs_embedded=False)
         return build_result(state, tech_status, tech_failed, "skipped", [], n_blanks)
 
-    print("\nEmbedding pre-computed outputs into notebook cells...")
-    embed_report = embed_notebook_outputs()
-    print(f"  {embed_report}")
-
     ped_feedback = "First pedagogical review pass."
     MAX_PED      = 2
     ped_status   = "approved"
@@ -1003,10 +1337,8 @@ Return ONLY valid JSON (no markdown fences):
 
     if state.formal_claim:
         stated_answer_rule = (
-            "\nAlso report the final answer that the conclusion cell states, for a deterministic check:\n"
-            "• Copy what the conclusion actually says, even if you believe it is wrong; do not use the code cells.\n"
-            f"• Rewrite it as a single-line SageMath expression in this format: {state.formal_claim['answer_format']}.\n"
-            "• Use null if the conclusion states no final answer.\n"
+            "Also copy the final answer the summary states (even if you think it is wrong) into stated_final_answer "
+            f"as one line of SageMath: {state.formal_claim['answer_format']}. Use null if it states none.\n"
         )
         stated_answer_field = ',\n  "stated_final_answer": "<single-line SageMath expression or null>"'
     else:
@@ -1018,15 +1350,15 @@ Return ONLY valid JSON (no markdown fences):
         if state.pedagogical_iteration > 1:
             task3b = Task(
                 description=f"""\
-Code cells and pre-computed outputs are FROZEN — do NOT touch or regenerate them.
-Cell 0 is the fixed problem statement ("locked": true) and cannot be edited.
-Use NotebookMarkdownUpdaterTool to update ONLY the specified markdown cells.
+Fix these problems in the lesson text: {ped_feedback}
+Student: level {edu}, style {style}, language {lang}, detail {detail}
 
-Validator feedback: {ped_feedback}
-Student profile: Level={edu}, Style={style}, Language={lang}, Detail={detail}
+Read the notebook with NotebookReaderTool, then rewrite only the markdown cells that need it with
+NotebookMarkdownUpdaterTool: [{{"index": <cell_index>, "source": "<revised markdown>"}}].
+Code, outputs and the locked problem statement cannot change, and cells cannot be added or removed,
+so keep each cell's role. Keep numbers and formulas consistent with the code outputs.
 
-Pass a JSON array of: [{{"index": <cell_index>, "source": "<revised markdown>"}}]
-Confirm save.""",
+{LESSON_STANDARDS}""",
                 expected_output="Confirmation of markdown narrative update.",
                 agent=narrative_reviser,
             )
@@ -1035,36 +1367,28 @@ Confirm save.""",
 
         task5 = Task(
             description=f"""\
-Review ONLY markdown cells against the 6 pedagogical dimensions from the paper:
-1. Implicit question answered: Does the conclusion explicitly state the final solution of '{q}'?
-2. Tone match: Does the tone reflect '{style}'?
-3. Language consistency: Is the text written consistently in '{lang}'?
-4. Education level: Is the explanation suitable for '{edu}'?
-5. Detail level: Does it provide step-by-step depth matching '{detail}'?
-6. No meta-commentary: Is it completely free of AI system jargon or prompt leakage?
+Read the notebook with NotebookReaderTool and score the lesson text (markdown cells; code outputs are
+context, [figure] = a plot). Each dimension is true or false:
+1. implicit_question_answered: the summary states the answer to every part of '{q}'.
+2. tone_match: the tone is '{style}'.
+3. language_consistency: the text is consistently in '{lang}'.
+4. level_appropriateness: suitable for '{edu}'.
+5. detail_level_match: step-by-step depth matching '{detail}'.
+6. no_meta_commentary: no AI or prompt talk.
+7. purpose_stated: before the problem, a purpose, checkable objectives and why it matters.
+8. intuition_built: an everyday analogy a '{edu}' student knows, mapped to the math, limits stated, not misleading.
+9. visualization_explained: every figure is introduced and interpreted, matching what the code draws.
+10. summary_recaps_learning: the last cell recaps the ideas learned and a common mistake, not only the answer.
 
-Iteration: {state.pedagogical_iteration}/{MAX_PED}
-Call NotebookReaderTool first.
-
-Decision Rules:
-• Score every dimension honestly, also on the last iteration: false means it fails.
-  The pipeline derives the final status from your dimension_scores.
-• All 6 dimensions pass:
-    status = "approved"
-• Any dimension fails:
-    status = "needs_narrative_revision"
-    revision_instructions = specific cell indices and needed prose revisions
+LaTeX notation and the correctness of the answer are checked automatically; do not judge them.
+If any dimension is false, status is "needs_narrative_revision" and revision_instructions give, per
+failing dimension, the cell index and the exact change. Otherwise status is "approved".
 {stated_answer_rule}
-Return ONLY valid JSON (no markdown fences):
+Return ONLY JSON:
 {{
   "status": "approved | needs_narrative_revision",
   "dimension_scores": {{
-    "implicit_question_answered": true,
-    "tone_match": true,
-    "language_consistency": true,
-    "level_appropriateness": true,
-    "detail_level_match": true,
-    "no_meta_commentary": true
+{chr(10).join(f'    "{d}": true,' for d in PED_DIMENSIONS)[:-1]}
   }},
   "revision_instructions": "... or null"{stated_answer_field}
 }}""",
@@ -1090,8 +1414,13 @@ Return ONLY valid JSON (no markdown fences):
         state.stated_answer = answer_check["stated"]
         state.stated_answer_check = answer_check["status"]
 
+        with open(_nb_path(), "r", encoding="utf-8") as f:
+            notation = notation_issues(nbformat.read(f, as_version=4))
+        state.notation_issues = notation
+        print(f"  LaTeX notation: {'ok' if not notation else f'plain-text math in {len(notation)} cell(s)'}")
+
         ped_status, ped_failed_dims = decide_pedagogical_status(
-            eval5, ped_status, state.pedagogical_iteration, MAX_PED, answer_check["status"])
+            eval5, ped_status, state.pedagogical_iteration, MAX_PED, answer_check["status"], not notation)
 
         if ped_status == "rejected":
             print(f"Pedagogical loop exhausted — rejected; still failing: {', '.join(ped_failed_dims)}")
@@ -1105,6 +1434,8 @@ Return ONLY valid JSON (no markdown fences):
         ped_feedback = eval5.get("revision_instructions") or "Refine explanations for clarity and tone."
         if answer_check["status"] not in ANSWER_CHECK_PASS:
             ped_feedback = f"{ped_feedback} {stated_answer_feedback(answer_check)}"
+        if notation:
+            ped_feedback = f"{ped_feedback} {notation_feedback(notation)}"
         state.pedagogical_iteration += 1
 
     print_summary(state, tech_status, [], ped_status, ped_failed_dims, outputs_embedded=True)
@@ -1134,6 +1465,7 @@ def build_result(state, tech_status: str, tech_failed: List[str], ped_status: st
         "pedagogical_status": ped_status,
         "pedagogical_failed": ped_failed,
         "pedagogical_iterations": state.pedagogical_iteration if tech_status != "rejected" else 0,
+        "notation_issues": state.notation_issues,
         "usage": dict(_RUN["usage"]),
         "math_spec": spec,
         "scaffold": scaffold,
