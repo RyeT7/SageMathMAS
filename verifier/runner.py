@@ -25,8 +25,14 @@ exec('from sage.all import *', _NB)
 _NB_OK = False
 FINAL_ANSWER = None
 CERTIFICATE = None
+class _Sink(_io.StringIO):
+    def __init__(self, real):
+        _io.StringIO.__init__(self)
+        self._real = real
+    def __getattr__(self, name):
+        return getattr(self._real, name)
 try:
-    with _ctx.redirect_stdout(_io.StringIO()):
+    with _ctx.redirect_stdout(_Sink(_sys.stdout)):
         with _timed(float(_CFG['notebook_timeout'])):
             exec(compile(_preparse(_NOTEBOOK), '<notebook>', 'exec'), _NB)
     _NB_OK = True

@@ -37,7 +37,7 @@ class TierChecker:
 
 SAGE_PRELUDE = r'''
 import json as _json, random as _random, hashlib as _hashlib, signal as _signal, re as _re
-import io as _io, contextlib as _ctx, time as _time, operator as _operator
+import io as _io, contextlib as _ctx, time as _time, operator as _operator, sys as _sys
 import mpmath as _mp
 from sage.repl.preparse import preparse as _preparse
 from sage.symbolic.expression import Expression as _Expr
