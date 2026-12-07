@@ -1,0 +1,290 @@
+import argparse
+import collections
+import json
+import os
+import statistics
+import sys
+
+import nbformat
+
+from evaluation import run_batch
+
+CRITERIA = {
+    "purpose": (
+        "The lesson states its purpose before the problem: learning objectives the student can check off and why "
+        "the skill matters.",
+        "1 = no purpose or objectives; 3 = a vague goal, or objectives only after the problem; 5 = clear, "
+        "student-facing objectives and motivation before the problem."),
+    "intuition": (
+        "An everyday analogy or story builds intuition for the key idea, mapped explicitly to the math and "
+        "mathematically faithful.",
+        "1 = no analogy; 3 = an analogy that is generic, loosely connected, or never mapped to the math; "
+        "5 = a vivid, relatable analogy mapped part by part to the math, with its limits stated."),
+    "explanation": (
+        "Each step explains what is done and why (the rule or reason), not only what the code does.",
+        "1 = steps are code with little explanation; 3 = explains what but rarely why; 5 = every step explains "
+        "what and why and links to the underlying rule."),
+    "level_fit": (
+        "Language, tone, depth and pace fit the student profile (education level, style, language, detail level).",
+        "1 = clearly mismatched; 3 = partly fits; 5 = fits throughout."),
+    "visualization": (
+        "Figures or simulations make the key idea visible and are introduced and interpreted in the text.",
+        "1 = no figure; 3 = a figure that is barely relevant or not explained; 5 = relevant figure(s) or a "
+        "simulation that clarifies the idea, with what to look for and what it shows."),
+    "math_presentation": (
+        "All mathematics is typeset in LaTeX, both in the text and in the computed outputs, with labels; no plain-text "
+        "math (x^2, sqrt(2), 3/4, <=), Unicode math symbols or raw printed dumps.",
+        "1 = mostly plain-text math or raw printed dumps; 3 = mixed; 5 = LaTeX throughout, clean and labelled."),
+    "summary": (
+        "The lesson ends with a summary of what was learned, not only the final answer.",
+        "1 = no conclusion, or only the answer; 3 = the answer plus a brief recap; 5 = the answer to every part, "
+        "a recap of the ideas matching the objectives, and a common mistake to watch out for."),
+    "consistency": (
+        "The prose agrees with the computed outputs: no contradictions, wrong numbers or wrong claims in the text.",
+        "1 = major contradictions or errors; 3 = minor slips; 5 = fully consistent."),
+    "engagement": (
+        "The lesson invites active thinking: predict-then-check moments, questions to the student, a practice "
+        "variation.",
+        "1 = entirely passive; 3 = one or two prompts; 5 = regularly asks the student to think, predict or try."),
+}
+
+SYSTEM = ("You are an experienced mathematics teacher and instructional designer who grades tutorial notebooks "
+          "for students. You grade strictly and consistently against the rubric, and you never reward length.")
+
+
+def judge_model():
+    model = (os.environ.get("JUDGE_MODEL") or "").strip()
+    generator = (os.environ.get("OPENAI_MODEL") or "").strip()
+    if model:
+        return model.removeprefix("openai/"), False
+    return generator.removeprefix("openai/"), True
+
+
+def render_notebook(path, output_limit=800, with_images=False):
+    nb = nbformat.read(path, as_version=4)
+    parts, images = [], []
+    for i, c in enumerate(nb.cells):
+        role = c.get("metadata", {}).get("mas_role")
+        head = f"--- cell {i} | {c.cell_type}" + (f" | role {role}" if role else "") + " ---"
+        parts.append(head)
+        parts.append(c.source.strip())
+        if c.cell_type == "code":
+            outs = []
+            for o in c.get("outputs", []):
+                if o.get("output_type") == "stream":
+                    outs.append(("printed text", o.get("text", "").strip()))
+                else:
+                    d = o.get("data") or {}
+                    if "image/png" in d:
+                        images.append(d["image/png"])
+                        outs.append(("figure", f"[figure {len(images)}, attached as an image]" if with_images
+                                     else "[a rendered figure]"))
+                    elif "text/markdown" in d:
+                        outs.append(("rendered markdown", d["text/markdown"].strip()))
+                    elif "text/latex" in d:
+                        outs.append(("rendered math", d["text/latex"].strip()))
+                    else:
+                        outs.append(("printed text", str(d.get("text/plain", "")).strip()))
+            if outs:
+                text = "\n".join(f"[{kind}] {value}" for kind, value in outs if value)
+                parts.append("Output:\n" + (text[:output_limit] + " ..." if len(text) > output_limit else text))
+            else:
+                parts.append("Output: (none)")
+    text = "\n".join(parts)
+    return (text, images) if with_images else text
+
+
+def user_content(prompt, images, max_images):
+    if not images or max_images <= 0:
+        return prompt
+    content = [{"type": "text", "text": prompt}]
+    for n, png in enumerate(images[:max_images], 1):
+        content.append({"type": "text", "text": f"Figure {n}:"})
+        content.append({"type": "image_url", "image_url": {"url": f"data:image/png;base64,{png}"}})
+    if len(images) > max_images:
+        content.append({"type": "text", "text": f"({len(images) - max_images} more figure(s) not attached.)"})
+    return content
+
+
+def judge_prompt(problem, profile, notebook_text):
+    rubric = "\n".join(f"- {name}: {what}\n  Scale: {scale}" for name, (what, scale) in CRITERIA.items())
+    fields = ",\n".join(f'    "{name}": {{"score": <1-5>, "reason": "<one or two sentences>"}}' for name in CRITERIA)
+    return f"""Grade this tutorial notebook as a lesson for the student below.
+
+Student profile: education level {profile.get('education')}, style {profile.get('style')}, language \
+{profile.get('language')}, detail level {profile.get('detail_level')}.
+
+Problem the lesson teaches:
+{problem}
+
+Rubric (integer scores 1-5; use 2 and 4 for in-between quality):
+{rubric}
+
+Notes:
+- Outputs marked [rendered math] or [rendered markdown] are displayed as typeset math; [printed text] is raw text.
+- A [figure] is an image the student sees. When figures are attached as images, judge what they actually show
+  (readability, labels, legends, whether they make the idea visible); otherwise judge them from the code that
+  draws them and the text around them.
+- Do not judge whether the final answer is correct; that is graded separately. Do judge whether the prose
+  contradicts the computed outputs.
+
+Return ONLY valid JSON:
+{{
+  "scores": {{
+{fields}
+  }},
+  "strengths": "<one sentence>",
+  "weaknesses": "<one sentence>"
+}}
+
+Notebook:
+{notebook_text}
+"""
+
+
+def parse_scores(raw):
+    from main_v4 import _parse_json
+    data = _parse_json(raw)
+    scores = data.get("scores") if isinstance(data, dict) else None
+    if not isinstance(scores, dict):
+        raise ValueError("no scores object")
+    out = {}
+    for name in CRITERIA:
+        item = scores.get(name)
+        score = item.get("score") if isinstance(item, dict) else item
+        if isinstance(score, bool) or not isinstance(score, (int, float)) or not 1 <= score <= 5:
+            raise ValueError(f"missing or invalid score for {name}")
+        out[name] = {"score": int(round(score)), "reason": str(item.get("reason", "")) if isinstance(item, dict) else ""}
+    return out, {k: str(data.get(k, "")) for k in ("strengths", "weaknesses")}
+
+
+def _client():
+    from openai import OpenAI
+    base_url = (os.environ.get("JUDGE_BASE_URL") or "").strip() or None
+    api_key = (os.environ.get("JUDGE_API_KEY") or "").strip() or None
+    return OpenAI(base_url=base_url, api_key=api_key)
+
+
+def judge_one(run, run_dir, client=None, attempts=2, max_images=6):
+    notebook = os.path.join(run_dir, "notebook.ipynb")
+    model, same = judge_model()
+    record = {"uid": run["uid"], "system": run.get("system", "pipeline"), "subject": run.get("subject"),
+              "judge_model": model, "judge_is_generator_model": same, "error": None}
+    if not os.path.exists(notebook):
+        record["error"] = "no notebook"
+        return record
+    text, images = render_notebook(notebook, with_images=max_images > 0)
+    prompt = judge_prompt(run.get("problem") or run.get("question", ""), run.get("profile") or {}, text)
+    record["figures"] = len(images)
+    record["figures_attached"] = min(len(images), max(max_images, 0))
+    client = client or _client()
+    last = None
+    for _ in range(attempts):
+        try:
+            response = client.chat.completions.create(model=model, messages=[
+                {"role": "system", "content": SYSTEM},
+                {"role": "user", "content": user_content(prompt, images, max_images)}])
+            scores, notes = parse_scores(response.choices[0].message.content or "")
+            record.update(scores=scores, mean=round(statistics.mean(s["score"] for s in scores.values()), 3),
+                          **notes)
+            u = getattr(response, "usage", None)
+            record["usage"] = {"prompt_tokens": getattr(u, "prompt_tokens", 0),
+                               "completion_tokens": getattr(u, "completion_tokens", 0)}
+            return record
+        except Exception as e:
+            last = f"{type(e).__name__}: {e}"
+    record["error"] = last
+    return record
+
+
+def load_judgements(out_dir):
+    rows = []
+    for uid in sorted(os.listdir(out_dir)) if os.path.isdir(out_dir) else []:
+        path = os.path.join(out_dir, uid, "judge.json")
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as fh:
+                rows.append(json.load(fh))
+    return rows
+
+
+def means(rows):
+    ok = [r for r in rows if not r.get("error")]
+    if not ok:
+        return {}
+    out = {name: round(statistics.mean(r["scores"][name]["score"] for r in ok), 2) for name in CRITERIA}
+    out["overall"] = round(statistics.mean(r["mean"] for r in ok), 2)
+    return out
+
+
+def report(rows, against=None):
+    ok = [r for r in rows if not r.get("error")]
+    lines = [f"judged: {len(ok)} of {len(rows)} (errors: {len(rows) - len(ok)})"]
+    if ok and ok[0].get("judge_is_generator_model"):
+        lines.append("warning: JUDGE_MODEL is not set, so the judge is the generator model (self-preference bias)")
+    if against is not None:
+        common = {r["uid"] for r in ok} & {r["uid"] for r in against if not r.get("error")}
+        a = means([r for r in ok if r["uid"] in common])
+        b = means([r for r in against if r["uid"] in common and not r.get("error")])
+        lines += ["", f"Mean scores on the {len(common)} problems judged in both runs",
+                  f"{'criterion':20s} {'this run':>9s} {'other run':>10s} {'diff':>6s}"]
+        for name in list(CRITERIA) + ["overall"]:
+            if name in a and name in b:
+                lines.append(f"{name:20s} {a[name]:9.2f} {b[name]:10.2f} {a[name] - b[name]:+6.2f}")
+    else:
+        m = means(ok)
+        lines += ["", "Mean scores (1-5)"] + [f"  {k:20s} {v:.2f}" for k, v in m.items()]
+    by_subject = collections.defaultdict(list)
+    for r in ok:
+        by_subject[r.get("subject")].append(r["mean"])
+    lines += ["", "Overall mean by subject"]
+    lines += [f"  {str(k):30s} {statistics.mean(v):.2f} ({len(v)})" for k, v in sorted(by_subject.items(), key=str)]
+    weakest = sorted(ok, key=lambda r: r["mean"])[:10]
+    lines += ["", "Lowest-scored lessons"]
+    lines += [f"  {r['uid']} {r['mean']:.2f}: {r.get('weaknesses', '')[:140]}" for r in weakest]
+    return "\n".join(lines)
+
+
+def main(argv=None, client=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default=run_batch.DEFAULT_OUT["pipeline"])
+    ap.add_argument("--against", help="another batch folder to compare with, e.g. the baseline run")
+    ap.add_argument("--limit", type=int)
+    ap.add_argument("--uids", help="comma-separated uids")
+    ap.add_argument("--redo", action="store_true")
+    ap.add_argument("--report-only", action="store_true")
+    ap.add_argument("--max-images", type=int, default=6,
+                    help="figures sent to the judge as images per notebook; 0 sends none")
+    args = ap.parse_args(argv)
+    sys.stdout.reconfigure(encoding="utf-8")
+    from dotenv import load_dotenv
+    load_dotenv()
+
+    model, same = judge_model()
+    print(f"judge model: {model}" + (" (JUDGE_MODEL not set: using the generator model)" if same else ""))
+    if not args.report_only:
+        wanted = set(args.uids.split(",")) if args.uids else None
+        runs = [r for r in (run_batch.load_result(args.out, uid) for uid in sorted(os.listdir(args.out))
+                            if os.path.isdir(os.path.join(args.out, uid))) if r]
+        runs = [r for r in runs if not wanted or r["uid"] in wanted]
+        todo = [r for r in runs if args.redo or not os.path.exists(os.path.join(args.out, r["uid"], "judge.json"))]
+        todo = todo[:args.limit] if args.limit else todo
+        print(f"{len(runs)} runs, {len(todo)} to judge")
+        for i, run in enumerate(todo, 1):
+            run_dir = os.path.join(args.out, run["uid"])
+            rec = judge_one(run, run_dir, client, max_images=args.max_images)
+            with open(os.path.join(run_dir, "judge.json"), "w", encoding="utf-8", newline="\n") as fh:
+                json.dump(rec, fh, ensure_ascii=False, indent=2)
+            print(f"[{i}/{len(todo)}] {run['uid']}: " + (f"ERROR {rec['error']}" if rec["error"] else f"{rec['mean']:.2f}"))
+
+    rows = load_judgements(args.out)
+    against = load_judgements(args.against) if args.against else None
+    text = report(rows, against)
+    with open(os.path.join(args.out, "judge_report.txt"), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text + "\n")
+    print("\n" + text)
+    print(f"\nwritten: {os.path.join(args.out, 'judge_report.txt')}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
