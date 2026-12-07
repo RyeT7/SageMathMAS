@@ -74,30 +74,108 @@ def _top_level(s):
     return out
 
 
+SYMBOLS = {"pinf": "+inf", "+infinity": "+inf", "infinity": "+inf", "inf": "+inf", "+inf": "+inf", "oo": "+inf",
+           "+oo": "+inf", "minf": "-inf", "-infinity": "-inf", "-inf": "-inf", "-oo": "-inf",
+           "dne": "dne", "does not exist": "dne"}
+STEMS = {"infinitely": "infinite", "infinity": "infinite"}
+MIN_SIMILARITY = 0.5
+MIN_MARGIN = 0.2
+
+
+def symbol(s):
+    return SYMBOLS.get(re.sub(r"\s+", " ", str(s).strip().lower()))
+
+
+def _stem(word):
+    word = STEMS.get(word, word)
+    return word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
+
+
+def tokens(s):
+    return [_stem(w) for w in norm_text(s).split()]
+
+
+def similarity(a, b):
+    sa, sb = set(tokens(a)), set(tokens(b))
+    return len(sa & sb) / len(sa | sb) if sa | sb else 0.0
+
+
+def _negated(text):
+    return bool(re.search(r"\bnot\b|n't\b", str(text).lower()))
+
+
+def resolve_choice(text, options):
+    t = str(text).strip()
+    options = [str(o) for o in options or []]
+    if not options:
+        return t
+    if re.fullmatch(r"[A-Za-z]", t) and ord(t.upper()) - 65 < len(options):
+        return options[ord(t.upper()) - 65]
+    n = norm_text(t)
+    for pick in (
+        [o for o in options if norm_text(o) == n],
+        [o for o in options if symbol(t) and symbol(o) == symbol(t)],
+        [o for o in options if len(n) >= 6 and norm_text(o).startswith(n)],
+        [o for o in options if n and n in norm_text(o)],
+    ):
+        if len(pick) == 1:
+            return pick[0]
+    if n in ("yes", "no") and len(options) == 2 and sum(map(_negated, options)) == 1:
+        return next(o for o in options if _negated(o) == (n == "no"))
+    scored = sorted(((similarity(t, o), o) for o in options), reverse=True)
+    if scored[0][0] >= MIN_SIMILARITY and (len(scored) == 1 or scored[0][0] - scored[1][0] >= MIN_MARGIN):
+        return scored[0][1]
+    return t
+
+
 def match_option(got, options):
-    g = norm_text(got)
-    exact = [o for o in options or [] if norm_text(o) == g]
-    if len(exact) == 1:
-        return exact[0]
-    inside = [o for o in options or [] if g and g in norm_text(o)]
-    return inside[0] if len(inside) == 1 else got
+    return resolve_choice(got, options)
+
+
+def same_text(a, b):
+    if norm_text(a) == norm_text(b):
+        return True
+    if symbol(a) and symbol(a) == symbol(b):
+        return True
+    return bool(tokens(a)) and sorted(tokens(a)) == sorted(tokens(b))
 
 
 def text_verdict(got, exp, answer_type, options):
-    if norm_text(got) == norm_text(exp):
+    if same_text(got, exp):
         return "correct"
-    if answer_type in ("MCS", "MCM"):
-        letter = str(got).strip().upper()
-        if options and re.fullmatch(r"[A-Z]", letter) and ord(letter) - 65 < len(options):
-            got = options[ord(letter) - 65]
-        else:
-            got = match_option(got, options)
-    g, e = norm_text(got), norm_text(exp)
     if answer_type == "TF":
-        g, e = TRUTH.get(g, g), TRUTH.get(e, e)
+        first = (tokens(got) or [""])[0]
+        g, e = TRUTH.get(first, first), TRUTH.get(norm_text(exp), norm_text(exp))
+        return "correct" if g == e else "wrong"
     if answer_type == "MCM":
+        g, e = norm_text(resolve_choice(got, options)), norm_text(resolve_choice(exp, options))
         return "correct" if sorted(g.split()) == sorted(e.split()) else "wrong"
-    return "correct" if g == e else "wrong"
+    return "correct" if same_text(resolve_choice(got, options), resolve_choice(exp, options)) else "wrong"
+
+
+UNIT_AFTER = re.compile(r"(?<=[0-9A-Za-z_)])([ijk])(?=$|[+\-),])")
+UNIT_ALONE = re.compile(r"(?<![A-Za-z0-9_])([ijk])(?=$|[+\-),])")
+
+
+def vector_form(s):
+    protected = re.sub(r"\bpi\b", "_PI_", s)
+    if not re.search(r"[ijk](?=$|[+\-),])", protected):
+        return None
+    out = UNIT_ALONE.sub(r"_v\1", UNIT_AFTER.sub(r"*_v\1", protected))
+    return out.replace("_PI_", "pi") if "_v" in out else None
+
+
+def vector_parts(gs, es):
+    gv, ev = vector_form(gs), vector_form(es)
+    gp, ep = split_top(gs), split_top(es)
+    if gv and ev:
+        units = lambda s: len(set(re.findall(r"_v([ijk])", s)))
+        return (["__VEC__", gv], ["__VEC__", ev]) if units(gv) >= 2 and units(ev) >= 2 else None
+    if ev and 2 <= len(gp) <= 3:
+        return gp, ["__VEC__", ev]
+    if gv and 2 <= len(ep) <= 3:
+        return ["__VEC__", gv], ep
+    return None
 
 
 def build_items(runs):
@@ -128,15 +206,18 @@ def build_items(runs):
             if gs == es:
                 text[key] = "correct"
                 continue
-            items.append([key, split_top(gs), split_top(es), atype == "UOL"])
+            plain = [split_top(gs), split_top(es)]
+            vec = vector_parts(gs, es)
+            items.append([key] + (list(vec) if vec else plain) + [atype == "UOL"] + plain)
     return items, text
 
 
 SAGE_GRADER = r'''
-import json, signal, random
+import json, signal, random, re
 _MARK = %(mark)r
 _ITEMS = json.loads(%(items)r)
 _REL, _ABS = %(rel)r, %(abs)r
+_UNITS = ('_vi', '_vj', '_vk')
 class _Slow(Exception):
     pass
 def _alarm(*a):
@@ -144,26 +225,82 @@ def _alarm(*a):
 signal.signal(signal.SIGALRM, _alarm)
 def _num(z):
     return CDF(z)
+def _sample(v, rng):
+    return Integer(rng.randint(1, 9)) if str(v) in ("n", "k", "m", "j") else RDF(rng.uniform(0.3, 1.7))
+def _numeric_close(a, b, seed):
+    vs = sorted(set(a.variables()) | set(b.variables()), key=str)
+    rng = random.Random(int(seed))
+    for _ in range(5 if vs else 1):
+        sub = dict((v, _sample(v, rng)) for v in vs)
+        x, y = _num(a.subs(sub)), _num(b.subs(sub))
+        if abs(x - y) > max(_REL * abs(y), _ABS):
+            return False
+    return True
+def _const_like(v):
+    return re.match(r'^(C|c|K)_?[0-9]*$', str(v)) is not None
+def _same_family(a, b):
+    va, vb = set(a.variables()), set(b.variables())
+    ca = sorted([v for v in va if _const_like(v) or v not in vb], key=str)
+    cb = sorted([v for v in vb if _const_like(v) or v not in va], key=str)
+    shared = sorted((va | vb) - set(ca) - set(cb), key=str)
+    if not ca or len(ca) != len(cb):
+        return False
+    from scipy.optimize import least_squares
+    rng = random.Random(int(7))
+    fixed = dict((v, RDF(rng.uniform(0.3, 1.7))) for v in ca)
+    A = a.subs(fixed)
+    pts = [dict((v, _sample(v, rng)) for v in shared) for _ in range(len(cb) + 4)]
+    fa = [complex(_num(A.subs(p))) for p in pts]
+    def resid(c):
+        bc = b.subs(dict(zip(cb, [RDF(t) for t in c])))
+        out = []
+        for p, x in zip(pts, fa):
+            d = x - complex(_num(bc.subs(p)))
+            out += [d.real, d.imag]
+        return out
+    for _ in range(6):
+        try:
+            fit = least_squares(resid, [float(rng.uniform(-3, 3)) for _ in cb])
+        except Exception:
+            continue
+        if max(abs(t) for t in fit.fun) < 1e-7:
+            bc = b.subs(dict(zip(cb, [RDF(t) for t in fit.x])))
+            return _numeric_close(A, bc, 99)
+    return False
 def _close(a, b):
     try:
         if bool((a - b).simplify_full() == 0):
             return True
     except Exception:
         pass
-    vs = sorted(set(a.variables()) | set(b.variables()), key=str)
-    rng = random.Random(int(2026))
-    for _ in range(5 if vs else 1):
-        sub = dict((v, Integer(rng.randint(1, 9)) if str(v) in ("n", "k", "m", "j") else RDF(rng.uniform(0.3, 1.7)))
-                   for v in vs)
-        x, y = _num(a.subs(sub)), _num(b.subs(sub))
-        if abs(x - y) > max(_REL * abs(y), _ABS):
-            return False
-    return True
-def _eq(gs, es, unordered):
-    if len(gs) != len(es):
+    try:
+        if _numeric_close(a, b, 2026):
+            return True
+    except (TypeError, ValueError, ArithmeticError):
+        pass
+    return _same_family(a, b)
+def _vector(s, n):
+    e = SR(s).expand()
+    units = [SR.var(u) for u in _UNITS]
+    comps = [e.coefficient(u) for u in units]
+    rest = (e - sum(c * u for c, u in zip(comps, units))).expand()
+    if not bool(rest == 0) or any(not bool(c == 0) for c in comps[n:]):
+        return None
+    return comps[:n]
+def _sides(gs, es):
+    n = 3
+    for p in (gs, es):
+        if p[:1] != ['__VEC__']:
+            n = len(p)
+    G = _vector(gs[1], n) if gs[:1] == ['__VEC__'] else [SR(g) for g in gs]
+    E = _vector(es[1], n) if es[:1] == ['__VEC__'] else [SR(e) for e in es]
+    return G, E
+def _eq(gs, es, unordered, plain_g, plain_e):
+    G, E = _sides(gs, es)
+    if G is None or E is None:
+        G, E = [SR(g) for g in plain_g], [SR(e) for e in plain_e]
+    if len(G) != len(E):
         return False
-    G = [SR(g) for g in gs]
-    E = [SR(e) for e in es]
     if not unordered:
         return all(_close(a, b) for a, b in zip(G, E))
     left = list(G)
@@ -173,10 +310,10 @@ def _eq(gs, es, unordered):
             return False
         left.remove(hit)
     return True
-for key, gs, es, unordered in _ITEMS:
+for key, gs, es, unordered, plain_g, plain_e in _ITEMS:
     try:
         signal.setitimer(signal.ITIMER_REAL, 8)
-        verdict = "correct" if _eq(gs, es, unordered) else "wrong"
+        verdict = "correct" if _eq(gs, es, unordered, plain_g, plain_e) else "wrong"
         detail = ""
     except _Slow:
         verdict, detail = "unparsed", "timeout"
