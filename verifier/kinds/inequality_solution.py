@@ -5,7 +5,8 @@ from ._univariate import SAGE_UNIVARIATE
 REQUIRED = ("soundness", "completeness")
 FORMAT_FN = "_iq_prepare"
 
-ANSWER_FORMAT = ("a Sage RealSet in the variable, e.g. RealSet.open(a, b), RealSet.closed(a, b), "
+ANSWER_FORMAT = ("a Sage RealSet in the variable: RealSet(rel) of a solved relation, else e.g. "
+                 "RealSet.open(a, b), RealSet.closed(a, b), "
                  "RealSet.unbounded_below_open(a), RealSet.unbounded_above_closed(a); join pieces with + "
                  "for a union; RealSet() for the empty set, RealSet.real_line() for every real number")
 

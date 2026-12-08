@@ -2,7 +2,9 @@ import ast
 import os
 import re
 import json
+import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from typing import Optional, List, Dict, Any
 
 from dotenv import load_dotenv
@@ -39,8 +41,19 @@ SAGEMATH_RULES = r"""SAGEMATH RULES
 • No solve(), desolve(), find_root() or solve_ineq(): show each step yourself. diff, integral, limit, sum,
   series and matrix methods are allowed; display the expression before and after.
 • Declare symbols with var() first. Fractions: QQ(3)/4 or 3/4, never Rational(3, 4) (its 2nd argument is a base).
-• Display every result with show_step(r"Label with $math$", value) from the setup cell; never print().
-  Write labels as double-quoted raw strings: a prime in r'$f'(x)$' ends the string.
+• show_step(r"Label", v1, v2, ...) from the setup cell shows the label, then each value on its own line
+  below it. Pass the lines of a derivation as separate values in order, matching the markdown. The label
+  names the move only (e.g. r"Case 1: multiply by $7$, collect terms, divide by $18$"), never the result.
+  Never print(). Write labels as double-quoted raw strings: a prime in r'$f'(x)$' ends the string.
+• Compute every shown value with Sage from earlier values; never type a number or expression you worked
+  out by hand (no bound = -1). Solve an equation or inequality linear in x with lines = isolate(rel, x) from
+  the setup cell: it returns every line, with x on the left and the sign handled. Show them with
+  show_step(r"Solve for $x$", *lines) and read the bound with lines[-1].rhs(); the solution set of the solved
+  line is RealSet(lines[-1]).
+• Otherwise transform an equation or inequality as an object: add or subtract terms with + and -, and
+  multiply or divide only with scale(rel, c) from the setup cell, which reverses an inequality when c < 0
+  (scale(-18*x > 18, -QQ(1)/18) gives x < -1).
+• Never use * or / on an inequality: Sage never reverses its sign, so use scale(rel, c).
 • These are methods, not functions: expr.trig_reduce(), expr.simplify_full(), expr.simplify_trig(),
   expr.collect(x), expr.coefficient(x, n), expr.partial_fraction(x), expr.roots(x).
 • Substitute with expr.subs(t=value); never call an expression, expr(value). In an ODE declare
@@ -50,16 +63,40 @@ SAGEMATH_RULES = r"""SAGEMATH RULES
   To show a formula without evaluating it, pass hold=True: integral(f, u, 0, t, hold=True).
 • Never name a variable after a Sage function (point, plot, line, arrow, text, vector, sum, diff, limit).
 • Code is Python: no math notation such as [0, oo) inside code.
+• Sets of reals: build a set from a solved relation with RealSet(rel), e.g. RealSet(x < -1) is (-oo, -1); never
+  pick RealSet.open, closed or unbounded_* by hand for it (direction and endpoints come from the relation).
+  Combine with A.union(B) and A.intersection(B). The empty set is RealSet(); RealSet.empty() does not exist.
 • Figures: 2D only (plot, parametric_plot, implicit_plot, region_plot, list_plot, plot_vector_field,
   point, line, arrow), label the axes, and call .show().
+• axes_labels() returns None: call g.axes_labels([...]) on its own line, then g.show().
+• One idea per code cell, at most 8 lines (12 for a figure), no comments. Each cell ends with show_step(...)
+  or .show().
+• At most 3 show_step calls per cell and no loops that display results: show a small table with one
+  show_step of a matrix or list, or pick one sample.
+• show_step labels are raw LaTeX strings, never built with str() or +.
 """
 
 
 LESSON_STANDARDS = r"""LESSON STANDARDS
 • Purpose first: "# <lesson title>", "## What you will learn" (2-4 objectives, "You will be able to ...")
   and why the skill matters. No solving here.
-• "## The big idea": one everyday analogy or short story, mapped part by part to the math, and where it
-  stops working. It must be mathematically faithful.
+• "## The big idea": the story explains only the ONE key idea the problem hinges on (e.g. absolute value =
+  how far, ignoring direction). It never models every term of the problem: if a part does not fit, leave it
+  out, do not force it. It is a concrete daily-life scene the student has seen (money, food, shopping,
+  walking, phones, sports, queues), told in 2-4 plain short sentences with no math words inside the story.
+  Give one mini example with real numbers, e.g. "the shop is 5 steps to your left or 5 to your right:
+  5 steps either way". Then the mapping, 1-3 lines of "story thing = math thing" with the math in LaTeX,
+  using the problem's own expressions, never placeholders such as A and B,
+  and one line on what the story does not cover. It must be mathematically faithful.
+• The "approach" cell has a small markdown table: Step | What we do (plain words) | In math (LaTeX). In the
+  table write absolute values as \lvert x \rvert, since | splits columns. A step's markdown recalls the story
+  in one short phrase only where the key idea is used (e.g. "Left or right of the shop?"); elsewhere it does
+  not mention the story.
+• 3-5 steps. A step is one meaningful move (e.g. "solve case 1"), not one algebra operation: routine moves
+  (clear a denominator, collect terms, divide) stay inside the same step and the same code cell. Each step's
+  markdown is at most 2 short sentences: what we do and why.
+• The first figure shows the problem itself (e.g. both sides of an equation or inequality) with the answer
+  point or region marked and labelled.
 • All mathematics in LaTeX, $...$ inline or $$...$$ displayed, also in result labels. Never plain text
   (x^2, sqrt(2), <=), Unicode symbols (≤, π) or backticks.
 • Every computed result is shown as rendered math with a short label, never as printed text.
@@ -254,6 +291,11 @@ def stated_answer_feedback(check: Dict[str, Any]) -> str:
 MATH_FAILURES = ("incorrect", "format_error", "execution_error")
 
 
+def prose_fixes_of(evaluation: Dict[str, Any]) -> Optional[str]:
+    text = str(evaluation.get("prose_fixes") or "").strip()
+    return None if text.lower() in ("", "null", "none") else text
+
+
 def decide_technical_status(llm_status: str, banned_calls: List[Dict[str, Any]], math_status: Optional[str],
                             iteration: int, max_iter: int, notebook_written: bool = True,
                             answers_problem: Optional[str] = None, structure_problems: Optional[List[str]] = None):
@@ -278,7 +320,8 @@ def decide_technical_status(llm_status: str, banned_calls: List[Dict[str, Any]],
 LOCK_KEY = "mas_locked"
 PROBLEM_STATEMENT_LOCK = "problem_statement"
 DEFAULT_NOTEBOOK = "output_tutorial.ipynb"
-_RUN: Dict[str, Any] = {"question": USER_PROFILE["question"], "notebook_path": DEFAULT_NOTEBOOK, "usage": {}}
+_RUN: Dict[str, Any] = {"question": USER_PROFILE["question"], "notebook_path": DEFAULT_NOTEBOOK, "usage": {},
+                        "timings": {}}
 
 USAGE_FIELDS = ("prompt_tokens", "cached_prompt_tokens", "completion_tokens", "reasoning_tokens",
                 "total_tokens", "successful_requests")
@@ -294,10 +337,20 @@ def _llm_usage(agent) -> Dict[str, int]:
     return {f: int(getattr(usage, f, 0) or 0) for f in USAGE_FIELDS}
 
 
-def _kickoff(agent, task, verbose: bool = True) -> str:
+def _add_time(stage: str, start: float) -> None:
+    _RUN["timings"][stage] = round(_RUN["timings"].get(stage, 0) + time.perf_counter() - start, 1)
+
+
+def _kickoff(agent, task, stage: str, verbose: bool = True) -> str:
+    start = time.perf_counter()
     before = _llm_usage(agent)
-    out = Crew(agents=[agent], tasks=[task], verbose=verbose).kickoff()
+    try:
+        out = Crew(agents=[agent], tasks=[task], verbose=verbose).kickoff()
+    except ConnectionError as e:
+        print(f"  OpenAI connection failed ({e}) — retrying once.")
+        out = Crew(agents=[agent], tasks=[task], verbose=verbose).kickoff()
     after = _llm_usage(agent)
+    _add_time(stage, start)
     for f in USAGE_FIELDS:
         _RUN["usage"][f] = _RUN["usage"].get(f, 0) + max(after[f] - before[f], 0)
     return str(out)
@@ -307,11 +360,32 @@ ROLE_KEY = "mas_role"
 ROLES = ("purpose", "intuition", "approach", "step", "visualization", "check", "summary")
 SETUP_LOCK = "setup"
 SETUP_CODE = r'''from IPython.display import display, Markdown, Math
+import operator
 
 
 def show_step(label, *values):
-    body = r",\quad ".join(latex(v) for v in values)
-    display(Markdown(rf"**{label}:** $\displaystyle {body}$"))'''
+    display(Markdown(f"**{label}**"))
+    for v in values:
+        display(Math(latex(v)))
+
+
+_FLIP = {operator.lt: operator.gt, operator.gt: operator.lt, operator.le: operator.ge, operator.ge: operator.le}
+
+
+def scale(rel, c):
+    op = rel.operator()
+    if c < 0:
+        op = _FLIP.get(op, op)
+    return op(rel.lhs()*c, rel.rhs()*c)
+
+
+def isolate(rel, x):
+    d = (rel.lhs() - rel.rhs()).expand()
+    if d.degree(x) != 1:
+        raise ValueError("isolate needs a relation linear in x")
+    a = d.coefficient(x)
+    collected = rel.operator()(a*x, -d.subs({x: 0}))
+    return [rel, collected, scale(collected, 1/a)]'''
 
 
 def problem_statement_markdown(question: str) -> str:
@@ -370,8 +444,9 @@ def enforce_problem_statement(nb, question: str) -> List[str]:
 STRUCTURE_FEEDBACK = {
     "purpose_missing": ('Start the notebook with a markdown cell with "role": "purpose" (lesson title, What you will '
                         'learn, why it matters); the problem statement is inserted right after it automatically.'),
-    "intuition_missing": ('Add a markdown cell with "role": "intuition" ("## The big idea"): an everyday analogy or '
-                          'short story, mapped part by part to the math, with where the analogy stops working.'),
+    "intuition_missing": ('Add a markdown cell with "role": "intuition" ("## The big idea"): a concrete daily-life '
+                          'scene with real objects and numbers, in plain words, mapped part by part to the math, '
+                          'with where the analogy stops working.'),
     "summary_missing": ('End the notebook with a markdown cell with "role": "summary" ("## Summary": the answer to '
                         'every part, What you learned, Watch out for). It must be the very last cell, after the '
                         'FINAL_ANSWER code cell.'),
@@ -385,6 +460,10 @@ STRUCTURE_FEEDBACK = {
     "output_not_latex": ('A displayed output contains math written as plain text. Write math in show_step labels and '
                          'display(Markdown(...)) text as LaTeX, e.g. show_step(r"Derivative $f\'(x)$", d), and pass '
                          'expressions as values so they are rendered with latex().'),
+    "silent_code_cell": ('Every code cell must end with show_step(...) or .show() so the student sees its result '
+                         'without running anything; merge pure-assignment lines into the cell that displays them.'),
+    "long_code_cell": ('Keep each code cell to at most 8 lines (12 for a figure): write routine algebra in fewer lines '
+                       'and show only the key results; keep 3-5 steps in total.'),
 }
 
 
@@ -465,6 +544,13 @@ def check_structure(nb, outputs_embedded: bool = True) -> List[str]:
         problems.append("print_used")
     if outputs_embedded and output_plain_math(nb):
         problems.append("output_not_latex")
+    if outputs_embedded:
+        code = [c for c in cells if c.cell_type == "code" and not _is_locked(c)]
+        if any(not c.get("outputs") for c in code):
+            problems.append("silent_code_cell")
+        if any(sum(bool(line.strip()) for line in c.source.splitlines()) > (12 if _role(c) == "visualization" else 8)
+               for c in code):
+            problems.append("long_code_cell")
     return problems
 
 
@@ -473,6 +559,8 @@ def outputs_text(cell, limit: int = 600) -> str:
     for o in cell.get("outputs", []):
         if o.get("output_type") == "stream":
             parts.append(o.get("text", ""))
+        elif o.get("output_type") == "error":
+            parts.append(f"{o.get('ename', '')}: {o.get('evalue', '')}")
         else:
             d = o.get("data") or {}
             parts.append("[figure]" if "image/png" in d
@@ -684,7 +772,7 @@ def deterministic_notebook_cleanup(notebook_path: Optional[str] = None) -> str:
     return f"MIDDLEWARE: {len(changes)} fix(es) applied: {'; '.join(changes)}" if changes else "MIDDLEWARE: Notebook clean."
 
 
-def capture_answers(notebook_path: Optional[str] = None) -> Dict[str, Any]:
+def capture_answers(notebook_path: Optional[str] = None, code: Optional[str] = None) -> Dict[str, Any]:
     marker = f"__MAS_ANSWERS_{uuid.uuid4().hex[:12]}__"
     probe = (
         "\ntry:\n"
@@ -693,7 +781,9 @@ def capture_answers(notebook_path: Optional[str] = None) -> Dict[str, Any]:
         "    _mas_answers = 'undefined'\n"
         f"print('{marker}' + repr(_mas_answers))\n"
     )
-    result = _execute_sagemath(notebook_code(_nb_path(notebook_path)) + probe)
+    if code is None:
+        code = notebook_code(_nb_path(notebook_path))
+    result = _execute_sagemath(code + probe)
     for line in result.splitlines():
         if line.startswith(marker):
             try:
@@ -735,9 +825,6 @@ def embed_notebook_outputs(notebook_path: Optional[str] = None) -> str:
     except Exception as e:
         return f"Output embedding skipped due to REPL failure:\n{e}"
     errors = [e["text"] for e in events if e["type"] == "error"]
-    if errors:
-        return "Output embedding skipped due to REPL failure:\n" + re.sub(r"\x1b\[[0-9;]*m", "", errors[-1])[-800:]
-
     per_cell = outputs_from_events(events, BOUNDARY, len(code_indices))
     embedded = figures = 0
     for j, cell_idx in enumerate(code_indices):
@@ -750,7 +837,10 @@ def embed_notebook_outputs(notebook_path: Optional[str] = None) -> str:
     with open(notebook_path, "w", encoding="utf-8") as f:
         nbformat.write(nb, f)
 
-    return f"SUCCESS: Embedded outputs in {embedded}/{len(code_indices)} code cells ({figures} figure(s))."
+    summary = f"Embedded outputs in {embedded}/{len(code_indices)} code cells ({figures} figure(s))"
+    if errors:
+        return f"FAILED: {summary}; the notebook raised an error:\n" + re.sub(r"\x1b\[[0-9;]*m", "", errors[-1])[-800:]
+    return f"SUCCESS: {summary}."
 
 
 def outputs_from_events(events: List[Dict[str, Any]], boundary: str, n_cells: int) -> List[List[Any]]:
@@ -765,6 +855,8 @@ def outputs_from_events(events: List[Dict[str, Any]], boundary: str, n_cells: in
                     segments[i].append(("stream", e["name"], piece))
         elif e["type"] == "display" and i < n_cells and e.get("data"):
             segments[i].append(("display", e["data"]))
+        elif e["type"] == "error" and i < n_cells:
+            segments[i].append(("error", e))
     result = []
     for seg in segments:
         outs = []
@@ -774,6 +866,9 @@ def outputs_from_events(events: List[Dict[str, Any]], boundary: str, n_cells: in
                     outs[-1].text += item[2]
                 else:
                     outs.append(new_output("stream", name=item[1], text=item[2]))
+            elif item[0] == "error":
+                outs.append(new_output("error", ename=item[1].get("ename", ""), evalue=item[1].get("evalue", ""),
+                                       traceback=item[1]["text"].splitlines()))
             else:
                 outs.append(new_output("display_data", data=item[1]))
         result.append([o for o in outs if o.output_type != "stream" or o.text.strip()])
@@ -872,13 +967,7 @@ def notebook_markdown_updater_tool(updates_json: str) -> str:
         return f"ERROR updating markdown: {e}"
 
 
-@tool("NotebookReaderTool")
-def notebook_reader_tool() -> str:
-    """
-    Reads the tutorial notebook and returns all cells as structured JSON:
-    [{"index": 0, "type": "markdown", "role": "purpose", "locked": false, "source": "..."}, ...]
-    Code cells also carry "outputs": their displayed results, with [figure] for each figure.
-    """
+def notebook_json() -> str:
     try:
         if not os.path.exists(_nb_path()):
             return "ERROR: the tutorial notebook does not exist."
@@ -935,7 +1024,8 @@ narrative_reviser = Agent(
     backstory="Editor who improves explanations, tone and analogies.",
     llm=LLM_SMART,
     verbose=True,
-    tools=[notebook_reader_tool, notebook_markdown_updater_tool],
+    tools=[notebook_markdown_updater_tool],
+    max_iter=5,
 )
 
 evaluator = Agent(
@@ -944,7 +1034,8 @@ evaluator = Agent(
     backstory="Careful reviewer of SageMath code.",
     llm=LLM_SMART,
     verbose=True,
-    tools=[notebook_reader_tool, sagemath_repl_tool],
+    tools=[sagemath_repl_tool],
+    max_iter=6,
 )
 
 validator = Agent(
@@ -953,7 +1044,6 @@ validator = Agent(
     backstory="Teacher who reviews lessons from the student's point of view.",
     llm=LLM_SMART,
     verbose=True,
-    tools=[notebook_reader_tool],
 )
 
 
@@ -990,7 +1080,8 @@ def run_pipeline(question: Optional[str] = None, profile: Optional[Dict[str, str
     )
     if n_blanks is None:
         n_blanks = q.count("[ANS]")
-    _RUN.update(question=q, notebook_path=notebook_path or DEFAULT_NOTEBOOK, usage={})
+    _RUN.update(question=q, notebook_path=notebook_path or DEFAULT_NOTEBOOK, usage={}, timings={})
+    run_start = time.perf_counter()
     if n_blanks:
         blanks_text = (
             f"The problem has {n_blanks} answer blank(s), shown as [ANS] and numbered (1) to ({n_blanks}) "
@@ -1054,7 +1145,7 @@ Return ONLY valid JSON (no surrounding markdown or prose):
         agent=modeler,
     )
 
-    raw1 = _kickoff(modeler, task1, verbose=False).strip()
+    raw1 = _kickoff(modeler, task1, "modeler", verbose=False).strip()
     try:
         state.math_spec = _parse_json(raw1)
         if not isinstance(state.math_spec, dict):
@@ -1093,12 +1184,17 @@ Problem: '{q}'
 {blanks_text}
 
 Plan a lesson for this student. Use the first of the Modeler's approach_candidates unless another is
-clearly better. Every step shows one transformation and the rule behind it; no solve(), desolve(),
-find_root() or solve_ineq(). Every answer blank comes out of a step. End with a check of the result.
+clearly better. Use 3-5 steps; each is one meaningful move with the rule behind it, routine algebra
+grouped inside it; no solve(), desolve(), find_root() or solve_ineq(). Every answer blank comes out of a
+step. End with a check of the result.
 - lesson_title, 2-4 learning_objectives ("You will be able to ...") and why_it_matters.
-- intuition: an everyday analogy a {edu} student has lived through, its mapping to the math, and its limits.
+- intuition: illustrates only the one key idea, not the whole problem. First "scene": one line naming who,
+  where, one everyday object and two real numbers (e.g.
+  "Ana walks to a bakery; near means at most 3 steps; she stands 5 steps away"). Then "analogy": that same
+  scene told in plain short sentences that a {edu} student has lived through. Then "mapping" (story thing =
+  math thing) and "limits". Words such as landmark, target, marker, threshold or magnitude do not make a scene.
 - visualization: a 2D figure and what to notice in it; for a process, a simulation plotting successive states.
-- steps_outline: one entry per step (one markdown cell and one code cell each).
+- steps_outline: 3-5 entries, one per meaningful step (one markdown cell and one code cell each).
 - summary_points (3-5) and the most common_mistake.
 
 Return ONLY JSON in this format (the example is for a different problem):
@@ -1107,9 +1203,11 @@ Return ONLY JSON in this format (the example is for a different problem):
   "learning_objectives": ["You will be able to split an absolute value into two cases"],
   "why_it_matters": "Absolute values measure distance, so these inequalities describe tolerances.",
   "intuition": {{
-    "analogy": "A thermostat set to 20 degrees reacts only when the room is more than 3 degrees off.",
-    "mapping": "$|T - 20|$ is the distance from the setting; too hot and too cold are the two cases.",
-    "limits": "The thermostat compares with a fixed number; here the right side $3+2x$ changes with $x$."
+    "scene": "Ana, a bakery on her street, near = at most 3 steps, Ana stands 5 steps left or 5 steps right.",
+    "analogy": "Ana's bakery is on her street. She counts as near it if she is at most 3 steps away. \
+Standing 5 steps to the left or 5 steps to the right, she is 5 steps away both times, so not near.",
+    "mapping": "Ana's spot = $x$; steps from the bakery = $|x|$; left or right = the cases $x<0$ and $x \\\\ge 0$.",
+    "limits": "Here the 'near enough' distance is not fixed: the right side $3+2x$ changes as Ana walks."
   }},
   "visualization": {{"what": "The V-shaped graph and the line $y = 3+2x$.", "notice": "Solutions are where the V is above the line."}},
   "primary_approach": "Algebraic case split",
@@ -1121,7 +1219,7 @@ Return ONLY JSON in this format (the example is for a different problem):
         agent=architect,
     )
 
-    raw2 = _kickoff(architect, task2).strip()
+    raw2 = _kickoff(architect, task2, "architect").strip()
     try:
         state.scaffold = _parse_json(raw2)
         if not isinstance(state.scaffold, dict):
@@ -1170,12 +1268,17 @@ Write the notebook as a JSON array of cells, each with "cell_type", "role" and "
 tutor voice in {lang}. All mathematics in markdown and in labels is LaTeX ($...$ or $$...$$). Order:
 1. "purpose" markdown: "# <title>", "## What you will learn" (the objectives) and why it matters.
    The problem statement and a setup cell defining show_step are inserted after it automatically.
-2. "intuition" markdown: "## The big idea": the analogy, its mapping to the math, and its limits.
-3. "approach" markdown: the plan and why it fits.
-4. Per step: a "step" markdown cell (the operation and the rule behind it) and a "step" code cell that
-   does it and shows the result with show_step.
-5. "visualization": markdown on what to look for, code that draws the figure and calls .show(), and
-   markdown on what it shows (refer to curves by their colors or legend labels).
+2. "intuition" markdown: "## The big idea": tell the lesson plan's scene as a short story with its people,
+   objects and numbers, then its mapping to the math and its limits.
+3. "approach" markdown: the plan and why it fits, with a table Step | What we do | In math, one row
+   per step.
+4. Per step (3-5 steps): a "step" markdown cell (at most 2 short sentences: what we do and why; recall the
+   story only where the key idea is used) and a "step" code cell with that one move, routine algebra grouped
+   inside it, at most 8 lines, ending with show_step. The code computes each line of the move with Sage and
+   passes those lines to one show_step, so the output shows the derivation top to bottom.
+5. "visualization": markdown on what to look for, code that draws the problem itself with the answer point
+   or region marked and labelled and calls .show(), and markdown on what it shows (refer to curves by their
+   colors or legend labels).
 6. The last code cell ("step") defines FINAL_ANSWER{' and ANSWERS' if n_blanks else ''}.
 7. "summary" markdown, the last cell: "## Summary" with the answer to every part, "### What you learned"
    and "### Watch out for".
@@ -1186,7 +1289,7 @@ Format (sources shortened):
 [
   {{"cell_type": "markdown", "role": "purpose", "source": "# ...\\n\\n## What you will learn\\n- You will be able to ..."}},
   {{"cell_type": "markdown", "role": "intuition", "source": "## The big idea\\n\\n..."}},
-  {{"cell_type": "markdown", "role": "approach", "source": "## Our plan\\n\\n..."}},
+  {{"cell_type": "markdown", "role": "approach", "source": "## Our plan\\n\\n...\\n\\n| Step | What we do | In math |\\n|---|---|---|\\n| 1 | ... | $...$ |"}},
   {{"cell_type": "markdown", "role": "step", "source": "### Step 1: ..."}},
   {{"cell_type": "code", "role": "step", "source": "var('x')\\nlhs = ...\\nshow_step(r\\"Left side $L(x)$\\", lhs)"}},
   {{"cell_type": "markdown", "role": "visualization", "source": "### Seeing it\\n\\nIn the graph below, look for ..."}},
@@ -1198,7 +1301,7 @@ Format (sources shortened):
             expected_output="Confirmation that the notebook was saved.",
             agent=cell_writer,
         )
-        crew3_out = _kickoff(cell_writer, task3)
+        crew3_out = _kickoff(cell_writer, task3, "cell_writer")
 
         if not os.path.exists(_nb_path()):
             print("  Notebook file not found on disk — extracting from kickoff response...")
@@ -1211,7 +1314,18 @@ Format (sources shortened):
             cleanup_report = deterministic_notebook_cleanup()
             print(f"  {cleanup_report}")
             banned_calls = detect_banned_functions()
-            embed_report = embed_notebook_outputs()
+            sage_start = time.perf_counter()
+            # Read before the threads start: embedding rewrites the file and nbformat.write is not atomic.
+            code = notebook_code(_nb_path())
+            with ThreadPoolExecutor(max_workers=3) as pool:
+                embed_job = pool.submit(embed_notebook_outputs)
+                answers_job = pool.submit(capture_answers, code=code) if n_blanks else None
+                verify_job = (pool.submit(verify, state.formal_claim, code, runner=select_runner())
+                              if state.formal_claim else None)
+            embed_report = embed_job.result()
+            captured = answers_job.result() if answers_job else None
+            math_result = verify_job.result() if verify_job else None
+            _add_time("sagecell", sage_start)
             print(f"  {embed_report.splitlines()[0]}")
             with open(_nb_path(), "r", encoding="utf-8") as f:
                 structure_problems = check_structure(nbformat.read(f, as_version=4),
@@ -1222,7 +1336,6 @@ Format (sources shortened):
 
         answers_problem = None
         if notebook_written and n_blanks:
-            captured = capture_answers()
             state.answers, state.answers_error = captured["answers"], captured["error"]
             if state.answers is not None and len(state.answers) != n_blanks:
                 state.answers_error = f"ANSWERS has {len(state.answers)} entries, expected {n_blanks}"
@@ -1232,7 +1345,7 @@ Format (sources shortened):
         math_verdict = None
         if notebook_written and state.formal_claim:
             print("  Verifying FINAL_ANSWER against the Modeler's FormalClaim...")
-            math_verdict = verify(state.formal_claim, notebook_code(_nb_path()), runner=select_runner())
+            math_verdict = math_result
             state.math_verdict = math_verdict.status
             state.math_p_correct = math_verdict.p_correct
             failed = [f"T{e.tier} {e.checker} {e.property}: {e.detail}" for e in math_verdict.evidence if e.verdict == "fail"]
@@ -1250,24 +1363,34 @@ Format (sources shortened):
                 run_status = answers_problem or re.sub(r"\x1b\[[0-9;]*m", "", embed_report)[-600:]
         task4 = Task(
             description=f"""\
-Technical review of the SageMath notebook (not the prose).
+Technical review of the SageMath notebook: its code and displayed outputs.
 The pipeline already ran it: {run_status}.
 Banned calls found by the pipeline: {banned_calls or 'none'}.
 
-Read the notebook with NotebookReaderTool; each code cell lists its displayed outputs ([figure] = a plot).
+The notebook as JSON cells (code cells carry their displayed outputs, [figure] = a plot):
+{notebook_json()}
+
 • If the run failed, find the failing line and give the exact fix. You may test a fix with SageMathREPLTool.
+• Sage's * and / never reverse an inequality for a negative factor; the notebook uses scale(rel, c) from its
+  setup cell, which does. Check every sign flip by hand, and never conclude from a REPL result that used * or /
+  on an inequality.
+• To solve a relation linear in x, recommend lines = isolate(rel, x) from the setup cell (every line, x on the
+  left, sign handled; bound = lines[-1].rhs()), not hand-typed numbers or * and /. Build sets with
+  RealSet(lines[-1]), not a hand-picked constructor.
 • Otherwise check that every displayed result is mathematically correct.
-status is "technical_approved" if the notebook ran and every displayed result is correct, otherwise
-"needs_technical_revision" with line-level revision_instructions.
+status is "technical_approved" if the notebook ran and every displayed code result is correct, even when the
+prose has errors; otherwise "needs_technical_revision" with line-level revision_instructions for code and
+outputs only. Errors only in markdown cells (wrong numbers, claims or descriptions) go in prose_fixes: give
+the cell index and the corrected sentence.
 
 Return ONLY JSON:
-{{"status": "technical_approved | needs_technical_revision", "execution_output": "...", "revision_instructions": "... or null"}}""",
+{{"status": "technical_approved | needs_technical_revision", "execution_output": "...", "revision_instructions": "... or null", "prose_fixes": "... or null"}}""",
             expected_output="JSON: technical QA status",
             agent=evaluator,
         )
 
         if notebook_written:
-            raw4 = _kickoff(evaluator, task4).strip()
+            raw4 = _kickoff(evaluator, task4, "evaluator").strip()
             try:
                 eval4     = _parse_json(raw4)
                 llm_tech  = str(eval4.get("status", "")) if isinstance(eval4, dict) else "unparseable"
@@ -1278,6 +1401,7 @@ Return ONLY JSON:
                 eval4 = {}
         else:
             llm_tech, eval4 = "skipped", {}
+        prose_fixes = prose_fixes_of(eval4)
 
         math_status = math_verdict.status if math_verdict is not None else None
         tech_status, tech_failed = decide_technical_status(
@@ -1294,6 +1418,8 @@ Return ONLY JSON:
                          "of cells; describing the notebook in your reply is not enough.")
         if llm_tech not in ("technical_approved", "unparseable") and eval4.get("revision_instructions"):
             parts.append(str(eval4["revision_instructions"]))
+        if prose_fixes:
+            parts.append(f"Correct these factual errors in the text: {prose_fixes}")
         if llm_tech == "unparseable":
             parts.append("The technical review could not be read; make sure every code cell runs and shows each step.")
         if banned_calls:
@@ -1327,10 +1453,11 @@ Return ONLY JSON:
 
     if tech_status == "rejected":
         print("Stopping: the notebook failed the technical checks, so the pedagogical stage is skipped.")
+        _add_time("total", run_start)
         print_summary(state, tech_status, tech_failed, "skipped", [], outputs_embedded=False)
         return build_result(state, tech_status, tech_failed, "skipped", [], n_blanks)
 
-    ped_feedback = "First pedagogical review pass."
+    ped_feedback = f"Correct these factual errors in the text: {prose_fixes}" if prose_fixes else ""
     MAX_PED      = 2
     ped_status   = "approved"
     ped_failed_dims: List[str] = []
@@ -1347,13 +1474,16 @@ Return ONLY JSON:
     while state.pedagogical_iteration <= MAX_PED:
         print(f"\nPedagogical Iteration {state.pedagogical_iteration}/{MAX_PED}")
 
-        if state.pedagogical_iteration > 1:
+        if ped_feedback:
             task3b = Task(
                 description=f"""\
 Fix these problems in the lesson text: {ped_feedback}
 Student: level {edu}, style {style}, language {lang}, detail {detail}
 
-Read the notebook with NotebookReaderTool, then rewrite only the markdown cells that need it with
+The notebook as JSON cells (code cells carry their displayed outputs, [figure] = a plot):
+{notebook_json()}
+
+Rewrite only the markdown cells that need it with
 NotebookMarkdownUpdaterTool: [{{"index": <cell_index>, "source": "<revised markdown>"}}].
 Code, outputs and the locked problem statement cannot change, and cells cannot be added or removed,
 so keep each cell's role. Keep numbers and formulas consistent with the code outputs.
@@ -1362,21 +1492,28 @@ so keep each cell's role. Keep numbers and formulas consistent with the code out
                 expected_output="Confirmation of markdown narrative update.",
                 agent=narrative_reviser,
             )
-            _kickoff(narrative_reviser, task3b)
+            _kickoff(narrative_reviser, task3b, "narrative_reviser")
             deterministic_notebook_cleanup()
 
         task5 = Task(
             description=f"""\
-Read the notebook with NotebookReaderTool and score the lesson text (markdown cells; code outputs are
-context, [figure] = a plot). Each dimension is true or false:
+The notebook as JSON cells (code cells carry their displayed outputs, [figure] = a plot):
+{notebook_json()}
+
+Score the lesson text (markdown cells; code outputs are context). Each dimension is true or false:
 1. implicit_question_answered: the summary states the answer to every part of '{q}'.
 2. tone_match: the tone is '{style}'.
 3. language_consistency: the text is consistently in '{lang}'.
 4. level_appropriateness: suitable for '{edu}'.
-5. detail_level_match: step-by-step depth matching '{detail}'.
+5. detail_level_match: depth of explanation matching '{detail}'. More detail means clearer reasons, not more
+   steps; 3-5 steps.
 6. no_meta_commentary: no AI or prompt talk.
 7. purpose_stated: before the problem, a purpose, checkable objectives and why it matters.
-8. intuition_built: an everyday analogy a '{edu}' student knows, mapped to the math, limits stated, not misleading.
+8. intuition_built: a concrete daily-life scene with real objects and numbers that a '{edu}' student knows,
+   in plain words, mapped to the math, limits stated, not misleading, explains the one key idea only; false
+   if it is forced to model every part of the problem, if the scene is abstract (e.g. 'magnitude',
+   'threshold', 'marker') or if it is no easier to picture than the math itself. A closing line on what the
+   story does not cover is expected, not a flaw.
 9. visualization_explained: every figure is introduced and interpreted, matching what the code draws.
 10. summary_recaps_learning: the last cell recaps the ideas learned and a common mistake, not only the answer.
 
@@ -1396,7 +1533,7 @@ Return ONLY JSON:
             agent=validator,
         )
 
-        raw5 = _kickoff(validator, task5).strip()
+        raw5 = _kickoff(validator, task5, "validator").strip()
         try:
             eval5      = _parse_json(raw5)
             ped_status = str(eval5.get("status", "")) if isinstance(eval5, dict) else "unparseable"
@@ -1438,6 +1575,7 @@ Return ONLY JSON:
             ped_feedback = f"{ped_feedback} {notation_feedback(notation)}"
         state.pedagogical_iteration += 1
 
+    _add_time("total", run_start)
     print_summary(state, tech_status, [], ped_status, ped_failed_dims, outputs_embedded=True)
     return build_result(state, tech_status, [], ped_status, ped_failed_dims, n_blanks)
 
@@ -1467,6 +1605,7 @@ def build_result(state, tech_status: str, tech_failed: List[str], ped_status: st
         "pedagogical_iterations": state.pedagogical_iteration if tech_status != "rejected" else 0,
         "notation_issues": state.notation_issues,
         "usage": dict(_RUN["usage"]),
+        "timings": dict(_RUN["timings"]),
         "math_spec": spec,
         "scaffold": scaffold,
     }
@@ -1490,6 +1629,7 @@ def print_summary(state, tech_status: str, tech_failed: List[str], ped_status: s
     print(f"  Answers                : {state.answers!r}" + (f" ({state.answers_error})" if state.answers_error and state.answers_error != "not_run" else ""))
     usage = _RUN["usage"]
     print(f"  Tokens                 : {usage.get('prompt_tokens', 0)} prompt, {usage.get('completion_tokens', 0)} completion")
+    print(f"  Timings (s)            : {', '.join(f'{k} {v}' for k, v in _RUN['timings'].items())}")
     print(f"  Output Notebook        : {_RUN['notebook_path']}")
     print("                           (with pre-computed outputs embedded)" if outputs_embedded
           else "                           (as last written; outputs not embedded)")

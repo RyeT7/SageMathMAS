@@ -122,7 +122,8 @@ def run_sagecell_events(code: str, timeout: int = DEFAULT_TIMEOUT, fetch_files: 
                 events.append({"type": "display", "text": display_text(data),
                                "data": notebook_data(data, fetch if fetch_files else None)})
             elif mtype == "error":
-                events.append({"type": "error", "text": "\n".join(content.get("traceback", []))})
+                events.append({"type": "error", "ename": content.get("ename", ""), "evalue": content.get("evalue", ""),
+                               "text": "\n".join(content.get("traceback", []))})
             elif mtype == "status" and content.get("execution_state") == "idle":
                 break
     finally:

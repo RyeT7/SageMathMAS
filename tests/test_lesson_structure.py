@@ -1,6 +1,10 @@
 import json
+import operator
+import types
+from fractions import Fraction
 
 import nbformat
+import pytest
 from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook, new_output
 
 import main_v4 as m
@@ -14,11 +18,13 @@ def _md(source, role=None):
     return c
 
 
-def _code(source, role="step", figure=False):
+def _code(source, role="step", figure=False, shown=True):
     c = new_code_cell(source)
     c.metadata[m.ROLE_KEY] = role
     if figure:
         c.outputs = [new_output("display_data", data={"image/png": "iVBORw0KGgo=", "text/plain": "<Figure>"})]
+    elif shown:
+        c.outputs = [new_output("display_data", data={"text/markdown": "**x:** $x$", "text/plain": "x"})]
     return c
 
 
@@ -41,6 +47,77 @@ def test_enforce_structure_puts_problem_and_setup_after_purpose():
     assert again == [] and sum(m._is_locked(c) for c in nb.cells) == 2
 
 
+def test_show_step_stacks_values_under_the_label():
+    ns, shown = {}, []
+    exec(m.SETUP_CODE, ns)
+    ns.update(display=shown.append, latex=str)
+    ns["show_step"]("Multiply by $7$", "a", "b")
+    assert [(type(o).__name__, o.data) for o in shown] == [
+        ("Markdown", "**Multiply by $7$**"), ("Math", "a"), ("Math", "b")]
+
+
+def test_scale_flips_inequality_for_negative_factor():
+    class Rel:
+        def __init__(self, op, lhs, rhs):
+            self.operator, self.lhs, self.rhs = lambda: op, lambda: lhs, lambda: rhs
+
+    ns = {}
+    exec(m.SETUP_CODE, ns)
+    # -18 > 36 times -0.5 compares 9 with -18: flipped (<) is False, unflipped (>) would be True
+    assert ns["scale"](Rel(operator.gt, -18, 36), -0.5) is False
+    assert ns["scale"](Rel(operator.gt, -18, 36), 0.5) is False
+    assert ns["scale"](Rel(operator.lt, -18, 36), 0.5) is True
+    assert ns["scale"](Rel(operator.eq, 2, 2), -1) is True
+
+
+def test_isolate_puts_x_on_the_left_and_flips_for_negative_coefficient():
+    class Lin:
+        def __init__(self, a, b=0):
+            self.a, self.b = Fraction(a), Fraction(b)
+
+        def __sub__(self, o):
+            return Lin(self.a - o.a, self.b - o.b)
+
+        def __mul__(self, c):
+            return Lin(self.a * c, self.b * c)
+
+        __rmul__ = __mul__
+        __hash__ = object.__hash__
+
+        def __gt__(self, rhs):
+            return Rel(operator.gt, self, rhs)
+
+        def __lt__(self, rhs):
+            return Rel(operator.lt, self, rhs)
+
+        def expand(self):
+            return self
+
+        def degree(self, x):
+            return 1 if self.a else 0
+
+        def coefficient(self, x):
+            return self.a
+
+        def subs(self, values):
+            return self.b
+
+    class Rel:
+        def __init__(self, op, lhs, rhs):
+            self.operator, self.lhs, self.rhs = lambda: op, lambda: lhs, lambda: rhs
+
+    ns = {}
+    exec(m.SETUP_CODE, ns)
+    x = Lin(1)
+    rel = Rel(operator.gt, Lin(Fraction(-4, 7), Fraction(3, 7)), Lin(2, 3))
+    first, collected, solved = ns["isolate"](rel, x)
+    assert first is rel
+    assert (collected.operator(), collected.lhs().a, collected.rhs()) == (operator.gt, Fraction(-18, 7), Fraction(18, 7))
+    assert (solved.operator(), solved.lhs().a, solved.rhs()) == (operator.lt, 1, -1)
+    with pytest.raises(ValueError, match="linear in x"):
+        ns["isolate"](Rel(operator.gt, Lin(2, 1), Lin(2, 0)), x)
+
+
 def test_enforce_structure_treats_untagged_title_as_purpose_and_baseline_has_no_setup():
     nb = new_notebook()
     nb.cells = [_md("# My lesson\n\nGoals"), _md("text")]
@@ -58,13 +135,36 @@ def test_check_structure():
     nb = _complete()
     nb.cells = [c for c in nb.cells if m._role(c) not in ("intuition", "summary")]
     next(c for c in nb.cells if m._role(c) == "visualization").outputs = []
-    nb.cells.insert(4, _code("print(1)"))
-    assert m.check_structure(nb) == ["intuition_missing", "summary_missing", "visualization_missing", "print_used"]
+    nb.cells.insert(4, _code("print(1)", shown=False))
+    assert m.check_structure(nb) == ["intuition_missing", "summary_missing", "visualization_missing", "print_used",
+                                     "silent_code_cell"]
     late = _complete()
     purpose = late.cells.pop(0)
     late.cells.insert(3, purpose)
     assert "purpose_missing" in m.check_structure(late)
     assert "notebook_did_not_run" in m.check_structure(_complete(), outputs_embedded=False)
+
+
+def test_silent_code_cell():
+    nb = _complete()
+    nb.cells.insert(4, _code("a = 1", shown=False))
+    assert m.check_structure(nb) == ["silent_code_cell"]
+    assert "silent_code_cell" not in m.check_structure(nb, outputs_embedded=False)
+    locked = _complete()
+    assert m._is_locked(locked.cells[2]) and not locked.cells[2].outputs
+    assert m.check_structure(locked) == []
+
+
+def test_long_code_cell():
+    def problems(lines, role="step"):
+        nb = _complete()
+        nb.cells.insert(4, _code("\n\n".join(["a = 1"] * lines), role))
+        return m.check_structure(nb)
+
+    assert problems(8) == [] and problems(9) == ["long_code_cell"]
+    assert problems(12, "visualization") == [] and problems(13, "visualization") == ["long_code_cell"]
+    assert "long_code_cell" not in m.check_structure(_complete(), outputs_embedded=False)
+    assert {"silent_code_cell", "long_code_cell"} <= set(m.STRUCTURE_FEEDBACK)
 
 
 def test_decide_statuses_use_structure_and_new_dimensions():
@@ -95,6 +195,29 @@ def test_outputs_from_events_splits_streams_and_rich_outputs():
     assert m.has_figure(cell) and m.outputs_text(cell) == "hello\n[figure]"
 
 
+def test_embed_keeps_outputs_of_cells_that_ran_before_an_error(tmp_path, monkeypatch):
+    path = tmp_path / "nb.ipynb"
+    nb = new_notebook()
+    nb.cells = [new_code_cell("a"), new_code_cell("b"), new_code_cell("c")]
+    nbformat.write(nb, str(path))
+
+    def run(script, **kwargs):
+        boundary = script.splitlines()[-1].split('"')[1]
+        return [{"type": "display", "text": "x", "data": {"text/plain": "x"}},
+                {"type": "stream", "name": "stdout", "text": f"{boundary}\n"},
+                {"type": "error", "ename": "TypeError", "evalue": "boom",
+                 "text": "Traceback\n\x1b[31mTypeError\x1b[0m: boom"}]
+
+    monkeypatch.setattr(m, "run_sagecell_rich", run)
+    report = m.embed_notebook_outputs(str(path))
+    assert report.startswith("FAILED: Embedded outputs in 2/3 code cells (0 figure(s))")
+    assert report.endswith("Traceback\nTypeError: boom")
+    cells = nbformat.read(str(path), as_version=4).cells
+    assert [m.outputs_text(c) for c in cells] == ["x", "TypeError: boom", ""]
+    error = cells[1].outputs[0]
+    assert error.output_type == "error" and error.traceback[0] == "Traceback"
+
+
 def test_sagecell_rich_conversions():
     show_html = {"text/plain": "html", "text/html": "<html>\\(\\displaystyle x^{2}\\)</html>"}
     assert sc.display_text(show_html) == "$\\displaystyle x^{2}$"
@@ -119,7 +242,7 @@ def test_writer_tool_keeps_roles(tmp_path):
     assert m.notebook_writer_tool.run(cells_json_str=json.dumps(cells)).startswith("SUCCESS")
     nb = nbformat.read(str(path), as_version=4)
     assert [m._role(c) for c in nb.cells] == ["purpose", "", "", "visualization", "summary"]
-    listed = json.loads(m.notebook_reader_tool.run())
+    listed = json.loads(m.notebook_json())
     assert listed[1]["locked"] and listed[2]["locked"] and listed[3]["outputs"] == ""
 
 
@@ -268,3 +391,73 @@ def test_cleanup_rewrites_applied_function_calls_across_cells(tmp_path):
     report = m.deterministic_notebook_cleanup(str(path))
     cleaned = nbformat.read(str(path), as_version=4)
     assert any(c.source == "ic = v.subs(t=0) == 77" for c in cleaned.cells) and "fix" in report
+
+
+def test_capture_answers_uses_given_code_without_reading_the_file(tmp_path, monkeypatch):
+    scripts = []
+    monkeypatch.setattr(m, "_execute_sagemath", lambda code: scripts.append(code) or "SUCCESS:\n")
+    m.capture_answers(str(tmp_path / "missing.ipynb"), code="ANSWERS = [1]")
+    assert scripts[0].startswith("ANSWERS = [1]\ntry:")
+
+
+@pytest.mark.parametrize("failures", [1, 2])
+def test_kickoff_retries_a_connection_error_once(monkeypatch, failures):
+    spent = {"prompt_tokens": 0}
+    calls = []
+
+    class FakeCrew:
+        def __init__(self, **kwargs):
+            pass
+
+        def kickoff(self):
+            calls.append(1)
+            spent["prompt_tokens"] += 10
+            if len(calls) <= failures:
+                raise ConnectionError("Failed to connect to OpenAI API: Request timed out.")
+            return "done"
+
+    llm = types.SimpleNamespace(get_token_usage_summary=lambda: types.SimpleNamespace(**spent))
+    monkeypatch.setattr(m, "Crew", FakeCrew)
+    monkeypatch.setitem(m._RUN, "usage", {})
+    monkeypatch.setitem(m._RUN, "timings", {"modeler": 1.0})
+    agent = types.SimpleNamespace(llm=llm)
+    if failures == 1:
+        assert m._kickoff(agent, None, "modeler") == "done"
+        assert m._RUN["usage"]["prompt_tokens"] == 20 and m._RUN["timings"]["modeler"] >= 1.0
+    else:
+        with pytest.raises(ConnectionError):
+            m._kickoff(agent, None, "modeler")
+    assert len(calls) == 2
+
+
+@pytest.mark.parametrize("evaluation, expected", [
+    ({}, None), ({"prose_fixes": None}, None), ({"prose_fixes": "null"}, None), ({"prose_fixes": " "}, None),
+    ({"prose_fixes": "Cell 5: x < -1."}, "Cell 5: x < -1."),
+])
+def test_prose_fixes_of(evaluation, expected):
+    assert m.prose_fixes_of(evaluation) == expected
+
+
+def test_prose_errors_go_to_the_narrative_reviser_not_the_cell_writer(tmp_path, monkeypatch):
+    stages = []
+    replies = {
+        "evaluator": {"status": "technical_approved", "prose_fixes": "Cell 5: the interval is wrong."},
+        "validator": {"status": "approved", "dimension_scores": {d: True for d in m.PED_DIMENSIONS}},
+    }
+
+    def kickoff(agent, task, stage, verbose=True):
+        stages.append((stage, task.description))
+        if stage == "cell_writer":
+            nbformat.write(_complete("p"), m._nb_path())
+        return json.dumps(replies.get(stage, {}))
+
+    monkeypatch.setattr(m, "_kickoff", kickoff)
+    monkeypatch.setattr(m, "embed_notebook_outputs", lambda: "SUCCESS")
+    monkeypatch.setattr(m, "check_structure", lambda nb, outputs_embedded=True: [])
+    for key in list(m._RUN):
+        monkeypatch.setitem(m._RUN, key, m._RUN[key])
+    result = m.run_pipeline("p", notebook_path=str(tmp_path / "nb.ipynb"))
+    assert [s for s, _ in stages] == ["modeler", "architect", "cell_writer", "evaluator", "narrative_reviser",
+                                      "validator"]
+    assert "Correct these factual errors in the text: Cell 5: the interval is wrong." in stages[4][1]
+    assert result["pedagogical_iterations"] == 1
