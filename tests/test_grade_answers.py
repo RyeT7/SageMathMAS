@@ -1,3 +1,5 @@
+import pytest
+
 from evaluation import grade_answers as g
 
 
@@ -8,6 +10,36 @@ def test_normalise_and_split():
     assert g.split_top(g.norm_math("[1/2*sqrt(3), -1/2*sqrt(3)]")) == ["1/2*sqrt(3)", "-1/2*sqrt(3)"]
     assert g.split_top(g.norm_math("(0.866025, -0.866025)")) == ["0.866025", "-0.866025"]
     assert g.split_top("(6*4*x^3*y-6*y^4)*cos(6*x^4*y-6*x*y^4)") == ["(6*4*x^3*y-6*y^4)*cos(6*x^4*y-6*x*y^4)"]
+
+
+def test_equation_equal_to_zero_matches_an_expression_key():
+    # the problem prints "[ANS] = 0", so "(r+8)*(r-6) == 0" answers the blank "(r+8)*(r-6)"
+    run = {"uid": "u", "expected_answers": ["(r+8)*(r-6)", "x^2-1=0"], "answer_types": ["EX", "EQ"],
+           "answers": ["(r + 8)*(r - 6) == 0", "x^2 - 1 == 0"]}
+    items, text = g.build_items([run])
+    assert text["u#1"] == "correct"
+    assert [i[0] for i in items] == ["u#2"]
+    ineq = {"uid": "v", "expected_answers": ["x"], "answer_types": ["EX"], "answers": ["x<=0"]}
+    assert g.build_items([ineq])[0][0][1] == ["x<=0"]
+
+
+def test_recapture_rereads_answers_only_when_sagecell_was_down(tmp_path):
+    import json
+    import os
+    down ="the notebook did not run to the end: Kernel execution failed after 2 attempts: Read timed out."
+    runs = [{"uid": "down", "answers": None, "answers_error": down},
+            {"uid": "crash", "answers": None, "answers_error": "the notebook did not run to the end: NameError: x"},
+            {"uid": "still", "answers": None, "answers_error": down}]
+    for r in runs:
+        (tmp_path / r["uid"]).mkdir()
+        (tmp_path / r["uid"] / "notebook.ipynb").write_text("{}", encoding="utf-8")
+    replies = {"down": {"answers": ["20"], "error": None}, "still": {"answers": None, "error": down}}
+    called = []
+    capture = lambda path: called.append(path) or replies[os.path.basename(os.path.dirname(path))]
+    assert g.recapture(str(tmp_path), runs, capture) == ["still"]
+    assert len(called) == 2 and runs[0]["answers"] == ["20"] and runs[1]["answers"] is None
+    saved = json.loads((tmp_path / "down" / "result.json").read_text(encoding="utf-8"))
+    assert saved["answers"] == ["20"] and saved["answers_recaptured"] and not (tmp_path / "crash" / "result.json").exists()
 
 
 def test_text_answers():
@@ -60,3 +92,62 @@ def test_grade_with_fake_runner():
     verdicts = [b["verdict"] for b in rows[0]["blanks"]]
     assert verdicts == ["correct", "correct", "correct", "wrong"]
     assert rows[0]["n_correct"] == 3 and not rows[0]["all_correct"] and len(seen) == 1
+
+
+def _runs():
+    return [{"uid": "P_v1", "subject": "S", "topic": "T", "expected_answers": ["x^2"], "answers": ["x*x"],
+             "answer_types": ["EX"], "options": [[]], "error": None}]
+
+
+def _mark(script):
+    return script.split("_MARK = ")[1].splitlines()[0].strip("'\"")
+
+
+def test_grade_retries_a_chunk_while_sagecell_is_down_then_succeeds():
+    down = RuntimeError(f"{g.SAGECELL_DOWN} after 3 attempts: boom")
+    queue, waits = [down, ("", f"{g.SAGECELL_DOWN}: no kernel"), (f"{g.SAGECELL_DOWN}\n", "")], []
+
+    def runner(script):
+        if queue:
+            item = queue.pop(0)
+            if isinstance(item, Exception):
+                raise item
+            return item
+        return _mark(script) + '["P_v1#1", "correct", ""]\n', ""
+
+    rows = g.grade(_runs(), runner=runner, sleep=waits.append)
+    assert rows[0]["blanks"][0]["verdict"] == "correct" and len(waits) == 3
+    assert waits == sorted(waits) and max(waits) <= 600 + 1
+
+
+def test_grade_backoff_is_capped_at_600_seconds():
+    calls, waits = [], []
+
+    def runner(script):
+        calls.append(1)
+        if len(calls) < 12:
+            raise RuntimeError(g.SAGECELL_DOWN)
+        return _mark(script) + '["P_v1#1", "correct", ""]\n', ""
+
+    g.grade(_runs(), runner=runner, sleep=waits.append)
+    assert len(waits) == 11 and 600 <= max(waits) <= 601
+
+
+def test_grade_gives_unparsed_after_three_retries_when_grader_prints_nothing():
+    calls, waits = [], []
+
+    def runner(script):
+        calls.append(1)
+        return "", ""
+
+    rows = g.grade(_runs(), runner=runner, sleep=waits.append)
+    assert rows[0]["blanks"][0]["verdict"] == "unparsed" and rows[0]["blanks"][0]["detail"] == "no grader output"
+    assert len(calls) == 4
+
+
+def test_grade_other_runner_errors_propagate():
+    def runner(script):
+        raise ValueError("bug")
+
+    with pytest.raises(ValueError):
+        g.grade(_runs(), runner=runner, sleep=lambda s: None)

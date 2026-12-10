@@ -4,6 +4,9 @@ import json
 import os
 import re
 import secrets
+import time
+
+from evaluation.retry import wait_seconds
 
 REL_TOL = 1e-3
 ABS_TOL = 1e-6
@@ -13,12 +16,34 @@ INFINITY = {"inf": "oo", "+inf": "oo", "infinity": "oo", "+infinity": "oo", "oo"
 TRUTH = {"t": "true", "true": "true", "f": "false", "false": "false"}
 
 
+SAGECELL_DOWN = "Kernel execution failed"
+
+
 def load_runs(out_dir):
     runs = []
     for path in sorted(glob.glob(os.path.join(out_dir, "*", "result.json"))):
         with open(path, encoding="utf-8") as fh:
             runs.append(json.load(fh))
     return runs
+
+
+def recapture(out_dir, runs, capture=None):
+    """Read ANSWERS again where SageCell was unreachable at capture time; returns the uids it still could not read."""
+    if capture is None:
+        from main_v4 import capture_answers as capture
+    still = []
+    for r in runs:
+        notebook = os.path.join(out_dir, r["uid"], "notebook.ipynb")
+        if r.get("answers") is not None or SAGECELL_DOWN not in (r.get("answers_error") or "") \
+                or not os.path.exists(notebook):
+            continue
+        got = capture(notebook)
+        r.update(answers=got["answers"], answers_error=got["error"], answers_recaptured=True)
+        with open(os.path.join(out_dir, r["uid"], "result.json"), "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(r, fh, indent=2, ensure_ascii=False)
+        if SAGECELL_DOWN in (got["error"] or ""):
+            still.append(r["uid"])
+    return still
 
 
 def norm_text(s):
@@ -199,6 +224,9 @@ def build_items(runs):
                 text[key] = text_verdict(g, exp, atype, options[i] if i < len(options) else [])
                 continue
             gs, es = norm_math(g), norm_math(exp)
+            if "=" not in es:
+                # blanks printed as "[ANS] = 0" are often answered "lhs == 0"
+                gs = re.sub(r"(?<![<>!=])==?0$", "", gs) or gs
             gi, ei = INFINITY.get(gs.lower()), INFINITY.get(es.lower())
             if gi or ei or es.lower() in ("dne", "none") or gs.lower() in ("dne", "none"):
                 text[key] = "correct" if (gi or gs.lower()) == (ei or es.lower()) else "wrong"
@@ -338,7 +366,35 @@ def parse_output(stdout, mark):
     return out
 
 
-def grade(runs, runner=None, chunk=150, timeout=900):
+MISSING_RETRIES = 3
+
+
+def run_chunk(part, runner, sleep):
+    """Run one grader chunk. A SageCell outage (run_sagecell raises "Kernel execution failed ...") is retried
+    forever with capped backoff; a key the grader itself did not print is retried MISSING_RETRIES times."""
+    mark = f"__GRADE_{secrets.token_hex(6)}__"
+    script = sage_script(part, mark)
+    outages = missing_runs = 0
+    while True:
+        try:
+            stdout, stderr = runner(script)
+            down = SAGECELL_DOWN in stdout or SAGECELL_DOWN in stderr
+        except RuntimeError as exc:
+            if SAGECELL_DOWN not in str(exc):
+                raise
+            down = True
+        if down:
+            print(f"SageCell unavailable, retrying grader chunk (outage {outages + 1})")
+            sleep(wait_seconds(None, outages, cap=600.0))
+            outages += 1
+            continue
+        got = parse_output(stdout, mark)
+        if all(key in got for key, *_ in part) or missing_runs == MISSING_RETRIES:
+            return got
+        missing_runs += 1
+
+
+def grade(runs, runner=None, chunk=150, timeout=900, sleep=time.sleep):
     if runner is None:
         from sagecell_client import run_sagecell
         runner = lambda script: run_sagecell(script, timeout)
@@ -346,9 +402,7 @@ def grade(runs, runner=None, chunk=150, timeout=900):
     verdicts = {k: (v, "") for k, v in text.items()}
     for start in range(0, len(items), chunk):
         part = items[start:start + chunk]
-        mark = f"__GRADE_{secrets.token_hex(6)}__"
-        stdout, _ = runner(sage_script(part, mark))
-        got = parse_output(stdout, mark)
+        got = run_chunk(part, runner, sleep)
         for key, *_ in part:
             verdicts[key] = got.get(key, ("unparsed", "no grader output"))
     rows = []
@@ -421,13 +475,18 @@ def main(argv=None):
     ap.add_argument("--out", default=os.path.join("out", "batch", "sample100"))
     args = ap.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
-    rows = grade(load_runs(args.out))
+    runs = load_runs(args.out)
+    unreachable = recapture(args.out, runs)
+    rows = grade(runs)
     write_grades(rows, os.path.join(args.out, "grades.jsonl"))
     text = report(rows)
     with open(os.path.join(args.out, "grades_report.txt"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write(text + "\n")
     print(text)
     print(f"\nwritten: {os.path.join(args.out, 'grades.jsonl')} and {os.path.join(args.out, 'grades_report.txt')}")
+    if unreachable:
+        print(f"SageCell unreachable, answers still missing for: {', '.join(unreachable)}; rerun grade_answers later")
+        return 1
     return 0
 
 

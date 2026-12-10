@@ -7,6 +7,7 @@ import nbformat
 from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
 
 import main_v4
+from evaluation.retry import with_backoff
 
 CODE_LANGS = ("", "sage", "sagemath", "python", "py", "python3")
 FENCE = re.compile(r"^```[ \t]*([\w+-]*)[^\n]*\n(.*?)^```[ \t]*$", re.DOTALL | re.MULTILINE)
@@ -28,18 +29,17 @@ def baseline_status(answers_error: Optional[str], n_blanks: int, math_verdict: s
     return "rejected" if math_verdict in main_v4.MATH_FAILURES else "accepted"
 
 
-def baseline_prompt(question: str, profile: Dict[str, str], n_blanks: int,
-                    answer_format: Optional[str] = None) -> str:
+def baseline_prompt(question: str, n_blanks: int, answer_format: Optional[str] = None) -> str:
     lines = [
         "Write a step-by-step SageMath tutorial that solves the problem below for a student.",
-        f"Student profile: education level {profile['education']}, style {profile['style']}, "
-        f"language {profile['language']}, detail level {profile['detail_level']}.",
+        f"Student: {main_v4.AUDIENCE}.",
         "Write the tutorial in Markdown. Put every piece of SageMath code in a ```sage fenced block. Each block "
         "becomes a code cell of a Jupyter notebook with a SageMath kernel, run top to bottom, and the text "
         "between blocks becomes Markdown cells. Start with the lesson purpose; the problem statement is inserted "
         "right after it automatically, so do not repeat it.",
         "",
         main_v4.LESSON_STANDARDS,
+        "A setup cell runs first and already imports display, Markdown and Math from IPython.display. "
         "Display computed results as rendered math with show(...) or display(Math(latex(...))), never print(). "
         "Draw figures in 2D and call .show() on them; do not use plot3d.",
         "",
@@ -92,35 +92,35 @@ def _usage(response) -> Dict[str, int]:
     }
 
 
-def run_baseline(question: str, profile: Optional[Dict[str, str]] = None, notebook_path: Optional[str] = None,
-                 n_blanks: Optional[int] = None, claim: Optional[dict] = None) -> Dict[str, Any]:
-    profile = {**{k: v for k, v in main_v4.USER_PROFILE.items() if k != "question"}, **(profile or {})}
+def run_baseline(question: str, notebook_path: Optional[str] = None, n_blanks: Optional[int] = None,
+                 claim: Optional[dict] = None) -> Dict[str, Any]:
     notebook_path = notebook_path or "baseline_tutorial.ipynb"
     if n_blanks is None:
         n_blanks = question.count("[ANS]")
     model = main_v4.OPENAI_MODEL.removeprefix("openai/")
-    prompt = baseline_prompt(question, profile, n_blanks, (claim or {}).get("answer_format"))
-    response = _client().chat.completions.create(model=model, messages=[
+    prompt = baseline_prompt(question, n_blanks, (claim or {}).get("answer_format"))
+    client = _client()
+    messages = [
         {"role": "system", "content": "You are a mathematics tutor who writes SageMath tutorials."},
         {"role": "user", "content": prompt},
-    ])
+    ]
+    os.makedirs(os.path.dirname(os.path.abspath(notebook_path)), exist_ok=True)
+
+    response = with_backoff(lambda: client.chat.completions.create(model=model, messages=messages))
+    usage = _usage(response)
     reply = response.choices[0].message.content or ""
     print(reply)
 
     nb = new_notebook()
     nb.metadata["kernelspec"] = {"name": "sagemath", "display_name": "SageMath", "language": "sage"}
     nb.cells = markdown_to_cells(reply)
-    main_v4.enforce_problem_statement(nb, question)
-    os.makedirs(os.path.dirname(os.path.abspath(notebook_path)), exist_ok=True)
+    main_v4.enforce_structure(nb, question)
     nbformat.write(nb, notebook_path)
-
+    verdict = (main_v4.verify(claim, main_v4.notebook_code(notebook_path), runner=main_v4.select_runner())
+               if claim else None)
     embedded = main_v4.embed_notebook_outputs(notebook_path)
     answers = main_v4.capture_answers(notebook_path) if n_blanks else {"answers": None, "error": None}
-    if claim:
-        verdict = main_v4.verify(claim, main_v4.notebook_code(notebook_path), runner=main_v4.select_runner())
-        math_verdict, p_correct = verdict.status, verdict.p_correct
-    else:
-        math_verdict, p_correct = "unverifiable", None
+    math_verdict, p_correct = (verdict.status, verdict.p_correct) if verdict else ("unverifiable", None)
     status = baseline_status(answers.get("error"), n_blanks, math_verdict)
     result = {
         "technical_status": status,
@@ -137,7 +137,7 @@ def run_baseline(question: str, profile: Optional[Dict[str, str]] = None, notebo
         "n_cells": len(nb.cells),
         "n_code_cells": sum(1 for c in nb.cells if c.cell_type == "code"),
         "outputs_embedded": str(embedded),
-        "usage": _usage(response),
+        "usage": usage,
     }
     print(f"\nbaseline: {status}, verifier {math_verdict}, answers {result['answers']}, "
           f"error {result['answers_error']}")

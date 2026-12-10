@@ -1,6 +1,9 @@
 import json
 
+import pytest
+
 from evaluation import run_batch
+from evaluation.grade_answers import SAGECELL_DOWN
 
 
 def _problems(tmp_path):
@@ -20,8 +23,8 @@ def _problems(tmp_path):
 def test_batch_runs_records_errors_and_resumes(tmp_path):
     calls = []
 
-    def fake_pipeline(question, profile, notebook_path, n_blanks):
-        calls.append((question, notebook_path, n_blanks, profile["education"]))
+    def fake_pipeline(question, notebook_path, n_blanks):
+        calls.append((question, notebook_path, n_blanks))
         print("pipeline output")
         if question.startswith("boom"):
             raise RuntimeError("model unavailable")
@@ -29,10 +32,12 @@ def test_batch_runs_records_errors_and_resumes(tmp_path):
                 "math_verdict": "verified", "answers": ["1", "2"], "usage": {"prompt_tokens": 10}}
 
     out = tmp_path / "out"
-    args = ["--problems", str(_problems(tmp_path)), "--out", str(out), "--education", "University"]
-    assert run_batch.main(args, pipeline=fake_pipeline) == 0
+    args = ["--problems", str(_problems(tmp_path)), "--out", str(out)]
+    assert run_batch.main(args, pipeline=fake_pipeline) == 2
     assert [c[0] for c in calls] == ["x=[ANS] y=[ANS]", "boom [ANS]"]
-    assert calls[0][1].endswith("notebook.ipynb") and calls[0][2] == 2 and calls[0][3] == "University"
+    assert calls[0][1].endswith("notebook.ipynb") and calls[0][2] == 2
+    with pytest.raises(SystemExit):
+        run_batch.main(args + ["--education", "University"], pipeline=fake_pipeline)
 
     ok = json.loads((out / "P_0000_v1" / "result.json").read_text(encoding="utf-8"))
     assert ok["expected_answers"] == ["1", "2"] and ok["answers"] == ["1", "2"] and ok["error"] is None
@@ -46,3 +51,85 @@ def test_batch_runs_records_errors_and_resumes(tmp_path):
     assert calls == []
     run_batch.main(args + ["--retry-errors"], pipeline=fake_pipeline)
     assert [c[0] for c in calls] == ["boom [ANS]"]
+
+
+def test_ablation_and_tag(tmp_path, monkeypatch):
+    calls = []
+
+    def fake(question, notebook_path, n_blanks, **extra):
+        calls.append(extra)
+        return {}
+
+    monkeypatch.setattr(run_batch, "DEFAULT_OUT", {k: str(tmp_path / k) for k in run_batch.DEFAULT_OUT})
+    args = ["--problems", str(_problems(tmp_path)), "--limit", "1"]
+
+    def system_of(folder):
+        return json.loads((tmp_path / folder / "P_0000_v1" / "result.json").read_text(encoding="utf-8"))["system"]
+
+    run_batch.main(args + ["--system", "ablation"], pipeline=fake)
+    assert calls[-1] == {"max_tech": 1, "max_ped": 0} and system_of("ablation") == "ablation"
+    run_batch.main(args + ["--system", "baseline", "--tag", "m2"], pipeline=fake)
+    assert calls[-1] == {"claim": None} and system_of("baseline_m2") == "baseline_m2"
+    run_batch.main(args + ["--tag", "g"], pipeline=fake)
+    assert calls[-1] == {} and system_of("pipeline_g") == "pipeline_g"
+    with pytest.raises(SystemExit):
+        run_batch.main(args + ["--samples", "2"], pipeline=fake)
+
+
+class APIConnectionError(Exception):
+    pass
+
+
+def test_exit_code_and_attempt_count_follow_error_kind(tmp_path):
+    state = {"boom": APIConnectionError("down")}
+
+    def pipeline(question, notebook_path, n_blanks):
+        if question.startswith("boom") and state["boom"]:
+            raise state["boom"]
+        return {}
+
+    out = tmp_path / "out"
+    args = ["--problems", str(_problems(tmp_path)), "--out", str(out), "--retry-errors"]
+    assert run_batch.main(args, pipeline=pipeline) == 1
+    bad = json.loads((out / "P_0001_v1" / "result.json").read_text(encoding="utf-8"))
+    assert bad["error_transient"] is True and bad["attempt"] == 1
+    state["boom"] = ValueError("bad prompt")
+    assert run_batch.main(args, pipeline=pipeline) == 2
+    bad = json.loads((out / "P_0001_v1" / "result.json").read_text(encoding="utf-8"))
+    assert bad["error_transient"] is False and bad["attempt"] == 2
+    state["boom"] = None
+    assert run_batch.main(args, pipeline=pipeline) == 0
+    ok = json.loads((out / "P_0001_v1" / "result.json").read_text(encoding="utf-8"))
+    assert ok["error"] is None and ok["attempt"] == 3
+
+
+def test_sagecell_outage_while_capturing_answers_is_not_an_error(tmp_path):
+    down = f"{SAGECELL_DOWN} after 3 attempts"
+    out = tmp_path / "out"
+    args = ["--problems", str(_problems(tmp_path)), "--out", str(out), "--limit", "1"]
+    assert run_batch.main(args, pipeline=lambda **kw: {"answers": None, "answers_error": down}) == 0
+    rec = json.loads((out / "P_0000_v1" / "result.json").read_text(encoding="utf-8"))
+    assert rec["error"] is None and rec["answers_error"] == down
+
+
+def test_sagecell_outage_during_run_is_transient_and_rerun_clears_it(tmp_path):
+    import sagecell_client
+
+    down = [True]
+
+    def fake(question, notebook_path, n_blanks):
+        if down[0]:
+            sagecell_client.outages += 1
+        return {"technical_status": "technical_rejected", "answers": ["1"]}
+
+    out = tmp_path / "out"
+    args = ["--problems", str(_problems(tmp_path)), "--uids", "P_0000_v1", "--out", str(out)]
+    assert run_batch.main(args, pipeline=fake) == 1
+    rec = json.loads((out / "P_0000_v1" / "result.json").read_text(encoding="utf-8"))
+    assert "SageCell outage" in rec["error"] and rec["error_transient"] is True
+    assert rec["technical_status"] == "technical_rejected"
+
+    down[0] = False
+    assert run_batch.main(args + ["--retry-errors"], pipeline=fake) == 0
+    rec = json.loads((out / "P_0000_v1" / "result.json").read_text(encoding="utf-8"))
+    assert rec["error"] is None and rec["attempt"] == 2

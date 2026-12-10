@@ -53,16 +53,19 @@ def test_run_baseline_writes_notebook_and_captures_answers(tmp_path, monkeypatch
 
     path = tmp_path / "run" / "notebook.ipynb"
     claim = {"kind": "solution_set", "answer_format": "a list of values"}
-    result = baseline.run_baseline("x+1=[ANS], y=[ANS]", {"education": "University"}, str(path), 2, claim=claim)
+    result = baseline.run_baseline("x+1=[ANS], y=[ANS]", str(path), 2, claim=claim)
 
     assert sent["model"] == baseline.main_v4.OPENAI_MODEL.removeprefix("openai/")
-    assert "exactly 2 entries" in sent["prompt"] and "education level University" in sent["prompt"]
+    assert "exactly 2 entries" in sent["prompt"] and baseline.main_v4.AUDIENCE in sent["prompt"]
+    assert "education level" not in sent["prompt"]
     assert "FINAL_ANSWER, which must be a list of values" in sent["prompt"]
     assert verified[0][0] is claim and "ANSWERS = [2, 3]" in verified[0][1] and verified[0][2] == "runner"
     assert result["math_verdict"] == "incorrect" and result["technical_status"] == "rejected"
     nb = nbformat.read(str(path), as_version=4)
     assert nb.cells[0].source == baseline.main_v4.problem_statement_markdown("x+1=[ANS], y=[ANS]")
-    assert [c.cell_type for c in nb.cells] == ["markdown", "markdown", "code"]
+    # same setup cell as the pipeline, so display(Math(...)) works in both
+    assert nb.cells[1].source == baseline.main_v4.SETUP_CODE and "already imports" in sent["prompt"]
+    assert [c.cell_type for c in nb.cells] == ["markdown", "code", "markdown", "code"]
     assert result["answers"] == ["2", "3"] and result["system"] == "baseline"
     assert result["usage"] == {"prompt_tokens": 50, "cached_prompt_tokens": 10, "completion_tokens": 20,
                                "reasoning_tokens": 5, "total_tokens": 70, "successful_requests": 1}

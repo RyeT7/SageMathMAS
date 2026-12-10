@@ -29,13 +29,8 @@ _OPENAI_LLM = OPENAI_MODEL if OPENAI_MODEL.startswith("openai/") else f"openai/{
 LLM_FAST  = _OPENAI_LLM
 LLM_SMART = _OPENAI_LLM
 
-USER_PROFILE = {
-    "question":     "determine x from |(3-4x)/7| > 3+2x",
-    "education":    "High School",
-    "style":        "Casual & easy to understand",
-    "language":     "English",
-    "detail_level": "Detailed",
-}
+DEFAULT_QUESTION = "determine x from |(3-4x)/7| > 3+2x"
+AUDIENCE = "a university student; explanations must be easy to understand; written in English"
 
 SAGEMATH_RULES = r"""SAGEMATH RULES
 • No solve(), desolve(), find_root() or solve_ineq(): show each step yourself. diff, integral, limit, sum,
@@ -219,7 +214,7 @@ def _decode_json(raw: str) -> dict:
 
 PED_DIMENSIONS = (
     "implicit_question_answered", "tone_match", "language_consistency",
-    "level_appropriateness", "detail_level_match", "no_meta_commentary",
+    "level_appropriateness", "no_meta_commentary",
     "purpose_stated", "intuition_built", "visualization_explained", "summary_recaps_learning",
 )
 
@@ -320,7 +315,7 @@ def decide_technical_status(llm_status: str, banned_calls: List[Dict[str, Any]],
 LOCK_KEY = "mas_locked"
 PROBLEM_STATEMENT_LOCK = "problem_statement"
 DEFAULT_NOTEBOOK = "output_tutorial.ipynb"
-_RUN: Dict[str, Any] = {"question": USER_PROFILE["question"], "notebook_path": DEFAULT_NOTEBOOK, "usage": {},
+_RUN: Dict[str, Any] = {"question": DEFAULT_QUESTION, "notebook_path": DEFAULT_NOTEBOOK, "usage": {},
                         "timings": {}}
 
 USAGE_FIELDS = ("prompt_tokens", "cached_prompt_tokens", "completion_tokens", "reasoning_tokens",
@@ -704,7 +699,7 @@ def detect_banned_functions(notebook_path: Optional[str] = None) -> List[Dict[st
     return violations
 
 
-MAX_REPL_RETRIES     = 2
+MAX_REPL_RETRIES     = 3
 REPL_OVERALL_TIMEOUT = 90
 
 def _execute_sagemath(code: str) -> str:
@@ -1063,21 +1058,13 @@ class PipelineState:
         self.notation_issues:       List[Dict[str, Any]] = []
 
 
-def run_pipeline(question: Optional[str] = None, profile: Optional[Dict[str, str]] = None,
-                 notebook_path: Optional[str] = None, n_blanks: Optional[int] = None) -> Dict[str, Any]:
+def run_pipeline(question: Optional[str] = None,
+                 notebook_path: Optional[str] = None, n_blanks: Optional[int] = None,
+                 max_tech: int = 3, max_ped: int = 2) -> Dict[str, Any]:
     print("Initializing 5-Agent Step-by-Step SageMath Tutorial Pipeline (v4)...\n")
     state = PipelineState()
 
-    profile = {**USER_PROFILE, **(profile or {})}
-    if question is not None:
-        profile["question"] = question
-    q, edu, style, lang, detail = (
-        profile["question"],
-        profile["education"],
-        profile["style"],
-        profile["language"],
-        profile["detail_level"],
-    )
+    q = question if question is not None else DEFAULT_QUESTION
     if n_blanks is None:
         n_blanks = q.count("[ANS]")
     _RUN.update(question=q, notebook_path=notebook_path or DEFAULT_NOTEBOOK, usage={}, timings={})
@@ -1179,7 +1166,7 @@ Return ONLY valid JSON (no surrounding markdown or prose):
     task2 = Task(
         description=f"""\
 Mathematical specification: {json.dumps(state.math_spec, ensure_ascii=False)}
-Student: level {edu}, style {style}, language {lang}, detail {detail}
+Student: {AUDIENCE}
 Problem: '{q}'
 {blanks_text}
 
@@ -1191,7 +1178,7 @@ step. End with a check of the result.
 - intuition: illustrates only the one key idea, not the whole problem. First "scene": one line naming who,
   where, one everyday object and two real numbers (e.g.
   "Ana walks to a bakery; near means at most 3 steps; she stands 5 steps away"). Then "analogy": that same
-  scene told in plain short sentences that a {edu} student has lived through. Then "mapping" (story thing =
+  scene told in plain short sentences that the student has lived through. Then "mapping" (story thing =
   math thing) and "limits". Words such as landmark, target, marker, threshold or magnitude do not make a scene.
 - visualization: a 2D figure and what to notice in it; for a process, a simulation plotting successive states.
 - steps_outline: 3-5 entries, one per meaningful step (one markdown cell and one code cell each).
@@ -1236,7 +1223,6 @@ Standing 5 steps to the left or 5 steps to the right, she is 5 steps away both t
     print("Stage 2 complete — Pedagogical scaffold locked.\n")
 
     tech_feedback = "none, this is the first attempt."
-    MAX_TECH      = 3
     tech_status   = "technical_approved"
     tech_failed: List[str] = []
 
@@ -1249,8 +1235,8 @@ Standing 5 steps to the left or 5 steps to the right, she is 5 steps away both t
             "such as 'A', 'T' or 'NONE' for multiple-choice, true/false or 'none' blanks."
         )
 
-    while state.technical_iteration <= MAX_TECH:
-        print(f"\nTechnical Iteration {state.technical_iteration}/{MAX_TECH}")
+    while state.technical_iteration <= max_tech:
+        print(f"\nTechnical Iteration {state.technical_iteration}/{max_tech}")
         if os.path.exists(_nb_path()):
             os.remove(_nb_path())
 
@@ -1258,14 +1244,14 @@ Standing 5 steps to the left or 5 steps to the right, she is 5 steps away both t
             description=f"""\
 Lesson plan: {json.dumps(state.scaffold, ensure_ascii=False)}
 Mathematical specification: {json.dumps(state.math_spec, ensure_ascii=False)}
-Student: level {edu}, style {style}, language {lang}, detail {detail}
+Student: {AUDIENCE}
 Problem: '{q}'
 {blanks_text}
 Feedback on the previous attempt: {tech_feedback}
 
 {SAGEMATH_RULES}
 Write the notebook as a JSON array of cells, each with "cell_type", "role" and "source", in a warm
-tutor voice in {lang}. All mathematics in markdown and in labels is LaTeX ($...$ or $$...$$). Order:
+tutor voice in English. All mathematics in markdown and in labels is LaTeX ($...$ or $$...$$). Order:
 1. "purpose" markdown: "# <title>", "## What you will learn" (the objectives) and why it matters.
    The problem statement and a setup cell defining show_step are inserted after it automatically.
 2. "intuition" markdown: "## The big idea": tell the lesson plan's scene as a short story with its people,
@@ -1405,7 +1391,7 @@ Return ONLY JSON:
 
         math_status = math_verdict.status if math_verdict is not None else None
         tech_status, tech_failed = decide_technical_status(
-            llm_tech, banned_calls, math_status, state.technical_iteration, MAX_TECH, notebook_written,
+            llm_tech, banned_calls, math_status, state.technical_iteration, max_tech, notebook_written,
             answers_problem, structure_problems)
 
         if tech_status == "technical_approved":
@@ -1458,8 +1444,7 @@ Return ONLY JSON:
         return build_result(state, tech_status, tech_failed, "skipped", [], n_blanks)
 
     ped_feedback = f"Correct these factual errors in the text: {prose_fixes}" if prose_fixes else ""
-    MAX_PED      = 2
-    ped_status   = "approved"
+    ped_status   = "approved" if max_ped else "skipped"
     ped_failed_dims: List[str] = []
 
     if state.formal_claim:
@@ -1471,14 +1456,14 @@ Return ONLY JSON:
     else:
         stated_answer_rule, stated_answer_field = "", ""
 
-    while state.pedagogical_iteration <= MAX_PED:
-        print(f"\nPedagogical Iteration {state.pedagogical_iteration}/{MAX_PED}")
+    while state.pedagogical_iteration <= max_ped:
+        print(f"\nPedagogical Iteration {state.pedagogical_iteration}/{max_ped}")
 
         if ped_feedback:
             task3b = Task(
                 description=f"""\
 Fix these problems in the lesson text: {ped_feedback}
-Student: level {edu}, style {style}, language {lang}, detail {detail}
+Student: {AUDIENCE}
 
 The notebook as JSON cells (code cells carry their displayed outputs, [figure] = a plot):
 {notebook_json()}
@@ -1502,20 +1487,18 @@ The notebook as JSON cells (code cells carry their displayed outputs, [figure] =
 
 Score the lesson text (markdown cells; code outputs are context). Each dimension is true or false:
 1. implicit_question_answered: the summary states the answer to every part of '{q}'.
-2. tone_match: the tone is '{style}'.
-3. language_consistency: the text is consistently in '{lang}'.
-4. level_appropriateness: suitable for '{edu}'.
-5. detail_level_match: depth of explanation matching '{detail}'. More detail means clearer reasons, not more
-   steps; 3-5 steps.
-6. no_meta_commentary: no AI or prompt talk.
-7. purpose_stated: before the problem, a purpose, checkable objectives and why it matters.
-8. intuition_built: a concrete daily-life scene with real objects and numbers that a '{edu}' student knows,
+2. tone_match: the tone is clear, friendly and easy to understand.
+3. language_consistency: the text is consistently in English.
+4. level_appropriateness: suitable for a university student, in 3-5 meaningful steps with routine algebra grouped.
+5. no_meta_commentary: no AI or prompt talk.
+6. purpose_stated: before the problem, a purpose, checkable objectives and why it matters.
+7. intuition_built: a concrete daily-life scene with real objects and numbers that a university student knows,
    in plain words, mapped to the math, limits stated, not misleading, explains the one key idea only; false
    if it is forced to model every part of the problem, if the scene is abstract (e.g. 'magnitude',
    'threshold', 'marker') or if it is no easier to picture than the math itself. A closing line on what the
    story does not cover is expected, not a flaw.
-9. visualization_explained: every figure is introduced and interpreted, matching what the code draws.
-10. summary_recaps_learning: the last cell recaps the ideas learned and a common mistake, not only the answer.
+8. visualization_explained: every figure is introduced and interpreted, matching what the code draws.
+9. summary_recaps_learning: the last cell recaps the ideas learned and a common mistake, not only the answer.
 
 LaTeX notation and the correctness of the answer are checked automatically; do not judge them.
 If any dimension is false, status is "needs_narrative_revision" and revision_instructions give, per
@@ -1557,7 +1540,7 @@ Return ONLY JSON:
         print(f"  LaTeX notation: {'ok' if not notation else f'plain-text math in {len(notation)} cell(s)'}")
 
         ped_status, ped_failed_dims = decide_pedagogical_status(
-            eval5, ped_status, state.pedagogical_iteration, MAX_PED, answer_check["status"], not notation)
+            eval5, ped_status, state.pedagogical_iteration, max_ped, answer_check["status"], not notation)
 
         if ped_status == "rejected":
             print(f"Pedagogical loop exhausted — rejected; still failing: {', '.join(ped_failed_dims)}")
@@ -1585,6 +1568,7 @@ def build_result(state, tech_status: str, tech_failed: List[str], ped_status: st
     spec = state.math_spec if isinstance(state.math_spec, dict) else {}
     scaffold = state.scaffold if isinstance(state.scaffold, dict) else {}
     return {
+        "model": OPENAI_MODEL.removeprefix("openai/"),
         "question": _RUN["question"],
         "notebook_path": _RUN["notebook_path"],
         "approach_candidates": spec.get("approach_candidates") or [],
@@ -1602,7 +1586,7 @@ def build_result(state, tech_status: str, tech_failed: List[str], ped_status: st
         "technical_iterations": state.technical_iteration,
         "pedagogical_status": ped_status,
         "pedagogical_failed": ped_failed,
-        "pedagogical_iterations": state.pedagogical_iteration if tech_status != "rejected" else 0,
+        "pedagogical_iterations": state.pedagogical_iteration if ped_status != "skipped" else 0,
         "notation_issues": state.notation_issues,
         "usage": dict(_RUN["usage"]),
         "timings": dict(_RUN["timings"]),
@@ -1625,7 +1609,7 @@ def print_summary(state, tech_status: str, tech_failed: List[str], ped_status: s
     ped_text = f" (failing: {', '.join(ped_failed)})" if ped_failed else ""
     print(f"  Pedagogical Status     : {ped_status}{ped_text}")
     print(f"  Technical Iterations   : {state.technical_iteration}")
-    print(f"  Pedagogical Iterations : {state.pedagogical_iteration if not stopped else 0}")
+    print(f"  Pedagogical Iterations : {state.pedagogical_iteration if ped_status != 'skipped' else 0}")
     print(f"  Answers                : {state.answers!r}" + (f" ({state.answers_error})" if state.answers_error and state.answers_error != "not_run" else ""))
     usage = _RUN["usage"]
     print(f"  Tokens                 : {usage.get('prompt_tokens', 0)} prompt, {usage.get('completion_tokens', 0)} completion")

@@ -1,13 +1,17 @@
 import argparse
 import collections
+import contextvars
 import json
 import os
 import statistics
 import sys
+import types
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import nbformat
 
 from evaluation import run_batch
+from evaluation.retry import is_transient, with_backoff
 
 CRITERIA = {
     "purpose": (
@@ -25,8 +29,9 @@ CRITERIA = {
         "1 = steps are code with little explanation; 3 = explains what but rarely why; 5 = every step explains "
         "what and why and links to the underlying rule."),
     "level_fit": (
-        "Language, tone, depth and pace fit the student profile (education level, style, language, detail level).",
-        "1 = clearly mismatched; 3 = partly fits; 5 = fits throughout."),
+        "Language, tone, depth and pace suit a university student: easy to understand, in English.",
+        "1 = clearly too hard, too simple or not in English; 3 = partly suitable; 5 = easy to understand and "
+        "suitable throughout."),
     "visualization": (
         "Figures or simulations make the key idea visible and are introduced and interpreted in the text.",
         "1 = no figure; 3 = a figure that is barely relevant or not explained; 5 = relevant figure(s) or a "
@@ -42,22 +47,39 @@ CRITERIA = {
     "consistency": (
         "The prose agrees with the computed outputs: no contradictions, wrong numbers or wrong claims in the text.",
         "1 = major contradictions or errors; 3 = minor slips; 5 = fully consistent."),
-    "engagement": (
-        "The lesson invites active thinking: predict-then-check moments, questions to the student, a practice "
-        "variation.",
-        "1 = entirely passive; 3 = one or two prompts; 5 = regularly asks the student to think, predict or try."),
 }
 
 SYSTEM = ("You are an experienced mathematics teacher and instructional designer who grades tutorial notebooks "
           "for students. You grade strictly and consistently against the rubric, and you never reward length.")
 
 
+_PROFILE = contextvars.ContextVar("judge_profile", default=None)
+
+
+def judge_env(name):
+    # JUDGE_PROFILE=GROK reads JUDGE_GROK_MODEL / _BASE_URL / _API_KEY, so one .env holds all judges.
+    # --profile sets a per-thread value so judges can run in parallel threads without sharing os.environ
+    profile = (_PROFILE.get() or os.environ.get("JUDGE_PROFILE") or "").strip().upper()
+    return (os.environ.get(f"JUDGE_{profile}_{name}" if profile else f"JUDGE_{name}") or "").strip()
+
+
 def judge_model():
-    model = (os.environ.get("JUDGE_MODEL") or "").strip()
+    model = judge_env("MODEL")
     generator = (os.environ.get("OPENAI_MODEL") or "").strip()
-    if model:
-        return model.removeprefix("openai/"), False
-    return generator.removeprefix("openai/"), True
+    model = (model or generator).removeprefix("openai/")
+    return model, model == generator.removeprefix("openai/")
+
+
+def self_judge_error():
+    if judge_env("MODEL") and not judge_model()[1]:
+        return None
+    return ("JUDGE_MODEL is unset or equals OPENAI_MODEL, so the judge would grade its own model's work. "
+            "Set JUDGE_MODEL to another model or pass --allow-self-judge.")
+
+
+def tagged(name, tag):
+    stem, ext = os.path.splitext(name)
+    return f"{stem}_{tag}{ext}" if tag else name
 
 
 def render_notebook(path, output_limit=800, with_images=False):
@@ -106,13 +128,13 @@ def user_content(prompt, images, max_images):
     return content
 
 
-def judge_prompt(problem, profile, notebook_text):
+def judge_prompt(problem, notebook_text):
+    from main_v4 import AUDIENCE
     rubric = "\n".join(f"- {name}: {what}\n  Scale: {scale}" for name, (what, scale) in CRITERIA.items())
     fields = ",\n".join(f'    "{name}": {{"score": <1-5>, "reason": "<one or two sentences>"}}' for name in CRITERIA)
     return f"""Grade this tutorial notebook as a lesson for the student below.
 
-Student profile: education level {profile.get('education')}, style {profile.get('style')}, language \
-{profile.get('language')}, detail level {profile.get('detail_level')}.
+Student: {AUDIENCE}.
 
 Problem the lesson teaches:
 {problem}
@@ -160,30 +182,42 @@ def parse_scores(raw):
 
 def _client():
     from openai import OpenAI
-    base_url = (os.environ.get("JUDGE_BASE_URL") or "").strip() or None
-    api_key = (os.environ.get("JUDGE_API_KEY") or "").strip() or None
-    return OpenAI(base_url=base_url, api_key=api_key)
+    base_url = judge_env("BASE_URL") or None
+    api_key = judge_env("API_KEY") or None
+    return OpenAI(base_url=base_url, api_key=api_key, timeout=float(judge_env("TIMEOUT") or 180))
+
+
+def _complete(client, model, messages):
+    extra = {"extra_body": json.loads(judge_env("EXTRA_BODY"))} if judge_env("EXTRA_BODY") else {}
+    if not judge_env("STREAM"):
+        return client.chat.completions.create(model=model, messages=messages, **extra)
+    # a slow reasoning model sends nothing for minutes when not streaming, which trips the client timeout
+    stream = client.chat.completions.create(model=model, messages=messages, stream=True, **extra)
+    text = "".join(c.choices[0].delta.content or "" for c in stream if c.choices)
+    message = types.SimpleNamespace(content=text)
+    return types.SimpleNamespace(choices=[types.SimpleNamespace(message=message)], usage=None)
 
 
 def judge_one(run, run_dir, client=None, attempts=2, max_images=6):
     notebook = os.path.join(run_dir, "notebook.ipynb")
     model, same = judge_model()
     record = {"uid": run["uid"], "system": run.get("system", "pipeline"), "subject": run.get("subject"),
-              "judge_model": model, "judge_is_generator_model": same, "error": None}
+              "judge_model": model, "judge_is_generator_model": same, "error": None, "error_transient": None}
     if not os.path.exists(notebook):
-        record["error"] = "no notebook"
+        record.update(error="no notebook", error_transient=False)
         return record
-    text, images = render_notebook(notebook, with_images=max_images > 0)
-    prompt = judge_prompt(run.get("problem") or run.get("question", ""), run.get("profile") or {}, text)
+    rendered = render_notebook(notebook, with_images=max_images > 0)
+    text, images = rendered if max_images > 0 else (rendered, [])
+    prompt = judge_prompt(run.get("problem") or run.get("question", ""), text)
     record["figures"] = len(images)
     record["figures_attached"] = min(len(images), max(max_images, 0))
     client = client or _client()
-    last = None
+    last = transient = None
     for _ in range(attempts):
         try:
-            response = client.chat.completions.create(model=model, messages=[
+            response = with_backoff(lambda: _complete(client, model, [
                 {"role": "system", "content": SYSTEM},
-                {"role": "user", "content": user_content(prompt, images, max_images)}])
+                {"role": "user", "content": user_content(prompt, images, max_images)}]))
             scores, notes = parse_scores(response.choices[0].message.content or "")
             record.update(scores=scores, mean=round(statistics.mean(s["score"] for s in scores.values()), 3),
                           **notes)
@@ -192,15 +226,22 @@ def judge_one(run, run_dir, client=None, attempts=2, max_images=6):
                                "completion_tokens": getattr(u, "completion_tokens", 0)}
             return record
         except Exception as e:
-            last = f"{type(e).__name__}: {e}"
-    record["error"] = last
+            last, transient = f"{type(e).__name__}: {e}", is_transient(e)
+    record.update(error=last, error_transient=transient)
     return record
 
 
-def load_judgements(out_dir):
+def _needs_judging(path):
+    if not os.path.exists(path):
+        return True
+    with open(path, encoding="utf-8") as fh:
+        return bool(json.load(fh).get("error"))
+
+
+def load_judgements(out_dir, tag=None):
     rows = []
     for uid in sorted(os.listdir(out_dir)) if os.path.isdir(out_dir) else []:
-        path = os.path.join(out_dir, uid, "judge.json")
+        path = os.path.join(out_dir, uid, tagged("judge.json", tag))
         if os.path.exists(path):
             with open(path, encoding="utf-8") as fh:
                 rows.append(json.load(fh))
@@ -220,7 +261,7 @@ def report(rows, against=None):
     ok = [r for r in rows if not r.get("error")]
     lines = [f"judged: {len(ok)} of {len(rows)} (errors: {len(rows) - len(ok)})"]
     if ok and ok[0].get("judge_is_generator_model"):
-        lines.append("warning: JUDGE_MODEL is not set, so the judge is the generator model (self-preference bias)")
+        lines.append("warning: the judge is the generator model (self-preference bias)")
     if against is not None:
         common = {r["uid"] for r in ok} & {r["uid"] for r in against if not r.get("error")}
         a = means([r for r in ok if r["uid"] in common])
@@ -254,36 +295,58 @@ def main(argv=None, client=None):
     ap.add_argument("--report-only", action="store_true")
     ap.add_argument("--max-images", type=int, default=6,
                     help="figures sent to the judge as images per notebook; 0 sends none")
+    ap.add_argument("--tag", help="write judge_<tag>.json so several judges can score the same runs")
+    ap.add_argument("--allow-self-judge", action="store_true")
+    ap.add_argument("--workers", type=int, default=1, help="notebooks judged in parallel by this process")
+    ap.add_argument("--profile", help="judge profile for this call only (default: JUDGE_PROFILE)")
     args = ap.parse_args(argv)
+    if args.profile:
+        _PROFILE.set(args.profile)
     sys.stdout.reconfigure(encoding="utf-8")
     from dotenv import load_dotenv
     load_dotenv()
 
     model, same = judge_model()
-    print(f"judge model: {model}" + (" (JUDGE_MODEL not set: using the generator model)" if same else ""))
+    if not args.report_only and not args.allow_self_judge and self_judge_error():
+        ap.error(self_judge_error())
+    print(f"judge model: {model}" + (" (same as the generator model)" if same else ""))
+    failed = []
     if not args.report_only:
         wanted = set(args.uids.split(",")) if args.uids else None
         runs = [r for r in (run_batch.load_result(args.out, uid) for uid in sorted(os.listdir(args.out))
                             if os.path.isdir(os.path.join(args.out, uid))) if r]
         runs = [r for r in runs if not wanted or r["uid"] in wanted]
-        todo = [r for r in runs if args.redo or not os.path.exists(os.path.join(args.out, r["uid"], "judge.json"))]
+        # error rows are retried so a dropped connection or exhausted quota does not need --redo
+        todo = [r for r in runs if args.redo or _needs_judging(os.path.join(args.out, r["uid"], tagged("judge.json", args.tag)))]
         todo = todo[:args.limit] if args.limit else todo
         print(f"{len(runs)} runs, {len(todo)} to judge")
-        for i, run in enumerate(todo, 1):
-            run_dir = os.path.join(args.out, run["uid"])
-            rec = judge_one(run, run_dir, client, max_images=args.max_images)
-            with open(os.path.join(run_dir, "judge.json"), "w", encoding="utf-8", newline="\n") as fh:
-                json.dump(rec, fh, ensure_ascii=False, indent=2)
-            print(f"[{i}/{len(todo)}] {run['uid']}: " + (f"ERROR {rec['error']}" if rec["error"] else f"{rec['mean']:.2f}"))
+        def judge_task(run):
+            return run, judge_one(run, os.path.join(args.out, run["uid"]), client, max_images=args.max_images)
 
-    rows = load_judgements(args.out)
-    against = load_judgements(args.against) if args.against else None
+        # pool threads start with an empty context, so each task runs in a copy that carries --profile
+        with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
+            futures = [pool.submit(contextvars.copy_context().run, judge_task, run) for run in todo]
+            # saved as each finishes, so a stop keeps every judgement already returned
+            for i, future in enumerate(as_completed(futures), 1):
+                run, rec = future.result()
+                run_dir = os.path.join(args.out, run["uid"])
+                with open(os.path.join(run_dir, tagged("judge.json", args.tag)), "w", encoding="utf-8",
+                          newline="\n") as fh:
+                    json.dump(rec, fh, ensure_ascii=False, indent=2)
+                print(f"[{i}/{len(todo)}] {run['uid']}: "
+                      + (f"ERROR {rec['error']}" if rec["error"] else f"{rec['mean']:.2f}"))
+                if rec["error"]:
+                    failed.append(rec)
+
+    rows = load_judgements(args.out, args.tag)
+    against = load_judgements(args.against, args.tag) if args.against else None
     text = report(rows, against)
-    with open(os.path.join(args.out, "judge_report.txt"), "w", encoding="utf-8", newline="\n") as fh:
+    report_path = os.path.join(args.out, tagged("judge_report.txt", args.tag))
+    with open(report_path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(text + "\n")
     print("\n" + text)
-    print(f"\nwritten: {os.path.join(args.out, 'judge_report.txt')}")
-    return 0
+    print(f"\nwritten: {report_path}")
+    return run_batch.exit_code(failed)
 
 
 if __name__ == "__main__":

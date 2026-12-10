@@ -8,15 +8,13 @@ import sys
 import time
 import traceback
 
-DEFAULT_PROFILE = {
-    "education": "Undergraduate",
-    "style": "Clear and friendly",
-    "language": "English",
-    "detail_level": "Detailed",
-}
+import sagecell_client
+from evaluation import retry
+
 DEFAULT_OUT = {
     "pipeline": os.path.join("out", "batch", "sample100"),
     "baseline": os.path.join("out", "batch", "baseline100"),
+    "ablation": os.path.join("out", "batch", "ablation100"),
 }
 PROBLEM_FIELDS = ("uid", "id", "variant", "subject", "topic", "subtopic", "level", "keywords",
                   "keywords_specific", "n_blanks", "answers", "answer_types", "options", "warnings")
@@ -65,26 +63,34 @@ def is_done(out_dir, uid, retry_errors=False):
     return rec is not None and not (retry_errors and rec.get("error"))
 
 
-def run_one(problem, out_dir, profile, pipeline, system="pipeline", extra=None):
+def run_one(problem, out_dir, pipeline, system="pipeline", extra=None):
     run_dir = os.path.join(out_dir, problem["uid"])
     os.makedirs(run_dir, exist_ok=True)
     notebook = os.path.join(run_dir, "notebook.ipynb")
+    attempt = ((load_result(out_dir, problem["uid"]) or {}).get("attempt") or 0) + 1
     started = datetime.datetime.now().isoformat(timespec="seconds")
     t0 = time.time()
-    error, result = None, {}
+    error, transient, result = None, None, {}
+    outages_before = sagecell_client.outages
     with open(os.path.join(run_dir, "log.txt"), "w", encoding="utf-8") as log:
         tee = _Tee(sys.stdout, log)
         with contextlib.redirect_stdout(tee):
             try:
-                result = pipeline(question=problem["problem"], profile=profile, notebook_path=notebook,
+                result = pipeline(question=problem["problem"], notebook_path=notebook,
                                   n_blanks=problem.get("n_blanks"), **(extra or {})) or {}
-            except Exception:
-                error = traceback.format_exc()
+            except Exception as exc:
+                error, transient = traceback.format_exc(), retry.is_transient(exc)
                 print(error)
+    if not error and sagecell_client.outages > outages_before:
+        error = (f"SageCell outage during the run ({sagecell_client.outages - outages_before} failed kernel calls); "
+                 "result discarded")
+        transient = True
     record = {k: problem.get(k) for k in PROBLEM_FIELDS}
     record["expected_answers"] = record.pop("answers")
-    record.update(system=system, profile=profile, started_at=started, duration_s=round(time.time() - t0, 1), error=error)
+    record.update(system=system, started_at=started, duration_s=round(time.time() - t0, 1), error=error,
+                  error_transient=transient, attempt=attempt)
     record.update(result)
+    record["system"] = system
     with open(result_path(out_dir, problem["uid"]), "w", encoding="utf-8", newline="\n") as fh:
         json.dump(record, fh, ensure_ascii=False, indent=2, default=str)
     return record
@@ -92,14 +98,44 @@ def run_one(problem, out_dir, profile, pipeline, system="pipeline", extra=None):
 
 def write_summary(out_dir, problems):
     rows = [r for r in (load_result(out_dir, p["uid"]) for p in problems) if r is not None]
-    with open(os.path.join(out_dir, "summary.jsonl"), "w", encoding="utf-8", newline="\n") as fh:
+    tmp = os.path.join(out_dir, f"summary.{os.getpid()}.tmp")
+    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
         for r in rows:
             fh.write(json.dumps({k: r.get(k) for k in (
                 "uid", "system", "subject", "topic", "level", "n_blanks", "error", "technical_status", "pedagogical_status",
                 "math_verdict", "stated_answer_check", "answers", "expected_answers", "answers_error",
                 "technical_iterations", "pedagogical_iterations", "usage", "duration_s")}, ensure_ascii=False,
                 default=str) + "\n")
+    for attempt in range(5):  # another shard may be reading the file for a moment
+        try:
+            os.replace(tmp, os.path.join(out_dir, "summary.jsonl"))
+            break
+        except PermissionError:
+            if attempt == 4:
+                raise
+            time.sleep(0.5)
     return rows
+
+
+def claim_ready(claims_dir, uid):
+    rec = load_result(claims_dir, uid)
+    return bool(rec and not rec.get("error"))
+
+
+def in_claim_order(todo, claims_dir, skipped, poll=20):
+    """Yield problems whose pipeline claim exists, waiting for the rest; the pipeline writes <claims_dir>/.done
+    when it will produce no more results, and whatever still has no claim then goes to `skipped`."""
+    pending = list(todo)
+    while pending:
+        ready = next((p for p in pending if claim_ready(claims_dir, p["uid"])), None)
+        if ready:
+            pending.remove(ready)
+            yield ready
+        elif os.path.exists(os.path.join(claims_dir, ".done")):
+            break
+        else:
+            time.sleep(poll)
+    skipped.extend(pending)
 
 
 def totals(rows):
@@ -117,26 +153,38 @@ def totals(rows):
     }
 
 
+def exit_code(rows):
+    """0 = every result is error-free, 1 = only transient errors remain (rerun), 2 = a non-transient error."""
+    errors = [r for r in rows if r.get("error")]
+    return 2 if any(not r.get("error_transient") for r in errors) else int(bool(errors))
+
+
 def main(argv=None, pipeline=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--problems", default=os.path.join("test_data_sample", "problems.jsonl"))
+    ap.add_argument("--problems", default=os.path.join("test_data", "test_data_sample", "problems.jsonl"))
     ap.add_argument("--system", choices=sorted(DEFAULT_OUT), default="pipeline")
     ap.add_argument("--out")
+    ap.add_argument("--tag", help="separate output folder and system name, e.g. for another model")
     ap.add_argument("--claims-from", default=DEFAULT_OUT["pipeline"],
                     help="pipeline output folder whose sealed claims the baseline is verified against")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--uids", help="comma-separated uids or problem ids")
     ap.add_argument("--retry-errors", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
-    for key, value in DEFAULT_PROFILE.items():
-        ap.add_argument(f"--{key.replace('_', '-')}", default=value)
+    ap.add_argument("--shard", help="I/N: run only problems whose position mod N is I, so N processes share one folder")
+    ap.add_argument("--wait-claims", action="store_true",
+                    help="baseline only: wait for each problem's pipeline claim in --claims-from instead of requiring it up front")
     args = ap.parse_args(argv)
-    args.out = args.out or DEFAULT_OUT[args.system]
+    suffix = f"_{args.tag}" if args.tag else ""
+    args.out = args.out or DEFAULT_OUT[args.system] + suffix
 
-    profile = {k: getattr(args, k) for k in DEFAULT_PROFILE}
     problems = load_problems(args.problems, args.uids.split(",") if args.uids else None, args.limit)
-    todo = [p for p in problems if not is_done(args.out, p["uid"], args.retry_errors)]
-    print(f"{len(problems)} problems selected, {len(problems) - len(todo)} already done, {len(todo)} to run")
+    mine = problems
+    if args.shard:
+        index, count = map(int, args.shard.split("/"))
+        mine = problems[index::count]
+    todo = [p for p in mine if not is_done(args.out, p["uid"], args.retry_errors)]
+    print(f"{len(mine)} problems selected, {len(mine) - len(todo)} already done, {len(todo)} to run")
     print(f"output: {args.out}")
     if args.dry_run:
         for p in todo:
@@ -150,10 +198,15 @@ def main(argv=None, pipeline=None):
     elif pipeline is None:
         from main_v4 import run_pipeline as pipeline
     os.makedirs(args.out, exist_ok=True)
-    for i, p in enumerate(todo, 1):
+    skipped = []
+    queue = in_claim_order(todo, args.claims_from, skipped) if args.system == "baseline" and args.wait_claims else todo
+    for i, p in enumerate(queue, 1):
         print(f"\n{'#' * 70}\n# [{i}/{len(todo)}] {p['uid']}  ({p['subject']} | {p['topic']})\n{'#' * 70}")
-        extra = {"claim": load_claim(args.claims_from, p["uid"])} if args.system == "baseline" else None
-        rec = run_one(p, args.out, profile, pipeline, args.system, extra)
+        if args.system == "baseline":
+            extra = {"claim": load_claim(args.claims_from, p["uid"])}
+        else:
+            extra = {"max_tech": 1, "max_ped": 0} if args.system == "ablation" else None
+        rec = run_one(p, args.out, pipeline, args.system + suffix, extra)
         if rec["error"]:
             status = "ERROR"
         elif args.system == "baseline":
@@ -165,7 +218,10 @@ def main(argv=None, pipeline=None):
 
     rows = write_summary(args.out, problems)
     print("\n" + json.dumps(totals(rows), ensure_ascii=False, indent=2))
-    return 0
+    if skipped:
+        print(f"no pipeline claim for {len(skipped)} problem(s): " + ", ".join(p["uid"] for p in skipped))
+        return 2
+    return exit_code([r for r in rows if r["uid"] in {p["uid"] for p in mine}])
 
 
 if __name__ == "__main__":

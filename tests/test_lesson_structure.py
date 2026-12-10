@@ -461,3 +461,28 @@ def test_prose_errors_go_to_the_narrative_reviser_not_the_cell_writer(tmp_path, 
                                       "validator"]
     assert "Correct these factual errors in the text: Cell 5: the interval is wrong." in stages[4][1]
     assert result["pedagogical_iterations"] == 1
+
+
+def test_ablation_runs_one_technical_pass_and_no_pedagogical_loop(tmp_path, monkeypatch):
+    stages = []
+    replies = {"evaluator": {"status": "needs_technical_revision", "revision_instructions": "fix"}}
+
+    def kickoff(agent, task, stage, verbose=True):
+        stages.append(stage)
+        if stage == "cell_writer":
+            nbformat.write(_complete("p"), m._nb_path())
+        return json.dumps(replies.get(stage, {}))
+
+    monkeypatch.setattr(m, "_kickoff", kickoff)
+    monkeypatch.setattr(m, "embed_notebook_outputs", lambda: "SUCCESS")
+    monkeypatch.setattr(m, "check_structure", lambda nb, outputs_embedded=True: [])
+    for key in list(m._RUN):
+        monkeypatch.setitem(m._RUN, key, m._RUN[key])
+    for review, status in (("needs_technical_revision", "rejected"), ("technical_approved", "technical_approved")):
+        stages.clear()
+        replies["evaluator"]["status"] = review
+        result = m.run_pipeline("p", notebook_path=str(tmp_path / "nb.ipynb"), max_tech=1, max_ped=0)
+        assert stages == ["modeler", "architect", "cell_writer", "evaluator"]
+        assert result["technical_status"] == status and result["technical_iterations"] == 1
+        assert result["pedagogical_status"] == "skipped" and result["pedagogical_iterations"] == 0
+        assert result["model"] == m.OPENAI_MODEL.removeprefix("openai/")

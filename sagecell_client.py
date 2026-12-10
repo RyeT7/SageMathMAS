@@ -11,6 +11,10 @@ import websocket
 BASE_URL = "https://sagecell.sagemath.org"
 MAX_RETRIES = 2
 DEFAULT_TIMEOUT = 90
+# the public server often takes over 25 s to spawn a kernel under load
+CONNECT_TIMEOUT = 60
+# main_v4 swallows kernel errors, so run_batch compares this counter before and after a run to spot an outage
+outages = 0
 
 
 def strip_fences(code: str) -> str:
@@ -68,14 +72,14 @@ def run_sagecell_events(code: str, timeout: int = DEFAULT_TIMEOUT, fetch_files: 
     resp = requests.post(
         f"{BASE_URL}/kernel",
         headers={"User-Agent": "Mozilla/5.0", "Origin": BASE_URL},
-        timeout=25,
+        timeout=CONNECT_TIMEOUT,
     )
     if resp.status_code != 200:
         raise RuntimeError(f"Kernel spawn failed with HTTP {resp.status_code}")
 
     kdata = resp.json()
     ws_url = f"{kdata['ws_url'].rstrip('/')}/kernel/{kdata['id']}/channels"
-    ws = websocket.create_connection(ws_url, timeout=25)
+    ws = websocket.create_connection(ws_url, timeout=CONNECT_TIMEOUT)
 
     ws.send(json.dumps({
         "header": {
@@ -99,7 +103,7 @@ def run_sagecell_events(code: str, timeout: int = DEFAULT_TIMEOUT, fetch_files: 
     def fetch(name):
         try:
             r = requests.get(f"{BASE_URL}/kernel/{kdata['id']}/files/{name}",
-                             headers={"User-Agent": "Mozilla/5.0"}, timeout=25)
+                             headers={"User-Agent": "Mozilla/5.0"}, timeout=CONNECT_TIMEOUT)
             return r.content if r.status_code == 200 else None
         except Exception:
             return None
@@ -156,7 +160,9 @@ def run_sagecell_rich(code: str, timeout: int = DEFAULT_TIMEOUT, retries: int = 
         except Exception as e:
             last_err = str(e)
             if attempt < retries:
-                time.sleep(2 * attempt)
+                time.sleep(5 * attempt)
+    global outages
+    outages += 1
     raise RuntimeError(f"Kernel execution failed after {retries} attempts: {last_err}")
 
 
@@ -169,7 +175,9 @@ def run_sagecell(code: str, timeout: int = DEFAULT_TIMEOUT, retries: int = MAX_R
         except Exception as e:
             last_err = str(e)
             if attempt < retries:
-                time.sleep(2 * attempt)
+                time.sleep(5 * attempt)
+    global outages
+    outages += 1
     raise RuntimeError(f"Kernel execution failed after {retries} attempts: {last_err}")
 
 
