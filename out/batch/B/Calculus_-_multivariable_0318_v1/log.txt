@@ -1,0 +1,172 @@
+# Maximizing Profit Across Two Production Plants
+
+## What you will learn
+
+- You will be able to build a profit function from revenue and costs.
+- You will be able to find the production levels that maximize a two-variable profit function.
+- You will be able to use SageMath to check that a candidate is a maximum and display it on a graph.
+
+This skill is useful whenever a business must coordinate several sources of production to meet one shared market demand.
+
+## The big idea
+
+Imagine two food stands selling the same snack in one market. The price board responds to how many snacks both stands bring altogether. If one stand brings 3 trays and the other brings 2, the board responds to 5 trays total.
+
+- Snacks from both stands = \(q_1+q_2\), the total quantity supplied.
+- The shared price = \(p=40-0.05(q_1+q_2)\).
+
+This story explains shared demand; it does not cover the plants’ different costs or how to choose production to maximize profit.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Write profit as revenue minus both plants’ costs. | \(\Pi=p(q_1+q_2)-C_1-C_2\) |
+| 2 | Find the production levels where changing either plant’s output no longer increases profit. | \(\frac{\partial \Pi}{\partial q_1}=0,\quad \frac{\partial \Pi}{\partial q_2}=0\) |
+| 3 | Check that the candidate is feasible and gives a maximum. | \(q_1\geq 0,\quad q_2\geq 0\); Hessian is negative definite |
+| 4 | Plot profit levels and mark the maximizing production point. | \((q_1,q_2)=(q_1^*,q_2^*)\) |
+
+### Step 1: Build the profit function
+
+Revenue is the shared price multiplied by total quantity. Profit is revenue minus the costs of both plants, including their fixed costs.
+
+```sage
+q1, q2 = var('q1 q2')
+Q = q1 + q2
+
+price = 40 - Q/20
+cost1 = 9 + (3/100)*q1^2
+cost2 = 22/5 + (1/20)*q2^2
+
+profit = expand(price*Q - cost1 - cost2)
+
+show(Math(r"\text{Profit function: }\Pi(q_1,q_2)=" + latex(profit)))
+```
+
+### Step 2: Find the candidate production levels
+
+We set each partial derivative equal to zero. Solving these equations gives a candidate where profit is stationary with respect to either plant’s output.
+
+```sage
+d_profit_q1 = diff(profit, q1)
+d_profit_q2 = diff(profit, q2)
+
+show(Math(
+    r"\frac{\partial \Pi}{\partial q_1}="
+    + latex(d_profit_q1)
+    + r",\qquad \frac{\partial \Pi}{\partial q_2}="
+    + latex(d_profit_q2)
+))
+
+# These equations are equivalent to the two first-order conditions.
+M = matrix(QQ, [
+    [QQ(16)/100, QQ(10)/100],
+    [QQ(10)/100, QQ(20)/100]
+])
+rhs = vector(QQ, [40, 40])
+candidate = M.solve_right(rhs)
+
+q1_star = candidate[0]
+q2_star = candidate[1]
+
+show(Math(
+    r"\text{Candidate: }\left(q_1,q_2\right)="
+    + latex((q1_star, q2_star))
+))
+```
+
+### Step 3: Check that the candidate gives the maximum
+
+Both production levels must be nonnegative. We also check the Hessian: a negative definite Hessian means the profit function curves downward in every direction, so its stationary point is a maximum.
+
+```sage
+H = matrix(SR, [
+    [diff(profit, q1, 2), diff(diff(profit, q1), q2)],
+    [diff(diff(profit, q2), q1), diff(profit, q2, 2)]
+])
+
+H_at_candidate = H.subs({q1: q1_star, q2: q2_star})
+hessian_det = H_at_candidate.det()
+profit_max = profit.subs({q1: q1_star, q2: q2_star})
+
+show(Math(r"\text{Hessian: }" + latex(H_at_candidate)))
+show(Math(
+    r"\text{First diagonal entry: }"
+    + latex(H_at_candidate[0, 0])
+    + r",\qquad \text{determinant: }"
+    + latex(hessian_det)
+))
+show(Math(r"\text{Profit at the candidate: }\Pi_{\max}=" + latex(profit_max)))
+```
+
+The candidate has positive production at both plants. The first diagonal entry of the Hessian is negative and its determinant is positive, so the Hessian is negative definite. Since the profit function is a concave quadratic, this feasible candidate is the global maximum.
+
+### Step 4: View the profit levels
+
+Before the figure, look for the marked point among the profit contours. The figure shows the feasible nonnegative production region and labels the maximizing production levels.
+
+```sage
+G = contour_plot(
+    profit,
+    (q1, 0, 400),
+    (q2, 0, 300),
+    contours=14,
+    fill=False,
+    axes_labels=[r"$q_1$", r"$q_2$"]
+)
+
+G += point((float(q1_star), float(q2_star)), color='red', size=55)
+G += text(
+    r"$\left(\frac{2000}{11},\frac{1200}{11}\right)$",
+    (250, 145),
+    color='red',
+    fontsize=12
+)
+
+G.show()
+```
+
+The marked point is where the profit reaches its highest level. Its coordinates give the output for each plant.
+
+## Final answers
+
+```sage
+ANSWERS = [q1_star, q2_star]
+FINAL_ANSWER = {
+    'value': profit_max,
+    'points': [(q1_star, q2_star)]
+}
+
+show(Math(r"q_1=" + latex(ANSWERS[0])))
+show(Math(r"q_2=" + latex(ANSWERS[1])))
+show(Math(r"\text{Maximum profit: }\Pi_{\max}=" + latex(FINAL_ANSWER['value'])))
+```
+
+## Summary
+
+The company should produce
+
+\[
+q_1=\frac{2000}{11}
+\qquad\text{and}\qquad
+q_2=\frac{1200}{11}.
+\]
+
+The maximum profit is
+
+\[
+\Pi_{\max}=\frac{3511893}{605}.
+\]
+
+### What you learned
+
+- You built profit by subtracting both plants’ costs from revenue.
+- You found a candidate maximum by setting both partial derivatives to zero.
+- You checked feasibility and used the Hessian to verify that the candidate is a maximum.
+- You plotted profit contours and marked the maximizing production point.
+
+### Watch out for
+
+The price depends on the **combined** output \(q_1+q_2\), not on either plant’s output separately. Using only one plant’s quantity in the price formula would give the wrong profit function.
+
+baseline: rejected, verifier incorrect, answers ['2000/11', '1200/11'], error None

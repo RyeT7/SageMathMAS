@@ -1,0 +1,158 @@
+# Gradients, Directional Derivatives, and Steepest Ascent
+
+## What you will learn
+
+- You will be able to find the gradient of a function of two variables.
+- You will be able to evaluate a gradient at a point and calculate a directional derivative.
+- You will be able to find the maximum rate of change and the direction in which it occurs.
+
+These skills help describe how a quantity changes as you move across a surface, such as how a temperature or elevation changes from place to place.
+
+## The big idea
+
+On a grassy hill, one path takes you uphill faster than another. If walking along one path gains $5$ meters in a minute, a crosswise path might gain only $2$ meters in a minute.
+
+The quickest-uphill arrow at $P$ is $\nabla f(2,1)$.  
+The gain along a unit walking direction $\mathbf{u}$ is $\nabla f(2,1)\cdot\mathbf{u}$.  
+The quickest gain and its direction are $\lVert\nabla f(2,1)\rVert$ and $\dfrac{\nabla f(2,1)}{\lVert\nabla f(2,1)\rVert}$.
+
+This hill picture does not show how to calculate the partial derivatives; we will do that algebraically.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the two components of the gradient. | $\nabla f(x,y)=\left\langle \dfrac{\partial f}{\partial x},\dfrac{\partial f}{\partial y}\right\rangle$ |
+| 2 | Evaluate the gradient at $P$. | $\nabla f(2,1)$ |
+| 3 | Use a unit vector to find the rate in the requested direction. | $\mathbf{u}=\dfrac{\mathbf{v}}{\lVert\mathbf{v}\rVert}$ and $D_{\mathbf{u}}f(P)=\nabla f(P)\cdot\mathbf{u}$ |
+| 4 | Quickest uphill route? Find the maximum rate and its unit direction. | $\lVert\nabla f(P)\rVert$ and $\dfrac{\nabla f(P)}{\lVert\nabla f(P)\rVert}$ |
+
+## Step 1: Find the gradient
+
+The gradient’s components are the partial derivatives with respect to $x$ and $y$. We use SageMath to differentiate the function symbolically.
+
+```sage
+x, y = var('x y')
+f = x / y
+
+grad = vector([diff(f, x), diff(f, y)])
+
+display(Math(
+    r"\text{Gradient: }\nabla f(x,y)="
+    + latex(grad[0]) + r"\,\mathbf{i}+"
+    + latex(grad[1]) + r"\,\mathbf{j}"
+))
+```
+
+## Step 2: Evaluate the gradient at the point
+
+Substitute the coordinates of $P$ into both components. This gives the gradient vector at the specified point.
+
+```sage
+P = (2, 1)
+gradP = vector([g.subs({x: P[0], y: P[1]}) for g in grad])
+
+display(Math(
+    r"\text{Gradient at }P:\quad "
+    + latex(gradP[0]) + r"\,\mathbf{i}+"
+    + latex(gradP[1]) + r"\,\mathbf{j}"
+))
+```
+
+## Step 3: Find the directional derivative
+
+A directional derivative uses a **unit** direction vector. SageMath normalizes $\mathbf{v}$ and takes its dot product with the gradient at $P$.
+
+```sage
+v = vector([1, 2])
+u = vector([component / sqrt(v.dot_product(v)) for component in v])
+directional_derivative = (gradP.dot_product(u)).simplify_full()
+
+display(Math(
+    r"\text{Unit direction: }\mathbf{u}="
+    + latex(u[0]) + r"\,\mathbf{i}+"
+    + latex(u[1]) + r"\,\mathbf{j}"
+))
+display(Math(
+    r"\text{Directional derivative: }\quad "
+    + latex(directional_derivative)
+))
+```
+
+## Step 4: Find the maximum rate and its direction
+
+The maximum rate of change is the length of the gradient. The unit vector pointing in the gradient’s direction gives the direction where that maximum occurs.
+
+```sage
+max_rate = sqrt(gradP.dot_product(gradP)).simplify_full()
+w = vector([(component / max_rate).simplify_full() for component in gradP])
+
+display(Math(r"\text{Maximum rate of change: }\quad " + latex(max_rate)))
+display(Math(
+    r"\text{Unit direction of maximum change: }\quad "
+    + latex(w[0]) + r"\,\mathbf{i}+"
+    + latex(w[1]) + r"\,\mathbf{j}"
+))
+```
+
+Before viewing the figure, look for the point $P$, the given direction $\mathbf{u}$, and the direction $\mathbf{w}$ of maximum increase. The contour lines show the function’s level sets; the two arrows from $P$ make the two directions easy to compare.
+
+```sage
+Pxy = (2.0, 1.0)
+u_plot = (float(u[0]), float(u[1]))
+w_plot = (float(w[0]), float(w[1]))
+
+fig = contour_plot(
+    f, (x, 0.2, 4), (y, 0.2, 2.5),
+    contours=[0.5, 1, 1.5, 2, 3, 4],
+    fill=False, cmap='coolwarm'
+)
+fig += point(Pxy, size=45, color='black')
+fig += arrow(Pxy, (Pxy[0] + 0.75*u_plot[0], Pxy[1] + 0.75*u_plot[1]),
+             color='blue', width=2, arrowsize=6)
+fig += arrow(Pxy, (Pxy[0] + 0.75*w_plot[0], Pxy[1] + 0.75*w_plot[1]),
+             color='green', width=2, arrowsize=6)
+fig += text(r"$P=(2,1)$", (2.25, 1.08), color='black', fontsize=12)
+fig += text(r"$\mathbf{u}$", (2.38, 1.72), color='blue', fontsize=12)
+fig += text(r"$\mathbf{w}$", (2.38, 0.32), color='green', fontsize=12)
+
+show(fig, aspect_ratio=1, axes_labels=[r"$x$", r"$y$"], figsize=6)
+```
+
+The arrows show that the given direction $\mathbf{u}$ and the maximum-increase direction $\mathbf{w}$ are different. The contour lines provide a visual view of how the function’s values change around $P$.
+
+## Summary
+
+### Answers
+
+- Gradient components: $\dfrac{1}{y}$ and $-\dfrac{x}{y^2}$.
+- Gradient at $P$: $1\,\mathbf{i}-2\,\mathbf{j}$.
+- Directional derivative in the direction of $\mathbf{v}$: $-\dfrac{3}{\sqrt{5}}$.
+- Maximum rate of change at $P$: $\sqrt{5}$.
+- Unit direction of maximum change: $\dfrac{1}{\sqrt{5}}\,\mathbf{i}-\dfrac{2}{\sqrt{5}}\,\mathbf{j}$.
+
+### What you learned
+
+- You found the gradient by taking partial derivatives.
+- You evaluated a gradient at a point.
+- You used a unit vector and a dot product to find a directional derivative.
+- You used the gradient’s length and normalized gradient to find the maximum rate and its direction.
+
+### Watch out for
+
+Use a unit vector when calculating a directional derivative. The given vector $\mathbf{v}$ points in the right direction, but it is not itself a unit vector.
+
+```sage
+ANSWERS = [
+    grad[0],
+    grad[1],
+    gradP[0],
+    gradP[1],
+    directional_derivative,
+    max_rate,
+    w[0],
+    w[1]
+]
+```
+
+baseline: accepted, verifier unverifiable, answers ['1/y', '-x/y^2', '1', '-2', '-3/5*sqrt(5)', 'sqrt(5)', '1/5*sqrt(5)', '-2/5*sqrt(5)'], error None

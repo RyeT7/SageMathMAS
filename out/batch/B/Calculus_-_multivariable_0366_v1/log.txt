@@ -1,0 +1,133 @@
+# Reversing the Order of Integration
+
+## What you will learn
+
+- You will be able to read the bounds of an iterated integral as a region.
+- You will be able to describe the same region using the other integration order.
+- You will be able to use SageMath to evaluate the resulting integral.
+
+Changing the order can turn a difficult-looking integral into one that is much easier to compute.
+
+## The big idea
+
+Imagine a patch of tiled floor with one corner at the entrance and two edges along the walls. You can count its tiles by scanning across each row or by moving up each column. In a small patch, a tile 1 step across and 1 step up is included, while a tile 1 step across and 2 steps up is not.
+
+Horizontal position = \(x\), upward position = \(y\); the patch is \(0\leq y\leq x\leq 2\).  
+Counting across a row at height \(y\) = \(y\leq x\leq 2\); counting up a column at position \(x\) = \(0\leq y\leq x\).  
+This story explains the region, but not the weight \(\cos(x^2)\) or how to integrate it.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Read the original limits as a region. | \(0\leq y\leq 2,\quad y\leq x\leq 2\) |
+| 2 | Same patch, column by column. | \(0\leq x\leq 2,\quad 0\leq y\leq x\) |
+| 3 | Write the integral with the new limits. | \(\displaystyle \int_0^2\int_0^x \cos(x^2)\,dy\,dx\) |
+| 4 | Integrate in the new order. | \(\displaystyle \int_0^2 x\cos(x^2)\,dx=\frac12\sin(4)\) |
+
+## Step 1: Identify the region
+
+The original limits say that \(y\) runs from \(0\) to \(2\), and for each fixed \(y\), \(x\) runs from \(y\) to \(2\). The figure marks the region covered by those limits.
+
+Before viewing the figure, look for the diagonal boundary \(y=x\) and the vertical boundary \(x=2\). The shaded region is the full region of integration.
+
+```sage
+var('x y')
+
+show(Math(r'\text{Given integral: }\displaystyle \int_0^2\int_y^2 \cos(x^2)\,dx\,dy'))
+
+region = polygon([(0, 0), (2, 0), (2, 2)], color='lightblue', alpha=0.55)
+boundaries = (
+    line([(0, 0), (2, 2)], color='navy', thickness=2)
+    + line([(2, 0), (2, 2)], color='navy', thickness=2)
+    + line([(0, 0), (2, 0)], color='navy', thickness=2)
+)
+labels = (
+    text(r'$0\leq y\leq x\leq 2$', (0.75, 0.38), color='darkblue', fontsize=12)
+    + text(r'$y=x$', (1.05, 1.25), color='navy', fontsize=11)
+    + text(r'$x=2$', (1.82, 1.15), color='navy', fontsize=11)
+)
+
+(region + boundaries + labels).show(
+    aspect_ratio=1,
+    axes_labels=(r'$x$', r'$y$'),
+    xmin=-0.15, xmax=2.25, ymin=-0.15, ymax=2.25
+)
+```
+
+The shaded triangle is described by \(0\leq y\leq x\leq 2\).
+
+## Step 2: Describe the same region using vertical slices
+
+To reverse the order, fix \(x\) first. Across the whole region, \(x\) goes from \(0\) to \(2\). At each fixed \(x\), \(y\) starts at \(0\) and rises to the diagonal \(y=x\).
+
+```sage
+show(Math(
+    r'\text{Reversed limits: }\quad '
+    r'0\leq x\leq 2,\qquad 0\leq y\leq x'
+))
+```
+
+## Step 3: Write the integral with the reversed limits
+
+The integrand stays the same; only the order and limits change. The integral is now taken with respect to \(y\) first.
+
+```sage
+show(Math(
+    r'\displaystyle \int_0^2\int_y^2 \cos(x^2)\,dx\,dy'
+    r'=\int_0^2\int_0^x \cos(x^2)\,dy\,dx'
+))
+```
+
+## Step 4: Evaluate the reversed integral
+
+Since \(\cos(x^2)\) does not depend on \(y\), integrating it with respect to \(y\) gives \(x\cos(x^2)\). The remaining integral has the factor \(x\), which makes the substitution \(u=x^2\) straightforward.
+
+```sage
+inner = integral(cos(x^2), y, 0, x)
+show(Math(
+    r'\displaystyle \int_0^x \cos(x^2)\,dy=' + latex(inner)
+))
+
+answer = integral(inner, x, 0, 2)
+show(Math(
+    r'\displaystyle \int_0^2 x\cos(x^2)\,dx=' + latex(answer)
+))
+```
+
+The evaluated integral is \(\frac12\sin(4)\).
+
+## Record the answers
+
+```sage
+ANSWERS = [0, 2, 0, x, answer]
+
+show(Math(
+    r'\begin{aligned}'
+    r'\text{(1)}\quad a&=' + latex(ANSWERS[0]) + r'\\'
+    r'\text{(2)}\quad b&=' + latex(ANSWERS[1]) + r'\\'
+    r'\text{(3)}\quad c&=' + latex(ANSWERS[2]) + r'\\'
+    r'\text{(4)}\quad d&=' + latex(ANSWERS[3]) + r'\\'
+    r'\text{(5)}\quad \displaystyle\int_0^2\int_y^2\cos(x^2)\,dx\,dy&='
+    + latex(ANSWERS[4])
+    + r'\end{aligned}'
+))
+```
+
+## Summary
+
+The reversed integral is \(\displaystyle \int_0^2\int_0^x \cos(x^2)\,dy\,dx\).
+
+The answers are \(a=0\), \(b=2\), \(c=0\), \(d=x\), and \(\displaystyle \int_0^{2}\int_y^{2}\cos(x^2)\,dx\,dy=\frac12\sin(4)\).
+
+### What you learned
+
+- You can interpret the bounds of an iterated integral as a region.
+- You can describe the same region by fixing the other variable first.
+- You can use SageMath to perform the integrations and display the result.
+
+### Watch out for
+
+When you reverse the order, do not keep the original inner limits. Describe the same region again: here, \(x\) runs from \(0\) to \(2\), and \(y\) runs from \(0\) to \(x\).
+
+baseline: accepted, verifier unverifiable, answers ['0', '2', '0', 'x', '1/2*sin(4)'], error None

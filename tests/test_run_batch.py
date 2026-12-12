@@ -133,3 +133,27 @@ def test_sagecell_outage_during_run_is_transient_and_rerun_clears_it(tmp_path):
     assert run_batch.main(args + ["--retry-errors"], pipeline=fake) == 0
     rec = json.loads((out / "P_0000_v1" / "result.json").read_text(encoding="utf-8"))
     assert rec["error"] is None and rec["attempt"] == 2
+
+
+def test_retry_crashed_reruns_only_notebooks_that_did_not_run(tmp_path):
+    out = tmp_path / "out"
+    for uid, err in (("crashed", "the notebook did not run to the end: NameError"), ("fine", None)):
+        (out / uid).mkdir(parents=True)
+        (out / uid / "result.json").write_text(json.dumps({"uid": uid, "error": None, "answers_error": err}), encoding="utf-8")
+    assert run_batch.is_done(str(out), "crashed") and run_batch.is_done(str(out), "crashed", retry_errors=True)
+    assert not run_batch.is_done(str(out), "crashed", retry_crashed=True)
+    assert run_batch.is_done(str(out), "fine", retry_errors=True, retry_crashed=True)
+
+
+def test_hidden_dropdown_options_are_shown_with_the_problem():
+    problem = {"problem": "(a) p(x,y) [ANS] (b) p(x,y) [ANS] Then p = [ANS]",
+               "answer_types": ["MCS", "MCS", "NV"],
+               "options": [["is a joint density function", "is not a joint density function"],
+                           ["is a joint density function", "is not a joint density function"], []]}
+    text = run_batch.problem_text(problem)
+    assert text.count("[ANS]") == 3
+    assert "Choices for blank (1): is a joint density function | is not a joint density function" in text
+    assert "blank (3)" not in text
+    shown = {"problem": "Is it Increasing or Decreasing? [ANS]", "answer_types": ["MCS"],
+             "options": [["Increasing", "Decreasing"]]}
+    assert run_batch.problem_text(shown) == shown["problem"]

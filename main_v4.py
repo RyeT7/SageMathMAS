@@ -36,6 +36,9 @@ SAGEMATH_RULES = r"""SAGEMATH RULES
 • No solve(), desolve(), find_root() or solve_ineq(): show each step yourself. diff, integral, limit, sum,
   series and matrix methods are allowed; display the expression before and after.
 • Declare symbols with var() first. Fractions: QQ(3)/4 or 3/4, never Rational(3, 4) (its 2nd argument is a base).
+  Never pass a decimal to QQ: QQ('2.9') fails, write QQ(29)/10.
+• A matrix acts on a column vector as A*v. v*A is a row vector times A (it equals A.transpose()*v), so the
+  map x -> Ax is A*v.
 • show_step(r"Label", v1, v2, ...) from the setup cell shows the label, then each value on its own line
   below it. Pass the lines of a derivation as separate values in order, matching the markdown. The label
   names the move only (e.g. r"Case 1: multiply by $7$, collect terms, divide by $18$"), never the result.
@@ -64,6 +67,8 @@ SAGEMATH_RULES = r"""SAGEMATH RULES
 • Figures: 2D only (plot, parametric_plot, implicit_plot, region_plot, list_plot, plot_vector_field,
   point, line, arrow), label the axes, and call .show().
 • axes_labels() returns None: call g.axes_labels([...]) on its own line, then g.show().
+• Plot labels, legends and text() are drawn by matplotlib mathtext, not LaTeX: no \lvert or \rvert (write
+  |v|), and font commands take braces (\mathbf{z}, \mathrm{d}, never \mathbf z).
 • One idea per code cell, at most 8 lines (12 for a figure), no comments. Each cell ends with show_step(...)
   or .show().
 • At most 3 show_step calls per cell and no loops that display results: show a small table with one
@@ -284,6 +289,16 @@ def stated_answer_feedback(check: Dict[str, Any]) -> str:
 
 
 MATH_FAILURES = ("incorrect", "format_error", "execution_error")
+FORMAT_SCOPE = ("That required form applies to FINAL_ANSWER only. Keep each ANSWERS entry in the form its blank asks "
+                "for: a blank after 'y =' needs an expression in x, not a number.")
+MODELER_CONVENTIONS = ("Conventions unless the problem states otherwise: vectors are column vectors and L_A(x) = A*x, "
+                       "also when the problem asks for a row space.")
+MATH_RANK = {"verified": 3, "unverifiable": 2, None: 2, "format_error": 1}
+
+
+def iteration_rank(ran: bool, answers_problem: Optional[str], math_status: Optional[str], n_failed: int) -> tuple:
+    """Orders technical iterations so a rejected run keeps its best notebook, not its last one."""
+    return (ran, answers_problem is None, MATH_RANK.get(math_status, 0), -n_failed)
 
 
 def prose_fixes_of(evaluation: Dict[str, Any]) -> Optional[str]:
@@ -1111,6 +1126,7 @@ Pick exactly one "kind" from: {list(implemented_kinds())}
     use domain "rational" for factoring or partial fractions over the rationals):
     {{"kind": "decomposition", "domain": "rational", "vars": ["x"], "assumptions": [], "objects": {{"type": "factorization", "target": "<polynomial>"}}}}
 State the problem exactly as given. Never include the answer in formal_claim.
+{MODELER_CONVENTIONS}
 If the problem has several parts or blanks, formalise its single central computation.
 If no kind fits the problem (for example a multiple-choice or conceptual question), set "formal_claim" to null.
 List "approach_candidates" best first: the first entry is the approach you recommend.
@@ -1232,12 +1248,22 @@ Standing 5 steps to the left or 5 steps to the right, she is 5 steps away both t
     if n_blanks:
         final_answer_rule += (
             f"\nANSWERS is a list of exactly {n_blanks} entries, one per blank in order: computed values, or strings "
-            "such as 'A', 'T' or 'NONE' for multiple-choice, true/false or 'none' blanks."
+            "such as 'A', 'T' or 'NONE' for multiple-choice, true/false or 'none' blanks. A blank that asks to "
+            "classify (which kind, how many solutions, increasing or decreasing) takes the category word, "
+            "not the computed result."
         )
 
+    best: Optional[Dict[str, Any]] = None
     while state.technical_iteration <= max_tech:
         print(f"\nTechnical Iteration {state.technical_iteration}/{max_tech}")
+        previous = ""
         if os.path.exists(_nb_path()):
+            # a full rewrite brings in new bugs, so the writer revises its own previous cells
+            previous = (
+                "\nYour previous notebook, as JSON cells with their outputs:\n" + notebook_json() +
+                "\nRevise it: copy every cell that ran correctly unchanged and change only what the feedback "
+                "names. Leave out the locked cells; they are inserted again automatically.\n"
+            )
             os.remove(_nb_path())
 
         task3 = Task(
@@ -1248,7 +1274,7 @@ Student: {AUDIENCE}
 Problem: '{q}'
 {blanks_text}
 Feedback on the previous attempt: {tech_feedback}
-
+{previous}
 {SAGEMATH_RULES}
 Write the notebook as a JSON array of cells, each with "cell_type", "role" and "source", in a warm
 tutor voice in English. All mathematics in markdown and in labels is LaTeX ($...$ or $$...$$). Order:
@@ -1394,6 +1420,15 @@ Return ONLY JSON:
             llm_tech, banned_calls, math_status, state.technical_iteration, max_tech, notebook_written,
             answers_problem, structure_problems)
 
+        if notebook_written:
+            rank = iteration_rank(embed_report.startswith("SUCCESS"), answers_problem, math_status, len(tech_failed))
+            if best is None or rank >= best["rank"]:
+                with open(_nb_path(), "rb") as f:
+                    best = {"rank": rank, "iteration": state.technical_iteration, "notebook": f.read(),
+                            "answers": state.answers, "answers_error": state.answers_error,
+                            "math_verdict": state.math_verdict, "math_p_correct": state.math_p_correct,
+                            "tech_failed": tech_failed}
+
         if tech_status == "technical_approved":
             print(f"Technical loop cleared — {tech_status} (iteration {state.technical_iteration})")
             break
@@ -1418,6 +1453,8 @@ Return ONLY JSON:
                 parts.append(method_call_feedback(method_names))
         if math_status in MATH_FAILURES and math_verdict.revision_instruction:
             parts.append(math_verdict.revision_instruction)
+            if math_status == "format_error" and n_blanks:
+                parts.append(FORMAT_SCOPE)
         if answers_problem:
             parts.append(
                 f"{answers_problem}. The last code cell must define ANSWERS as a list with exactly {n_blanks} "
@@ -1430,6 +1467,13 @@ Return ONLY JSON:
             parts.append("Plain-text math in the outputs: " + ", ".join(repr(s) for s in flagged) + ".")
 
         if tech_status == "rejected":
+            if best is not None and best["iteration"] != state.technical_iteration:
+                with open(_nb_path(), "wb") as f:
+                    f.write(best["notebook"])
+                state.answers, state.answers_error = best["answers"], best["answers_error"]
+                state.math_verdict, state.math_p_correct = best["math_verdict"], best["math_p_correct"]
+                tech_failed = best["tech_failed"]
+                print(f"Restored iteration {best['iteration']}, the best attempt (the last one was worse).")
             print(f"Technical loop exhausted — rejected; still failing: {', '.join(tech_failed)}")
             break
 

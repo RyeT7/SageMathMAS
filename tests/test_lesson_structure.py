@@ -486,3 +486,47 @@ def test_ablation_runs_one_technical_pass_and_no_pedagogical_loop(tmp_path, monk
         assert result["technical_status"] == status and result["technical_iterations"] == 1
         assert result["pedagogical_status"] == "skipped" and result["pedagogical_iterations"] == 0
         assert result["model"] == m.OPENAI_MODEL.removeprefix("openai/")
+
+
+def test_iteration_rank_prefers_a_running_verified_notebook():
+    crashed = m.iteration_rank(False, "the notebook did not run to the end: SyntaxError", "execution_error", 4)
+    ran_unverified = m.iteration_rank(True, None, "format_error", 2)
+    ran_verified_style_only = m.iteration_rank(True, None, "verified", 1)
+    ran_verified_clean = m.iteration_rank(True, None, "verified", 0)
+    assert crashed < ran_unverified < ran_verified_style_only < ran_verified_clean
+    assert m.iteration_rank(True, "ANSWERS has 1 entries, expected 2", "verified", 1) < ran_unverified
+    assert m.iteration_rank(True, None, None, 0) > m.iteration_rank(True, None, "incorrect", 0)
+
+
+def test_sagemath_rules_name_the_matrix_and_label_pitfalls():
+    assert "A*v" in m.SAGEMATH_RULES and "QQ(29)/10" in m.SAGEMATH_RULES and "mathtext" in m.SAGEMATH_RULES
+
+
+def test_rejected_run_keeps_its_best_iteration_and_revisions_see_the_previous_notebook(tmp_path, monkeypatch):
+    writes, embeds = [], iter(["SUCCESS", "FAILED: the notebook raised an error", "FAILED: again"])
+
+    def kickoff(agent, task, stage, verbose=True):
+        if stage == "cell_writer":
+            writes.append(task.description)
+            nb = _complete("p")
+            nb.metadata["attempt"] = len(writes)
+            nbformat.write(nb, m._nb_path())
+        return json.dumps({"status": "needs_technical_revision", "revision_instructions": "fix"}
+                          if stage == "evaluator" else {})
+
+    monkeypatch.setattr(m, "_kickoff", kickoff)
+    monkeypatch.setattr(m, "embed_notebook_outputs", lambda: next(embeds))
+    monkeypatch.setattr(m, "check_structure", lambda nb, outputs_embedded=True: [])
+    for key in list(m._RUN):
+        monkeypatch.setitem(m._RUN, key, m._RUN[key])
+    path = tmp_path / "nb.ipynb"
+    result = m.run_pipeline("p", notebook_path=str(path), max_tech=3, max_ped=0)
+    assert result["technical_status"] == "rejected" and len(writes) == 3
+    assert nbformat.read(str(path), as_version=4).metadata["attempt"] == 1
+    assert "Your previous notebook" not in writes[0]
+    assert all("Your previous notebook" in w for w in writes[1:])
+
+
+def test_format_feedback_keeps_the_blank_answers_in_their_own_form():
+    assert "ANSWERS" in m.FORMAT_SCOPE and "FINAL_ANSWER" in m.FORMAT_SCOPE
+    assert "column vectors" in m.MODELER_CONVENTIONS

@@ -1,0 +1,3517 @@
+25 problems selected, 0 already done, 25 to run
+output: out\batch\B
+
+######################################################################
+# [1/25] Calculus_-_multivariable_0305_v1  (Calculus_-_multivariable | Differentiation of multivariable functions)
+######################################################################
+# Finding and Comparing Normal Vectors to a Sphere
+
+## What you will learn
+
+- You will be able to find a normal vector from a parametrization using a cross product.
+- You will be able to find a normal vector to a level surface using a gradient.
+- You will be able to check whether two vectors point along the same line.
+
+These methods are useful for checking geometric calculations and for finding directions perpendicular to surfaces.
+
+## The big idea
+
+A contour line on a hiking map joins places at the same height. At one spot, the quickest uphill direction points across the contour, not along it. If a contour goes $5$ m east-west, the steepest climb is north-south.
+
+- The level surface $f(x,y,z)=25$ is like a contour of constant height; its gradient $\nabla f$ is perpendicular to it.
+- The vector $\mathbf{r}_\theta \times \mathbf{r}_\phi$ is also perpendicular to the sphere.
+
+This picture explains why both methods give normal directions, but it does not compute the parameter derivatives; we will use SageMath for that.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Use the parametrization to find a normal vector. | $\mathbf{r}_\theta \times \mathbf{r}_\phi$ |
+| 2 | Find the gradient at the point. | $\nabla f(x,y,z)$ |
+| 3 | Same line as the steepest climb? Compare the two vectors and visualize them. | $\nabla f = c(\mathbf{r}_\theta \times \mathbf{r}_\phi)$ |
+
+## Step 1: Find the normal vector from the parametrization
+
+The displayed point is rounded, so we use the exact point corresponding to $\theta=\phi=\pi/4$. Differentiate the parametrization with respect to each parameter, then take the cross product.
+
+```sage
+theta, phi = var('theta phi')
+
+r = vector([
+    5*cos(theta)*sin(phi),
+    5*sin(theta)*sin(phi),
+    5*cos(phi)
+])
+
+rtheta = vector([diff(component, theta) for component in r])
+rphi = vector([diff(component, phi) for component in r])
+
+point_exact = vector([
+    component.subs({theta: pi/4, phi: pi/4})
+    for component in r
+])
+
+normal_param = rtheta.cross_product(rphi).subs({
+    theta: pi/4,
+    phi: pi/4
+})
+
+display(Math(r"\text{Exact point: }" + latex(point_exact)))
+display(Math(
+    r"\text{Parametrization normal: }\mathbf{r}_\theta\times\mathbf{r}_\phi="
+    + latex(normal_param)
+))
+```
+
+The point is $\left(\frac{5\sqrt{2}}{4},\frac{5\sqrt{2}}{4},\frac{5\sqrt{2}}{2}\right)$, which rounds to the coordinates in the problem. The first three answer entries are the components of the parametrization normal.
+
+## Step 2: Find the gradient of the level-surface function
+
+The gradient is the vector of partial derivatives of $f$. Evaluate it at the same exact point.
+
+```sage
+x, y, z = var('x y z')
+f = x^2 + y^2 + z^2
+
+gradient_f = vector([diff(f, variable) for variable in (x, y, z)])
+gradient_at_point = vector([
+    component.subs({
+        x: point_exact[0],
+        y: point_exact[1],
+        z: point_exact[2]
+    })
+    for component in gradient_f
+])
+
+display(Math(
+    r"\text{Gradient at the point: }\nabla f="
+    + latex(gradient_at_point)
+))
+```
+
+The last three answer entries are the components of this gradient.
+
+## Step 3: Compare the vectors
+
+The vectors are parallel if one is a scalar multiple of the other. We calculate that scalar, then plot the sphere’s cross-section in the $xz$-plane with the point and the projected normal vectors. The plot uses the same scale for both vectors, so their opposite directions are visible.
+
+```sage
+scale_factor = simplify(gradient_at_point[0] / normal_param[0])
+
+display(Math(
+    r"\text{Scalar multiple: }\nabla f="
+    + latex(scale_factor)
+    + r"\left(\mathbf{r}_\theta\times\mathbf{r}_\phi\right)"
+))
+
+x0 = point_exact[0]
+y0 = point_exact[1]
+z0 = point_exact[2]
+slice_radius = sqrt(25 - y0^2)
+
+t = var('t')
+sphere_slice = parametric_plot(
+    (slice_radius*cos(t), slice_radius*sin(t)),
+    (t, 0, 2*pi),
+    color='gray',
+    thickness=2
+)
+
+point_projection = point((x0, z0), color='black', size=35)
+
+param_arrow = arrow(
+    (x0, z0),
+    (x0 + 0.09*normal_param[0], z0 + 0.09*normal_param[2]),
+    color='blue',
+    thickness=3
+)
+
+gradient_arrow = arrow(
+    (x0, z0),
+    (x0 + 0.09*gradient_at_point[0],
+     z0 + 0.09*gradient_at_point[2]),
+    color='red',
+    thickness=3
+)
+
+labels = (
+    text(r"$P$", (x0 + 0.15, z0))
+    + text(r"$\mathbf{r}_\theta\times\mathbf{r}_\phi$", (x0 - 1.1, z0 - 1.4),
+           color='blue')
+    + text(r"$\nabla f$", (x0 + 0.55, z0 + 0.8), color='red')
+)
+
+figure = sphere_slice + point_projection + param_arrow + gradient_arrow + labels
+figure.show(
+    aspect_ratio=1,
+    axes_labels=[r"$x$", r"$z$"],
+    xmin=-5, xmax=5, ymin=-5, ymax=5,
+    figsize=6
+)
+```
+
+Look for the two arrows beginning at the projected point $P$. The blue and red arrows point in opposite directions, which is consistent with the negative scalar multiple.
+
+The cross product’s direction depends on the order of its factors. Here, $\mathbf{r}_\theta \times \mathbf{r}_\phi$ points inward, while the gradient points outward; they are still parallel because they lie on the same line.
+
+```sage
+ANSWERS = [
+    normal_param[0],
+    normal_param[1],
+    normal_param[2],
+    gradient_at_point[0],
+    gradient_at_point[1],
+    gradient_at_point[2]
+]
+```
+
+## Summary
+
+The answers, in blank order, are
+$$
+\left(
+-\frac{25\sqrt{2}}{4},
+-\frac{25\sqrt{2}}{4},
+-\frac{25}{2},
+5,
+5,
+5\sqrt{2}
+\right).
+$$
+Thus,
+$$
+\mathbf{r}_\theta \times \mathbf{r}_\phi
+=
+\left(-\frac{25\sqrt{2}}{4},-\frac{25\sqrt{2}}{4},-\frac{25}{2}\right),
+\qquad
+\nabla f
+=
+(5,5,5\sqrt{2}).
+$$
+
+### What you learned
+
+- You can find a parametrized surface’s normal using $\mathbf{r}_\theta \times \mathbf{r}_\phi$.
+- You can find a level surface’s normal using the gradient.
+- You can check whether two vectors are parallel by finding a scalar multiple.
+- The two normal vectors here point in opposite directions but are parallel.
+
+### Watch out for
+
+Changing the order of a cross product changes its direction: $\mathbf{r}_\theta \times \mathbf{r}_\phi$ and $\mathbf{r}_\phi \times \mathbf{r}_\theta$ are opposites.
+
+baseline: accepted, verifier unverifiable, answers ['-25/4*sqrt(2)', '-25/4*sqrt(2)', '-25/2', '5', '5', '5*sqrt(2)'], error None
+# [1/25] Calculus_-_multivariable_0305_v1 -> accepted (verifier unverifiable) in 342.6s
+
+######################################################################
+# [2/25] Calculus_-_multivariable_0065_v1  (Calculus_-_multivariable | Calculus of vector valued functions)
+######################################################################
+# Finding the Arclength of a Parametrized Curve
+
+## What you will learn
+
+- You will be able to find the velocity of a parametrized curve.
+- You will be able to turn velocity into a speed and use it to find arclength.
+- You will be able to use SageMath to evaluate and visualize an arclength integral.
+
+Arclength measures the distance traveled along a curve, which can be different from the straight-line distance between its endpoints.
+
+## The big idea
+
+When walking along a winding park path, a phone's step counter adds every little bit of the route. It does not just compare where you started and finished. If you walk $3$ meters and then $4$ meters around a corner, it records $7$ meters.
+
+- A little bit of distance traveled = $\lVert \mathbf r'(t)\rVert\,dt$
+- The whole route from $t=0$ to $t=1$ = $\int_0^1 \lVert \mathbf r'(t)\rVert\,dt$
+
+This story explains why we add small distances; it does not do the derivative algebra for this curve.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the velocity by differentiating each coordinate. | $\mathbf r'(t)$ |
+| 2 | Find the speed and view the distance accumulated over the interval. | $\lVert \mathbf r'(t)\rVert$ |
+| 3 | Integrate the speed from the start to the end of the parameter interval. | $\displaystyle\int_0^1 \lVert \mathbf r'(t)\rVert\,dt$ |
+
+## Step 1: Find the velocity
+
+Differentiate each coordinate with respect to $t$. The resulting vector describes how the curve changes as $t$ changes.
+
+```sage
+var('t')
+r = vector(SR, [8*sqrt(2)*t, exp(8*t), exp(-8*t)])
+velocity = vector([diff(component, t) for component in r])
+
+show(Math(r"\mathbf r'(t)=" + latex(velocity)))
+```
+
+## Step 2: Find the speed
+
+The speed is the length of the velocity vector. Simplifying its square reveals a perfect square; the speed is positive because both exponential terms are positive.
+
+```sage
+speed_squared = sum(component^2 for component in velocity)
+speed_squared_factored = 64*(exp(8*t) + exp(-8*t))^2
+speed = 8*(exp(8*t) + exp(-8*t))
+
+show(Math(
+    r"\lVert\mathbf r'(t)\rVert^2="
+    + latex(speed_squared)
+    + "="
+    + latex(speed_squared_factored)
+))
+show(Math(r"\lVert\mathbf r'(t)\rVert=" + latex(speed)))
+```
+
+The shaded region in the figure represents the accumulated distance. The label identifies it as the arclength integral.
+
+```sage
+speed_plot = plot(
+    speed, (t, 0, 1),
+    fill=0,
+    fillcolor="lightblue",
+    color="navy",
+    thickness=2
+)
+speed_plot += text(
+    r"$\mathcal{L}=\int_0^1 \lVert\mathbf r'(t)\rVert\,dt$",
+    (0.35, 1400),
+    fontsize=11
+)
+show(
+    speed_plot,
+    axes_labels=[r"$t$", r"$\lVert\mathbf r'(t)\rVert$"],
+    ymin=0,
+    figsize=7
+)
+```
+
+## Step 3: Integrate the speed
+
+Integrate the speed over the given parameter interval. This adds up the distance traveled along the curve.
+
+```sage
+length = integral(speed, t, 0, 1).simplify_full()
+show(Math(r"\mathcal{L}=" + latex(length)))
+```
+
+## Summary
+
+The arclength is $\mathcal{L}=e^8-e^{-8}$.
+
+### What you learned
+
+- You can differentiate the coordinates of a parametrized curve to find its velocity.
+- You can find speed by taking the length of the velocity vector.
+- You can integrate speed over the parameter interval to get arclength.
+- You can use SageMath to evaluate the integral exactly and visualize the accumulated distance.
+
+### Watch out for
+
+Do not confuse arclength with the straight-line distance between the endpoints. Arclength adds up the distance traveled along the curve.
+
+```sage
+FINAL_ANSWER = length
+ANSWERS = [length]
+
+show(Math(r"\text{Arclength}=" + latex(FINAL_ANSWER)))
+```
+
+baseline: rejected, verifier execution_error, answers None, error the notebook did not run to the end: ParseFatalException: Unknown symbol: \lVert, found '\'  (at char 0), (line:1, col:1)
+# [2/25] Calculus_-_multivariable_0065_v1 -> rejected (verifier execution_error) in 81.4s
+
+######################################################################
+# [3/25] Calculus_-_multivariable_0188_v1  (Calculus_-_multivariable | Differentiation of multivariable functions)
+######################################################################
+# Partial Derivatives with the Chain Rule
+
+## What you will learn
+
+- You will be able to identify the inner expression when differentiating a composite function.
+- You will be able to apply the chain rule while holding the other variable constant.
+- You will be able to check a symbolic derivative with a plotted slice.
+
+This skill matters when a quantity depends on a variable through several linked steps.
+
+## The big idea
+
+A phone map updates its arrival display as you move along a route. If you move 3 meters each second and the display shifts 2 units for each meter, the display shifts 6 units each second.
+
+The map’s displayed reading = $z=\sin\!\left(6x^{4}y-6xy^{4}\right)$  
+The route setting that changes with $x$ = $6x^{4}y-6xy^{4}$  
+This scene illustrates linked changes, but it does not explain why sine repeats.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Identify the inner expression and how it changes with $x$. | $6x^{4}y-6xy^{4}$ and $\dfrac{\partial}{\partial x}\left(6x^{4}y-6xy^{4}\right)$ |
+| 2 | Multiply the outer response by the inner change. | $\cos\!\left(6x^{4}y-6xy^{4}\right)\dfrac{\partial}{\partial x}\left(6x^{4}y-6xy^{4}\right)$ |
+| 3 | Check a slice of the function and its tangent at one point. | $y=1,\ x=0$ |
+
+## Step 1: Find the inner expression and its change
+
+The input to sine is the inner expression. Differentiate that expression with respect to $x$, treating $y$ as constant.
+
+```sage
+var('x y')
+
+inner = 6*x^4*y - 6*x*y^4
+z = sin(inner)
+inner_x = diff(inner, x)
+
+display(Math(r"\text{Inner expression: }\quad " + latex(inner)))
+display(Math(r"\text{Change of the inner expression with respect to }x:\quad " + latex(inner_x)))
+```
+
+## Step 2: Apply the chain rule
+
+The derivative of sine is cosine. Multiply that outer derivative by the change of the inner expression found in Step 1.
+
+```sage
+z_x = cos(inner) * inner_x
+z_x = expand(z_x)
+
+display(Math(r"\text{Partial derivative: }\quad z_x=" + latex(z_x)))
+```
+
+## Step 3: Check the derivative on a slice
+
+For a visual check, hold $y=1$ and look at the function near $x=0$. The tangent at the marked point should have slope $z_x(0,1)$.
+
+```sage
+slice_y1 = z.subs(y=1)
+slope_at_point = z_x.subs({x: 0, y: 1})
+
+display(Math(r"\text{Slope at the marked point: }\quad z_x(0,1)=" + latex(slope_at_point)))
+
+curve = plot(slice_y1, (x, -0.5, 0.5), color='blue', thickness=2)
+tangent = plot(slope_at_point*x, (x, -0.5, 0.5), color='orange', linestyle='--')
+marked_point = point((0, 0), color='red', size=40)
+point_label = text(r"$z_x(0,1)=-6$", (0.24, -1.6), color='red')
+
+(curve + tangent + marked_point + point_label).show(
+    figsize=6,
+    axes_labels=(r"$x$", r"$z(x,1)$"),
+    ymin=-3.2,
+    ymax=3.2
+)
+```
+
+The blue curve is the slice of the original function, and the dashed line is its tangent at the red point. The label gives the slope there.
+
+## Final result
+
+```sage
+FINAL_ANSWER = z_x
+ANSWERS = [FINAL_ANSWER]
+
+display(Math(r"\text{Answer: }\quad z_x=" + latex(FINAL_ANSWER)))
+```
+
+## Summary
+
+The answer is
+$$
+z_x=6\left(4x^{3}y-y^{4}\right)\cos\!\left(6x^{4}y-6xy^{4}\right).
+$$
+
+### What you learned
+
+- Identify the expression inside a composite function.
+- Differentiate the inner expression with respect to the chosen variable.
+- Apply the chain rule and check the result using a plotted slice.
+
+### Watch out for
+
+When differentiating with respect to $x$, treat $y$ as constant. In particular, the derivative of $-6xy^{4}$ is $-6y^{4}$.
+
+baseline: accepted, verifier verified, answers ['24*x^3*y*cos(6*x^4*y - 6*x*y^4) - 6*y^4*cos(6*x^4*y - 6*x*y^4)'], error None
+# [3/25] Calculus_-_multivariable_0188_v1 -> accepted (verifier verified) in 143.8s
+
+######################################################################
+# [4/25] Calculus_-_multivariable_0561_v1  (Calculus_-_multivariable | Vector calculus)
+######################################################################
+# Estimating Curl from Circulation
+
+## What you will learn
+
+- You will be able to use circulation around a small square to estimate a component of curl.
+- You will be able to match a square’s orientation to the corresponding curl component.
+- You will be able to combine the component estimates into a vector.
+
+This skill is useful when you have circulation measurements around small loops and want to estimate the local rotation of a vector field.
+
+## The big idea
+
+Imagine a sensor adding up the field’s push as you walk once around a tiny square track. The signed total, divided by the square’s area, estimates how strongly the field turns through that square. For example, a total of \(2\) units around an area of \(0.5\) square units gives \(4\) units per square unit.
+
+- Circulation around \(S_1\) divided by its area estimates the \(z\)-component of \(\nabla\times\vec G\).
+- Circulation around \(S_2\) divided by its area estimates the \(x\)-component; circulation around \(S_3\) divided by its area estimates the \(y\)-component.
+
+The track analogy explains circulation per area; matching the orientation to each component comes from the stated viewing directions.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the area of each square. | \(A=(0.1)^2\) |
+| 2 | Match each counterclockwise orientation to its normal direction. | \(S_1\to+\mathbf{k},\quad S_2\to+\mathbf{i},\quad S_3\to+\mathbf{j}\) |
+| 3 | Divide each circulation by the area to estimate the matching curl component. | \((\nabla\times\vec G)_{\mathbf n}\approx\dfrac{\text{circulation}}{A}\) |
+| 4 | Put the three components in \(x,y,z\) order and inspect the result. | \(\nabla\times\vec G\approx\bigl((\nabla\times\vec G)_x,(\nabla\times\vec G)_y,(\nabla\times\vec G)_z\bigr)\) |
+
+## Step 1: Find the square’s area
+
+Each square has side length \(0.1\), so its area is the side length squared. In SageMath, use an exact rational value for the side length.
+
+```sage
+side = QQ(1) / 10
+area = side^2
+
+display(Math(r"\text{Area of each square: } A=" + latex(area)))
+```
+
+The computed area is \(A=\frac{1}{100}\).
+
+## Step 2: Match orientations to components
+
+A counterclockwise loop viewed from the positive direction of an axis has its normal pointing in that positive direction. Thus \(S_1\) measures the \(z\)-component, \(S_2\) measures the \(x\)-component, and \(S_3\) measures the \(y\)-component.
+
+## Step 3: Divide each circulation by the area
+
+Each square is small, so its circulation divided by its area estimates the curl component normal to that square. Keep the component order straight: the measurements are given in the order \(z,x,y\), but the vector is written in the order \(x,y,z\).
+
+```sage
+circulation_S1 = QQ(-2)
+circulation_S2 = QQ(-2)
+circulation_S3 = QQ(1) / 100
+
+curl_x = circulation_S2 / area
+curl_y = circulation_S3 / area
+curl_z = circulation_S1 / area
+
+curl_estimate = vector(QQ, [curl_x, curl_y, curl_z])
+
+display(Math(
+    r"\text{Estimated curl at }(5,5,6):\quad "
+    r"\nabla\times\vec G\approx " + latex(curl_estimate)
+))
+```
+
+The displayed vector gives the estimated curl components in \(x,y,z\) order.
+
+## Step 4: Visualize the loops and component estimates
+
+Look for the counterclockwise arrows on each square and the signed circulation written below it. The dots in the lower part of the figure mark the three estimated components; their horizontal positions are scaled by a factor of \(50\) so the two large negative components fit in the same view as the small positive one.
+
+```sage
+g = Graphics()
+
+centers = [-3, 0, 3]
+square_labels = [
+    (r"$S_1$", r"$+z$", r"$\oint_{S_1}\vec G\cdot d\vec r=-2$"),
+    (r"$S_2$", r"$+x$", r"$\oint_{S_2}\vec G\cdot d\vec r=-2$"),
+    (r"$S_3$", r"$+y$", r"$\oint_{S_3}\vec G\cdot d\vec r=0.01$")
+]
+
+for cx, (square_name, axis_name, circulation_label) in zip(centers, square_labels):
+    g += polygon(
+        [(cx - 0.55, 0.55), (cx + 0.55, 0.55),
+         (cx + 0.55, 1.65), (cx - 0.55, 1.65)],
+        fill=False, color="black"
+    )
+    # Arrows indicate counterclockwise travel when viewed from the positive axis.
+    g += arrow((cx - 0.25, 0.55), (cx + 0.25, 0.55), color="blue")
+    g += arrow((cx + 0.55, 0.80), (cx + 0.55, 1.30), color="blue")
+    g += arrow((cx + 0.25, 1.65), (cx - 0.25, 1.65), color="blue")
+    g += text(square_name + r" viewed from " + axis_name, (cx, 2.05),
+              fontsize=10, typeset=True)
+    g += text(circulation_label, (cx, 0.20), fontsize=8, typeset=True)
+
+component_rows = [
+    (curl_x, r"$(\nabla\times\vec G)_x$"),
+    (curl_y, r"$(\nabla\times\vec G)_y$"),
+    (curl_z, r"$(\nabla\times\vec G)_z$")
+]
+
+for row, (component, component_label) in enumerate(component_rows):
+    y = -0.55 - 0.55 * row
+    scaled_x = component / 50
+    g += text(component_label, (-5.0, y), fontsize=10, typeset=True)
+    g += line([(-4.1, y), (0.35, y)], color="lightgray")
+    g += point((scaled_x, y), color="red", size=45)
+    value_label = r"$" + latex(component) + r"$"
+    g += text(value_label, (scaled_x + 0.35, y + 0.12), fontsize=10, typeset=True)
+
+g += text(r"$\text{dot position}=(\text{component})/50$",
+          (-2.7, -2.30), fontsize=9, typeset=True)
+g += text(r"$\text{Estimated vector: }" + latex(curl_estimate) + r"$",
+          (0, -2.75), fontsize=11, typeset=True)
+
+show(g, xmin=-5.7, xmax=4.7, ymin=-3.0, ymax=2.5,
+     axes=False, aspect_ratio="automatic", figsize=12)
+```
+
+The figure shows the three oriented loops and their measured circulations, then marks the component estimates. Notice that the \(x\)- and \(z\)-components are both negative, while the \(y\)-component is positive.
+
+## Final answer
+
+```sage
+ANSWERS = [curl_estimate]
+FINAL_ANSWER = [curl_estimate]
+```
+
+## Summary
+
+The estimate for the blank is
+\[
+\boxed{\nabla\times\vec G(5,5,6)\approx(-200,\ 1,\ -200)}.
+\]
+
+### What you learned
+
+- A small loop’s circulation divided by its area estimates the curl component normal to the loop.
+- The counterclockwise viewing direction determines which positive axis matches each square.
+- The components must be placed in \(x,y,z\) order in the final vector.
+
+### Watch out for
+
+The circulations are supplied in the order \(S_1,S_2,S_3\), which corresponds to \(z,x,y\) components—not \(x,y,z\).
+
+baseline: rejected, verifier execution_error, answers None, error the notebook did not run to the end: ValueError: typeset must be set to one of 'default', 'latex', or 'type1'; got 'True'.
+# [4/25] Calculus_-_multivariable_0561_v1 -> rejected (verifier execution_error) in 283.6s
+
+######################################################################
+# [5/25] Calculus_-_single_variable_0202_v1  (Calculus_-_single_variable | Differentiation)
+######################################################################
+# Evaluating Hyperbolic Cosine with SageMath
+
+## What you will learn
+
+- You will be able to rewrite hyperbolic cosine using exponentials.
+- You will be able to simplify exponentials involving logarithms.
+- You will be able to use SageMath to check and display an exact value.
+
+This skill is useful when a complicated-looking function can be simplified by using its definition.
+
+## The big idea
+
+A phone camera can zoom in by a factor of 5 or zoom back out by a factor of $\frac{1}{5}$. For example, those two settings are 5 and 0.2, and their halfway value is 2.6.
+
+- The zoom-in amount corresponds to $e^{\ln 5}$.
+- The zoom-out amount corresponds to $e^{-\ln 5}$, and their average is $\cosh(\ln 5)$.
+
+This picture explains the paired exponential factors, but not the logarithm rules used to simplify them.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Pair the two zoom directions using the definition of hyperbolic cosine. | $\cosh(\ln 5)=\frac{e^{\ln 5}+e^{-\ln 5}}{2}$ |
+| 2 | Simplify each exponential factor. | $e^{\ln 5}=5,\quad e^{-\ln 5}=\frac{1}{5}$ |
+| 3 | Average the two values and mark the result. | $\frac{5+\frac{1}{5}}{2}=\frac{13}{5}$ |
+
+## Step 1: Rewrite using the definition
+
+Hyperbolic cosine is the average of an exponential and its reciprocal. Substitute $\ln 5$ into that definition.
+
+```sage
+u = log(5)
+cosh_as_exponentials = (exp(u) + exp(-u)) / 2
+
+display(Math(
+    r"\text{Using the definition: }\cosh(\ln 5)="
+    + latex(cosh_as_exponentials)
+))
+```
+
+## Step 2: Simplify the exponential factors
+
+The exponential function and natural logarithm undo each other. Apply that fact to both terms.
+
+```sage
+zoom_in = exp(u).simplify_full()
+zoom_out = exp(-u).simplify_full()
+
+display(Math(
+    r"\text{First factor: }e^{\ln 5}=" + latex(zoom_in)
+    + r"\qquad\text{Second factor: }e^{-\ln 5}="
+    + latex(zoom_out)
+))
+```
+
+## Step 3: Average the values
+
+Substitute the simplified factors into the average, then simplify to an exact fraction.
+
+```sage
+answer = ((zoom_in + zoom_out) / 2).simplify_full()
+
+display(Math(
+    r"\text{Exact value: }\cosh(\ln 5)=" + latex(answer)
+))
+```
+
+The figure marks the value on a number line. Look for the marked point and its label; it shows where the expression’s value lies.
+
+```sage
+number_line = line([(0, 0), (3, 0)], color="black", thickness=2)
+number_line += line([(answer, -0.06), (answer, 0.06)], color="red", thickness=2)
+number_line += point((answer, 0), color="red", size=80)
+number_line += text(r"$0$", (0, -0.16), fontsize=12)
+number_line += text(r"$3$", (3, -0.16), fontsize=12)
+number_line += text(r"$\frac{13}{5}$", (answer, -0.16), fontsize=12)
+number_line += text(
+    r"$\cosh(\ln 5)=\frac{13}{5}$",
+    (1.55, 0.23),
+    fontsize=13
+)
+
+show(
+    number_line,
+    axes=False,
+    xmin=-0.15,
+    xmax=3.15,
+    ymin=-0.4,
+    ymax=0.45,
+    aspect_ratio=1/4
+)
+```
+
+## Summary
+
+The answer to blank (1) is $\frac{13}{5}$.
+
+### What you learned
+
+- Hyperbolic cosine can be rewritten as the average of two exponential terms.
+- Exponentials and logarithms undo each other.
+- SageMath can simplify and display exact values.
+
+### Watch out for
+
+Do not confuse hyperbolic cosine with ordinary cosine: here, use $\cosh x=\frac{e^x+e^{-x}}{2}$.
+
+```sage
+ANSWERS = [answer]
+FINAL_ANSWER = answer
+
+display(Math(
+    r"\text{Answer (1): }\boxed{" + latex(ANSWERS[0]) + "}"
+))
+```
+
+baseline: accepted, verifier verified, answers ['13/5'], error None
+# [5/25] Calculus_-_single_variable_0202_v1 -> accepted (verifier verified) in 161.4s
+
+######################################################################
+# [6/25] Calculus_-_single_variable_0292_v1  (Calculus_-_single_variable | Applications of differentiation)
+######################################################################
+# Finding Maximum Speed and Direction
+
+## What you will learn
+
+- You will be able to differentiate a position function to find velocity.
+- You will be able to find the maximum speed on a given time interval.
+- You will be able to use the sign of velocity to identify direction.
+
+These skills help separate how fast an object moves from which way it moves.
+
+## The big idea
+
+When you walk along a hallway, a phone’s step tracker can tell how fast you are moving without caring which way you face. If you go 5 steps per second to the left or 5 steps per second to the right, the speed is 5 steps per second either way.
+
+- Change in position per second: \(s'(t)=-\dfrac{160t}{(t^2+18)^2}\).
+- Speedometer reading: \(\lvert s'(t)\rvert\).
+
+The story explains speed versus direction, but it does not explain how the speed changes over time.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Like a speedometer, turn velocity into speed. | \(v(t)=s'(t)\), \(\text{speed}=\lvert v(t)\rvert\) |
+| 2 | Find where speed is largest, checking the endpoint too. | Maximize \(\dfrac{160t}{(t^2+18)^2}\) for \(t\geq 0\) |
+| 3 | Use the sign of velocity at that time to find direction. | Check the sign of \(v(t)\) at the maximizing time |
+
+## Step 1: Find velocity and speed
+
+Velocity is the derivative of position. Since the time is nonnegative, the velocity here is nonpositive, so speed is the negative of velocity.
+
+```sage
+var('t')
+s = 80 / (t^2 + 18)
+v = diff(s, t)
+speed = -v  # valid for t >= 0, since v(t) <= 0
+
+display(Math(r"s(t) = " + latex(s)))
+display(Math(r"v(t)=s'(t) = " + latex(v)))
+display(Math(r"\text{Speed} = \lvert v(t)\rvert = " + latex(speed) + r"\quad (t\geq 0)"))
+```
+
+## Step 2: Find the maximum speed
+
+Differentiate the speed function and find its critical time. We also compare with the starting speed and the limiting speed as time grows without bound.
+
+```sage
+speed_prime = factor(diff(speed, t))
+critical_times = solve(speed_prime == 0, t)
+
+display(Math(r"\text{Derivative of speed} = " + latex(speed_prime)))
+display(Math(r"\text{Critical times}:\quad " + latex(critical_times)))
+
+t_max = sqrt(6)
+max_speed = simplify(speed.subs(t=t_max))
+start_speed = speed.subs(t=0)
+
+display(Math(r"\text{Starting speed} = " + latex(start_speed)))
+display(Math(r"\text{Maximizing time} = " + latex(t_max) + r"\text{ seconds}"))
+display(Math(r"\text{Maximum speed} = " + latex(max_speed) + r"\text{ ft/sec}"))
+```
+
+Before the figure, look for the speed curve’s peak and its marked coordinates. The plotted interval shows the speed rising from its starting value and then falling, with the peak marked.
+
+```sage
+p = plot(speed, (t, 0, 12), color="navy", thickness=2,
+         axes_labels=(r"$t$", r"$\lvert v(t)\rvert$"))
+peak = point((t_max, max_speed), color="red", size=45)
+peak_label = text(r"$\left(\sqrt{6},\frac{5\sqrt{6}}{18}\right)$",
+                  (3.4, 0.73), color="red")
+(p + peak + peak_label).show()
+```
+
+## Step 3: Determine the direction
+
+A negative velocity means the particle is moving in the negative direction along the coordinate line. Evaluate the velocity at the time when the speed is largest.
+
+```sage
+velocity_at_max = simplify(v.subs(t=t_max))
+display(Math(r"v(\sqrt{6}) = " + latex(velocity_at_max)))
+display(Math(r"\text{Direction at maximum speed: negative direction}"))
+```
+
+```sage
+ANSWERS = [5*sqrt(6)/18, "negative direction"]
+display(Math(r"\text{(1) Maximum speed: }\frac{5\sqrt{6}}{18}\text{ ft/sec}"))
+display(Math(r"\text{(2) Direction: negative direction}"))
+```
+
+## Summary
+
+The particle’s maximum speed is \(\dfrac{5\sqrt{6}}{18}\) feet per second, and it is moving in the negative direction at that time.
+
+### What you learned
+
+- Differentiate position to find velocity.
+- Use the magnitude of velocity to get speed.
+- Find a maximum by checking critical times and relevant endpoints.
+- Use the sign of velocity to identify direction.
+
+### Watch out for
+
+Speed is never negative, even when velocity is negative. The sign of velocity tells direction; its magnitude tells speed.
+
+baseline: rejected, verifier unverifiable, answers None, error the notebook did not run to the end: ParseFatalException: Unknown symbol: \lvert, found '\'  (at char 0), (line:1, col:1)
+# [6/25] Calculus_-_single_variable_0292_v1 -> rejected (verifier unverifiable) in 88.4s
+
+######################################################################
+# [7/25] Calculus_-_single_variable_0439_v1  (Calculus_-_single_variable | Applications of differentiation)
+######################################################################
+# Propagated Error in the Volume of a Sphere
+
+## What you will learn
+
+- You will be able to convert a measurement tolerance into the units used in a formula.
+- You will be able to use a derivative to estimate how measurement error affects a calculated quantity.
+- You will be able to interpret and report a propagated error with units.
+
+This skill is useful whenever a small uncertainty in a measured input affects a quantity calculated from it.
+
+## The big idea
+
+At a drink dispenser, turning the knob a little changes how much drink comes out. If the setting changes by $2$ marks and each mark currently adds about $10$ millilitres, the amount changes by about $20$ millilitres.
+
+- The change in diameter, $0.2\ \mathrm{cm}$, is like the small change in the dispenser setting.
+- The rate $\dfrac{dV}{dd}$ describes how quickly the sphere’s volume changes as its diameter changes.
+
+The dispenser story does not explain the formula for the volume of a sphere.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Convert the manufacturing tolerance to centimetres. | $2\ \mathrm{mm}=0.2\ \mathrm{cm}$ |
+| 2 | Write the sphere’s volume in terms of its diameter and find its rate of change. | $V(d)=\dfrac{\pi}{6}d^3$ and $\dfrac{dV}{dd}$ |
+| 3 | A small change in the input gives an estimated change in the output. Calculate it and view it on a graph. | $\Delta V\approx \left.\dfrac{dV}{dd}\right|_{d=16}\Delta d$ |
+| 4 | Report the error as a positive magnitude with the appropriate sign and units. | $\pm \Delta V$ |
+
+## Step 1: Convert the diameter tolerance
+
+The tolerance is given in millimetres, but the diameter is given in centimetres. Convert the tolerance before using it in the volume calculation.
+
+```sage
+d0 = 16
+diameter_tolerance = 2 / 10
+
+display(Math(
+    r"\text{Nominal diameter: } d_0 = " + latex(d0) + r"\ \mathrm{cm}"
+))
+display(Math(
+    r"\text{Diameter tolerance: } \Delta d = \pm "
+    + latex(diameter_tolerance) + r"\ \mathrm{cm}"
+))
+```
+
+## Step 2: Model the volume and find its rate of change
+
+For a sphere with diameter $d$, the radius is $d/2$, so its volume can be written as $V(d)=\dfrac{\pi}{6}d^3$. The derivative tells us how sensitive the volume is to a small change in diameter.
+
+```sage
+var('d')
+
+V = pi / 6 * d^3
+dV_dd = diff(V, d)
+
+slope_at_nominal = dV_dd.subs(d=d0)
+nominal_volume = V.subs(d=d0)
+
+display(Math(r"\text{Volume model: } V(d) = " + latex(V)))
+display(Math(
+    r"\text{Rate of change: } \frac{dV}{dd} = " + latex(dV_dd)
+))
+display(Math(
+    r"\text{Rate at } d=16\ \mathrm{cm}: \quad "
+    + latex(slope_at_nominal) + r"\ \mathrm{cm}^2"
+))
+display(Math(
+    r"\text{Nominal volume: } V(16) = "
+    + latex(nominal_volume) + r"\ \mathrm{cm}^3"
+))
+```
+
+## Step 3: Estimate and visualize the propagated error
+
+A small change in the input gives an estimated output change of about the rate of change multiplied by the input change. The graph compares the volume curve with its tangent near the nominal diameter; the marked vertical segment shows the estimated volume error.
+
+```sage
+propagated_error = slope_at_nominal * diameter_tolerance
+
+display(Math(
+    r"\text{Estimated error magnitude: } "
+    + latex(propagated_error) + r"\ \mathrm{cm}^3"
+))
+display(Math(
+    r"\text{Estimated error magnitude (decimal): } "
+    + latex(N(propagated_error, digits=6)) + r"\ \mathrm{cm}^3"
+))
+
+d_num = var('d_num')
+v0_num = float(N(nominal_volume))
+slope_num = float(N(slope_at_nominal))
+error_num = float(N(propagated_error))
+
+volume_curve = plot(
+    lambda x: float(N(pi / 6 * x^3)),
+    (d_num, 15.6, 16.4),
+    color='blue',
+    thickness=2
+)
+tangent_line = plot(
+    lambda x: v0_num + slope_num * (x - 16),
+    (d_num, 15.6, 16.4),
+    color='orange',
+    linestyle='--',
+    thickness=2
+)
+
+figure = volume_curve + tangent_line
+figure += line(
+    [(16, v0_num - error_num), (16, v0_num + error_num)],
+    color='red',
+    thickness=3
+)
+figure += point((16, v0_num), color='black', size=30)
+figure += point(
+    [(16, v0_num - error_num), (16, v0_num + error_num)],
+    color='red',
+    size=25
+)
+figure += text(
+    r"$V(16)$",
+    (16.04, v0_num),
+    fontsize=10,
+    color='black'
+)
+figure += text(
+    r"$\pm 25.6\pi\ \mathrm{cm}^3$",
+    (16.06, v0_num + 15),
+    fontsize=10,
+    color='red'
+)
+
+figure.show(
+    figsize=7,
+    axes_labels=[r"$d\ (\mathrm{cm})$", r"$V(d)\ (\mathrm{cm}^3)$"],
+    ymin=2000,
+    ymax=2300
+)
+```
+
+The blue curve is the sphere’s volume, and the dashed line is the local linear estimate near $d=16\ \mathrm{cm}$. The red segment marks the estimated change in volume for a diameter uncertainty of $\pm 0.2\ \mathrm{cm}$.
+
+## Step 4: Report the error
+
+The propagated error is a magnitude, so the volume error is reported with a $\pm$ sign. The requested answer is in cubic centimetres.
+
+```sage
+FINAL_ANSWER = propagated_error
+ANSWERS = [FINAL_ANSWER]
+
+display(Math(
+    r"\text{Propagated volume error: } \pm "
+    + latex(FINAL_ANSWER) + r"\ \mathrm{cm}^3"
+))
+display(Math(
+    r"\text{Approximately: } \pm "
+    + latex(N(FINAL_ANSWER, digits=6)) + r"\ \mathrm{cm}^3"
+))
+```
+
+## Summary
+
+The propagated error in the sphere’s volume is
+
+$$
+\boxed{\pm \frac{128\pi}{5}\ \mathrm{cm}^3
+\ \approx\ \pm 80.4\ \mathrm{cm}^3}.
+$$
+
+### What you learned
+
+- Convert a measurement tolerance to the units used in the formula.
+- Use a derivative to estimate how a small input change affects an output.
+- Interpret the estimated change as a propagated error and include its units.
+
+### Watch out for
+
+Do not use $2$ as the tolerance in centimetres: $2\ \mathrm{mm}=0.2\ \mathrm{cm}$.
+
+baseline: accepted, verifier unverifiable, answers ['128/5*pi'], error None
+# [7/25] Calculus_-_single_variable_0439_v1 -> accepted (verifier unverifiable) in 75.1s
+
+######################################################################
+# [8/25] Calculus_-_single_variable_0468_v1  (Calculus_-_single_variable | Applications of differentiation)
+######################################################################
+# Linear Approximation with a Tangent Line
+
+## What you will learn
+
+- You will be able to convert degree measures to radians for calculus.
+- You will be able to find a tangent line and use it to estimate a nearby function value.
+- You will be able to check an estimate using a graph.
+
+This skill is useful when an exact function value is difficult to calculate, but a nearby value is easier to work with.
+
+## The big idea
+
+On a gently bending walking path, a short stretch can look almost straight. If the path rises $2$ centimeters over $10$ centimeters, extending that short straight stretch helps estimate the height a little farther along.
+
+- The short straight stretch = the tangent line to $f(x)=\sin(x)$ at $x=\frac{\pi}{3}$.
+- The nearby spot = the estimate for $\sin(x)$ at $x=\frac{19\pi}{60}$.
+
+This walking-path story does not cover converting degrees to radians.
+
+## Approach
+
+| Step | What we do (plain words) | In math (LaTeX) |
+|---|---|---|
+| 1 | Convert the target angle to radians and choose a nearby angle that is convenient. | $57^\circ=\frac{19\pi}{60}$ and $60^\circ=\frac{\pi}{3}$ |
+| 2 | Find the tangent line at the convenient angle. | $T(x)=f\left(\frac{\pi}{3}\right)+f'\left(\frac{\pi}{3}\right)\left(x-\frac{\pi}{3}\right)$ |
+| 3 | Use the tangent line to estimate the target value, then check it on a graph. | $\sin(57^\circ)\approx T\left(\frac{19\pi}{60}\right)$ |
+
+## Step 1: Convert the angles to radians
+
+Calculus formulas for trigonometric functions use radians. Since $60^\circ$ is a convenient nearby angle, we will use it as the tangent point.
+
+```sage
+var('x')
+
+target = 57*pi/180
+nice_point = 60*pi/180
+
+display(Math(
+    r"\text{Target angle: }57^\circ=\ " + latex(target)
+    + r"\qquad \text{Nearby convenient angle: }60^\circ=\ " + latex(nice_point)
+))
+```
+
+## Step 2: Find the tangent line
+
+The slope of the tangent line comes from the derivative. For $f(x)=\sin(x)$, the derivative is $\cos(x)$.
+
+```sage
+f = sin(x)
+f_prime = diff(f, x)
+
+tangent = f(nice_point) + f_prime(nice_point)*(x - nice_point)
+
+display(Math(r"\text{Tangent line: }T(x)=" + latex(tangent)))
+```
+
+## Step 3: Estimate the target value
+
+Use the tangent line in place of the sine curve at the target angle. The tangent line gives an exact expression for the estimate, which SageMath can also evaluate as a decimal.
+
+```sage
+approximation = tangent.subs(x=target)
+approximation_decimal = N(approximation, digits=8)
+
+display(Math(
+    r"\text{Linear estimate: }\sin(57^\circ)\approx T\left("
+    + latex(target) + r"\right)=" + latex(approximation)
+))
+display(Math(
+    r"\text{Decimal estimate: }\sin(57^\circ)\approx "
+    + latex(approximation_decimal)
+))
+```
+
+Before the figure, look for the sine curve, its tangent line, and the marked estimate at the target angle. The marked point lies on the tangent line; the nearby sine curve shows why this line can provide a useful estimate.
+
+```sage
+x_left = float(target) - 0.2
+x_right = float(target) + 0.2
+
+sine_graph = plot(sin(x), (x, x_left, x_right), color="blue", legend_label=r"$\sin(x)$")
+tangent_graph = plot(tangent, (x, x_left, x_right), color="orange",
+                     linestyle="--", legend_label=r"$T(x)$")
+
+target_line = line([(float(target), 0.65), (float(target), 0.95)],
+                   color="gray", linestyle=":")
+estimate_point = point((target, approximation), color="red", size=35)
+
+estimate_label = text(
+    r"$T\left(\frac{19\pi}{60}\right)\approx " + latex(approximation_decimal) + r"$",
+    (float(target) + 0.015, float(approximation) + 0.025),
+    color="red",
+    fontsize=9
+)
+
+figure = sine_graph + tangent_graph + target_line + estimate_point + estimate_label
+figure.show(ymin=0.65, ymax=0.95, axes_labels=[r"$x$", r"$f(x)$"])
+```
+
+The red point marks the tangent-line estimate at $x=\frac{19\pi}{60}$. The sine curve is close to the tangent line near the target, which is the reason the estimate works.
+
+## Summary
+
+The estimate is
+$$
+\sin(57^\circ)\approx \frac{\sqrt{3}}{2}-\frac{\pi}{120}\approx 0.840057.
+$$
+
+### What you learned
+
+- You converted a degree measure to radians.
+- You found a tangent line using the function value and derivative at a nearby point.
+- You evaluated the tangent line at the target angle to get a linear approximation.
+- You used a graph to compare the approximation with the sine curve.
+
+### Watch out for
+
+Use radians when applying the derivative formula for $\sin(x)$. Substituting $57$ directly instead of converting $57^\circ$ to $\frac{19\pi}{60}$ gives the wrong estimate.
+
+```sage
+FINAL_ANSWER = approximation_decimal
+ANSWERS = [FINAL_ANSWER]
+```
+
+baseline: rejected, verifier execution_error, answers None, error the notebook did not run to the end: TypeError: Substitution using function-call syntax and unnamed arguments has been removed. You can use named arguments instead, like EXPR(x=..., y=...)
+# [8/25] Calculus_-_single_variable_0468_v1 -> rejected (verifier execution_error) in 58.9s
+
+######################################################################
+# [9/25] Calculus_-_single_variable_0597_v1  (Calculus_-_single_variable | Integrals)
+######################################################################
+# Trigonometric Substitution in an Improper Integral
+
+## What you will learn
+
+- You will be able to choose a trigonometric substitution for a square root of the form \(\sqrt{x^{2}-a^{2}}\).
+- You will be able to track how the substitution changes the bounds of an improper integral.
+- You will be able to use SageMath to evaluate the transformed integral and display the result.
+
+This skill is useful when an integral has a square root that can be simplified using a trigonometric identity.
+
+## The big idea
+
+Imagine standing \(7\) meters from a tower and looking at its top. The longer the line of sight, the closer your viewing direction gets to straight up. If the line of sight is \(14\) meters, the viewing angle from horizontal is \(60^\circ\).
+
+- Line of sight \(= x = 7\sec\theta\).
+- Height above the ground \(= \sqrt{x^{2}-49} = 7\tan\theta\).
+- The viewing angle ranges from \(\theta=0\) toward \(\theta=\frac{\pi}{2}\) as \(x\) ranges from \(7\) toward \(+\infty\).
+
+This picture explains the substitution, but it does not by itself evaluate the integral or check its improper endpoints.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Identify both improper endpoints. | \(\displaystyle \lim_{a\to 7^+}\int_a^8 \frac{1}{x\sqrt{x^2-49}}\,dx+\lim_{b\to+\infty}\int_8^b \frac{1}{x\sqrt{x^2-49}}\,dx\) |
+| 2 | Use the viewing-angle substitution. | \(\displaystyle x=7\sec\theta,\quad \sqrt{x^2-49}=7\tan\theta\) |
+| 3 | Simplify and evaluate the transformed integral. | \(\displaystyle \int_0^{\pi/2}\frac{1}{7}\,d\theta\) |
+| 4 | Confirm the value and convergence. | \(\displaystyle \frac{\pi}{14}\) |
+
+## Step 1: Identify the improper endpoints
+
+The integrand is undefined at the lower endpoint, and the upper endpoint is infinite. We can split the integral at \(8\) to make both limits explicit.
+
+```sage
+display(Math(
+    r"\text{Improper form: }\quad "
+    r"\lim_{a\to 7^+}\int_a^8 \frac{1}{x\sqrt{x^2-49}}\,dx"
+    r"+\lim_{b\to+\infty}\int_8^b \frac{1}{x\sqrt{x^2-49}}\,dx"
+))
+```
+
+## Step 2: Make the trigonometric substitution
+
+Use \(x=7\sec\theta\). For \(0<\theta<\frac{\pi}{2}\), the identity \(\sec^2\theta-1=\tan^2\theta\) gives \(\sqrt{x^2-49}=7\tan\theta\), and differentiation gives \(dx=7\sec\theta\tan\theta\,d\theta\).
+
+The endpoints transform as \(x\to7^+\) giving \(\theta\to0^+\), and \(x\to+\infty\) giving \(\theta\to\frac{\pi}{2}^-\).
+
+```sage
+var('theta')
+
+x_theta = 7*sec(theta)
+dx_dtheta = diff(x_theta, theta)
+
+# Substitute the radical using sqrt(x^2 - 49) = 7*tan(theta).
+transformed = (7*sec(theta)*tan(theta))/(49*sec(theta)*tan(theta))
+transformed = transformed.simplify_full()
+
+display(Math(
+    r"\text{Substitution: }\quad x=" + latex(x_theta)
+    + r",\quad dx=" + latex(dx_dtheta) + r"\,d\theta"
+))
+display(Math(
+    r"\text{Transformed integrand: }\quad "
+    + latex(transformed) + r"\,d\theta"
+))
+```
+
+## Step 3: Evaluate the transformed integral
+
+After substitution, the integrand is constant and the interval is finite. SageMath can evaluate this definite integral exactly.
+
+```sage
+I_exact = integrate(transformed, theta, 0, pi/2)
+
+display(Math(
+    r"\text{Transformed integral and value: }\quad "
+    r"\int_0^{\pi/2}\frac{1}{7}\,d\theta="
+    + latex(I_exact)
+))
+```
+
+## Step 4: View the transformed area and conclude
+
+Look for the shaded region under the transformed integrand over the full angle interval. It represents the same accumulated area as the original integral, and its label gives the exact value.
+
+```sage
+region = polygon(
+    [(0, 0), (0, 1/7), (pi/2, 1/7), (pi/2, 0)],
+    color='lightblue',
+    alpha=0.7
+)
+top_edge = plot(1/7, (theta, 0, pi/2), color='navy', thickness=3)
+area_label = text(r'$\frac{\pi}{14}$', (pi/4, 0.105), fontsize=14)
+
+figure = region + top_edge + area_label
+figure.show(
+    axes_labels=[r'$\theta$', r'$\frac{1}{7}$'],
+    ymin=0,
+    ymax=0.2,
+    figsize=6
+)
+```
+
+The transformed region has finite area, so both improper endpoint limits exist. The integral converges to \(\frac{\pi}{14}\).
+
+```sage
+FINAL_ANSWER = I_exact
+ANSWERS = [FINAL_ANSWER]
+
+display(Math(r"\text{Answer (1): }\quad " + latex(ANSWERS[0])))
+```
+
+## Summary
+
+The integral converges, and the answer for blank \((1)\) is \(\displaystyle \frac{\pi}{14}\).
+
+### What you learned
+
+- You can use a substitution of the form \(x=a\sec\theta\) to simplify \(\sqrt{x^2-a^2}\).
+- You can transform both the integrand and the bounds when changing variables.
+- You can evaluate the resulting definite integral exactly with SageMath.
+
+### Watch out for
+
+Do not ignore the improper endpoints: the lower endpoint has a singularity, and the upper endpoint is infinite. Check how the substitution transforms both limits.
+
+baseline: accepted, verifier verified, answers ['1/14*pi'], error None
+# [9/25] Calculus_-_single_variable_0597_v1 -> accepted (verifier verified) in 99.7s
+
+######################################################################
+# [10/25] Calculus_-_single_variable_0694_v1  (Calculus_-_single_variable | Applications of integration)
+######################################################################
+# Finding Volume by Rotating a Region
+
+## What you will learn
+
+- You will be able to interpret a rotating region using thin circular slices.
+- You will be able to set up a volume integral using the disk method.
+- You will be able to evaluate the integral exactly in SageMath.
+
+This method is useful for finding the volume of objects with curved sides, such as shapes made by spinning a curve around an axis.
+
+## The big idea
+
+Imagine spinning a very thin slice of a cucumber around its length. Each slice sweeps out a round, coin-shaped piece. For example, a disk with radius $2\text{ cm}$ has face area $4\pi\text{ cm}^2$.
+
+- The height of a slice, $f(x)=5x-x^2$, becomes the radius of a disk.
+- The disk’s face area is $\pi(5x-x^2)^2$.
+- Adding the disk volumes across $0\leq x\leq 5$ gives the solid’s volume.
+
+The spinning-slice idea explains the disks; the graph tells us how their radii change along the interval.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the radius of a disk at position $x$. | $r(x)=f(x)=5x-x^2$ |
+| 2 | Left or right of the axis? Each slice makes a disk whose volume depends on its radius. | $dV=\pi\bigl(5x-x^2\bigr)^2\,dx$ |
+| 3 | Add the disk volumes from $x=0$ to $x=5$. | $V=\displaystyle\int_0^5\pi\bigl(5x-x^2\bigr)^2\,dx$ |
+
+## Step 1: Identify the disk radius
+
+At each position $x$, the graph’s height gives the radius of the circular disk formed by rotation. We define that height in SageMath.
+
+```sage
+var('x')
+f = 5*x - x^2
+
+display(Math(r"\text{Radius at position }x:\quad r(x)=f(x)=" + latex(f)))
+```
+
+## Step 2: Set up the volume integral
+
+A disk with radius $r(x)$ has cross-sectional area $\pi r(x)^2$. Multiplying by a thin width $dx$ gives its approximate volume, so we integrate these contributions over the interval.
+
+```sage
+volume_integrand = pi * f^2
+
+display(Math(
+    r"\text{Volume integrand:}\quad \pi\bigl(5x-x^2\bigr)^2="
+    + latex(volume_integrand)
+))
+```
+
+## Step 3: Evaluate the integral
+
+Now SageMath evaluates the definite integral exactly. Keeping the result exact preserves the factor of $\pi$.
+
+```sage
+volume = integral(volume_integrand, x, 0, 5).simplify_full()
+
+display(Math(
+    r"\text{Volume:}\quad V=\int_0^5 \pi\bigl(5x-x^2\bigr)^2\,dx="
+    + latex(volume)
+))
+```
+
+Before looking at the figure, notice the shaded region under the curve from $x=0$ to $x=5$. The label marks the volume obtained by rotating that region about the $x$-axis.
+
+```sage
+curve = plot(f, (x, 0, 5), fill=0, fillcolor="lightblue",
+             fillalpha=0.5, color="navy", thickness=2)
+answer_label = text(r"$V=\frac{625\pi}{6}$", (2.5, 3.4), color="darkred")
+graph = curve + answer_label
+
+show(graph, axes_labels=[r"$x$", r"$f(x)$"], ymin=0, ymax=7, figsize=7)
+```
+
+The blue shading shows the region being rotated, and the curve’s height at each position is the disk radius. The displayed volume is the exact value of the integral.
+
+## Summary
+
+The volume is $\displaystyle V=\frac{625\pi}{6}$.
+
+### What you learned
+
+- A slice perpendicular to the axis of rotation makes a circular disk.
+- The graph’s height gives each disk’s radius.
+- The disk area uses the squared radius, so the volume is found by integrating $\pi r(x)^2$.
+- SageMath can evaluate the definite integral exactly.
+
+### Watch out for
+
+Do not integrate the radius by itself: the area of each disk depends on the **square** of its radius.
+
+```sage
+ANSWERS = [volume]
+FINAL_ANSWER = volume
+
+display(Math(r"\text{Final answer:}\quad V=" + latex(FINAL_ANSWER)))
+```
+
+baseline: accepted, verifier verified, answers ['625/6*pi'], error None
+# [10/25] Calculus_-_single_variable_0694_v1 -> accepted (verifier verified) in 61.2s
+
+######################################################################
+# [11/25] Calculus_-_single_variable_0799_v1  (Calculus_-_single_variable | Applications of integration)
+######################################################################
+# Present and Future Values of a Continuous Income Stream
+
+## What you will learn
+
+- You will be able to model a continuous income stream using integrals.
+- You will be able to find its value at the beginning and end of a time period.
+- You will be able to use SageMath to evaluate and round the results.
+
+These skills help you compare income received at different times when interest is accumulating continuously.
+
+## The big idea
+
+Imagine a steady paycheck arriving while you work through five years. Money that arrives early has more time in a savings account than money that arrives near the end. For example, a dollar arriving today becomes about $1.07 after one year at this rate.
+
+- Income arriving at a steady rate of \(3500\) dollars per year = the flow rate \(3500\).
+- The value today of income arriving at time \(t\) = \(3500e^{-0.07t}\,dt\); its value at year \(5\) = \(3500e^{0.07(5-t)}\,dt\).
+
+This story does not account for taxes or changes in the income rate.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Represent the steady income over the five-year period. | \(3500\,dt\), for \(0\leq t\leq 5\) |
+| 2 | Find what each payment is worth at the start. Earlier or later in the savings account? | \(\displaystyle \int_0^5 3500e^{-0.07t}\,dt\) |
+| 3 | Find what each payment is worth at the end. | \(\displaystyle \int_0^5 3500e^{0.07(5-t)}\,dt\) |
+| 4 | Round both values to the nearest cent and check their order. | Round to \(0.01\) dollar; the future value should be larger. |
+
+## Step 1: Model the continuous income
+
+A small amount of income arriving at time \(t\) is \(3500\,dt\). To value it at the start, discount it back by \(e^{-0.07t}\); to value it at year \(5\), grow it forward by \(e^{0.07(5-t)}\).
+
+The figure is a timeline of the income stream. Look for the marked values at the beginning and end of the timeline.
+
+```sage
+t = var('t')
+
+pv_exact = integral(3500 * exp(-7*t/100), t, 0, 5)
+fv_exact = integral(3500 * exp((7/100)*(5-t)), t, 0, 5)
+
+pv_num = pv_exact.n(digits=20)
+fv_num = fv_exact.n(digits=20)
+
+pv_rounded = QQ(round(float(pv_num) * 100)) / 100
+fv_rounded = QQ(round(float(fv_num) * 100)) / 100
+
+pv_text = f"{float(pv_rounded):,.2f}"
+fv_text = f"{float(fv_rounded):,.2f}"
+
+g = line([(0, 0), (5, 0)], color="black", thickness=2)
+g += line([(0.25, 0.7), (4.75, 0.7)], color="steelblue", linestyle="dashed")
+g += arrow((0.25, 0.7), (4.75, 0.7), color="steelblue")
+g += point([(0, 0), (5, 0)], color="darkred", size=55)
+g += text(r"$PV=" + pv_text + r"$", (0.9, -0.35), color="darkred")
+g += text(r"$FV=" + fv_text + r"$", (3.7, -0.35), color="darkred")
+g += text(r"$3500\ \text{dollars per year}$", (2.5, 1.0), color="steelblue")
+g += text(r"$0$", (0, -0.12))
+g += text(r"$5$", (5, -0.12))
+
+show(g, axes_labels=[r"$t\ \text{(years)}$", ""],
+     xmin=-0.4, xmax=5.4, ymin=-0.65, ymax=1.4, figsize=8)
+```
+
+The marked point at \(t=0\) is the present value, and the marked point at \(t=5\) is the future value. The dashed arrow indicates that income arrives throughout the period.
+
+## Step 2: Evaluate the integrals
+
+SageMath evaluates each integral to give an exact expression. The decimal values are useful for interpreting the amounts in dollars.
+
+```sage
+display(Math(r"\text{Present value} = " + latex(pv_exact)
+             + r"\approx " + f"{float(pv_num):,.6f}"
+             + r"\ \text{dollars}"))
+
+display(Math(r"\text{Future value} = " + latex(fv_exact)
+             + r"\approx " + f"{float(fv_num):,.6f}"
+             + r"\ \text{dollars}"))
+```
+
+## Step 3: Round to cents and check
+
+Round each amount to the nearest cent. Since the interest rate is positive, the income accumulated to year \(5\) should be worth more than the same income valued at the start.
+
+```sage
+display(Math(r"\text{Present value, rounded} = \$" + pv_text))
+display(Math(r"\text{Future value, rounded} = \$" + fv_text))
+
+growth_factor = exp(7/20).n(digits=12)
+display(Math(r"\text{Five-year growth factor} = " + latex(growth_factor)))
+
+ANSWERS = [pv_text, fv_text]
+FINAL_ANSWER = vector([pv_rounded, fv_rounded])
+```
+
+## Summary
+
+The present value is **\$14,765.60**, and the future value is **\$20,953.38**.
+
+### What you learned
+
+- Model a steady income stream with an integral over time.
+- Discount each payment to find its value at the start.
+- Grow each payment to find its value at the end.
+- Round the results to the nearest cent.
+
+### Watch out for
+
+Do not apply the same interest factor to every payment. Each part of the income stream arrives at a different time, so its discount or growth factor depends on \(t\).
+
+baseline: rejected, verifier format_error, answers ['14,765.60', '20,953.38'], error None
+# [11/25] Calculus_-_single_variable_0799_v1 -> rejected (verifier format_error) in 88.1s
+
+######################################################################
+# [12/25] Calculus_-_single_variable_0921_v1  (Calculus_-_single_variable | Infinite sequences and series)
+######################################################################
+# Building a Maclaurin Series from Derivative Values
+
+## What you will learn
+
+- You will be able to turn derivative values at zero into Maclaurin coefficients.
+- You will be able to use SageMath to compute and display a truncated series.
+- You will be able to visualize the polynomial represented by the first four terms.
+
+This skill matters because derivative information can give a useful local approximation even when the full function is not known.
+
+## The big idea
+
+At a queue display, you can see how many people are waiting at opening and how the count is changing. To estimate the count a little later, later change records receive smaller shares. For example, a record of $4$ at the second stage contributes $2$.
+
+- Opening count = $f(0)=8$.
+- The second-stage record = $f''(0)=4$, and its series coefficient is $\frac{f''(0)}{2!}=2$.
+
+The queue story does not describe the full function away from $x=0$; it only helps motivate how derivative values become series coefficients.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Write the rule that converts derivatives into coefficients. | $\displaystyle \sum_{k=0}^{3}\frac{f^{(k)}(0)}{k!}x^k$ |
+| 2 | Use the given derivative values to calculate the four coefficients. | $\displaystyle \frac{f^{(k)}(0)}{k!},\quad k=0,1,2,3$ |
+| 3 | Assemble the terms and view the resulting polynomial. | $\displaystyle \sum_{k=0}^{3}\frac{f^{(k)}(0)}{k!}x^k$ |
+
+## Step 1: Write the coefficient rule
+
+Each derivative value is divided by the factorial for its order. We use orders zero through three because those give the first four terms.
+
+```sage
+x = var('x')
+
+display(Math(
+    r"\text{Maclaurin polynomial through degree }3:"
+    r"\qquad \sum_{k=0}^{3}\frac{f^{(k)}(0)}{k!}x^k"
+))
+```
+
+## Step 2: Calculate the four coefficients
+
+Apply the rule to the four derivative values. SageMath will keep the coefficients exact, including the fraction.
+
+```sage
+coeffs = [
+    8 / factorial(0),
+    3 / factorial(1),
+    4 / factorial(2),
+    7 / factorial(3)
+]
+
+series4 = sum(coeffs[k] * x^k for k in range(4))
+
+display(Math(
+    r"\text{Coefficients: }\left("
+    r"\frac{f(0)}{0!},\frac{f'(0)}{1!},"
+    r"\frac{f''(0)}{2!},\frac{f'''(0)}{3!}\right)"
+    r"=\left(" + ",\;".join(latex(c) for c in coeffs) + r"\right)"
+))
+
+display(Math(
+    r"\text{First four terms: }\quad f(x)="
+    + latex(series4) + r"+\cdots"
+))
+```
+
+## Step 3: View the polynomial
+
+Look for the marked point at $x=0$. The graph shows the polynomial formed by the first four terms; it is not a graph of the full, unspecified function.
+
+```sage
+g = plot(
+    series4,
+    (x, -1, 1),
+    color='navy',
+    thickness=2,
+    axes_labels=[r"$x$", r"$f(x)$"]
+)
+
+g += point((0, 8), color='red', size=50, zorder=5)
+g += text(r"$(0,8)$", (0, 8.7), color='red')
+
+g.show(xmin=-1, xmax=1, ymin=5, ymax=15)
+```
+
+## Summary
+
+The first four terms are
+$$
+f(x)=8+3x+2x^2+\frac{7}{6}x^3+\cdots.
+$$
+
+### What you learned
+
+- A Maclaurin coefficient of order $k$ is $\frac{f^{(k)}(0)}{k!}$.
+- The first four terms use derivative orders zero through three.
+- SageMath can calculate exact coefficients and display the resulting polynomial.
+
+### Watch out for
+
+Do not use a derivative value directly as its coefficient: divide by the matching factorial.
+
+```sage
+ANSWERS = [series4]
+```
+
+baseline: accepted, verifier unverifiable, answers ['7/6*x^3 + 2*x^2 + 3*x + 8'], error None
+# [12/25] Calculus_-_single_variable_0921_v1 -> accepted (verifier unverifiable) in 63.3s
+
+######################################################################
+# [13/25] Calculus_-_single_variable_0987_v1  (Calculus_-_single_variable | Parametric)
+######################################################################
+# Finding the Length of a Parametric Path
+
+## What you will learn
+
+- You will be able to find the speed along a parametric path.
+- You will be able to use speed to calculate the path’s length over an interval.
+- You will be able to check the path and its endpoints with a SageMath plot.
+
+This skill is useful when a path is described by changing coordinates, such as in motion or geometry, rather than by a single equation.
+
+## The big idea
+
+When you walk across a tiled floor, you can move east and north at the same time. If you move 3 steps east and 4 steps north in one second, your total pace is 5 steps per second.
+
+- Eastward rate \(=\dfrac{dx}{d\theta}=\theta\sin\theta\)
+- Northward rate \(=\dfrac{dy}{d\theta}=\theta\cos\theta\)
+- Total pace \(=\sqrt{(\theta\sin\theta)^2+(\theta\cos\theta)^2}\)
+
+The walking picture explains the speed at one instant; it does not cover adding that speed over the whole interval.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Differentiate both coordinates to find their rates of change. | \(\dfrac{dx}{d\theta},\ \dfrac{dy}{d\theta}\) |
+| 2 | East and north pace: combine the coordinate rates to get the speed. | \(v(\theta)=\sqrt{\left(\dfrac{dx}{d\theta}\right)^2+\left(\dfrac{dy}{d\theta}\right)^2}\) |
+| 3 | Integrate the speed over the given interval. | \(L=\displaystyle\int_0^8 v(\theta)\,d\theta\) |
+| 4 | Plot the path and mark its endpoints and length. | \(0\leq\theta\leq 8,\quad L\) |
+
+## Step 1: Find the coordinate rates
+
+Differentiate each coordinate with respect to the parameter. These rates describe how the two coordinates change as the parameter changes.
+
+```sage
+var('theta')
+
+x = sin(theta) - theta*cos(theta)
+y = cos(theta) + theta*sin(theta)
+
+dx = diff(x, theta)
+dy = diff(y, theta)
+
+display(Math(
+    r"\frac{dx}{d\theta} = " + str(latex(dx))
+    + r",\qquad \frac{dy}{d\theta} = " + str(latex(dy))
+))
+```
+
+## Step 2: Find the speed
+
+Combine the coordinate rates using the right-triangle relationship from the walking example. The identity \(\sin^2\theta+\cos^2\theta=1\) simplifies the result, and \(\theta\) is nonnegative throughout the interval.
+
+```sage
+display(Math(
+    r"\left(\frac{dx}{d\theta}\right)^2"
+    + r"+\left(\frac{dy}{d\theta}\right)^2"
+    + r"=\theta^2(\sin^2\theta+\cos^2\theta)=\theta^2"
+))
+
+display(Math(
+    r"\text{Speed on }[0,8]"
+    + r"=\sqrt{\theta^2}=\theta"
+))
+```
+
+## Step 3: Integrate the speed
+
+The path length is the accumulated speed over the interval. SageMath evaluates this definite integral.
+
+```sage
+speed = theta
+L = integral(speed, theta, 0, 8)
+
+display(Math(r"\text{Path length} = " + str(latex(L))))
+```
+
+## Step 4: Plot the path
+
+Look for the two marked endpoints and the length label. The curve shows the path traced as the parameter runs from its starting value to its ending value.
+
+```sage
+curve = parametric_plot((x, y), (theta, 0, 8),
+                        plot_points=500, color='navy', thickness=2)
+
+x0 = x.subs(theta=0)
+y0 = y.subs(theta=0)
+x8 = x.subs(theta=8).n()
+y8 = y.subs(theta=8).n()
+
+start = point((x0, y0), color='red', size=40)
+finish = point((x8, y8), color='darkgreen', size=40)
+
+start_label = text(r"$\theta=0$", (0.25, 1.35), color='red')
+finish_label = text(r"$\theta=8$", (x8 + 0.2, y8), color='darkgreen')
+length_label = text(r"$L=32$", (0.08, 0.93),
+                    axis_coords=True, color='black', fontsize=12)
+
+show(curve + start + finish + start_label + finish_label + length_label,
+     aspect_ratio=1,
+     axes_labels=[r"$x(\theta)$", r"$y(\theta)$"],
+     figsize=6)
+```
+
+The plot marks the starting point at \(\theta=0\), the ending point at \(\theta=8\), and the calculated path length.
+
+## Summary
+
+The speed simplifies to \(v(\theta)=\theta\) on the interval, so integrating it gives the path length.
+
+\[
+\boxed{\text{(1)}\quad 32}
+\]
+
+### What you learned
+
+- Differentiate the coordinate functions to obtain their rates of change.
+- Combine the rates to find the speed along a parametric path.
+- Integrate the speed over the parameter interval to find the path length.
+- Plot the path to inspect its endpoints and shape.
+
+### Watch out for
+
+The speed is the square root of the sum of the **squares** of the coordinate rates. Also, \(\sqrt{\theta^2}=\theta\) here because \(\theta\geq 0\) on the given interval.
+
+```sage
+ANSWERS = [L]
+FINAL_ANSWER = L
+```
+
+baseline: accepted, verifier verified, answers ['32'], error None
+# [13/25] Calculus_-_single_variable_0987_v1 -> accepted (verifier verified) in 105.6s
+
+######################################################################
+# [14/25] Differential_equations_0052_v1  (Differential_equations | First order differential equations)
+######################################################################
+# Solving a Separable Differential Equation
+
+## What you will learn
+
+- You will be able to separate variables in a differential equation.
+- You will be able to use an initial condition to determine the constant of integration.
+- You will be able to find the interval on which a solution is defined.
+
+These skills are useful for turning a rate rule into a function and then checking where that function is valid.
+
+## The big idea
+
+At a grocery checkout, it is easier to group items by type before totaling the receipt. For example, 3 apples at $2 each cost $6, and 2 drinks at $3 each cost $6.
+
+Grouping the \(y\)-part with \(dy\) corresponds to \(y^5\,dy\); grouping the \(x\)-part with \(dx\) corresponds to \(x^8\,dx\). The story does not tell us how the initial condition determines the constant or where the solution is defined.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Keep each variable with its own differential. | \(y^5\,dy=x^8\,dx\) |
+| 2 | Integrate both sides. | \(\displaystyle \int y^5\,dy=\int x^8\,dx\) |
+| 3 | Use the initial condition to find the constant and the solution. | \(y(0)=6\) |
+| 4 | Find where the solution is defined and mark that interval on a graph. | \(6^6+\dfrac{2}{3}x^9>0\) |
+
+## Step 1: Separate the variables
+
+The grocery-grouping idea applies here: put the factors involving \(y\) together and the factors involving \(x\) together. Multiplying by \(y^5\,dx\) gives the separated equation.
+
+```sage
+var('x y')
+
+display(Math(r"\frac{dy}{dx}=x^8y^{-5}"))
+display(Math(r"\Longrightarrow y^5\,dy=x^8\,dx"))
+```
+
+## Step 2: Integrate both sides
+
+Integrating each side gives an equation involving \(y\) and \(x\), along with a constant \(C\).
+
+```sage
+int_y = integral(y^5, y)
+int_x = integral(x^8, x)
+
+display(Math(latex(int_y) + "=" + latex(int_x) + "+C"))
+```
+
+## Step 3: Apply the initial condition
+
+Use \(y(0)=6\) to determine \(C\). Then solve for \(y\), taking the positive sixth root because the solution has value \(6\) at \(x=0\).
+
+```sage
+C0 = QQ(6)^6 / 6
+Y = (6^6 + QQ(2)/3 * x^9)^(QQ(1)/6)
+
+display(Math(r"\text{Integration constant: }C=" + latex(C0)))
+display(Math(r"\text{Solution: }y(x)=" + latex(Y)))
+```
+
+## Step 4: Find the interval and view the solution
+
+The expression under the sixth root must be positive, and \(y\) cannot be zero because the differential equation contains \(y^{-5}\). The boundary occurs when \(6^6+\frac{2}{3}x^9=0\); the solution is defined to the right of that boundary.
+
+```sage
+a = -((QQ(3)/2) * 6^6)^(QQ(1)/9)
+
+display(Math(
+    r"\text{Defined interval: }\left("
+    + latex(a)
+    + r",+\infty\right)"
+))
+display(Math(
+    r"\text{Lower endpoint approximately: }"
+    + latex(numerical_approx(a, digits=6))
+))
+```
+
+Before the figure, look for the curve through the initial point and the marked interval on the horizontal axis. The hollow endpoint indicates that the boundary is not included.
+
+```sage
+fig = plot(Y, (x, a + 0.01, 5), ymin=-0.5, ymax=13, color='blue)
+fig += line([(a, 0), (5, 0)], color='green', thickness=4)
+fig += point((a, 0), marker='o', facecolor='white',
+             edgecolor='green', size=50)
+fig += point((0, 6), color='red', size=45)
+fig += text(r"$y(0)=6$", (0.8, 6.8), color='red')
+fig.axes_labels([r"$x$", r"$y$"])
+fig.show()
+```
+
+The curve passes through \(y(0)=6\). The solution exists to the right of the hollow boundary point, but not at that point.
+
+## Summary
+
+The solution is
+\[
+\boxed{y(x)=\left(6^6+\frac{2}{3}x^9\right)^{1/6}}.
+\]
+
+The interval is
+\[
+\boxed{-\left(\frac{3\cdot 6^6}{2}\right)^{1/9}<x<+\infty}.
+\]
+
+### What you learned
+
+- Separate the \(y\)-factors and \(x\)-factors before integrating.
+- Use the initial condition to determine the integration constant.
+- Check where the resulting expression is real and where the differential equation is defined.
+- Read the solution interval from the domain condition.
+
+### Watch out for
+
+Do not include the lower endpoint: there \(y=0\), so the term \(y^{-5}\) in the differential equation is undefined.
+
+```sage
+ANSWERS = [Y, a, "PINF"]
+FINAL_ANSWER = Y
+
+display(Math(r"\text{(1) }y(x)=" + latex(ANSWERS[0])))
+display(Math(r"\text{(2) Lower endpoint }=" + latex(ANSWERS[1])))
+display(Math(r"\text{(3) Upper endpoint }=+\infty"))
+```
+
+baseline: rejected, verifier execution_error, answers None, error the notebook did not run to the end: SyntaxError: unterminated string literal (detected at line 57)
+# [14/25] Differential_equations_0052_v1 -> rejected (verifier execution_error) in 101.6s
+
+######################################################################
+# [15/25] Differential_equations_0168_v1  (Differential_equations | First order differential equations)
+######################################################################
+# Solving an Initial Value Problem by Accumulating a Rate
+
+## What you will learn
+
+- You will be able to turn a given rate into a function by integration.
+- You will be able to use a starting value to determine the integration constant.
+- You will be able to check and visualize a solution in SageMath.
+
+This skill is useful whenever a changing rate and a known starting amount are used to find an amount later.
+
+## The big idea
+
+A phone plugged in gains charge over time. If it starts at 10% and gains 2 percentage points each minute for 3 minutes, it reaches 16%.
+
+$q(0)=10$ represents the starting charge, and $\dfrac{dq}{dz}=7+\sin z$ represents how quickly the charge changes.  
+The phone example has a steady gain; it does not capture the changing gain represented by $7+\sin z$.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Turn the rate into accumulated change. | $\dfrac{dq}{dz}=7+\sin z$ |
+| 2 | Use the starting value to choose the constant. | $q(0)=10$ |
+| 3 | Check the derivative and starting value, then plot the result. | $q'(z)=7+\sin z,\quad q(0)=10$ |
+
+## Step 1: Integrate the rate
+
+Integration turns the rate of change into a general expression for the amount. The result includes an arbitrary constant because a rate alone does not specify the starting amount.
+
+```sage
+var('z c')
+
+rate = 7 + sin(z)
+antiderivative = integrate(rate, z)
+q_general = antiderivative + c
+
+display(Math(r"\text{Rate: } " + latex(rate)))
+display(Math(r"\text{Antiderivative: } " + latex(antiderivative)))
+display(Math(r"\text{General form: } " + latex(q_general)))
+```
+
+## Step 2: Use the initial value
+
+Substitute $z=0$ into the general form and set the result equal to the given starting value. This determines the constant and gives the specific solution.
+
+```sage
+constant_solution = solve(q_general.subs(z=0) == 10, c)
+c_value = constant_solution[0].rhs()
+
+q_solution = q_general.subs(c=c_value).simplify_full()
+
+display(Math(r"\text{Constant: } " + latex(c_value)))
+display(Math(r"\text{Solution: } q(z)=" + latex(q_solution)))
+```
+
+## Step 3: Check and visualize the solution
+
+First, check that differentiating the solution gives the stated rate and that its value at $z=0$ is the required starting value.
+
+Before the figure, look for the rate on the left and the solution on the right. The marked point on the solution graph shows the initial value.
+
+```sage
+verified_rate = diff(q_solution, z).simplify_full()
+verified_initial_value = q_solution.subs(z=0)
+
+display(Math(r"\text{Derivative check: } " + latex(verified_rate)))
+display(Math(r"\text{Initial-value check: } " + latex(verified_initial_value)))
+
+rate_plot = plot(
+    rate, (z, -1, 3),
+    axes_labels=[r"$z$", r"$dq/dz$"],
+    legend_label=r"$7+\sin z$",
+    color="navy"
+)
+
+solution_plot = (
+    plot(
+        q_solution, (z, -1, 3),
+        axes_labels=[r"$z$", r"$q(z)$"],
+        legend_label=r"$q(z)$",
+        color="darkgreen"
+    )
+    + point((0, 10), color="red", size=45)
+    + text(r"$(0,10)$", (0, 10), color="red")
+)
+
+graphics_array([[rate_plot, solution_plot]]).show(figsize=[10, 4])
+```
+
+The checks show that the derivative is $7+\sin z$ and the solution equals $10$ at $z=0$. The red point marks that initial value on the solution graph.
+
+```sage
+FINAL_ANSWER = q_solution
+ANSWERS = [q_solution]
+
+display(Math(r"\text{Answer: } q(z)=" + latex(FINAL_ANSWER)))
+```
+
+## Summary
+
+The answer is $\boxed{q(z)=7z-\cos z+11}$.
+
+### What you learned
+
+- A rate of change can be integrated to find a general function.
+- An initial value determines the constant in that function.
+- Differentiating the result and checking the starting value verifies the solution.
+- A graph can show both the rate and the solution, with the initial value marked.
+
+### Watch out for
+
+When integrating, include the arbitrary constant. The rate alone does not determine which specific solution satisfies the initial value.
+
+baseline: accepted, verifier verified, answers ['7*z - cos(z) + 11'], error None
+# [15/25] Differential_equations_0168_v1 -> accepted (verifier verified) in 249.2s
+
+######################################################################
+# [16/25] Differential_equations_0240_v1  (Differential_equations | Laplace transforms)
+######################################################################
+# Inverting a Laplace Transform with Standard Pairs
+
+## What you will learn
+
+- You will be able to split a rational expression into recognizable Laplace-transform forms.
+- You will be able to use standard transform pairs to recover a time-domain function.
+- You will be able to check the result and visualize the recovered function.
+
+These skills help turn a compact transform into a function you can interpret and use over time.
+
+## The big idea
+
+A phone can save a short sound in a compact form, then play it back as a changing wave. If the saved setting describes a repeating tone, playback reconstructs that tone. For example, a tone repeating 3 times per unit comes back as the same steady repeating sound.
+
+- The form $\dfrac{s}{s^2+19}$ corresponds to the tone $\cos(\sqrt{19}\,t)$.
+- The form $\dfrac{1}{s^2+19}$ corresponds to the tone $\dfrac{1}{\sqrt{19}}\sin(\sqrt{19}\,t)$.
+
+This scene explains how matching a known form recovers a function; it does not explain the algebra needed to split the numerator.
+
+## Approach
+
+| Step | What we do (plain words) | In math (LaTeX) |
+|---|---|---|
+| 1 | Split the numerator into two terms. | $\dfrac{8s+6}{s^2+19}=\dfrac{8s}{s^2+19}+\dfrac{6}{s^2+19}$ |
+| 2 | Match each term to a known pair (replay the sound). | $\dfrac{s}{s^2+\omega^2}\longleftrightarrow\cos(\omega t)$; $\dfrac{1}{s^2+\omega^2}\longleftrightarrow\dfrac{1}{\omega}\sin(\omega t)$ |
+| 3 | Check the pairings and view the recovered function. | $\omega=\sqrt{19}$ |
+
+## Step 1: Split the numerator
+
+Write the fraction as a sum so each term can be matched to a standard pair. SageMath can simplify the difference between the two forms to confirm the split.
+
+```sage
+var('s t')
+F = (8*s + 6)/(s^2 + 19)
+F_split = 8*s/(s^2 + 19) + 6/(s^2 + 19)
+
+display(Math(r"\text{Split form: }\quad " + latex(F_split)))
+display(Math(r"\text{Difference from the original: }\quad " + latex((F - F_split).simplify_full())))
+```
+
+## Step 2: Match the standard pairs
+
+The denominator has the form $s^2+\omega^2$, with $\omega=\sqrt{19}$. Apply the cosine pair to the term with $s$ in its numerator and the sine pair to the other term.
+
+```sage
+omega = sqrt(19)
+answer = 8*cos(omega*t) + (6/omega)*sin(omega*t)
+
+display(Math(r"\text{Recovered function: }\quad y(t)=" + latex(answer)))
+```
+
+The one-sided Laplace transform is taken for $t\geq 0$. The expression is valid in the stated region $s>0$.
+
+## Step 3: Check and visualize the result
+
+The standard pairs transform the two terms back into $\dfrac{8s}{s^2+19}$ and $\dfrac{6}{s^2+19}$. SageMath checks that their sum matches the original expression.
+
+```sage
+F_from_pairs = 8*s/(s^2 + 19) + 6/(s^2 + 19)
+check = (F_from_pairs - F).simplify_full()
+
+display(Math(r"\text{Transform check (zero means the expressions match): }\quad " + latex(check)))
+```
+
+Before the figure, look for the changing curve over one period and the marked starting value. The figure shows the recovered function and labels the answer at the marked point.
+
+```sage
+T = N(2*pi/sqrt(19))
+answer_plot = plot(answer, (t, 0, T), axes_labels=(r"$t$", r"$y(t)$"), color="navy")
+start_point = point((0, 8), size=45, color="red")
+answer_label = text(r"$y(t)=" + latex(answer) + r"$", (0.18, 10), fontsize=10, color="darkgreen")
+
+(answer_plot + start_point + answer_label).show()
+```
+
+The curve repeats, as expected for the sine and cosine terms. The marked point confirms that $y(0)=8$.
+
+```sage
+ANSWERS = [answer]
+```
+
+## Summary
+
+The inverse Laplace transform is
+
+$$
+y(t)=8\cos(\sqrt{19}\,t)+\frac{6}{\sqrt{19}}\sin(\sqrt{19}\,t).
+$$
+
+### What you learned
+
+- You can split a rational expression into simpler terms.
+- You can recognize the standard cosine and sine transform pairs.
+- You can check the resulting expression symbolically and visualize it.
+
+### Watch out for
+
+When using the sine pair, remember the factor $\dfrac{1}{\omega}$: the inverse of $\dfrac{1}{s^2+\omega^2}$ is $\dfrac{1}{\omega}\sin(\omega t)$, not just $\sin(\omega t)$.
+
+baseline: accepted, verifier unverifiable, answers ['6/19*sqrt(19)*sin(sqrt(19)*t) + 8*cos(sqrt(19)*t)'], error None
+# [16/25] Differential_equations_0240_v1 -> accepted (verifier unverifiable) in 81.1s
+
+######################################################################
+# [17/25] Linear_algebra_0078_v1  (Linear_algebra | Systems of linear equations)
+######################################################################
+# Detecting When a Linear System Has No Solutions
+
+## What you will learn
+
+- You will be able to spot when one equation’s coefficients are a combination of others.
+- You will be able to check whether the corresponding constants agree.
+- You will be able to use SageMath to verify a no-solution conclusion.
+
+This skill matters because a system can look like it has several equations, yet one equation may contradict the others.
+
+## The big idea
+
+A driver may combine familiar routes to match a third route. For example, going 5 blocks east and then 2 blocks west has the same net trip as going 3 blocks east. If the same trip is assigned two different destinations, both instructions cannot be followed.
+
+- Route movements correspond to coefficient rows:  
+  $$-\begin{bmatrix}1&1&4\end{bmatrix}+7\begin{bmatrix}1&2&-3\end{bmatrix}=\begin{bmatrix}6&13&-25\end{bmatrix}.$$
+- The destination instructions correspond to the right-hand sides:  
+  $$-(-1)+7(-1)=-6\ne -5.$$
+
+The route story does not show how to find the row combination; elimination will do that.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Write the augmented matrix in SageMath. | $$\begin{bmatrix}1&1&4&-1\\1&2&-3&-1\\6&13&k&-5\end{bmatrix}$$ |
+| 2 | Find how to combine the first two coefficient rows to match the first two entries of the third row. | $$a(1,1)+b(1,2)=(6,13)$$ |
+| 3 | Same route, different destination? Find the matching value of $k$ and compare the constants. | $$k=4a-3b,\qquad -a-b\stackrel{?}{=}-5$$ |
+| 4 | Use the resulting contradiction to decide whether there are solutions. | $$0=1$$ |
+
+## Step 1: Enter the augmented matrix
+
+We enter the matrix with a symbolic parameter. This keeps the unknown entry visible while we inspect the rows.
+
+```sage
+var('k')
+
+A = matrix(SR, [
+    [1, 1,  4, -1],
+    [1, 2, -3, -1],
+    [6, 13, k, -5]
+])
+
+show(Math(r"\text{Augmented matrix: }" + latex(A)))
+```
+
+## Step 2: Find the row combination
+
+The first two entries of the third coefficient row are $6$ and $13$. We find the combination of the first two rows that produces those entries.
+
+```sage
+C = matrix(QQ, [
+    [1, 1],
+    [1, 2]
+])
+
+combo = C.solve_right(vector(QQ, [6, 13]))
+a, b = combo
+
+show(Math(r"(a,b)=" + latex(combo)))
+```
+
+The result gives the combination to use on the first two rows. Next, we use the same combination on their third coefficients and their right-hand sides.
+
+## Step 3: Match the third coefficient and check the constants
+
+The coefficient rows match when the third entry is the same combination of $4$ and $-3$. The figure marks this value of the parameter.
+
+```sage
+k_value = a*4 + b*(-3)
+implied_rhs = a*(-1) + b*(-1)
+given_rhs = -5
+rhs_difference = given_rhs - implied_rhs
+
+show(Math(r"\text{Coefficient match: } k=" + latex(k_value)))
+show(Math(
+    r"\text{Right-hand side from the same combination: }"
+    + latex(implied_rhs)
+))
+show(Math(
+    r"\text{Given right-hand side: }"
+    + latex(given_rhs)
+    + r",\qquad \text{difference: }"
+    + latex(rhs_difference)
+))
+
+number_line = (
+    line([(-30, 0), (-20, 0),])
+    + point((k_value, 0), size=90, color="red")
+    + text(r"$k=-25$", (k_value, 0.16), color="red", fontsize=12)
+)
+
+number_line.show(
+    xmin=-30, xmax=-20, ymin=-0.35, ymax=0.35,
+    axes_labels=[r"$k$", ""],
+    ticks=[[-30, -25, -20], []]
+)
+```
+
+The marked point is where the coefficient rows match. The right-hand-side check shows that the corresponding constants do not match.
+
+## Step 4: Confirm the contradiction
+
+At this parameter value, subtracting the matching combination of the first two rows from the third row leaves zero coefficients but a nonzero right-hand side. That is impossible, so the system has no solutions.
+
+```sage
+show(Math(r"\text{Reduced equation: }0=1"))
+show(Math(r"\text{Therefore, the system has no solutions when }k=-25."))
+```
+
+## Summary
+
+The system has no solutions when $$k=-25.$$
+
+### What you learned
+
+- A row combination can reveal that one equation’s coefficients depend on other rows.
+- When coefficient rows match, their right-hand sides must match as well for the system to be consistent.
+- SageMath can solve for a row combination and check the resulting constants.
+
+### Watch out for
+
+Matching coefficient rows is not enough to conclude that the system has solutions. Always check whether the right-hand sides match too.
+
+```sage
+ANSWERS = [k_value]
+```
+
+baseline: accepted, verifier unverifiable, answers ['-25'], error None
+# [17/25] Linear_algebra_0078_v1 -> accepted (verifier unverifiable) in 110.3s
+
+######################################################################
+# [18/25] Linear_algebra_0201_v1  (Linear_algebra | Matrices)
+######################################################################
+# Finding the Inverse of a Block Matrix
+
+## What you will learn
+
+- You will be able to recognize a block diagonal matrix.
+- You will be able to invert its smaller blocks and assemble the full inverse.
+- You will be able to check an inverse by multiplying matrices.
+
+Finding a matrix inverse matters whenever you need to undo a linear change, such as recovering original measurements from transformed ones.
+
+## The big idea
+
+Imagine a phone with four sound sliders: one preset changes their settings, and a reverse preset restores the original settings. If one slider moves up by three marks, moving it down by three marks brings it back; eight marks becomes eight again.
+
+- The phone’s forward preset corresponds to the given matrix $A$.
+- The reverse preset corresponds to $A^{-1}$, because $A^{-1}A=I_4$.
+
+The slider story explains the idea of reversing a change, but it does not explain how to calculate the entries of the inverse.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Identify the two smaller diagonal blocks. | $A=\operatorname{diag}(B,C)$ |
+| 2 | Find the inverse of each block. | $B^{-1}$ and $C^{-1}$ |
+| 3 | Reverse the change: assemble the full inverse and check it. | $A^{-1}=\operatorname{diag}(B^{-1},C^{-1})$ and $AA^{-1}=I_4$ |
+
+## Step 1: Identify the blocks
+
+The matrix is block diagonal: its upper-left and lower-right $2\times2$ blocks are separated by zeros. We name those blocks so we can work with them separately.
+
+```sage
+A = matrix(QQ, [
+    [ 3,  1,  0,  0],
+    [ 2,  1,  0,  0],
+    [ 0,  0,  1, -2],
+    [ 0,  0, -2,  5]
+])
+
+B = matrix(QQ, [
+    [3, 1],
+    [2, 1]
+])
+
+C = matrix(QQ, [
+    [1, -2],
+    [-2, 5]
+])
+
+show(Math(r"A=" + latex(A)))
+show(Math(r"B=" + latex(B) + r"\qquad C=" + latex(C)))
+```
+
+## Step 2: Invert each block
+
+We calculate each block’s determinant and inverse. A nonzero determinant means the block is invertible.
+
+```sage
+det_B = B.det()
+det_C = C.det()
+
+B_inv = B.inverse()
+C_inv = C.inverse()
+
+show(Math(r"\det(B)=" + latex(det_B) + r"\qquad \det(C)=" + latex(det_C)))
+show(Math(r"B^{-1}=" + latex(B_inv)))
+show(Math(r"C^{-1}=" + latex(C_inv)))
+```
+
+## Step 3: Assemble and check the inverse
+
+For a block diagonal matrix, we place the inverse of each block in the matching diagonal position. Multiplying by the original matrix checks that the result is the identity matrix.
+
+```sage
+A_inv = block_diagonal_matrix(B_inv, C_inv)
+I4 = identity_matrix(QQ, 4)
+check = A * A_inv
+
+show(Math(r"A^{-1}=" + latex(A_inv)))
+show(Math(r"AA^{-1}=" + latex(check)))
+```
+
+**Look for:** the original matrix on the left and the proposed inverse on the right. The highlighted right-hand grid marks the answer.
+
+```sage
+G = Graphics()
+left_start = 0
+right_start = 6
+
+for M, start, fill in [
+    (A, left_start, (1, 1, 1)),
+    (A_inv, right_start, (0.82, 0.94, 0.82))
+]:
+    for i in range(4):
+        for j in range(4):
+            x = start + j
+            y = 3 - i
+            G += polygon(
+                [(x, y), (x + 1, y), (x + 1, y + 1), (x, y + 1)],
+                rgbcolor=fill
+            )
+            G += text(
+                "$" + latex(M[i, j]) + "$",
+                (x + 0.5, y + 0.5),
+                fontsize=14
+            )
+
+    for k in range(5):
+        G += line([(start, k - 1), (start + 4, k - 1)], color="black")
+        G += line([(start + k, -1), (start + k, 3)], color="black")
+
+G += text(r"$A$", (2, 4.1), fontsize=16)
+G += text(r"$A^{-1}\ \text{(answer)}$", (8, 4.1), fontsize=16)
+
+G.show(axes=False, aspect_ratio=1, xmin=-0.3, xmax=10.3, ymin=-1.3, ymax=4.7)
+```
+
+The green grid shows the entries of the inverse. The product displayed above is the identity matrix, confirming that the inverse is correct.
+
+## Summary
+
+### Answer
+
+$$
+A^{-1}=
+\begin{bmatrix}
+1 & -1 & 0 & 0\\
+-2 & 3 & 0 & 0\\
+0 & 0 & 5 & 2\\
+0 & 0 & 2 & 1
+\end{bmatrix}
+$$
+
+### What you learned
+
+- A block diagonal matrix can be handled by working with its diagonal blocks.
+- The inverse of a block diagonal matrix is assembled from the inverses of its blocks.
+- Multiplying a matrix by its proposed inverse checks the result.
+
+### Watch out for
+
+Do not put the inverse of a block in the wrong position: each block inverse must stay in the matching diagonal position.
+
+```sage
+ANSWERS = [
+    A_inv[0, 0], A_inv[0, 1], A_inv[0, 2], A_inv[0, 3],
+    A_inv[1, 0], A_inv[1, 1], A_inv[1, 2], A_inv[1, 3],
+    A_inv[2, 0], A_inv[2, 1], A_inv[2, 2], A_inv[2, 3],
+    A_inv[3, 0], A_inv[3, 1], A_inv[3, 2], A_inv[3, 3]
+]
+
+FINAL_ANSWER = A_inv
+
+show(Math(r"\text{Answer entries in row order: }" + latex(matrix(QQ, 1, 16, ANSWERS))))
+show(Math(r"\text{Inverse matrix: }" + latex(FINAL_ANSWER)))
+```
+
+baseline: accepted, verifier verified, answers ['1', '-1', '0', '0', '-2', '3', '0', '0', '0', '0', '5', '2', '0', '0', '2', '1'], error None
+# [18/25] Linear_algebra_0201_v1 -> accepted (verifier verified) in 76.8s
+
+######################################################################
+# [19/25] Linear_algebra_0285_v1  (Linear_algebra | Euclidean spaces)
+######################################################################
+# Testing Linear Independence with a Determinant
+
+## What you will learn
+
+- You will be able to use a determinant to test whether two vectors in the plane are linearly independent.
+- You will be able to use SageMath to factor an expression and find when it is zero.
+- You will be able to turn those zero values into the excluded values in an answer.
+
+This skill is useful because a determinant gives a direct test for whether two plane vectors point in genuinely different directions.
+
+## The big idea
+
+When you walk across a tiled plaza, two routes can go in different directions or follow the same line. One block east and one block north make a square corner; two routes each heading one block east follow the same line.
+
+For the vectors in this problem, the signed area is measured by $\det\begin{pmatrix}1&k\\k&2k+35\end{pmatrix}$. The vectors are independent exactly when this determinant is nonzero. This picture does not tell us how to factor the determinant expression; SageMath will help with that.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the determinant for the two vectors. | $\det\begin{pmatrix}1&k\\k&2k+35\end{pmatrix}$ |
+| 2 | Find when the determinant is zero. | $\det\begin{pmatrix}1&k\\k&2k+35\end{pmatrix}=0$ |
+| 3 | Left or right of the plaza? Exclude the zero values and put them in order. | $k\in\mathbb{R}\setminus\{a,b\}$, with $a<b$ |
+
+## Step 1: Find the determinant
+
+Put the vectors into a matrix as its columns. Its determinant is the signed area used to test independence.
+
+```sage
+var('k')
+
+M = matrix(SR, [[1, k], [k, 2*k + 35]])
+D = M.det()
+
+display(Math(
+    r"\det\begin{pmatrix}1&k\\k&2k+35\end{pmatrix}="
+    + latex(D)
+))
+```
+
+## Step 2: Find where the determinant is zero
+
+The vectors fail the determinant test at the values of $k$ that make the determinant zero. Factor the expression, then ask SageMath for its roots.
+
+```sage
+D_factored = factor(D)
+
+P = PolynomialRing(QQ, 'k')
+x = P.gen()
+p = -x^2 + 2*x + 35
+roots = sorted([root for root, multiplicity in p.roots()])
+
+display(Math(
+    r"\det\begin{pmatrix}1&k\\k&2k+35\end{pmatrix}="
+    + latex(D_factored)
+))
+display(Math(
+    r"\text{Values where the determinant is zero: }"
+    + latex(roots)
+))
+```
+
+Look at the graph for the places where the curve meets the horizontal axis. Those points are labelled; the other values of $k$ give a nonzero determinant.
+
+```sage
+curve = plot(D, (k, -9, 11), color='navy', thickness=2,
+             ymin=-70, ymax=45)
+zero_line = plot(0, (k, -9, 11), color='gray', linestyle='--')
+zero_points = point([(r, 0) for r in roots], color='red', size=55)
+labels = (
+    text(r"$k=-5$", (-5, -12), color='red', fontsize=12)
+    + text(r"$k=7$", (7, -12), color='red', fontsize=12)
+    + text(r"$k\in\mathbb{R}\setminus\{-5,7\}$",
+           (0, -55), color='darkgreen', fontsize=12)
+)
+
+(curve + zero_line + zero_points + labels).show(
+    axes_labels=[r"$k$", r"$\det$"],
+    figsize=8
+)
+```
+
+The labelled points are exactly where the determinant is zero, so those values must be excluded. Everywhere else on the graph, the determinant is nonzero.
+
+## Step 3: State the two excluded values in order
+
+The determinant test says the vectors are independent whenever the determinant is nonzero. The smaller excluded value is $a$, and the larger one is $b$.
+
+```sage
+a, b = roots
+
+display(Math(r"a=" + latex(a)))
+display(Math(r"b=" + latex(b)))
+display(Math(
+    r"\text{The vectors are linearly independent when }"
+    + r"k\in\mathbb{R}\setminus\{"
+    + latex(a) + r"," + latex(b) + r"\}."
+))
+```
+
+## Summary
+
+The answers are $a=-5$ and $b=7$. Thus, the vectors are linearly independent precisely when $k\ne -5,7$.
+
+### What you learned
+
+- You will be able to use the determinant of a matrix of two plane vectors to test their linear independence.
+- You will be able to use SageMath to factor a determinant expression and find its zeros.
+- You will be able to order the excluded values to fill in $a$ and $b$.
+
+### Watch out for
+
+A zero determinant means the vectors are **not** linearly independent. Exclude the determinant’s zero values rather than including them.
+
+```sage
+ANSWERS = [a, b]
+FINAL_ANSWER = roots
+
+display(Math(r"\text{Answer to blank (1): }" + latex(ANSWERS[0])))
+display(Math(r"\text{Answer to blank (2): }" + latex(ANSWERS[1])))
+display(Math(
+    r"\text{All values where the vectors are not independent: }"
+    + latex(FINAL_ANSWER)
+))
+```
+
+baseline: accepted, verifier verified, answers ['-5', '7'], error None
+# [19/25] Linear_algebra_0285_v1 -> accepted (verifier verified) in 65.6s
+
+######################################################################
+# [20/25] Linear_algebra_0405_v1  (Linear_algebra | Inner products)
+######################################################################
+# Testing Whether Two Vectors Are Orthogonal
+
+## What you will learn
+
+- You will be able to translate orthogonality into a dot-product equation.
+- You will be able to use SageMath to solve that equation for an unknown component.
+- You will be able to check and visualize the result.
+
+This skill is useful when a vector has an unknown component and you need to find the value that makes it perpendicular to another vector.
+
+## The big idea
+
+At a street corner, one road runs east-west and another runs north-south. Walking along one road does not take you along the other. For example, one walk could be 5 steps east and another could be 3 steps north.
+
+For these vectors, being orthogonal means
+\[
+\begin{bmatrix}3\\1\\-2\\1\end{bmatrix}
+\cdot
+\begin{bmatrix}1\\2\\-2\\k\end{bmatrix}=0.
+\]
+The dot product adds the products of matching components:
+\[
+(3)(1)+(1)(2)+(-2)(-2)+(1)(k)=0.
+\]
+The street-corner picture explains perpendicular directions, but not how to calculate the component-by-component dot product.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Translate orthogonality into a dot-product equation. | \(\begin{bmatrix}3\\1\\-2\\1\end{bmatrix}\cdot\begin{bmatrix}1\\2\\-2\\k\end{bmatrix}=0\) |
+| 2 | Solve the equation for the unknown component. | \(9+k=0\) |
+| 3 | Check the result and view the condition on a graph. | \(9+k=0\) |
+
+## Step 1: Translate orthogonality into an equation
+
+Perpendicular streets are the picture to keep in mind: orthogonal vectors have a dot product of zero. In SageMath, represent the vectors symbolically and calculate their dot product.
+
+```sage
+k = var('k')
+
+v1 = vector(SR, [3, 1, -2, 1])
+v2 = vector(SR, [1, 2, -2, k])
+
+dot_product = v1.dot_product(v2)
+orthogonality_equation = (dot_product == 0)
+
+display(Math(r"\text{Dot product: } " + latex(dot_product)))
+display(Math(r"\text{Orthogonality condition: } " + latex(orthogonality_equation)))
+```
+
+## Step 2: Solve for the unknown component
+
+The dot product gives one equation in \(k\). Ask SageMath to solve it.
+
+```sage
+solutions = solve(orthogonality_equation, k)
+k_value = solutions[0].rhs()
+
+display(Math(r"\text{Solution: } k = " + latex(k_value)))
+```
+
+## Step 3: Check and visualize the result
+
+Substitute the solution into the dot product to check that it is zero. Before the graph, look for where the line for the dot product meets the zero line; that point marks the value that satisfies the orthogonality condition.
+
+```sage
+verified_dot_product = dot_product.subs(k=k_value)
+
+display(Math(r"\text{Dot product at the solution: } " + latex(verified_dot_product)))
+```
+
+The graph shows the dot product \(9+k\) and the zero line. Their intersection is the value of \(k\) that makes the dot product zero.
+
+```sage
+dot_plot = plot(
+    dot_product,
+    (k, -12, -6),
+    color="navy",
+    legend_label=r"$9+k$"
+)
+zero_plot = plot(
+    0,
+    (k, -12, -6),
+    color="gray",
+    linestyle="--",
+    legend_label=r"$0$"
+)
+answer_point = point((k_value, 0), color="red", size=50)
+answer_label = text(r"$k=-9$", (k_value + 0.5, 1.5), color="red")
+
+(dot_plot + zero_plot + answer_point + answer_label).show(
+    axes_labels=[r"$k$", r"$\text{dot product}$"],
+    title=r"$9+k=0$"
+)
+```
+
+## Summary
+
+The value that makes the vectors orthogonal is
+\[
+\boxed{k=-9}.
+\]
+
+### What you learned
+
+- You translated orthogonality into the condition that the dot product is zero.
+- You used SageMath to compute a symbolic dot product.
+- You solved for the unknown component and checked the result.
+
+### Watch out for
+
+Orthogonality does not require each pair of matching components to multiply to zero. It requires the **sum** of those products to be zero.
+
+```sage
+ANSWERS = [k_value]
+FINAL_ANSWER = [k_value]
+
+display(Math(r"\text{Answer: } k = " + latex(ANSWERS[0])))
+```
+
+baseline: accepted, verifier verified, answers ['-9'], error None
+# [20/25] Linear_algebra_0405_v1 -> accepted (verifier verified) in 61.6s
+
+######################################################################
+# [21/25] Linear_algebra_0531_v1  (Linear_algebra | Determinants)
+######################################################################
+# Solving a Linear System with Cramer’s Rule
+
+## What you will learn
+
+- You will be able to organize a linear system as a matrix equation.
+- You will be able to use SageMath to compute the determinants in Cramer’s rule.
+- You will be able to check a solution by substituting it into the system.
+
+Cramer’s rule is useful when a system is small and its coefficient matrix has a nonzero determinant. SageMath makes the determinant calculations exact, so you can focus on how the rule works.
+
+## The big idea
+
+At a campus café, three ingredients contribute to the amounts recorded across three test batches. If a batch uses four scoops of one ingredient, that ingredient contributes four times its usual amount to the recorded totals. Replacing one ingredient’s usual list of contributions with the totals lets us identify that ingredient’s amount.
+
+Ingredient contribution lists correspond to the columns of
+$$
+\begin{pmatrix}
+2&3&-5\\
+1&1&-1\\
+0&2&1
+\end{pmatrix},
+$$
+and the recorded totals correspond to
+$$
+\begin{pmatrix}-3\\0\\1\end{pmatrix}.
+$$
+For each variable, Cramer’s rule replaces its column by the totals and divides that determinant by the determinant of the displayed coefficient matrix. The café story does not explain why the coefficient matrix must have a nonzero determinant, so we will check that directly.
+
+## Approach
+
+| Step | What we do (plain words) | In math (LaTeX) |
+|---|---|---|
+| 1 | Organize the system and check that Cramer’s rule applies. | Write the system as \(A\mathbf{x}=\mathbf{b}\) and check \(\det(A)\ne 0\). |
+| 2 | Replace each coefficient column with the right-hand side and calculate the determinants. | Find \(\det(A_1)\), \(\det(A_2)\), and \(\det(A_3)\). |
+| 3 | Divide each replacement determinant by the original determinant. | \(x_j=\dfrac{\det(A_j)}{\det(A)}\), for \(j=1,2,3\). |
+| 4 | Substitute the result into the original system to check it. | Verify \(A\mathbf{x}=\mathbf{b}\). |
+
+## Step 1: Set up the matrix equation
+
+We write the coefficients in a matrix and the right-hand sides in a vector. Cramer’s rule applies only if the coefficient matrix has a nonzero determinant.
+
+```sage
+A = matrix(QQ, [
+    [2, 3, -5],
+    [1, 1, -1],
+    [0, 2,  1]
+])
+b = vector(QQ, [-3, 0, 1])
+
+detA = A.det()
+
+display(Math(
+    r"\text{Coefficient matrix: } A=" + latex(A)
+    + r"\qquad \text{Right-hand side: } \mathbf{b}=" + latex(b)
+))
+display(Math(r"\text{Determinant: }\det(A)=" + latex(detA)))
+```
+
+Since \(\det(A)\ne 0\), the system has a unique solution, and we can use Cramer’s rule.
+
+## Step 2: Calculate the replacement determinants
+
+For each variable, replace its column in the coefficient matrix with the right-hand-side vector. Then take the determinant of each new matrix.
+
+```sage
+replacement_matrices = []
+
+for j in range(3):
+    Aj = A.copy()
+    Aj.set_column(j, b)
+    replacement_matrices.append(Aj)
+
+D = [Aj.det() for Aj in replacement_matrices]
+
+display(Math(
+    r"\text{First replacement determinant: }\det(A_1)=" + latex(D[0])
+))
+display(Math(
+    r"\text{Second replacement determinant: }\det(A_2)=" + latex(D[1])
+))
+display(Math(
+    r"\text{Third replacement determinant: }\det(A_3)=" + latex(D[2])
+))
+```
+
+## Step 3: Use the determinant ratios
+
+Divide each replacement determinant by \(\det(A)\). The chart shows the resulting coordinate values, with the original system displayed above them.
+
+**Look for the three marked coordinate values and the matrix equation they solve.** The figure shows the solution as the point \((x_1,x_2,x_3)\).
+
+```sage
+solution = vector(QQ, [D[j] / detA for j in range(3)])
+
+display(Math(
+    r"\text{Cramer ratios: }\quad "
+    r"x_1=\frac{\det(A_1)}{\det(A)}=" + latex(solution[0])
+    + r",\qquad "
+    r"x_2=\frac{\det(A_2)}{\det(A)}=" + latex(solution[1])
+    + r",\qquad "
+    r"x_3=\frac{\det(A_3)}{\det(A)}=" + latex(solution[2])
+))
+
+system_label = (
+    r"$" + latex(A)
+    + r"\begin{pmatrix}x_1\\x_2\\x_3\end{pmatrix}="
+    + latex(b) + r"$"
+)
+
+figure = text(system_label, (2, 3.4), typeset=True, fontsize=10)
+figure += line([(0.6, 0), (3.4, 0)], color="gray")
+
+for j in range(3):
+    value = solution[j]
+    figure += line([(j + 1, 0), (j + 1, value)], color="steelblue")
+    figure += point((j + 1, value), color="red", size=70)
+    figure += text(
+        r"$x_{}={}$".format(j + 1, latex(value)),
+        (j + 1, value + 0.3),
+        typeset=True,
+        fontsize=10
+    )
+    figure += text(
+        r"$x_{}$".format(j + 1),
+        (j + 1, -0.3),
+        typeset=True,
+        fontsize=10
+    )
+
+figure.set_axes_range(xmin=0.4, xmax=3.6, ymin=-0.6, ymax=4.1)
+figure.show()
+```
+
+## Step 4: Check the solution
+
+Multiply the coefficient matrix by the solution vector. If the result matches the right-hand-side vector, the solution satisfies all three equations.
+
+```sage
+lhs = A * solution
+
+display(Math(
+    r"\text{Left-hand side at the solution: }A\mathbf{x}=" + latex(lhs)
+))
+display(Math(
+    r"\text{Right-hand side: }\mathbf{b}=" + latex(b)
+))
+display(Math(
+    r"\text{Check: }A\mathbf{x}=\mathbf{b}\text{ is }"
+    + latex(lhs == b)
+))
+```
+
+The two vectors match, so the solution checks out.
+
+```sage
+ANSWERS = [solution[0], solution[1], solution[2]]
+FINAL_ANSWER = [tuple(solution)]
+
+display(Math(
+    r"\text{Answers: }\quad "
+    r"x_1=" + latex(ANSWERS[0])
+    + r",\qquad x_2=" + latex(ANSWERS[1])
+    + r",\qquad x_3=" + latex(ANSWERS[2])
+))
+```
+
+## Summary
+
+The three answers are
+$$
+x_1=1,\qquad x_2=0,\qquad x_3=1.
+$$
+
+### What you learned
+
+- Write a linear system as a matrix equation.
+- Check that the coefficient matrix has a nonzero determinant before using Cramer’s rule.
+- Find each variable by dividing a replacement determinant by the original determinant.
+- Verify the result by substituting it into the matrix equation.
+
+### Watch out for
+
+When forming a replacement matrix, replace only the column for the variable you are finding; leave the other coefficient columns unchanged.
+
+baseline: rejected, verifier execution_error, answers None, error the notebook did not run to the end: AttributeError: 'sage.matrix.matrix_rational_dense.Matrix_rational_dense' object has no attribute 'copy'
+# [21/25] Linear_algebra_0531_v1 -> rejected (verifier execution_error) in 85.2s
+
+######################################################################
+# [22/25] Calculus_-_multivariable_0346_v1  (Calculus_-_multivariable | Integration of multivariable functions)
+######################################################################
+# Estimating and Integrating a Solid’s Volume
+
+## What you will learn
+
+- You will be able to divide a base region into equal rectangles with a specified shape.
+- You will be able to choose sample points that make a Riemann sum as large or as small as possible.
+- You will be able to use an iterated integral to compute an exact volume.
+
+These skills help connect finite approximations of a solid to its exact volume.
+
+## The big idea
+
+Imagine setting a flat tray over each small patch of a bumpy lawn. To get the biggest possible pile under a tray, choose the tallest spot; to get the smallest, choose the shortest. If one patch has heights of $3$ and $5$ centimeters, the two choices are $5$ centimeters or $3$ centimeters.
+
+- Height at a point = $x^2-7y+14$.
+- A rectangle’s contribution = its area times the chosen height; for the largest or smallest contribution, choose the largest or smallest value of $x^2-7y+14$ on that rectangle.
+- This story does not explain how to compute the continuous volume in part (C).
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Divide the base into four equal rectangles. | $\Delta x=2,\quad \Delta y=1$ |
+| 2 | Highest on each patch? Find the largest height in each rectangle and add the contributions. | $U=\sum (\text{rectangle area})(\max(x^2-7y+14))$ |
+| 3 | Lowest on each patch? Find the smallest height in each rectangle and add the contributions. | $L=\sum (\text{rectangle area})(\min(x^2-7y+14))$ |
+| 4 | Integrate across the base to find the exact volume. | $\displaystyle\int_{-2}^{2}\int_{0}^{2}(x^2-7y+14)\,dy\,dx$ |
+
+## Step 1: Divide the base into rectangles
+
+The base has width $4$ and height $2$. Since each rectangle is twice as wide as it is high, its width is $2$ and its height is $1$.
+
+```sage
+var('x y')
+
+f = x^2 - 7*y + 14
+dx = 2
+dy = 1
+rect_area = dx * dy
+
+display(Math(
+    r"\Delta x=" + latex(dx)
+    + r",\qquad \Delta y=" + latex(dy)
+    + r",\qquad \Delta A=" + latex(rect_area)
+))
+```
+
+The rectangles are $[-2,0]\times[0,1]$, $[0,2]\times[0,1]$, $[-2,0]\times[1,2]$, and $[0,2]\times[1,2]$.
+
+### See the surface over the base
+
+Look for the four rectangles, the marked choices for the largest heights, and the marked choices for the smallest heights.
+
+```sage
+max_points = [(-2, 0), (2, 0), (-2, 1), (2, 1)]
+min_points = [(0, 1), (0, 1), (0, 2), (0, 2)]
+
+g = contour_plot(f, (x, -2, 2), (y, 0, 2), fill=True, contours=12)
+
+# Draw the four rectangle boundaries.
+for a in [-2, 0, 2]:
+    g += line([(a, 0), (a, 2)], color="black", thickness=1)
+for b in [0, 1, 2]:
+    g += line([(-2, b), (2, b)], color="black", thickness=1)
+
+g += points(max_points, color="red", size=55,
+            legend_label=r"$\text{largest-height choices}$")
+g += points([(0, 1), (0, 2)], color="black", size=55,
+            legend_label=r"$\text{smallest-height choices}$")
+g.axes_labels([r"$x$", r"$y$"])
+g.show()
+```
+
+The contours show how the height changes over the base. Red marks choices for the largest heights; black marks choices for the smallest heights. Some sample points lie on rectangle edges, which is allowed.
+
+## Step 2: Choose points for the largest Riemann sum
+
+For each rectangle, $x^2$ is largest at an endpoint of its $x$-interval. Also, the height decreases as $y$ increases, so choose the smallest $y$ in each rectangle.
+
+```sage
+height_at = lambda p: p[0]**2 - 7*p[1] + 14
+max_heights = [height_at(p) for p in max_points]
+upper_sum = rect_area * sum(max_heights)
+
+point_list_latex = lambda P: (
+    r"\left\{" + r",\;".join(
+        r"\left(" + latex(a) + "," + latex(b) + r"\right)"
+        for a, b in P
+    ) + r"\right\}"
+)
+
+display(Math(
+    r"\text{Largest-sum sample points: }" + point_list_latex(max_points)
+))
+display(Math(
+    r"\text{Corresponding heights: }\left("
+    + r",\;".join(latex(h) for h in max_heights)
+    + r"\right)"
+))
+display(Math(
+    r"\text{Largest Riemann sum}="
+    + latex(rect_area) + r"\left("
+    + r"+".join(latex(h) for h in max_heights)
+    + r"\right)=" + latex(upper_sum)
+))
+```
+
+Thus, the largest possible Riemann sum is $\boxed{116}$.
+
+## Step 3: Choose points for the smallest Riemann sum
+
+For each rectangle, $x^2$ is smallest at $x=0$, which belongs to both $x$-intervals. Since the height decreases as $y$ increases, choose the largest $y$ in each rectangle.
+
+```sage
+min_heights = [height_at(p) for p in min_points]
+lower_sum = rect_area * sum(min_heights)
+
+display(Math(
+    r"\text{Smallest-sum sample points: }" + point_list_latex(min_points)
+))
+display(Math(
+    r"\text{Corresponding heights: }\left("
+    + r",\;".join(latex(h) for h in min_heights)
+    + r"\right)"
+))
+display(Math(
+    r"\text{Smallest Riemann sum}="
+    + latex(rect_area) + r"\left("
+    + r"+".join(latex(h) for h in min_heights)
+    + r"\right)=" + latex(lower_sum)
+))
+```
+
+Thus, the smallest possible Riemann sum is $\boxed{28}$.
+
+## Step 4: Compute the exact volume
+
+Integrate first with respect to $y$, then with respect to $x$. The limits match the base region: $0\leq y\leq 2$ and $-2\leq x\leq 2$.
+
+```sage
+inner_integral = integral(f, y, 0, 2)
+exact_volume = integral(inner_integral, x, -2, 2)
+
+display(Math(
+    r"\int_0^2 (x^2-7y+14)\,dy="
+    + latex(inner_integral)
+))
+display(Math(
+    r"\text{Exact volume}="
+    + r"\int_{-2}^{2}\int_0^2(x^2-7y+14)\,dy\,dx="
+    + latex(exact_volume)
+))
+```
+
+The exact volume is $\boxed{\frac{200}{3}}$.
+
+```sage
+ANSWERS = [upper_sum, lower_sum, exact_volume]
+display(Math(
+    r"\text{Answers in order: }\left("
+    + r",\;".join(latex(a) for a in ANSWERS)
+    + r"\right)"
+))
+```
+
+## Summary
+
+- **(A)** Largest Riemann sum: $\boxed{116}$.
+- **(B)** Smallest Riemann sum: $\boxed{28}$.
+- **(C)** Exact volume: $\boxed{\frac{200}{3}}$.
+
+### What you learned
+
+- You will be able to divide a base region into equal rectangles with a specified shape.
+- You will be able to choose sample points that make a Riemann sum as large or as small as possible.
+- You will be able to use an iterated integral to compute an exact volume.
+
+### Watch out for
+
+Do not automatically use rectangle midpoints when the question asks for the largest or smallest possible Riemann sum. Instead, find the extreme height on each rectangle.
+
+baseline: accepted, verifier unverifiable, answers ['116', '28', '200/3'], error None
+# [22/25] Calculus_-_multivariable_0346_v1 -> accepted (verifier unverifiable) in 97.3s
+
+######################################################################
+# [23/25] Calculus_-_multivariable_0461_v1  (Calculus_-_multivariable | Integration of multivariable functions)
+######################################################################
+# Checking Joint Densities on Rectangular Regions
+
+## What you will learn
+
+- You will be able to check whether a proposed function is a joint density.
+- You will be able to use SageMath to calculate total mass over a rectangular region.
+- You will be able to find the constant that makes a function a joint density.
+
+A joint density must describe a valid probability model. Checking its total mass is one way to make sure it does.
+
+## The big idea
+
+Imagine a rectangular patch of grass getting water from a sprinkler, with some spots receiving more than others. If you add up the water spread across the patch, you get the total amount delivered. For example, intensity of 2 units per square metre over 3 square metres delivers 6 units.
+
+- Water intensity at a location, $p(x,y)$, corresponds to density at that location.
+- Total water over the patch corresponds to total mass, $\iint_R p(x,y)\,dA$; for a joint density, this total must be $1$.
+- This story does not check whether $p(x,y)$ is nonnegative everywhere.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Calculate the total mass for each proposed function. | $\iint_R p(x,y)\,dA$ |
+| 2 | Check nonnegativity and whether the total mass is $1$. | $p(x,y)\ge 0$ and $\iint_R p(x,y)\,dA=1$ |
+| 3 | Find the constant that gives total mass $1$ on the final region. | $\iint_R p(x,y)\,dA=1$ |
+
+## Step 1: Calculate the total masses
+
+We integrate each proposed function over its stated region. Before the figure, look for the three shaded support regions and their labels.
+
+```sage
+x, y = var('x y')
+
+mass_a = integral(3, (x, 1, 2), (y, 1, 3/2))
+mass_b = integral(1, (x, 1, 2), (y, 0, 1))
+
+show(Math(r"\text{(a) total mass: } \iint_{R_a} 3\,dA = " + latex(mass_a)))
+show(Math(r"\text{(b) total mass: } \iint_{R_b} 1\,dA = " + latex(mass_b)))
+
+g_a = (
+    polygon([(1, 1), (2, 1), (2, 3/2), (1, 3/2)],
+            color="lightblue", alpha=0.7)
+    + line([(1, 1), (2, 1), (2, 3/2), (1, 3/2), (1, 1)],
+           color="navy", thickness=2)
+    + text(r"$p(x,y)=3$", (3/2, 5/4), fontsize=11)
+)
+g_a.axes_labels([r"$x$", r"$y$"])
+g_a.set_axes_range(xmin=0.8, xmax=2.2, ymin=0.8, ymax=1.7)
+
+g_b = (
+    polygon([(1, 0), (2, 0), (2, 1), (1, 1)],
+            color="lightgreen", alpha=0.7)
+    + line([(1, 0), (2, 0), (2, 1), (1, 1), (1, 0)],
+           color="darkgreen", thickness=2)
+    + text(r"$p(x,y)=1$", (3/2, 1/2), fontsize=11)
+)
+g_b.axes_labels([r"$x$", r"$y$"])
+g_b.set_axes_range(xmin=0.8, xmax=2.2, ymin=-0.2, ymax=1.2)
+
+g_c = (
+    polygon([(0, 0), (3, 0), (3, 4), (0, 4)],
+            color="lightyellow", alpha=0.7)
+    + line([(0, 0), (3, 0), (3, 4), (0, 4), (0, 0)],
+           color="darkorange", thickness=2)
+    + text(r"$R_c$", (3/2, 2), fontsize=11)
+)
+g_c.axes_labels([r"$x$", r"$y$"])
+g_c.set_axes_range(xmin=-0.3, xmax=3.3, ymin=-0.3, ymax=4.3)
+
+graphics_array([[g_a, g_b, g_c]]).show(figsize=12)
+```
+
+The shaded rectangles mark the regions where each function is nonzero. Their different sizes help explain why the same function value need not give the same total mass.
+
+## Step 2: Decide which proposed functions are joint densities
+
+Left or right of the shop? For this check, the key idea is whether the total amount adds up to $1$. Also, a density cannot be negative; both proposed functions are nonnegative on their regions.
+
+```sage
+valid_a = (3 >= 0) and (mass_a == 1)
+valid_b = (1 >= 0) and (mass_b == 1)
+
+show(Math(
+    r"\text{Blank (1): }"
+    + (r"\text{is a joint density function}" if valid_a
+       else r"\text{is not a joint density function}")
+))
+show(Math(
+    r"\text{Blank (2): }"
+    + (r"\text{is a joint density function}" if valid_b
+       else r"\text{is not a joint density function}")
+))
+```
+
+The first function has total mass $\frac{3}{2}$, so it fails the total-mass test. The second has total mass $1$ and is nonnegative, so it passes both checks.
+
+## Step 3: Find the constant for the final region
+
+Set the integral of a constant over the final rectangle equal to $1$, then solve for that constant. This makes the total mass exactly $1$.
+
+```sage
+k = var('k')
+equation = integral(k, (x, 0, 3), (y, 0, 4)) == 1
+k_solution = solve(equation, k)
+k_value = k_solution[0].rhs()
+
+show(Math(
+    r"\text{Constant for Blank (3): }p(x,y)=" + latex(k_value)
+))
+
+ANSWERS = [
+    "is not a joint density function",
+    "is a joint density function",
+    k_value
+]
+FINAL_ANSWER = ANSWERS[:]
+
+show(Math(r"\text{Blank (1): } \text{is not a joint density function}"))
+show(Math(r"\text{Blank (2): } \text{is a joint density function}"))
+show(Math(r"\text{Blank (3): } p(x,y)=" + latex(k_value)))
+```
+
+## Summary
+
+- **Blank (1):** $p(x,y)$ is not a joint density function because its total mass is $\frac{3}{2}$.
+- **Blank (2):** $p(x,y)$ is a joint density function because it is nonnegative and its total mass is $1$.
+- **Blank (3):** The required constant is $p(x,y)=\frac{1}{12}$.
+
+### What you learned
+
+- You will be able to check whether a proposed function is a joint density.
+- You will be able to calculate total mass over a rectangular region using SageMath.
+- You will be able to find a constant by setting the total mass equal to $1$.
+
+### Watch out for
+
+A function being nonnegative is not enough: its total mass over the region must also be exactly $1$.
+
+baseline: rejected, verifier execution_error, answers None, error the notebook did not run to the end: TypeError: only one endpoint was given!
+# [23/25] Calculus_-_multivariable_0461_v1 -> rejected (verifier execution_error) in 83.7s
+
+######################################################################
+# [24/25] Calculus_-_multivariable_0667_v1  (Calculus_-_multivariable | Fundamental theorems)
+######################################################################
+# Finding Flux Through a Closed Cone with the Divergence Theorem
+
+## What you will learn
+
+- You will be able to use the divergence theorem to turn a closed-surface flux problem into a volume integral.
+- You will be able to compute the divergence of a vector field in SageMath.
+- You will be able to describe a cone using its circular cross-sections and evaluate the resulting integral.
+
+This skill matters because it can replace a complicated surface integral with a simpler calculation over the volume inside the surface.
+
+## The big idea
+
+Imagine air moving through a closed, tent-shaped container. If air is made inside, the total amount leaving through the walls matches the amount made inside. If 2 liters are made each minute in each of 3 equal sections, 6 liters per minute must leave.
+
+- Air made inside = $\nabla\cdot\vec F=10y$.
+- Total leaving = $\displaystyle\iiint_V 10y\,dV$ for the cone’s interior $V$.
+
+The story does not describe why the cone’s cross-sections have area $\pi y^2$.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Use the inside-production idea to replace total outward flow with the total source inside. | $\displaystyle\iint_{\partial V}\vec F\cdot\vec n\,dS=\iiint_V\nabla\cdot\vec F\,dV$ |
+| 2 | Find the source strength at each point by computing the divergence. | $\nabla\cdot\vec F$ |
+| 3 | Integrate over the cone using circular cross-sections. | $\displaystyle\int_0^3(\nabla\cdot\vec F)\pi y^2\,dy$ |
+
+Before the figure, look for the sloping cone side and the flat top at $y=3$. The shaded triangle is a cross-section of the cone’s interior; the sloping and horizontal edges represent its side and top.
+
+```sage
+G = (
+    polygon([(0, 0), (3, 3), (0, 3)], color="lightblue", alpha=0.5)
+    + line([(0, 0), (3, 3)], color="blue", thickness=3)
+    + line([(0, 3), (3, 3)], color="red", thickness=3)
+    + line([(0, 0), (0, 3)], color="gray", linestyle="--")
+    + text(r"$y=\sqrt{x^2+z^2}$", (1.65, 2.15), color="blue")
+    + text(r"$y=3$", (1.55, 3.16), color="red")
+    + text(r"$V$", (0.55, 1.55), color="black")
+    + text(r"$\partial V$", (2.35, 2.65), color="black")
+)
+G.show(
+    axes_labels=(r"$r=\sqrt{x^2+z^2}$", r"$y$"),
+    xmin=0, xmax=3.2, ymin=0, ymax=3.4,
+    aspect_ratio=1
+)
+```
+
+In the figure, $r=\sqrt{x^2+z^2}$ is the distance from the $y$-axis. The triangle shows the cross-section $0\leq r\leq y\leq 3$.
+
+## Step 1: Replace the surface integral
+
+The divergence theorem applies because the cone’s side and top together make a closed surface. It says that the outward flux through the whole surface equals the integral of the divergence throughout the enclosed volume.
+
+```sage
+display(Math(
+    r"\iint_{\partial V}\vec F\cdot\vec n\,dS"
+    r"=\iiint_V\nabla\cdot\vec F\,dV"
+))
+```
+
+## Step 2: Compute the divergence
+
+Differentiate each component with respect to its matching coordinate, then add the results.
+
+```sage
+var('x y z')
+
+divF = diff(4*z, x) + diff(5*y^2, y) + diff(4*x, z)
+
+display(Math(
+    r"\text{Divergence: }\nabla\cdot\vec F="
+    + latex(divF)
+))
+```
+
+The divergence is $\nabla\cdot\vec F=10y$. So the volume integral adds up this source strength across the cone.
+
+## Step 3: Integrate across the cone
+
+At height $y$, the cone’s circular cross-section has radius $y$, so its area is $\pi y^2$. Integrate the divergence times this area from the tip at $y=0$ to the top at $y=3$.
+
+```sage
+cross_section_area = pi*y^2
+flux_value = integral(divF * cross_section_area, y, 0, 3)
+
+display(Math(
+    r"\text{Cross-sectional area: }A(y)="
+    + latex(cross_section_area)
+))
+display(Math(
+    r"\text{Outward flux: }\int_0^3 ("
+    + latex(divF)
+    + r")\,\pi y^2\,dy="
+    + latex(flux_value)
+))
+```
+
+## Final answer
+
+The outward flux through the closed cone is $\dfrac{405\pi}{2}$.
+
+```sage
+ANSWERS = [405*pi/2]
+display(Math(r"\text{Answer: }\ \ " + latex(ANSWERS[0])))
+```
+
+## Summary
+
+The flux is $\dfrac{405\pi}{2}$.
+
+### What you learned
+
+- You can use the divergence theorem to convert outward flux through a closed surface into a volume integral.
+- You can compute the divergence of a vector field component by component.
+- You can use the cone’s circular cross-sections, with area $\pi y^2$, to set up the integral.
+
+### Watch out for
+
+The surface is closed only when you include the flat top at $y=3$. Omitting it means you are not finding the flux through the whole closed cone.
+
+baseline: accepted, verifier unverifiable, answers ['405/2*pi'], error None
+# [24/25] Calculus_-_multivariable_0667_v1 -> accepted (verifier unverifiable) in 86.5s
+
+######################################################################
+# [25/25] Calculus_-_single_variable_0098_v1  (Calculus_-_single_variable | Differentiation)
+######################################################################
+# Estimating a Derivative from a Table
+
+## What you will learn
+
+- You will be able to use SageMath to calculate function values and changes in a table.
+- You will be able to interpret the change quotient as an average rate of change.
+- You will be able to use nearby change quotients to estimate a derivative.
+
+This skill is useful when you want to understand how quickly a quantity is changing near a particular input, even before finding an exact derivative.
+
+## The big idea
+
+On a bike ride, average speed over a short stretch can tell you how fast you were moving at one moment. If you travel $2$ kilometers in $0.5$ hours, your average speed over that stretch is $4$ kilometers per hour; shorter stretches around a moment give a closer estimate of your speed at that moment.
+
+- The change in the bike’s output corresponds to $\Delta f=f(x)-f(3)$, and the change in its input corresponds to $\Delta x=x-3$.
+- The average rate over that stretch corresponds to $\frac{\Delta f}{\Delta x}$; near $x=3$, it estimates $f^\prime(3)$.
+
+This story explains the changing rate, not why the particular function in the problem is quadratic.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Define the function and find its value at the target input. | $f(x)=4x^2+5x+5,\quad f(3)$ |
+| 2 | Calculate each row of the table. | $f(x),\quad \Delta x=x-3,\quad \Delta f=f(x)-f(3),\quad \frac{\Delta f}{\Delta x}$ |
+| 3 | Compare the rates from both sides near the target. | $\frac{\Delta f}{\Delta x}$ as $x$ approaches $3$ |
+| 4 | Simplify the general rate and use it to estimate the derivative. | $\frac{f(x)-f(3)}{x-3},\quad f^\prime(3)$ |
+
+## Step 1: Define the function and mark the target
+
+The first figure shows the function and marks the point at the input of interest. Look for the marked point on the curve; it is where we will estimate the changing rate.
+
+```sage
+x = var('x')
+f_expr = 4*x^2 + 5*x + 5
+
+curve = plot(f_expr, (x, 2.85, 3.15), color='navy',
+             axes_labels=[r"$x$", r"$f(x)$"])
+target = point([(3, 56)], color='red', size=45)
+label = text(r"$x=3,\ f(3)=56$", (3.015, 56.2),
+             color='red', fontsize=11)
+
+show(curve + target + label, figsize=7)
+```
+
+The marked point is $(3,56)$. The table will compare function values near this point with the value at the target.
+
+## Step 2: Fill in the table
+
+For each listed input, SageMath calculates the function value, the two changes, and their quotient. Exact rational arithmetic keeps the calculations accurate; the displayed table shows each value to four decimal places.
+
+```sage
+inputs = [QQ("2.9"), QQ("2.99"), QQ("2.999"), QQ("2.9999"),
+          QQ("3.0001"), QQ("3.001"), QQ("3.01"), QQ("3.1")]
+
+f_at_3 = f_expr.subs(x=3)
+
+table_rows = []
+for a in inputs:
+    fa = f_expr.subs(x=a)
+    delta_x = a - 3
+    delta_f = fa - f_at_3
+    quotient = delta_f / delta_x
+    table_rows.append((a, fa, delta_x, delta_f, quotient))
+
+def fmt(value):
+    return f"{float(value):.4f}"
+
+header = (r"x & f(x) & \Delta x=x-3 & \Delta f=f(x)-f(3) "
+          r"& \frac{\Delta f}{\Delta x}\\ \hline")
+body = r"\\ ".join(
+    f"{fmt(a)} & {fmt(fa)} & {fmt(dx)} & {fmt(df)} & {fmt(q)}"
+    for a, fa, dx, df, q in table_rows
+)
+
+display(Math(r"\begin{array}{c|rrrr}" + header + body + r"\end{array}"))
+```
+
+The quotient values get close to $29$ as the inputs approach $3$ from either side.
+
+## Step 3: Compare rates near the target
+
+The bike-ride idea is useful here: shorter stretches near the target give rates closer to the rate at that exact point. In the figure, look for the quotient values clustering near a horizontal level.
+
+```sage
+rate_points = [(float(a), float(q)) for a, fa, dx, df, q in table_rows]
+rates_plot = list_plot(rate_points, plotjoined=True, marker='o',
+                       color='navy', axes_labels=[r"$x$",
+                       r"$\Delta f/\Delta x$"])
+reference = plot(29, (x, 2.89, 3.11), color='red', linestyle='--')
+rate_label = text(r"$29$", (3.025, 29.08), color='red', fontsize=11)
+
+show(rates_plot + reference + rate_label, figsize=7)
+```
+
+The points approach $29$ from below on the left and from above on the right. This suggests that the derivative at the target is about $29$.
+
+## Step 4: Simplify the rate and estimate the derivative
+
+The table suggests the answer. We can verify it by simplifying the change quotient for a general input and then evaluating it at the target.
+
+```sage
+difference_quotient = factor((f_expr - f_at_3) / (x - 3))
+derivative_estimate = difference_quotient.subs(x=3)
+
+display(Math(
+    r"\frac{f(x)-f(3)}{x-3}="
+    + latex(difference_quotient)
+    + r",\qquad f^\prime(3)="
+    + latex(derivative_estimate)
+))
+```
+
+## Summary
+
+The completed table above gives all $32$ requested entries. The nearby change quotients suggest the derivative, and simplifying the general quotient confirms the estimate.
+
+### What you learned
+
+- You can use SageMath to evaluate a function and calculate its changes.
+- The quotient $\frac{\Delta f}{\Delta x}$ is the average rate of change over an interval.
+- Quotients from inputs close to $3$ estimate $f^\prime(3)$.
+
+### Watch out for
+
+The quotient $\frac{\Delta f}{\Delta x}$ is undefined when $x=3$, because then $\Delta x=0$. Use inputs near $3$ to estimate the derivative, or simplify the general quotient before evaluating at $3$.
+
+```sage
+FINAL_ANSWER = difference_quotient.subs(x=3)
+ANSWERS = [entry for row in table_rows for entry in row[1:]] + [FINAL_ANSWER]
+
+assert len(ANSWERS) == 33
+display(Math(r"\boxed{f^\prime(3)=" + latex(FINAL_ANSWER) + r"}"))
+```
+
+baseline: rejected, verifier execution_error, answers None, error the notebook did not run to the end: TypeError: unable to convert '2.9' to a rational
+# [25/25] Calculus_-_single_variable_0098_v1 -> rejected (verifier execution_error) in 96.1s
+
+{
+  "runs": 77,
+  "errors": 6,
+  "answers_captured": 57,
+  "technical_status": {
+    "accepted": 48,
+    "rejected": 23
+  },
+  "pedagogical_status": {
+    "null": 71
+  },
+  "math_verdict": {
+    "unverifiable": 27,
+    "execution_error": 11,
+    "verified": 25,
+    "incorrect": 5,
+    "format_error": 3
+  },
+  "usage": {
+    "prompt_tokens": 76852,
+    "cached_prompt_tokens": 0,
+    "completion_tokens": 406435,
+    "reasoning_tokens": 294078,
+    "total_tokens": 483287,
+    "successful_requests": 77
+  }
+}
+25 problems selected, 25 already done, 0 to run
+output: out\batch\B
+
+{
+  "runs": 100,
+  "errors": 0,
+  "answers_captured": 78,
+  "technical_status": {
+    "accepted": 68,
+    "rejected": 32
+  },
+  "pedagogical_status": {
+    "null": 100
+  },
+  "math_verdict": {
+    "unverifiable": 40,
+    "verified": 35,
+    "execution_error": 15,
+    "incorrect": 6,
+    "format_error": 4
+  },
+  "usage": {
+    "prompt_tokens": 100366,
+    "cached_prompt_tokens": 1314,
+    "completion_tokens": 526139,
+    "reasoning_tokens": 382636,
+    "total_tokens": 626505,
+    "successful_requests": 100
+  }
+}
+25 problems selected, 25 already done, 0 to run
+output: out\batch\B
+
+{
+  "runs": 100,
+  "errors": 0,
+  "answers_captured": 78,
+  "technical_status": {
+    "accepted": 68,
+    "rejected": 32
+  },
+  "pedagogical_status": {
+    "null": 100
+  },
+  "math_verdict": {
+    "unverifiable": 40,
+    "verified": 35,
+    "execution_error": 15,
+    "incorrect": 6,
+    "format_error": 4
+  },
+  "usage": {
+    "prompt_tokens": 100366,
+    "cached_prompt_tokens": 1314,
+    "completion_tokens": 526139,
+    "reasoning_tokens": 382636,
+    "total_tokens": 626505,
+    "successful_requests": 100
+  }
+}

@@ -151,3 +151,70 @@ def test_grade_other_runner_errors_propagate():
 
     with pytest.raises(ValueError):
         g.grade(_runs(), runner=runner, sleep=lambda s: None)
+
+
+def test_letter_lists_and_negated_choices():
+    letters = list("ABCDEFGHIJK")
+    assert g.text_verdict("B, C, F, J", "BCFJ", "MCM", letters) == "correct"
+    assert g.text_verdict("B, C, F", "BCFJ", "MCM", letters) == "wrong"
+    density = ["is a joint density function", "is not a joint density function"]
+    assert g.text_verdict("a joint density function", "is a joint density function", "MCS", density) == "correct"
+    assert g.text_verdict("not a joint density function", "is a joint density function", "MCS", density) == "wrong"
+
+
+def test_any_basis_with_the_same_span_is_correct():
+    question = ("Find a basis of the kernel. $\\Bigg\\lbrace$ \\begin {array}{c} [ANS] \\\\ [ANS] \\end{array} "
+                "$\\Bigg\\rbrace.$ and of the image $\\Bigg\\lbrace$ \\begin {array}{c} [ANS] \\\\ [ANS] \\end{array}, "
+                "\\begin {array}{c} [ANS] \\\\ [ANS] \\end{array} $\\Bigg\\rbrace.$")
+    assert g.basis_blocks(question) == [(0, 2, 1), (2, 2, 2)]
+    assert g.basis_blocks(question.replace("basis", "list")) == []
+    assert g.same_basis(["1", "3/4"], ["4", "3"], 2) and not g.same_basis(["1", "1"], ["4", "3"], 2)
+    assert not g.same_basis(["1", "2", "2", "4"], ["1", "0", "0", "1"], 2)
+    run = {"uid": "U", "question": question, "error": None, "expected_answers": ["4", "3", "1", "0", "0", "1"],
+           "answers": ["8", "6", "2", "0", "1", "1"]}
+    assert set(g.span_verdicts(run)) == {f"U#{i}" for i in range(1, 7)}
+    run["answers"][5] = "0"
+    assert not any(k in g.span_verdicts(run) for k in ("U#3", "U#6"))
+
+
+def test_adjudication_applies_only_to_the_reviewed_text():
+    run = {"uid": "U", "answers": ["negative direction", "up"]}
+    verdicts = {"U#1": ("wrong", ""), "U#2": ("wrong", "")}
+    g.adjudicate(run, verdicts, {"U#1": {"accept": ["negative direction"], "reason": "r"},
+                                 "U#2": {"accept": ["down"], "reason": "r"}})
+    assert verdicts["U#1"][0] == "correct" and verdicts["U#2"][0] == "wrong"
+
+
+def test_thousands_separators_are_dropped_only_for_a_single_number():
+    run = {"uid": "u", "expected_answers": ["20953.38/[e^{0.07*5.00}]", "(1, 234)"], "answer_types": ["EX", "EX"],
+           "answers": ["14,765.60", "1,234"]}
+    items = {i[0]: i for i in g.build_items([run])[0]}
+    assert items["u#1"][1] == ["14765.60"]
+    assert items["u#2"][1] == ["1", "234"]
+
+
+def test_a_matrix_with_the_same_row_space_is_correct():
+    question = ("Find a matrix $B$ whose row space is the smallest invariant subspace. $B=$ \\begin {array}{cc} "
+                "[ANS] & [ANS] \\\\ [ANS] & [ANS] \\\\ [ANS] & [ANS] \\end{array}")
+    assert g.row_space_blocks(question) == [(0, 2, 3)]
+    assert g.row_space_blocks(question.replace("row space", "image")) == []
+    assert g.same_row_space(["2", "0", "0", "0", "0", "0"], ["1", "0", "0", "0", "0", "0"], 2)
+    assert not g.same_row_space(["1", "1", "0", "0", "0", "0"], ["1", "0", "0", "0", "0", "0"], 2)
+    run = {"uid": "R", "question": question, "error": None, "expected_answers": ["1", "0", "0", "1", "0", "0"],
+           "answers": ["1", "1", "1", "-1", "0", "0"]}
+    assert set(g.span_verdicts(run)) == {f"R#{i}" for i in range(1, 7)}
+    run["answers"] = ["1", "1", "2", "2", "0", "0"]
+    assert g.span_verdicts(run) == {}
+
+
+def test_adjudication_can_require_the_whole_answer_list():
+    entry = {"accept": ["pi"], "reason": "r", "with_answers": ["8*cos(t) + 8", "8*sin(t)", "pi", "2*pi"]}
+    for answers, ok in ((["8*cos(t) + 8", "8*sin(t)", "pi", "2*pi"], True), (["8*cos(t) + 8", "8*sin(t)", "pi", "0"], False)):
+        verdicts = {"U#3": ("wrong", "")}
+        g.adjudicate({"uid": "U", "answers": answers}, verdicts, {"U#3": entry})
+        assert (verdicts["U#3"][0] == "correct") is ok
+
+
+def test_a_point_written_as_a_solution_dict_matches_a_tuple_key():
+    assert g.split_top(g.norm_math("{x: 0, y: -3/2}")) == ["0", "-3/2"]
+    assert g.norm_math("(0,0)") == "(0,0)"

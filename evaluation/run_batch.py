@@ -4,6 +4,7 @@ import contextlib
 import datetime
 import json
 import os
+import re
 import sys
 import time
 import traceback
@@ -58,9 +59,24 @@ def load_result(out_dir, uid):
         return json.load(fh)
 
 
-def is_done(out_dir, uid, retry_errors=False):
+def is_done(out_dir, uid, retry_errors=False, retry_crashed=False):
     rec = load_result(out_dir, uid)
-    return rec is not None and not (retry_errors and rec.get("error"))
+    return rec is not None and not (retry_errors and rec.get("error")) \
+        and not (retry_crashed and rec.get("answers_error"))
+
+
+def _norm(s):
+    return re.sub(r"[^a-z0-9]+", " ", str(s).lower()).strip()
+
+
+def problem_text(problem):
+    """The problem as a student sees it: WeBWorK dropdown choices missing from the extracted text are appended."""
+    text = problem["problem"]
+    shown = _norm(text)
+    lines = [f"Choices for blank ({i + 1}): " + " | ".join(opts)
+             for i, (kind, opts) in enumerate(zip(problem.get("answer_types") or [], problem.get("options") or []))
+             if kind in ("MCS", "MCM") and opts and not all(_norm(o) in shown for o in opts)]
+    return text + ("\n" + "\n".join(lines) if lines else "")
 
 
 def run_one(problem, out_dir, pipeline, system="pipeline", extra=None):
@@ -76,7 +92,7 @@ def run_one(problem, out_dir, pipeline, system="pipeline", extra=None):
         tee = _Tee(sys.stdout, log)
         with contextlib.redirect_stdout(tee):
             try:
-                result = pipeline(question=problem["problem"], notebook_path=notebook,
+                result = pipeline(question=problem_text(problem), notebook_path=notebook,
                                   n_blanks=problem.get("n_blanks"), **(extra or {})) or {}
             except Exception as exc:
                 error, transient = traceback.format_exc(), retry.is_transient(exc)
@@ -170,6 +186,8 @@ def main(argv=None, pipeline=None):
     ap.add_argument("--limit", type=int)
     ap.add_argument("--uids", help="comma-separated uids or problem ids")
     ap.add_argument("--retry-errors", action="store_true")
+    ap.add_argument("--retry-crashed", action="store_true",
+                    help="also rerun, from scratch, problems whose notebook did not run to the end (answers_error)")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--shard", help="I/N: run only problems whose position mod N is I, so N processes share one folder")
     ap.add_argument("--wait-claims", action="store_true",
@@ -183,7 +201,7 @@ def main(argv=None, pipeline=None):
     if args.shard:
         index, count = map(int, args.shard.split("/"))
         mine = problems[index::count]
-    todo = [p for p in mine if not is_done(args.out, p["uid"], args.retry_errors)]
+    todo = [p for p in mine if not is_done(args.out, p["uid"], args.retry_errors, args.retry_crashed)]
     print(f"{len(mine)} problems selected, {len(mine) - len(todo)} already done, {len(todo)} to run")
     print(f"output: {args.out}")
     if args.dry_run:

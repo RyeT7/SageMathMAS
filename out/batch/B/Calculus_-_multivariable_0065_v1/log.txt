@@ -1,0 +1,124 @@
+# Finding the Arclength of a Parametric Curve
+
+## What you will learn
+
+- You will be able to find the speed of a parametrized curve.
+- You will be able to simplify a speed expression using an algebraic identity.
+- You will be able to use SageMath to integrate speed and find an exact arclength.
+- You will be able to interpret a 2D projection of a curve without confusing it with the full curve.
+
+Arclength measures the total distance traveled along a curve. It is useful in geometry, physics, and engineering whenever a path is described by a parameter.
+
+## The big idea
+
+Your phone records how fast you are moving during a walk. It adds the tiny pieces of ground you cover to find the whole distance. At 3 meters each second for 2 seconds, you travel 6 meters.
+
+- Walking rate at time \(t\) = \(\lVert \mathbf r'(t)\rVert\)
+- Total distance from \(t=0\) to \(t=1\) = \(\displaystyle\int_0^1 \lVert \mathbf r'(t)\rVert\,dt\)
+
+The walking scene explains how speed adds up to distance, but it does not explain why this curve’s speed simplifies; differentiation and an algebraic identity handle that.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Differentiate the curve and find its speed. | \(\mathbf r'(t)\), \(\lVert\mathbf r'(t)\rVert^2\) |
+| 2 | Simplify the speed and check that it is positive. | \(\lVert\mathbf r'(t)\rVert=8(e^{8t}+e^{-8t})\) |
+| 3 | Add every part of the walk by integrating speed over the interval. | \(\displaystyle\int_0^1 \lVert\mathbf r'(t)\rVert\,dt\) |
+| 4 | View a 2D projection of the curve and label its arclength. | \((x(t),z(t))\), \(0\le t\le1\) |
+
+## Step 1: Find the velocity and squared speed
+
+Differentiate each component of the curve. The squared speed is the sum of the squares of the velocity components.
+
+```sage
+t = var('t')
+
+r = vector(SR, [8*sqrt(2)*t, exp(8*t), exp(-8*t)])
+velocity = vector(SR, [diff(component, t) for component in r])
+speed_squared = sum(component^2 for component in velocity)
+
+display(Math(r"\text{Velocity: }\mathbf r'(t)=" + latex(velocity)))
+display(Math(r"\text{Squared speed: }\lVert\mathbf r'(t)\rVert^2=" + latex(speed_squared)))
+```
+
+## Step 2: Simplify the speed
+
+The identity \((a+b)^2=a^2+2ab+b^2\) lets us recognize the squared speed as a perfect square. Since both exponentials are positive, their sum is positive too, so the square root gives the expression below.
+
+```sage
+speed = 8*(exp(8*t) + exp(-8*t))
+
+# Check that squaring this speed gives the squared speed from Step 1.
+assert (speed^2 - speed_squared).simplify_full() == 0
+
+display(Math(
+    r"\text{Speed: }\lVert\mathbf r'(t)\rVert="
+    + latex(speed)
+))
+```
+
+## Step 3: Integrate the speed
+
+Arclength is the integral of speed over the parameter interval. SageMath finds an antiderivative and evaluates it at the endpoints.
+
+```sage
+antiderivative = integrate(speed, t)
+L = (antiderivative.subs(t=1) - antiderivative.subs(t=0)).simplify_full()
+
+display(Math(r"\text{An antiderivative: }F(t)=" + latex(antiderivative)))
+display(Math(r"\text{Arclength: }L=" + latex(L)))
+```
+
+## Step 4: View a projection of the curve
+
+The figure shows the curve’s projection onto the \(xz\)-plane, with its endpoints marked. The label gives the arclength of the original curve in three dimensions, not the length of the 2D projection.
+
+```sage
+projected_curve = parametric_plot(
+    (8*sqrt(2)*t, exp(-8*t)),
+    (t, 0, 1),
+    plot_points=300,
+    axes_labels=[r"$x(t)$", r"$z(t)$"]
+)
+
+projected_curve += point((0, 1), color="red", size=35)
+projected_curve += point((8*sqrt(2), exp(-8)), color="red", size=35)
+projected_curve += text(r"$t=0$", (0.8, 1.04), color="darkred", fontsize=11)
+projected_curve += text(r"$t=1$", (9.0, 0.08), color="darkred", fontsize=11)
+projected_curve += text(
+    r"$L=e^8-e^{-8}$",
+    (4.0, 0.72),
+    color="darkblue",
+    fontsize=12
+)
+
+projected_curve.show(xmin=-0.5, xmax=12, ymin=-0.05, ymax=1.15, figsize=7)
+```
+
+Look for the curve running from \(t=0\) to \(t=1\), and for the marked endpoints. The label shows the exact arclength; the plotted curve is only a projection.
+
+```sage
+ANSWERS = [L]
+FINAL_ANSWER = L
+
+display(Math(r"\text{Answer for blank (1): }" + latex(ANSWERS[0])))
+display(Math(r"\text{Final answer: }" + latex(FINAL_ANSWER)))
+```
+
+## Summary
+
+The arclength for blank (1) is \(\boxed{e^8-e^{-8}}\).
+
+### What you learned
+
+- You found a curve’s velocity by differentiating its components.
+- You found speed by taking the magnitude of the velocity.
+- You simplified the speed and integrated it over the parameter interval.
+- You read a 2D projection while keeping the original curve’s arclength distinct from the projection’s length.
+
+### Watch out for
+
+Do not integrate a single velocity component or use the length of a 2D projection as the full 3D arclength. Arclength comes from integrating the magnitude of the velocity.
+
+baseline: accepted, verifier verified, answers ['(e^16 - 1)*e^(-8)'], error None

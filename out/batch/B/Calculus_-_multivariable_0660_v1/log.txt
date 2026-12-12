@@ -1,0 +1,164 @@
+# Computing Flux Through a Box in Two Ways
+
+## What you will learn
+
+- You will be able to use the Divergence Theorem to turn a flux integral into a volume integral.
+- You will be able to calculate outward flux through each face of a box.
+- You will be able to check that two methods give the same total flux.
+
+This skill matters because it lets you choose between a single volume calculation and several separate surface calculations, then use one to check the other.
+
+## The big idea
+
+Imagine a small room where little taps add water everywhere. If each cubic meter adds $2$ liters per second and the room holds $3$ cubic meters, then $6$ liters per second must leave if the water level stays steady.
+
+- Water added per unit volume $= \nabla\cdot\vec F=4x+4y+6z$
+- Total water leaving the room $= \displaystyle\int_S\vec F\cdot d\vec A=\iiint_V(4x+4y+6z)\,dV$
+
+This story explains the connection between what is added inside and what leaves through the boundary; it does not explain how to calculate the flux through each face separately.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the divergence and the box limits. | $\nabla\cdot\vec F$ and $3\le x\le5,\ 0\le y\le2,\ 0\le z\le3$ |
+| 2 | Total added inside? Integrate the divergence over the box. | $\iiint_V(\nabla\cdot\vec F)\,dV$ |
+| 3 | Calculate the outward flux through each face. | $\displaystyle\sum_{\text{faces}}\int \vec F\cdot\vec n\,dA$ |
+| 4 | Add the face fluxes and compare the totals. | $\Phi_{\mathrm{direct}}=\Phi_{\mathrm{Divergence}}$ |
+
+## Step 1: Find the divergence and the limits
+
+The divergence measures the field’s local outward flow. The box limits give the region over which we will integrate.
+
+```sage
+var('x y z')
+
+F = vector([2*x^2, 2*y^2, 3*z^2])
+divF = diff(F[0], x) + diff(F[1], y) + diff(F[2], z)
+
+display(Math(r"\nabla\cdot\vec F=" + latex(divF)))
+display(Math(r"3\leq x\leq5,\qquad 0\leq y\leq2,\qquad 0\leq z\leq3"))
+```
+
+## Step 2: Use the Divergence Theorem
+
+Integrate the divergence over the box. This gives the total outward flux through its entire closed surface.
+
+```sage
+total_div = integral(
+    integral(
+        integral(divF, z, 0, 3),
+        y, 0, 2
+    ),
+    x, 3, 5
+)
+
+display(Math(
+    r"\int_S\vec F\cdot d\vec A"
+    r"=\int_3^5\int_0^2\int_0^3"
+    + latex(divF)
+    + r"\,dz\,dy\,dx="
+    + latex(total_div)
+))
+```
+
+## Step 3: Calculate the flux through each face
+
+For each face, use the component of $\vec F$ perpendicular to that face. The sign comes from the outward direction: the faces at the smaller coordinate values point in the negative coordinate direction.
+
+```sage
+flux_x5 = integral(integral(2*5^2, z, 0, 3), y, 0, 2)
+flux_x3 = integral(integral(-(2*3^2), z, 0, 3), y, 0, 2)
+flux_y2 = integral(integral(2*2^2, z, 0, 3), x, 3, 5)
+flux_y0 = integral(integral(0, z, 0, 3), x, 3, 5)
+flux_z3 = integral(integral(3*3^2, y, 0, 2), x, 3, 5)
+flux_z0 = integral(integral(0, y, 0, 2), x, 3, 5)
+
+face_lines = [
+    r"\Phi_{x=5}=\int_0^2\int_0^3 50\,dz\,dy=" + latex(flux_x5),
+    r"\Phi_{x=3}=\int_0^2\int_0^3 (-18)\,dz\,dy=" + latex(flux_x3),
+    r"\Phi_{y=2}=\int_3^5\int_0^3 8\,dz\,dx=" + latex(flux_y2),
+    r"\Phi_{y=0}=\int_3^5\int_0^3 0\,dz\,dx=" + latex(flux_y0),
+    r"\Phi_{z=3}=\int_3^5\int_0^2 27\,dy\,dx=" + latex(flux_z3),
+    r"\Phi_{z=0}=\int_3^5\int_0^2 0\,dy\,dx=" + latex(flux_z0)
+]
+
+display(Math(r"\begin{aligned}" + r"\\".join(face_lines) + r"\end{aligned}"))
+```
+
+The limits in each displayed integral describe the corresponding face: for example, on $x=5$, the remaining coordinates range over $0\le y\le2$ and $0\le z\le3$. The figure below shows the box’s footprint in the $xy$-plane; its label marks the total flux, and the annotation gives the height range.
+
+## Step 4: Add the face fluxes and check
+
+Add the six face contributions. The total should agree with the volume-integral result.
+
+```sage
+total_direct = flux_x5 + flux_x3 + flux_y2 + flux_y0 + flux_z3 + flux_z0
+difference = total_direct - total_div
+
+display(Math(
+    r"\Phi_{\mathrm{direct}}="
+    + latex(flux_x5) + r"+"
+    + latex(flux_x3) + r"+"
+    + latex(flux_y2) + r"+"
+    + latex(flux_y0) + r"+"
+    + latex(flux_z3) + r"+"
+    + latex(flux_z0) + r"="
+    + latex(total_direct)
+))
+display(Math(
+    r"\Phi_{\mathrm{direct}}-\Phi_{\mathrm{Divergence}}="
+    + latex(difference)
+))
+
+g = polygon([(3, 0), (5, 0), (5, 2), (3, 2)],
+            color="lightblue", alpha=0.7)
+g += text(r"$\Phi=" + latex(total_direct) + r"$",
+          (4, 1), fontsize=14, color="darkred")
+g += text(r"$0\leq z\leq3$", (4, 2.35), fontsize=12)
+g.axes_labels([r"$x$", r"$y$"])
+g.show(xmin=2.5, xmax=5.5, ymin=-0.3, ymax=2.8, aspect_ratio=1)
+```
+
+The shaded rectangle represents the box’s footprint, with the height range shown above it. Its label gives the total outward flux; the zero difference confirms that the two methods agree.
+
+```sage
+ANSWERS = [
+    4*x + 4*y + 6*z, total_div,
+    3, 5, 0, 2, 0, 3,
+    50, flux_x5, 0, 2, 0, 3,
+    -18, flux_x3, 0, 2, 0, 3,
+    8, flux_y2, 3, 5, 0, 3,
+    0, flux_y0, 3, 5, 0, 3,
+    27, flux_z3, 3, 5, 0, 2,
+    0, flux_z0, 3, 5, 0, 2,
+    total_direct
+]
+```
+
+## Summary
+
+The Divergence Theorem calculation uses $\nabla\cdot\vec F=4x+4y+6z$ over $3\le x\le5$, $0\le y\le2$, and $0\le z\le3$, giving total flux $348$.
+
+| Face | Integrand and limits | Flux |
+|---|---|---:|
+| $x=5$ | $\displaystyle\int_0^2\int_0^3 50\,dz\,dy$ | $300$ |
+| $x=3$ | $\displaystyle\int_0^2\int_0^3 (-18)\,dz\,dy$ | $-108$ |
+| $y=2$ | $\displaystyle\int_3^5\int_0^3 8\,dz\,dx$ | $48$ |
+| $y=0$ | $\displaystyle\int_3^5\int_0^3 0\,dz\,dx$ | $0$ |
+| $z=3$ | $\displaystyle\int_3^5\int_0^2 27\,dy\,dx$ | $108$ |
+| $z=0$ | $\displaystyle\int_3^5\int_0^2 0\,dy\,dx$ | $0$ |
+
+Thus, $\displaystyle\int_S\vec F\cdot d\vec A=348$ by both methods.
+
+### What you learned
+
+- You will be able to find the divergence and integrate it over a box.
+- You will be able to use outward directions to determine the signs of face fluxes.
+- You will be able to add the face contributions and compare them with the Divergence Theorem result.
+
+### Watch out for
+
+The most common mistake is to use the same outward direction on opposite faces. The outward normal changes sign between the two faces, even though the field component itself may be positive.
+
+baseline: accepted, verifier unverifiable, answers ['4*x + 4*y + 6*z', '348', '3', '5', '0', '2', '0', '3', '50', '300', '0', '2', '0', '3', '-18', '-108', '0', '2', '0', '3', '8', '48', '3', '5', '0', '3', '0', '0', '3', '5', '0', '3', '27', '108', '3', '5', '0', '2', '0', '0', '3', '5', '0', '2', '348'], error None

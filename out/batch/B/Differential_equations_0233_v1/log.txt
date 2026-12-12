@@ -1,0 +1,190 @@
+# Solving a Piecewise-Forced Differential Equation with Laplace Transforms
+
+## What you will learn
+
+- You will be able to represent a force that switches off using a delayed unit step.
+- You will be able to use Laplace transforms to solve a second-order initial value problem.
+- You will be able to apply the time-shift rule to find the inverse transform.
+
+These skills are useful when a system is affected by an input that starts or stops at a particular time, such as a motor switching off or a signal being sent for a limited duration.
+
+## The big idea
+
+A faucet can run with a flow that increases steadily, then be shut off after one minute. A delayed second flow can cancel the original flow after that moment. For example, if the flow has reached one unit at the one-minute mark, the delayed cancellation removes one unit from then on.
+
+The original increasing flow is $t$, and the delayed cancellation is $\bigl((t-1)+1\bigr)u(t-1)$, so the full input is
+$$
+t-\bigl((t-1)+1\bigr)u(t-1).
+$$
+Here, $u(t-1)$ switches on at $t=1$. This story explains how the input switches off; it does not explain the differential equation’s response to that input.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Represent the shutoff using a delayed correction. | $f(t)=t-\bigl((t-1)+1\bigr)u(t-1)$ |
+| 2 | Transform the input and solve for the output transform. | $Y(s)=\dfrac{\mathcal{L}\{f(t)\}}{s^2+10s+41}$ |
+| 3 | Invert the pieces that appear in the transform. | $\mathcal{L}^{-1}\left\{\dfrac{1}{s^2(s^2+10s+41)}\right\}$ and $\mathcal{L}^{-1}\left\{\dfrac{s}{s^2(s^2+10s+41)}\right\}$ |
+| 4 | Apply the time shift and plot the solution. | $y(t)=F(t)-u(t-1)K(t-1)$ |
+
+## Step 1: Represent the force that switches off
+
+The input equals $t$ before $t=1$ and zero afterward. The delayed correction subtracts the original input’s value and its continued increase after the switch time. In SageMath, we will use the Laplace shift rule directly.
+
+```sage
+var('s')
+D = s^2 + 10*s + 41
+
+# Transform of t - ((t - 1) + 1)u(t - 1)
+forcing_transform = 1/s^2 - exp(-s)*(1/s^2 + 1/s)
+
+show(Math(
+    r"\text{Transform of the input: }\mathcal{L}\{f(t)\}="
+    + latex(forcing_transform)
+))
+```
+
+The initial values are both zero, so the transformed derivatives contribute no extra terms. Thus, we divide the transformed input by the differential equation’s characteristic expression, $s^2+10s+41$.
+
+## Step 2: Solve for $Y(s)$
+
+Use the transformed equation to solve for $Y(s)$. The result is the answer to the first blank.
+
+```sage
+Y = forcing_transform / D
+
+show(Math(
+    r"\text{Answer (1): }\boxed{Y(s)=" + latex(Y) + r"}"
+))
+```
+
+To invert this expression, separate the undelayed part from the delayed part. The two rational pieces needed for the inverse transform are the ones provided in the problem.
+
+## Step 3: Invert the rational pieces
+
+Let $F(t)$ be the inverse transform of $\dfrac{1}{s^2(s^2+10s+41)}$, and let $G(t)$ be the inverse transform of $\dfrac{s}{s^2(s^2+10s+41)}$. The delayed part of $Y(s)$ involves their sum, so we define $K(t)=F(t)+G(t)$.
+
+```sage
+var('t')
+
+F_t = (t/41 - 10/1681
+       + exp(-5*t)*(10/1681*cos(4*t) + 9/6724*sin(4*t)))
+
+G_t = (1/41
+       - exp(-5*t)*(1/41*cos(4*t) + 5/164*sin(4*t)))
+
+K_t = expand(F_t + G_t)
+
+show(Math(
+    r"\text{Undelayed inverse }F(t):\quad F(t)=" + latex(F_t)
+))
+show(Math(
+    r"\text{Delayed correction }K(t)=F(t)+G(t):\quad K(t)="
+    + latex(K_t)
+))
+```
+
+The time-shift rule says that multiplying a transform by $e^{-s}$ delays its inverse by one unit of time and multiplies it by $u(t-1)$. Apply that rule to the delayed correction.
+
+## Step 4: Apply the shift and plot the solution
+
+The solution is $F(t)$ before the switch, with the delayed correction subtracted from $t=1$ onward. The unit step $u(t-1)$ is zero before $t=1$ and one after $t=1$.
+
+```sage
+H = function('H')
+y_expr = F_t - H(t - 1)*K_t.subs(t=t - 1)
+
+show(Math(
+    r"\text{Answer (2): }\boxed{y(t)=F(t)-u(t-1)K(t-1)}"
+))
+show(Math(
+    r"\text{where }\quad F(t)=" + latex(F_t)
+    + r",\qquad K(t)=" + latex(K_t)
+))
+```
+
+Before the figure, note that the left panel shows the solution and marks the switching time; the right panel shows the applied input. Look for the change in the input at $t=1$ and the corresponding continuous response curve.
+
+```sage
+def F_value(q):
+    return float(N(F_t.subs(t=q)))
+
+def K_value(q):
+    return float(N(K_t.subs(t=q)))
+
+def y_value(q):
+    if q < 1:
+        return F_value(q)
+    return F_value(q) - K_value(q - 1)
+
+solution_plot = plot(
+    y_value, (t, 0, 4),
+    color='navy', thickness=3,
+    legend_label=r"$y(t)$",
+    axes_labels=[r"$t$", r"$y(t)$"]
+)
+solution_plot += line([(1, 0), (1, 0.14)],
+                      color='gray', linestyle='--')
+solution_plot += text(r"$t=1$", (1.12, 0.125), color='black')
+
+input_plot = plot(t, (t, 0, 1),
+                  color='darkgreen', thickness=3,
+                  legend_label=r"$f(t)$",
+                  axes_labels=[r"$t$", r"$f(t)$"])
+input_plot += line([(1, 0), (4, 0)],
+                   color='darkgreen', thickness=3)
+
+graphics_array([solution_plot, input_plot]).show(figsize=[10, 4])
+```
+
+The input rises until $t=1$ and is zero afterward. The solution remains continuous through the switch because the delayed correction is zero right at its starting time.
+
+## Summary
+
+The answers are
+$$
+\boxed{
+Y(s)=\frac{\dfrac{1}{s^2}-e^{-s}\left(\dfrac{1}{s^2}+\dfrac{1}{s}\right)}
+{s^2+10s+41}
+}
+$$
+and
+$$
+\boxed{
+y(t)=F(t)-u(t-1)K(t-1)
+}
+$$
+where
+$$
+F(t)=\frac{t}{41}-\frac{10}{1681}
++e^{-5t}\left(\frac{10}{1681}\cos(4t)+\frac{9}{6724}\sin(4t)\right)
+$$
+and
+$$
+K(t)=\frac{t}{41}+\frac{31}{1681}
+-e^{-5t}\left(\frac{31}{1681}\cos(4t)+\frac{49}{1681}\sin(4t)\right).
+$$
+
+### What you learned
+
+- You represented a finite-duration input with a delayed unit-step correction.
+- You transformed the differential equation using the zero initial conditions.
+- You used partial fractions and inverse-transform pairs to find the time response.
+- You applied the time-shift rule to account for the switch at $t=1$.
+
+### Watch out for
+
+When shifting a function by one time unit, use the shifted input’s full expression. In this problem, the delayed correction involves both $\dfrac{1}{s^2}$ and $\dfrac{1}{s}$; omitting either changes the solution after $t=1$.
+
+```sage
+ANSWERS = [
+    Y,
+    r"\frac{t}{41}-\frac{10}{1681}"
+    r"+e^{-5t}\left(\frac{10}{1681}\cos(4t)+\frac{9}{6724}\sin(4t)\right)"
+    r"-u(t-1)\left[\frac{t-1}{41}+\frac{31}{1681}"
+    r"-e^{-5(t-1)}\left(\frac{31}{1681}\cos(4(t-1))"
+    r"+\frac{49}{1681}\sin(4(t-1))\right)\right]"
+]
+```
+
+baseline: accepted, verifier unverifiable, answers ['-((1/s + 1/s^2)*e^(-s) - 1/s^2)/(s^2 + 10*s + 41)', '\\frac{t}{41}-\\frac{10}{1681}+e^{-5t}\\left(\\frac{10}{1681}\\cos(4t)+\\frac{9}{6724}\\sin(4t)\\right)-u(t-1)\\left[\\frac{t-1}{41}+\\frac{31}{1681}-e^{-5(t-1)}\\left(\\frac{31}{1681}\\cos(4(t-1))+\\frac{49}{1681}\\sin(4(t-1))\\right)\\right]'], error None

@@ -1,0 +1,169 @@
+# Finding Extrema on a Circular Disk with Level Curves and Gradients
+
+## What you will learn
+
+- You will be able to use a gradient to identify possible extrema.
+- You will be able to compare interior critical points with boundary values.
+- You will be able to interpret level curves and gradients on a graph.
+
+This skill matters because many optimization problems are solved by checking both the inside of a region and its boundary.
+
+## The big idea
+
+On a park map, paths marked at the same height keep you at the same height. An arrow pointing steeply uphill crosses those paths. For example, a path marked $10$ meters is just as high as another path marked $10$ meters.
+
+Paths at the same height correspond to level curves of $f(x,y)=x+y+4$, $f(x,y)=4x^2+5y^2$, or $f(x,y)=4x^2-5y^2$; the uphill arrows correspond to their gradients. The circular park is the region $x^2+y^2\leq 1$. The park story does not do the algebra needed to find the extrema of each function.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find interior points where the function has no uphill direction. | Solve $\nabla f=\mathbf{0}$ inside $x^2+y^2<1$. |
+| 2 | Same-height paths meet the edge: find the extrema for the linear function. | Check where $\nabla f_A$ is parallel to $(x,y)$ on $x^2+y^2=1$. |
+| 3 | Compare the inside and the edge for the first quadratic function. | Evaluate $f_B$ at interior critical points and on $x^2+y^2=1$. |
+| 4 | Compare the inside and the edge for the second quadratic function. | Evaluate $f_C$ at interior critical points and on $x^2+y^2=1$. |
+
+## Step 1: Find the interior critical points
+
+At an interior maximum or minimum, the gradient must be zero. First compute each gradient; then we will compare any such interior points with the boundary.
+
+```sage
+var('x y')
+
+fA = x + y + 4
+fB = 4*x^2 + 5*y^2
+fC = 4*x^2 - 5*y^2
+
+gradA = vector([diff(fA, x), diff(fA, y)])
+gradB = vector([diff(fB, x), diff(fB, y)])
+gradC = vector([diff(fC, x), diff(fC, y)])
+
+display(Math(
+    r"\nabla f_A = " + latex(gradA) +
+    r",\qquad \nabla f_B = " + latex(gradB) +
+    r",\qquad \nabla f_C = " + latex(gradC)
+))
+```
+
+The gradient of $f_A$ is never zero, so it has no interior critical point. The gradients of $f_B$ and $f_C$ are zero at $(0,0)$, which is inside the disk.
+
+Before the figure, look for the unit circle, the level curves inside it, and the marked points where each function reaches its highest and lowest values.
+
+```sage
+pA = contour_plot(
+    fA, (x, -1, 1), (y, -1, 1),
+    contours=[2.6, 3, 4, 5, 5.4],
+    fill=False, plot_points=100, cmap='coolwarm'
+)
+pA += circle((0, 0), 1, color='black', thickness=2)
+pA += point((1/sqrt(2), 1/sqrt(2)), color='red', size=45)
+pA += point((-1/sqrt(2), -1/sqrt(2)), color='red', size=45)
+pA += text(r"$4+\sqrt{2}$", (0.25, 0.9), color='red', fontsize=10)
+pA += text(r"$4-\sqrt{2}$", (-0.8, -0.85), color='red', fontsize=10)
+pA += text(r"$f_A(x,y)=x+y+4$", (0, 1.2), fontsize=11)
+
+pB = contour_plot(
+    fB, (x, -1, 1), (y, -1, 1),
+    contours=[0.5, 1, 2, 3, 4, 5],
+    fill=False, plot_points=100, cmap='coolwarm'
+)
+pB += circle((0, 0), 1, color='black', thickness=2)
+pB += point((0, 0), color='red', size=45)
+pB += point((0, 1), color='red', size=45)
+pB += point((0, -1), color='red', size=45)
+pB += text(r"$0$", (0.12, 0.12), color='red', fontsize=10)
+pB += text(r"$5$", (0.15, 0.85), color='red', fontsize=10)
+pB += text(r"$f_B(x,y)=4x^2+5y^2$", (0, 1.2), fontsize=11)
+
+pC = contour_plot(
+    fC, (x, -1, 1), (y, -1, 1),
+    contours=[-5, -4, -2, 0, 2, 4],
+    fill=False, plot_points=100, cmap='coolwarm'
+)
+pC += circle((0, 0), 1, color='black', thickness=2)
+pC += point((0, 0), color='red', size=45)
+pC += point((1, 0), color='red', size=45)
+pC += point((-1, 0), color='red', size=45)
+pC += point((0, 1), color='red', size=45)
+pC += point((0, -1), color='red', size=45)
+pC += text(r"$4$", (0.75, 0.12), color='red', fontsize=10)
+pC += text(r"$-5$", (0.15, 0.85), color='red', fontsize=10)
+pC += text(r"$f_C(x,y)=4x^2-5y^2$", (0, 1.2), fontsize=11)
+
+graphics_array([[pA, pB, pC]]).show(figsize=[12, 4], aspect_ratio=1)
+```
+
+The black circle is the boundary of the disk; consider only the parts of the level curves inside it. The red points mark the extrema, and the labels give their values.
+
+## Step 2: Find the maximum and minimum of the linear function
+
+The gradient of $f_A$ points in the direction of greatest increase. On the circular boundary, the extreme points occur where that direction aligns with the radius. Since $\nabla f_A=(1,1)$, those points are $(1/\sqrt{2},1/\sqrt{2})$ and $(-1/\sqrt{2},-1/\sqrt{2})$.
+
+```sage
+r = 1/sqrt(2)
+
+a_max = fA.subs({x: r, y: r}).simplify_full()
+a_min = fA.subs({x: -r, y: -r}).simplify_full()
+
+display(Math(
+    r"\text{Maximum value of } f_A: \quad " + latex(a_max) +
+    r"\qquad \text{Minimum value of } f_A: \quad " + latex(a_min)
+))
+```
+
+## Step 3: Find the maximum and minimum of the first quadratic function
+
+For $f_B$, the level curves are ellipses. On the boundary, $x^2+y^2=1$, so $f_B=4+y^2$, which ranges from $4$ to $5$. The interior critical point $(0,0)$ has value $0$, so it gives the global minimum.
+
+```sage
+b_interior = fB.subs({x: 0, y: 0})
+b_boundary_min = fB.subs({x: 1, y: 0})
+b_max = fB.subs({x: 0, y: 1})
+
+display(Math(
+    r"\text{Interior value at }(0,0): \quad " + latex(b_interior) +
+    r"\qquad \text{Boundary minimum: } \quad " + latex(b_boundary_min) +
+    r"\qquad \text{Maximum value of }f_B: \quad " + latex(b_max)
+))
+display(Math(r"\text{Minimum value of }f_B: \quad " + latex(b_interior)))
+```
+
+## Step 4: Find the maximum and minimum of the second quadratic function
+
+For $f_C$, the level curves are hyperbolas. On the boundary, substitute $x^2=1-y^2$ to get $f_C=4-9y^2$, whose largest and smallest values are $4$ and $-5$. The interior critical value is $0$, so it is not more extreme than either boundary value.
+
+```sage
+c_interior = fC.subs({x: 0, y: 0})
+c_max = fC.subs({x: 1, y: 0})
+c_min = fC.subs({x: 0, y: 1})
+
+display(Math(
+    r"\text{Interior value at }(0,0): \quad " + latex(c_interior) +
+    r"\qquad \text{Maximum value of }f_C: \quad " + latex(c_max) +
+    r"\qquad \text{Minimum value of }f_C: \quad " + latex(c_min)
+))
+```
+
+```sage
+ANSWERS = [4 + sqrt(2), 4 - sqrt(2), 5, 0, 4, -5]
+```
+
+## Summary
+
+The answers, in blank order, are:
+
+- For $f_A(x,y)=x+y+4$, the maximum is $4+\sqrt{2}$ and the minimum is $4-\sqrt{2}$.
+- For $f_B(x,y)=4x^2+5y^2$, the maximum is $5$ and the minimum is $0$.
+- For $f_C(x,y)=4x^2-5y^2$, the maximum is $4$ and the minimum is $-5$.
+
+### What you learned
+
+- You will be able to use a gradient to identify possible extrema.
+- You will be able to compare interior critical points with boundary values.
+- You will be able to interpret level curves and gradients on a graph.
+
+### Watch out for
+
+Do not check only the boundary: an interior critical point can give a global extreme, as the minimum of $f_B$ does.
+
+baseline: accepted, verifier unverifiable, answers ['sqrt(2) + 4', '-sqrt(2) + 4', '5', '0', '4', '-5'], error None

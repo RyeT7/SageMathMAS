@@ -1,0 +1,101 @@
+# Evaluating an Improper Integral with SageMath
+
+## What you will learn
+
+- You will be able to recognize when an integral with an infinite endpoint needs a limit.
+- You will be able to use a substitution to find an antiderivative.
+- You will be able to use SageMath to check convergence and report an exact value.
+
+This skill is useful for finding whether an amount accumulated over an unlimited time or distance is finite.
+
+## The big idea
+
+A phone keeps receiving a file while its background download slows. The amount received is all the little pieces added together. If it receives 3 megabytes each second for 2 seconds, it gets 6 megabytes.
+
+- Download rate at time $x$ = $3x^2e^{-x^3}$.
+- All downloads from time $2$ onward = $\int_{2}^{\infty}3x^2e^{-x^3}\,dx$.
+
+The story explains accumulated amount, not the formula for the rate or how to integrate it.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Sketch the rate and identify the accumulated amount. | $\int_{2}^{\infty}3x^2e^{-x^3}\,dx$ |
+| 2 | Find an antiderivative using a substitution. | $u=x^3$ |
+| 3 | Evaluate up to a finite endpoint, then take its limit. | $\lim_{T\to\infty}\int_{2}^{T}3x^2e^{-x^3}\,dx$ |
+
+## Step 1: Visualize the accumulation
+
+Does the download total settle? We graph the rate from $x=2$ onward; the shaded region represents the requested accumulation (the picture is cropped at $x=5$).
+
+```sage
+var('x')
+f = 3*x^2*exp(-x^3)
+
+xs = [2.0 + 3.0*i/300 for i in range(301)]
+ys = [float(3*a^2*exp(-a^3)) for a in xs]
+
+area = polygon([(2, 0)] + list(zip(xs, ys)) + [(5, 0)],
+               color='orange', alpha=0.35)
+curve = plot(f, (x, 2, 5), color='navy', thickness=2)
+start_line = line([(2, 0), (2, ys[0])],
+                  color='black', linestyle='dashed')
+label = text(r"$\int_{2}^{\infty}3x^{2}e^{-x^{3}}\,dx$",
+             (2.2, 0.00165), fontsize=10)
+
+picture = area + curve + start_line + label
+picture.axes_labels([r"$x$", r"$3x^{2}e^{-x^{3}}$"])
+picture.show(xmin=1.8, xmax=5.2, ymin=0, ymax=0.0025)
+```
+
+## Step 2: Find an antiderivative
+
+Use $u=x^3$, so $du=3x^2\,dx$; this matches the factor multiplying the exponential. This gives an antiderivative for the integrand.
+
+```sage
+F = integral(f, x)
+display(Math(r"\text{Antiderivative: }\quad " + latex(F)))
+```
+
+## Step 3: Take the limit
+
+Replace infinity by a finite endpoint $T$, subtract the value at $x=2$, then send $T$ to infinity. A finite limit means the improper integral converges.
+
+```sage
+var('T')
+
+truncated = (F.subs(x=T) - F.subs(x=2)).simplify_full()
+display(Math(
+    r"\int_{2}^{T}3x^{2}e^{-x^{3}}\,dx = " + latex(truncated)
+))
+
+limit_value = limit(truncated, T=oo)
+FINAL_ANSWER = limit_value
+
+display(Math(
+    r"\lim_{T\to\infty}\int_{2}^{T}3x^{2}e^{-x^{3}}\,dx"
+    r" = \boxed{" + latex(FINAL_ANSWER) + r"}"
+))
+display(Math(
+    r"\text{The limit is finite, so the integral converges.}"
+))
+
+ANSWERS = [FINAL_ANSWER]
+```
+
+## Summary
+
+The integral converges, and the answer for the blank is $\boxed{e^{-8}}$.
+
+### What you learned
+
+- An infinite endpoint means the integral must be evaluated using a limit.
+- The substitution $u=x^3$ matches the factor $3x^2$ in the integrand.
+- SageMath can evaluate the limit and show that the integral has the exact value $e^{-8}$.
+
+### Watch out for
+
+Do not substitute infinity as an ordinary number. Take a limit, and include the subtraction at the lower endpoint.
+
+baseline: accepted, verifier verified, answers ['e^(-8)'], error None

@@ -1,0 +1,148 @@
+# Solving a Vector Equation by Matching Coordinates
+
+## What you will learn
+
+- You will be able to turn a vector equation into a system of scalar equations.
+- You will be able to solve for the coefficients in a linear combination.
+- You will be able to check a proposed solution against every coordinate.
+
+This skill is useful whenever you need to determine how much of each given vector makes a target vector.
+
+## The big idea
+
+A delivery robot tracks changes in its position: east-west, north-south, and floor level. Two programmed moves can be repeated forward or reversed, and the robot reaches its target only when all three recorded changes match. For example, a change of 2 east followed by 3 more east gives a total change of 5 east.
+
+Robot's target change = $\begin{bmatrix}5\\2\\7\end{bmatrix}$  
+First programmed move = $\begin{bmatrix}1\\1\\2\end{bmatrix}$, and second programmed move = $\begin{bmatrix}2\\-1\\1\end{bmatrix}$
+
+The story illustrates matching coordinates; it does not explain how to find the amounts of each move.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Match each recorded direction. | $\begin{bmatrix}5\\2\\7\end{bmatrix}=a\begin{bmatrix}1\\1\\2\end{bmatrix}+b\begin{bmatrix}2\\-1\\1\end{bmatrix}$ |
+| 2 | Solve the first two coordinate equations for the coefficients. | $\begin{cases}a+2b=5\\a-b=2\end{cases}$ |
+| 3 | Check the remaining coordinate and report the values. | $2a+b=7$ |
+
+## Step 1: Translate the vector equation into coordinate equations
+
+Equal vectors have equal entries in each position. Applying that idea gives three equations, one for each coordinate.
+
+```sage
+a, b = var('a b')
+
+A = matrix(ZZ, [
+    [1,  2],
+    [1, -1],
+    [2,  1]
+])
+target = vector(ZZ, [5, 2, 7])
+
+display(Math(
+    r"\text{Coordinate equations: }\quad "
+    r"\begin{aligned}"
+    r"a+2b&=5\\"
+    r"a-b&=2\\"
+    r"2a+b&=7"
+    r"\end{aligned}"
+))
+```
+
+## Step 2: Solve the first two equations
+
+The first two coordinate equations determine the candidate values of $a$ and $b$. We solve them together using exact arithmetic.
+
+```sage
+A2 = matrix(QQ, [
+    [1,  2],
+    [1, -1]
+])
+target2 = vector(QQ, [5, 2])
+
+sol2 = A2.solve_right(target2)
+
+display(Math(
+    r"\text{Candidate coefficients: }\quad "
+    r"a=" + latex(sol2[0]) + r",\qquad "
+    r"b=" + latex(sol2[1])
+))
+```
+
+The graph shows all three coordinate equations in the $(a,b)$-plane. Look for the marked point where the lines meet; it represents the coefficients that satisfy every coordinate equation.
+
+```sage
+aa = var('aa')
+
+line1 = plot( (5 - aa)/2, (aa, -1, 7), color='navy', thickness=2)
+line2 = plot( aa - 2,     (aa, -1, 7), color='darkgreen', thickness=2)
+line3 = plot( 7 - 2*aa,   (aa, -1, 7), color='darkred', thickness=2)
+
+answer_point = point((sol2[0], sol2[1]), color='black', size=45)
+labels = (
+    text(r"$a+2b=5$", (0.4, 2.7), color='navy', fontsize=12)
+    + text(r"$a-b=2$", (0.4, -1.8), color='darkgreen', fontsize=12)
+    + text(r"$2a+b=7$", (0.7, 5.2), color='darkred', fontsize=12)
+    + text(r"$(a,b)=(3,1)$", (3.25, 1.5), color='black', fontsize=12)
+)
+
+figure = line1 + line2 + line3 + answer_point + labels
+figure.show(
+    xmin=-1, xmax=7, ymin=-3, ymax=6,
+    axes_labels=[r'$a$', r'$b$']
+)
+```
+
+All three lines meet at the labeled point, so the candidate values satisfy all three coordinate equations.
+
+## Step 3: Check the remaining coordinate
+
+The first two equations gave a candidate solution. Now substitute it into the full vector expression to verify that every coordinate matches the target.
+
+```sage
+candidate = vector(QQ, sol2)
+computed_target = A * candidate
+residual = computed_target - target
+
+display(Math(
+    r"\text{Full check: }\quad "
+    r"\begin{bmatrix}1&2\\1&-1\\2&1\end{bmatrix}"
+    + latex(candidate.column())
+    + r"="
+    + latex(computed_target.column())
+    + r"="
+    + latex(target.column())
+))
+
+display(Math(
+    r"\text{Difference from the target: }\quad "
+    + latex(residual.column())
+    + r"=\begin{bmatrix}0\\0\\0\end{bmatrix}"
+))
+```
+
+## Summary
+
+The coefficients are $a=3$ and $b=1$.
+
+### What you learned
+
+- A vector equation can be rewritten as one scalar equation for each coordinate.
+- Solving a pair of coordinate equations gives candidate coefficients.
+- Substituting into the full vector equation checks every coordinate.
+
+### Watch out for
+
+Do not stop after solving only some of the coordinate equations. Always check the remaining coordinates too.
+
+```sage
+ANSWERS = [sol2[0], sol2[1]]
+FINAL_ANSWER = vector(QQ, ANSWERS)
+
+display(Math(
+    r"\boxed{a=" + latex(ANSWERS[0])
+    + r",\qquad b=" + latex(ANSWERS[1]) + r"}"
+))
+```
+
+baseline: accepted, verifier verified, answers ['3', '1'], error None

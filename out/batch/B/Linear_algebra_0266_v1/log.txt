@@ -1,0 +1,138 @@
+# Testing Whether a Vector Lies in a Span
+
+## What you will learn
+
+- You will be able to describe the span of two vectors in \(\mathbb{R}^3\).
+- You will be able to test whether a vector belongs to that span.
+- You will be able to use SageMath to check several vectors efficiently.
+
+This skill matters whenever you need to decide whether a vector can be built from a given set of directions.
+
+## The big idea
+
+A flat kitchen counter has a marked surface, and an item is either on it or off it. If the surface check reads \(0\), the item is on the counter; if it reads \(2\), it is off the counter.
+
+- The check \(x-y+2z=0\) = the test for whether \((x,y,z)\) lies in \(\operatorname{span}\left\{\left[\begin{matrix}4\\-2\\-3\end{matrix}\right],\left[\begin{matrix}16\\-12\\-14\end{matrix}\right]\right\}\).
+- A test value other than \(0\) = a vector outside that span.
+
+The counter story does not explain how to find the test; we will calculate it from the two given vectors.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find a test that is zero for every vector in the span. | \(\operatorname{span}\{\mathbf{u}_1,\mathbf{u}_2\}=\{(x,y,z):x-y+2z=0\}\) |
+| 2 | Counter check: apply the test to each listed vector. | \(x-y+2z=0\) means in the span; \(x-y+2z\ne 0\) means outside |
+| 3 | Use the test results to choose the correct options. | Select the vector choices with nonzero test value. |
+
+## Step 1: Find an equation for the span
+
+The cross product of the two given vectors is perpendicular to both. Since the vectors are independent, their span is a plane through the origin, and this perpendicular vector gives a test for that plane.
+
+```sage
+u1 = vector(QQ, [4, -2, -3])
+u2 = vector(QQ, [16, -12, -14])
+
+normal = u1.cross_product(u2)
+
+display(Math(r"\text{A normal vector is }" + latex(normal)))
+display(Math(r"\text{The rank of the two-vector matrix is }" + latex(matrix(QQ, [u1, u2]).rank())))
+
+x, y, z = var('x y z')
+display(Math(r"\text{The span test is }" + latex(x - y + 2*z) + r"=0"))
+```
+
+The normal vector is \((-8,8,-16)\), which is a nonzero multiple of \((1,-1,2)\). Therefore, the plane test is \(x-y+2z=0\). A vector passes the test exactly when it is in the span.
+
+## Step 2: Test each vector choice
+
+For each listed vector, evaluate \(x-y+2z\). A zero result means the vector is in the span; a nonzero result means it is outside.
+
+```sage
+candidates = {
+    "B": vector(QQ, [-3*16, -3*(-12), -3*(-14) + 1]) + 6*u1,
+    "C": vector(QQ, [0, 1, 0]),
+    "D": 6*u2,
+    "E": u1,
+    "F": vector(QQ, [-5*4 + 4, -5*(-2), -5*(-3)]),
+    "G": u2,
+    "H": -3*u2 + 6*u1,
+    "I": vector(QQ, [0, 0, 0]),
+    "J": vector(QQ, [1, 0, 0])
+}
+
+test_values = {
+    choice: v[0] - v[1] + 2*v[2]
+    for choice, v in candidates.items()
+}
+
+display(Math(
+    r"\text{Test values: }\;" +
+    r",\quad ".join(
+        r"\text{" + choice + r"}:\;" + latex(test_values[choice])
+        for choice in candidates
+    )
+))
+
+outside = [choice for choice in candidates if test_values[choice] != 0]
+inside = [choice for choice in candidates if test_values[choice] == 0]
+
+display(Math(
+    r"\text{Outside the span: }\;" +
+    r",\ ".join(r"\text{" + choice + r"}" for choice in outside)
+))
+display(Math(
+    r"\text{In the span: }\;" +
+    r",\ ".join(r"\text{" + choice + r"}" for choice in inside)
+))
+```
+
+The test values show that the vector choices outside the span are \(\text{B}\), \(\text{C}\), \(\text{F}\), and \(\text{J}\). Choices \(\text{D}\), \(\text{E}\), \(\text{G}\), \(\text{H}\), and \(\text{I}\) have test value \(0\), so they are in the span.
+
+Option \(\text{A}\) is not correct: the span is a plane, not all of \(\mathbb{R}^3\). Option \(\text{K}\) is not correct either, because the test tells us which vectors are in the span.
+
+## Step 3: Visualize the test results
+
+Look for the horizontal zero line: points on it represent vectors in the span, and points above or below it represent vectors outside the span.
+
+```sage
+g = line([(0, 0), (10, 0)], color='gray', linestyle='--', thickness=2)
+g += text(r"$x-y+2z=0$", (8, 0.35), color='gray')
+
+for i, choice in enumerate(candidates, start=1):
+    value = test_values[choice]
+    color = 'red' if value != 0 else 'blue'
+    g += point((i, value), size=60, color=color)
+    g += text(choice, (i, value + 0.25), color=color)
+
+show(
+    g,
+    xmin=0, xmax=10,
+    ymin=-1.5, ymax=4.8,
+    axes_labels=("Option", r"$x-y+2z$"),
+    figsize=8
+)
+```
+
+The red points are the nonzero test values, so they mark the vector choices outside the span. The blue points lie on the zero line, so those vectors are in the span.
+
+## Summary
+
+The correct selections are \(\text{B}\), \(\text{C}\), \(\text{F}\), and \(\text{J}\). The span is the plane \(x-y+2z=0\); option \(\text{A}\) is false, and option \(\text{K}\) is false.
+
+### What you learned
+
+- You can use a normal vector to describe a plane spanned by two independent vectors.
+- You can test span membership by evaluating \(x-y+2z\).
+- A zero test value means the vector is in the span; a nonzero value means it is outside.
+
+### Watch out for
+
+A vector made from a scalar multiple or a sum of the given vectors is automatically in their span. Check the test value rather than relying on how complicated the vector looks.
+
+```sage
+ANSWERS = ["B, C, F, J"]
+display(Math(r"\boxed{\text{B, C, F, J}}"))
+```
+
+baseline: accepted, verifier unverifiable, answers ['B, C, F, J'], error None

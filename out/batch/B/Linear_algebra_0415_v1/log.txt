@@ -1,0 +1,132 @@
+# Finding the Kernel and Image of an Orthogonal Projection
+
+## What you will learn
+
+- You will be able to represent an orthogonal projection using a matrix.
+- You will be able to find a projection’s kernel and image.
+- You will be able to check your answers with SageMath.
+
+These skills help connect a geometric transformation to calculations with matrices and vectors.
+
+## The big idea
+
+A ball above a flat floor casts a shadow straight down. The shadow lands on the floor, while the straight-up direction disappears. If a ball is $3$ meters above one tile, its shadow is on that same tile.
+
+- The floor in the scene corresponds to the plane $8x+6y+z=0$.
+- The straight-up direction corresponds to the normal direction $(8,6,1)$; the shadow locations correspond to the image of the projection.
+
+The story explains what the projection keeps and removes; it does not calculate the coordinates of a basis.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Represent the orthogonal projection with a matrix. | $P=I-\dfrac{nn^{\mathsf T}}{n^{\mathsf T}n}$ |
+| 2 | Find the direction the shadow removes. | $\ker(P)=\operatorname{span}\{(8,6,1)\}$ |
+| 3 | Choose two independent vectors in the target plane. | $\operatorname{im}(P)=\{(x,y,z):8x+6y+z=0\}$ |
+| 4 | Check the dimensions and the projection properties. | $\operatorname{rank}(P)=2,\quad \dim\ker(P)=1$ |
+
+## Step 1: Represent the projection
+
+The normal vector to the plane is $n=(8,6,1)$. An orthogonal projection onto a plane removes the component in the normal direction, so its matrix is $P=I-\dfrac{nn^{\mathsf T}}{n^{\mathsf T}n}$.
+
+In the schematic cross-section below, look for the target plane, the normal direction, and a vector landing on the plane. The drawn coordinates are only for the diagram; the plane label and normal direction are the ones from the problem.
+
+```sage
+n = vector(QQ, [8, 6, 1])
+N = matrix(QQ, 3, 1, [8, 6, 1])
+P = identity_matrix(QQ, 3) - (N * N.transpose()) / n.dot_product(n)
+
+show(Math(r"P = " + latex(P)))
+
+g = line([(0, -2.2), (0, 2.2)], color="navy", thickness=3)
+g += arrow((0, 0), (1.7, 0), color="darkred", arrowsize=12)
+g += arrow((0, 0), (1.25, 1.15), color="gray", arrowsize=12)
+g += arrow((0, 0), (0, 1.15), color="blue", arrowsize=12)
+g += line([(0, 1.15), (1.25, 1.15)], color="gray", linestyle="dashed")
+g += point((0, 1.15), color="blue", size=35)
+g += text(r'$\text{Image: }8x+6y+z=0$', (0.25, 2.0), color="navy", fontsize=11)
+g += text(r'$\ker(P):\operatorname{span}\{(8,6,1)\}$', (0.35, -0.35), color="darkred", fontsize=10)
+g += text(r'$\vec{v}$', (1.25, 1.45), color="gray", fontsize=11)
+g += text(r'$P(\vec{v})$', (-0.7, 1.35), color="blue", fontsize=11)
+g.show(aspect_ratio=1, axes=False)
+```
+
+The figure shows the projection landing on the plane and the normal direction lying in the kernel. The matrix output gives the exact transformation.
+
+## Step 2: Find the kernel
+
+The kernel consists of vectors that the projection sends to zero. Since the projection removes the normal component, the normal vector $(8,6,1)$ spans the kernel.
+
+```sage
+kernel_basis = [n]
+
+assert P * n == zero_vector(QQ, 3)
+
+show(Math(
+    r"\text{Kernel basis: }\left\{" + latex(n) + r"\right\}"
+))
+```
+
+## Step 3: Find the image
+
+The image is the target plane itself. From $8x+6y+z=0$, we can write $z=-8x-6y$. Setting $(x,y)=(1,0)$ and $(x,y)=(0,1)$ gives two independent vectors in the plane.
+
+```sage
+image_basis = [
+    vector(QQ, [1, 0, -8]),
+    vector(QQ, [0, 1, -6])
+]
+
+assert all(8*v[0] + 6*v[1] + v[2] == 0 for v in image_basis)
+assert all(P * v == v for v in image_basis)
+
+show(Math(
+    r"\text{Image basis: }\left\{" +
+    latex(image_basis[0]) + r",\ " + latex(image_basis[1]) +
+    r"\right\}"
+))
+```
+
+## Step 4: Check the results
+
+The projection has rank $2$, so its image is two-dimensional. Its kernel is one-dimensional, and the projection matrix is symmetric and idempotent, as an orthogonal projection should be.
+
+```sage
+rank_P = P.rank()
+nullity_P = len(P.right_kernel().basis())
+
+show(Math(
+    r"\operatorname{rank}(P)=" + latex(rank_P) +
+    r",\qquad \dim\ker(P)=" + latex(nullity_P)
+))
+
+show(Math(
+    r"P^2=P:\quad " +
+    (r"\text{yes}" if P^2 == P else r"\text{no}") +
+    r",\qquad P^{\mathsf T}=P:\quad " +
+    (r"\text{yes}" if P.transpose() == P else r"\text{no}")
+))
+
+A = P
+ANSWERS = [8, 6, 1, 1, 0, -8, 0, 1, -6]
+FINAL_ANSWER = A.right_kernel().basis()
+```
+
+## Summary
+
+A basis for the kernel is $\left\{\begin{bmatrix}8\\6\\1\end{bmatrix}\right\}$.  
+A basis for the image is $\left\{\begin{bmatrix}1\\0\\-8\end{bmatrix},\begin{bmatrix}0\\1\\-6\end{bmatrix}\right\}$.
+
+### What you learned
+
+- The normal direction to the plane is removed by the projection, so it spans the kernel.
+- The image of the projection is the target plane.
+- Solving the plane equation for one coordinate gives convenient basis vectors.
+- SageMath can check the matrix, basis vectors, and dimensions.
+
+### Watch out for
+
+The normal vector belongs in the kernel, not in a basis for the image: it is perpendicular to the plane rather than lying in it.
+
+baseline: accepted, verifier verified, answers ['8', '6', '1', '1', '0', '-8', '0', '1', '-6'], error None

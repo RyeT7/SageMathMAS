@@ -1,0 +1,141 @@
+# Estimating Paint for a Hemispherical Dome
+
+## What you will learn
+
+- You will be able to convert measurements to consistent units.
+- You will be able to use a derivative to estimate the change in a quantity.
+- You will be able to interpret the estimate and express it in the requested units.
+
+Linear approximation is useful when a small change is hard to calculate exactly, but its effect can be estimated from how quickly a quantity changes.
+
+## The big idea
+
+A paintbrush leaves a thin layer over a rounded roof. If a patch measuring $10\,\mathrm{cm}^2$ gets a layer $2\,\mathrm{cm}$ thick, it takes about $20\,\mathrm{cm}^3$ of paint.
+
+- Curved dome surface $= 2\pi(3000\,\mathrm{cm})^2$.
+- Thin paint layer’s volume $\approx 2\pi(3000\,\mathrm{cm})^2(0.080000\,\mathrm{cm})$.
+
+The story does not account for paint lost to spills or absorbed by the surface.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Convert the measurements to centimeters and find the radius. | $r=\dfrac{60.000\,\mathrm{m}\cdot100\,\mathrm{cm/m}}{2}$ |
+| 2 | Model the dome’s volume and find how fast it changes with radius. | $V(r)=\dfrac{2}{3}\pi r^3,\quad V'(r)=2\pi r^2$ |
+| 3 | Left or right of the shop? Here, a thin layer adds volume according to surface area times thickness. | $\Delta V\approx V'(r)\Delta r$ |
+| 4 | Draw the coat as a region and report the estimated volume. | $\Delta V\text{ in }\mathrm{cm}^3$ |
+
+### Step 1: Convert the measurements
+
+The diameter and coat thickness must use the same units. The radius is half the diameter.
+
+```sage
+diameter_cm = 60 * 100
+radius_cm = diameter_cm / 2
+thickness_cm = QQ(8) / 100
+
+display(Math(
+    r"\text{Radius: } r = " + latex(radius_cm) + r"\,\mathrm{cm}"
+))
+display(Math(
+    r"\text{Coat thickness: } \Delta r = " + latex(thickness_cm) + r"\,\mathrm{cm}"
+))
+```
+
+### Step 2: Model the hemisphere
+
+The volume of a hemisphere with radius $r$ is $V(r)=\frac{2}{3}\pi r^3$. Its derivative tells us how much the volume changes for a small change in radius.
+
+```sage
+var('r')
+V = QQ(2) / 3 * pi * r^3
+dV_dr = diff(V, r)
+
+display(Math(r"\text{Hemisphere volume: } V(r) = " + latex(V)))
+display(Math(r"\text{Rate of volume change: } V'(r) = " + latex(dV_dr)))
+```
+
+### Step 3: Apply the linear approximation
+
+For a small increase in radius, the volume increase is approximately the derivative at the original radius times that increase. Substitute the radius and coat thickness in centimeters.
+
+```sage
+paint_estimate = dV_dr.subs(r=radius_cm) * thickness_cm
+paint_approx = paint_estimate.n(digits=10)
+
+display(Math(
+    r"\text{Estimated paint volume: } \Delta V \approx "
+    + latex(paint_estimate) + r"\,\mathrm{cm}^3"
+))
+display(Math(
+    r"\text{Decimal estimate: } \Delta V \approx "
+    + latex(paint_approx) + r"\,\mathrm{cm}^3"
+))
+```
+
+Before the figure, note that the coat thickness is exaggerated so the thin layer can be seen. The highlighted region represents the paint on the curved dome surface.
+
+```sage
+radius_m = 30
+drawn_coat_width_m = 3  # Exaggerated for visibility; not the actual coat thickness.
+
+outer_points = [
+    (float((radius_m + drawn_coat_width_m) * cos(pi * i / 100)),
+     float((radius_m + drawn_coat_width_m) * sin(pi * i / 100)))
+    for i in range(101)
+]
+inner_points = [
+    (float(radius_m * cos(pi * i / 100)),
+     float(radius_m * sin(pi * i / 100)))
+    for i in range(101)
+]
+
+dome = polygon(inner_points + [(radius_m, 0)], color="lightblue", alpha=0.8)
+paint_layer = polygon(outer_points + list(reversed(inner_points)),
+                      color="orange", alpha=0.8)
+
+diagram = (
+    dome
+    + paint_layer
+    + text("dome", (0, 12), color="navy", fontsize=12)
+    + text("paint layer (not to scale)", (20, 35), color="darkred", fontsize=10)
+    + line([(-radius_m, -2), (radius_m, -2)], color="black")
+)
+
+show(
+    diagram,
+    aspect_ratio=1,
+    axes_labels=["horizontal position (m)", "height (m)"],
+    xmin=-38, xmax=48, ymin=-6, ymax=42
+)
+```
+
+The orange band marks the thin coat along the curved surface. The estimate is about $4{,}523{,}893.421\,\mathrm{cm}^3$ of paint.
+
+## Summary
+
+The linear approximation gives an estimated paint volume of
+
+$$
+\boxed{1{,}440{,}000\pi\,\mathrm{cm}^3
+\approx 4{,}523{,}893.421\,\mathrm{cm}^3}.
+$$
+
+### What you learned
+
+- You converted the dome’s diameter to centimeters before using the coat thickness.
+- You used the hemisphere volume function $V(r)=\frac{2}{3}\pi r^3$.
+- You used $V'(r)\Delta r$ to estimate the small increase in volume.
+- You expressed the result in cubic centimeters.
+
+### Watch out for
+
+Keep units consistent: do not combine a radius in meters with a thickness in centimeters.
+
+```sage
+ANSWERS = [paint_estimate]
+FINAL_ANSWER = paint_estimate
+```
+
+baseline: accepted, verifier verified, answers ['1440000*pi'], error None

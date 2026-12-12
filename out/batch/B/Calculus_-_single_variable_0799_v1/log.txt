@@ -1,0 +1,110 @@
+# Present and Future Values of a Continuous Income Stream
+
+## What you will learn
+
+- You will be able to model a continuous income stream using integrals.
+- You will be able to find its value at the beginning and end of a time period.
+- You will be able to use SageMath to evaluate and round the results.
+
+These skills help you compare income received at different times when interest is accumulating continuously.
+
+## The big idea
+
+Imagine a steady paycheck arriving while you work through five years. Money that arrives early has more time in a savings account than money that arrives near the end. For example, a dollar arriving today becomes about $1.07 after one year at this rate.
+
+- Income arriving at a steady rate of \(3500\) dollars per year = the flow rate \(3500\).
+- The value today of income arriving at time \(t\) = \(3500e^{-0.07t}\,dt\); its value at year \(5\) = \(3500e^{0.07(5-t)}\,dt\).
+
+This story does not account for taxes or changes in the income rate.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Represent the steady income over the five-year period. | \(3500\,dt\), for \(0\leq t\leq 5\) |
+| 2 | Find what each payment is worth at the start. Earlier or later in the savings account? | \(\displaystyle \int_0^5 3500e^{-0.07t}\,dt\) |
+| 3 | Find what each payment is worth at the end. | \(\displaystyle \int_0^5 3500e^{0.07(5-t)}\,dt\) |
+| 4 | Round both values to the nearest cent and check their order. | Round to \(0.01\) dollar; the future value should be larger. |
+
+## Step 1: Model the continuous income
+
+A small amount of income arriving at time \(t\) is \(3500\,dt\). To value it at the start, discount it back by \(e^{-0.07t}\); to value it at year \(5\), grow it forward by \(e^{0.07(5-t)}\).
+
+The figure is a timeline of the income stream. Look for the marked values at the beginning and end of the timeline.
+
+```sage
+t = var('t')
+
+pv_exact = integral(3500 * exp(-7*t/100), t, 0, 5)
+fv_exact = integral(3500 * exp((7/100)*(5-t)), t, 0, 5)
+
+pv_num = pv_exact.n(digits=20)
+fv_num = fv_exact.n(digits=20)
+
+pv_rounded = QQ(round(float(pv_num) * 100)) / 100
+fv_rounded = QQ(round(float(fv_num) * 100)) / 100
+
+pv_text = f"{float(pv_rounded):,.2f}"
+fv_text = f"{float(fv_rounded):,.2f}"
+
+g = line([(0, 0), (5, 0)], color="black", thickness=2)
+g += line([(0.25, 0.7), (4.75, 0.7)], color="steelblue", linestyle="dashed")
+g += arrow((0.25, 0.7), (4.75, 0.7), color="steelblue")
+g += point([(0, 0), (5, 0)], color="darkred", size=55)
+g += text(r"$PV=" + pv_text + r"$", (0.9, -0.35), color="darkred")
+g += text(r"$FV=" + fv_text + r"$", (3.7, -0.35), color="darkred")
+g += text(r"$3500\ \text{dollars per year}$", (2.5, 1.0), color="steelblue")
+g += text(r"$0$", (0, -0.12))
+g += text(r"$5$", (5, -0.12))
+
+show(g, axes_labels=[r"$t\ \text{(years)}$", ""],
+     xmin=-0.4, xmax=5.4, ymin=-0.65, ymax=1.4, figsize=8)
+```
+
+The marked point at \(t=0\) is the present value, and the marked point at \(t=5\) is the future value. The dashed arrow indicates that income arrives throughout the period.
+
+## Step 2: Evaluate the integrals
+
+SageMath evaluates each integral to give an exact expression. The decimal values are useful for interpreting the amounts in dollars.
+
+```sage
+display(Math(r"\text{Present value} = " + latex(pv_exact)
+             + r"\approx " + f"{float(pv_num):,.6f}"
+             + r"\ \text{dollars}"))
+
+display(Math(r"\text{Future value} = " + latex(fv_exact)
+             + r"\approx " + f"{float(fv_num):,.6f}"
+             + r"\ \text{dollars}"))
+```
+
+## Step 3: Round to cents and check
+
+Round each amount to the nearest cent. Since the interest rate is positive, the income accumulated to year \(5\) should be worth more than the same income valued at the start.
+
+```sage
+display(Math(r"\text{Present value, rounded} = \$" + pv_text))
+display(Math(r"\text{Future value, rounded} = \$" + fv_text))
+
+growth_factor = exp(7/20).n(digits=12)
+display(Math(r"\text{Five-year growth factor} = " + latex(growth_factor)))
+
+ANSWERS = [pv_text, fv_text]
+FINAL_ANSWER = vector([pv_rounded, fv_rounded])
+```
+
+## Summary
+
+The present value is **\$14,765.60**, and the future value is **\$20,953.38**.
+
+### What you learned
+
+- Model a steady income stream with an integral over time.
+- Discount each payment to find its value at the start.
+- Grow each payment to find its value at the end.
+- Round the results to the nearest cent.
+
+### Watch out for
+
+Do not apply the same interest factor to every payment. Each part of the income stream arrives at a different time, so its discount or growth factor depends on \(t\).
+
+baseline: rejected, verifier format_error, answers ['14,765.60', '20,953.38'], error None

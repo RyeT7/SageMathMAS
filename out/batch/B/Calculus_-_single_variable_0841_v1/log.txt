@@ -1,0 +1,138 @@
+# Taylor Approximation and Error for the Exponential Function
+
+## What you will learn
+
+- You will be able to build a degree-$2$ Taylor polynomial for $e^x$.
+- You will be able to evaluate that polynomial at a specified input.
+- You will be able to use a calculator to find the approximation error.
+
+Taylor polynomials are useful when you want a simple expression to estimate a function’s value.
+
+## The big idea
+
+A phone map gives a quick arrival estimate, but the actual trip can take a little longer or shorter. If it predicts $20$ minutes and the trip takes $21$, the estimate missed by $1$ minute.
+
+Quick estimate $= T_2(x)$.
+
+Miss at $x=0.3$ $= \lvert e^x-T_2(x)\rvert$.
+
+The story does not explain how the estimate is built from derivatives.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Build the degree-$2$ Taylor polynomial for $e^x$ around $0$. | $T_2(x)=\displaystyle\sum_{k=0}^{2}\frac{f^{(k)}(0)}{k!}x^k$ |
+| 2 | Evaluate the polynomial at $x=0.8$. | $T_2(0.8)$ |
+| 3 | Find how far off the estimate is at $x=0.3$. | $\lvert e^{0.3}-T_2(0.3)\rvert$ |
+
+## Step 1: Build the Taylor polynomial
+
+For a degree-$2$ Taylor polynomial centered at $0$, we use the function’s value and its first two derivatives at $0$. SageMath can calculate those terms for us.
+
+```sage
+var('x')
+T2 = sum(
+    (diff(exp(x), x, k).subs(x=0) / factorial(k)) * x^k
+    for k in range(3)
+).expand()
+
+display(Math(r"T_2(x)=" + latex(T2)))
+```
+
+The result is
+
+$$
+T_2(x)=1+x+\frac{x^2}{2}.
+$$
+
+## Step 2: Evaluate the polynomial at $x=0.8$
+
+Now substitute $0.8=\frac45$ into the polynomial. Using the fraction in SageMath keeps this calculation exact.
+
+```sage
+x08 = QQ(4)/5
+T2_at_08 = T2.subs(x=x08)
+
+display(Math(r"T_2(0.8)=" + latex(T2_at_08)))
+```
+
+Thus,
+
+$$
+T_2(0.8)=\frac{53}{25}=2.12.
+$$
+
+## Step 3: Use a calculator to find the error at $x=0.3$
+
+First evaluate the polynomial at $0.3$. Then compare it with $e^{0.3}$ and take the absolute difference.
+
+```sage
+x03 = QQ(3)/10
+T2_at_03 = T2.subs(x=x03)
+error_at_03 = abs(N(exp(x03) - T2_at_03, digits=20))
+
+display(Math(r"T_2(0.3)=" + latex(T2_at_03)))
+display(Math(r"\lvert e^{0.3}-T_2(0.3)\rvert \approx " + latex(error_at_03)))
+```
+
+The polynomial gives $T_2(0.3)=1.345$, and the calculator gives the error
+
+$$
+\lvert e^{0.3}-T_2(0.3)\rvert \approx 0.004858807576003.
+$$
+
+The first figure compares $e^x$ with $T_2(x)$. Look for the marked polynomial value at $x=0.8$ and the vertical gap between the curves at $x=0.3$.
+
+```sage
+curve_true = plot(exp(x), (x, 0, 1), color="blue", legend_label=r"$e^x$")
+curve_approx = plot(T2, (x, 0, 1), color="orange", legend_label=r"$T_2(x)$")
+
+y_poly_08 = float(N(T2_at_08))
+y_poly_03 = float(N(T2_at_03))
+y_true_03 = float(N(exp(x03)))
+
+answer_point = point((0.8, y_poly_08), color="red", size=35)
+error_gap = line([(0.3, y_poly_03), (0.3, y_true_03)],
+                 color="purple", thickness=4)
+error_endpoints = point([(0.3, y_poly_03), (0.3, y_true_03)],
+                        color="purple", size=25)
+
+labels = (
+    text(r"$T_2(0.8)=2.12$", (0.55, 2.35), color="red")
+    + text(r"$\lvert e^{0.3}-T_2(0.3)\rvert$", (0.34, 1.40), color="purple")
+)
+
+figure = curve_true + curve_approx + answer_point + error_gap + error_endpoints + labels
+figure.show(figsize=7, axes_labels=[r"$x$", r"$y$"])
+```
+
+The marked point gives the polynomial’s value at $0.8$. The short vertical segment shows the error at $0.3$.
+
+```sage
+ANSWERS = [T2, error_at_03]
+FINAL_ANSWER = (T2, error_at_03)
+```
+
+## Summary
+
+The degree-$2$ Taylor polynomial is
+
+$$
+T_2(x)=1+x+\frac{x^2}{2}.
+$$
+
+At $x=0.8$, it gives $T_2(0.8)=2.12$. At $x=0.3$, the error is approximately $0.004858807576003$.
+
+### What you learned
+
+- You built a degree-$2$ Taylor polynomial for $e^x$ around $0$.
+- You evaluated the polynomial at $x=0.8$.
+- You used a calculator to compare the polynomial with $e^{0.3}$.
+- You interpreted the error as the distance between the function and its approximation.
+
+### Watch out for
+
+When computing an error, take the absolute difference between the true function value and the approximation. This makes the error nonnegative, whether the approximation is above or below the function.
+
+baseline: rejected, verifier execution_error, answers None, error the notebook did not run to the end: ParseFatalException: Unknown symbol: \lvert, found '\'  (at char 0), (line:1, col:1)

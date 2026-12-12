@@ -1,5 +1,6 @@
 import collections
 import glob
+from fractions import Fraction
 import json
 import os
 import re
@@ -54,6 +55,8 @@ def norm_math(s):
     s = str(s).strip().replace("**", "^")
     s = s.replace("[", "(").replace("]", ")").replace("{", "(").replace("}", ")")
     s = re.sub(r"\s+", "", s)
+    # a point given as a solution dict, {x: 0, y: 0}, keeps only its values
+    s = re.sub(r"(?<=[(,])[A-Za-z_]\w*:", "", s)
     s = re.sub(r"\|([^|]*)\|", r"abs(\1)", s)
     s = re.sub(r"\bln\(", "log(", s)
     s = re.sub(r"^[A-Za-z_]\w*(\([A-Za-z_]\w*\))?={1,2}(?!=)", "", s)
@@ -141,7 +144,7 @@ def resolve_choice(text, options):
         [o for o in options if norm_text(o) == n],
         [o for o in options if symbol(t) and symbol(o) == symbol(t)],
         [o for o in options if len(n) >= 6 and norm_text(o).startswith(n)],
-        [o for o in options if n and n in norm_text(o)],
+        [o for o in options if n and n in norm_text(o) and _negated(o) == _negated(t)],
     ):
         if len(pick) == 1:
             return pick[0]
@@ -165,6 +168,14 @@ def same_text(a, b):
     return bool(tokens(a)) and sorted(tokens(a)) == sorted(tokens(b))
 
 
+LETTERS = re.compile(r"[A-Z](?:[\s,;]*[A-Z])*")
+
+
+def letter_set(s):
+    """'B, C, F, J' and 'BCFJ' are the same multi-choice answer; None when s is not a list of option letters."""
+    return sorted(re.sub(r"[^A-Z]", "", s)) if LETTERS.fullmatch(str(s).strip()) else None
+
+
 def text_verdict(got, exp, answer_type, options):
     if same_text(got, exp):
         return "correct"
@@ -173,6 +184,9 @@ def text_verdict(got, exp, answer_type, options):
         g, e = TRUTH.get(first, first), TRUTH.get(norm_text(exp), norm_text(exp))
         return "correct" if g == e else "wrong"
     if answer_type == "MCM":
+        gl, el = letter_set(got), letter_set(exp)
+        if gl is not None and el is not None:
+            return "correct" if gl == el else "wrong"
         g, e = norm_text(resolve_choice(got, options)), norm_text(resolve_choice(exp, options))
         return "correct" if sorted(g.split()) == sorted(e.split()) else "wrong"
     return "correct" if same_text(resolve_choice(got, options), resolve_choice(exp, options)) else "wrong"
@@ -224,6 +238,8 @@ def build_items(runs):
                 text[key] = text_verdict(g, exp, atype, options[i] if i < len(options) else [])
                 continue
             gs, es = norm_math(g), norm_math(exp)
+            if len(split_top(es)) == 1 and THOUSANDS.fullmatch(gs):
+                gs = gs.replace(",", "")
             if "=" not in es:
                 # blanks printed as "[ANS] = 0" are often answered "lhs == 0"
                 gs = re.sub(r"(?<![<>!=])==?0$", "", gs) or gs
@@ -238,6 +254,107 @@ def build_items(runs):
             vec = vector_parts(gs, es)
             items.append([key] + (list(vec) if vec else plain) + [atype == "UOL"] + plain)
     return items, text
+
+
+THOUSANDS = re.compile(r"[-+]?\d{1,3}(,\d{3})+(\.\d+)?")
+BLOCK = re.compile(r"\\lbrace(.*?)\\rbrace", re.S)
+ARRAY = re.compile(r"\\begin\s*\{array\}\{[^}]*\}(.*?)\\end\{array\}", re.S)
+ADJUDICATIONS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "adjudications.json")
+
+
+def basis_blocks(question):
+    """(index of first blank, vector length, vector count) for each {column vector, ...} set in a basis question."""
+    if not re.search(r"\bbas(is|es)\b", question, re.I):
+        return []
+    out = []
+    for m in BLOCK.finditer(question):
+        dims = [a.count("[ANS]") for a in ARRAY.findall(m.group(1))]
+        if dims and len(set(dims)) == 1 and sum(dims) == m.group(1).count("[ANS]"):
+            out.append((question[:m.start()].count("[ANS]"), dims[0], len(dims)))
+    return out
+
+
+def _rank(rows):
+    rows, rank = [list(r) for r in rows], 0
+    for c in range(len(rows[0]) if rows else 0):
+        pivot = next((i for i in range(rank, len(rows)) if rows[i][c] != 0), None)
+        if pivot is None:
+            continue
+        rows[rank], rows[pivot] = rows[pivot], rows[rank]
+        for i in range(len(rows)):
+            if i != rank and rows[i][c] != 0:
+                f = rows[i][c] / rows[rank][c]
+                rows[i] = [a - f * b for a, b in zip(rows[i], rows[rank])]
+        rank += 1
+    return rank
+
+
+def same_basis(got, exp, dim):
+    """True when the flat entry lists hold independent vectors of length dim spanning the same space."""
+    try:
+        vecs = [[[Fraction(re.sub(r"\s+", "", x)) for x in flat[i:i + dim]] for i in range(0, len(flat), dim)]
+                for flat in (got, exp)]
+    except (ValueError, ZeroDivisionError):
+        return False
+    g, e = vecs
+    return _rank(g) == _rank(e) == len(e) == len(g) and _rank(g + e) == len(e)
+
+
+def row_space_blocks(question):
+    """(index of first blank, row length, row count) for each [ANS] matrix in a question asking for a row space."""
+    if not re.search(r"\brow\s+space\b", question, re.I):
+        return []
+    out = []
+    for m in ARRAY.finditer(question):
+        rows = [r.count("[ANS]") for r in re.split(r"\\\\|\\cr\b", m.group(1)) if "[ANS]" in r]
+        if rows and len(set(rows)) == 1 and sum(rows) == m.group(1).count("[ANS]"):
+            out.append((question[:m.start()].count("[ANS]"), rows[0], len(rows)))
+    return out
+
+
+def _rows(flat, dim):
+    return [[Fraction(re.sub(r"\s+", "", x)) for x in flat[i:i + dim]] for i in range(0, len(flat), dim)]
+
+
+def same_row_space(got, exp, dim):
+    """True when the two flat matrices (dim entries per row) have the same row space."""
+    try:
+        g, e = _rows(got, dim), _rows(exp, dim)
+    except (ValueError, ZeroDivisionError):
+        return False
+    return _rank(g) == _rank(e) == _rank(g + e)
+
+
+def span_verdicts(run):
+    """Blanks of basis sets or row-space matrices that span the same space as the key: neither is unique."""
+    got, out = run.get("answers"), {}
+    if run.get("error") or got is None:
+        return out
+    expected = run.get("expected_answers") or []
+    question = run.get("question") or ""
+    checks = ([(b, same_basis, "same span as the key") for b in basis_blocks(question)]
+              + [(b, same_row_space, "same row space as the key") for b in row_space_blocks(question)])
+    for (start, dim, count), same, why in checks:
+        stop = start + dim * count
+        if stop <= min(len(got), len(expected)) and same(got[start:stop], expected[start:stop], dim):
+            out.update({f"{run['uid']}#{i + 1}": ("correct", why) for i in range(start, stop)})
+    return out
+
+
+def load_adjudications(path=ADJUDICATIONS):
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def adjudicate(run, verdicts, adjudications):
+    """Hand-reviewed blanks: flips a wrong verdict to correct only for the exact answer text that was reviewed."""
+    for i, got in enumerate(run.get("answers") or []):
+        key = f"{run['uid']}#{i + 1}"
+        entry = adjudications.get(key)
+        if entry and "with_answers" in entry and run.get("answers") != entry["with_answers"]:
+            continue
+        if entry and verdicts.get(key, ("",))[0] == "wrong" and got in entry["accept"]:
+            verdicts[key] = ("correct", "adjudicated: " + entry["reason"])
 
 
 SAGE_GRADER = r'''
@@ -271,7 +388,8 @@ def _same_family(a, b):
     ca = sorted([v for v in va if _const_like(v) or v not in vb], key=str)
     cb = sorted([v for v in vb if _const_like(v) or v not in va], key=str)
     shared = sorted((va | vb) - set(ca) - set(cb), key=str)
-    if not ca or len(ca) != len(cb):
+    # with no shared variable every symbol counts as a constant and the refit matches anything
+    if not ca or len(ca) != len(cb) or not shared:
         return False
     from scipy.optimize import least_squares
     rng = random.Random(int(7))
@@ -306,7 +424,10 @@ def _close(a, b):
             return True
     except (TypeError, ValueError, ArithmeticError):
         pass
-    return _same_family(a, b)
+    if _same_family(a, b):
+        _REFIT[0] = True
+        return True
+    return False
 def _vector(s, n):
     e = SR(s).expand()
     units = [SR.var(u) for u in _UNITS]
@@ -338,11 +459,13 @@ def _eq(gs, es, unordered, plain_g, plain_e):
             return False
         left.remove(hit)
     return True
+_REFIT = [False]
 for key, gs, es, unordered, plain_g, plain_e in _ITEMS:
+    _REFIT[0] = False
     try:
         signal.setitimer(signal.ITIMER_REAL, 8)
         verdict = "correct" if _eq(gs, es, unordered, plain_g, plain_e) else "wrong"
-        detail = ""
+        detail = "matched after refitting arbitrary constants" if verdict == "correct" and _REFIT[0] else ""
     except _Slow:
         verdict, detail = "unparsed", "timeout"
     except Exception as exc:
@@ -394,7 +517,7 @@ def run_chunk(part, runner, sleep):
         missing_runs += 1
 
 
-def grade(runs, runner=None, chunk=150, timeout=900, sleep=time.sleep):
+def grade(runs, runner=None, chunk=150, timeout=900, sleep=time.sleep, adjudications=None):
     if runner is None:
         from sagecell_client import run_sagecell
         runner = lambda script: run_sagecell(script, timeout)
@@ -405,6 +528,11 @@ def grade(runs, runner=None, chunk=150, timeout=900, sleep=time.sleep):
         got = run_chunk(part, runner, sleep)
         for key, *_ in part:
             verdicts[key] = got.get(key, ("unparsed", "no grader output"))
+    if adjudications is None:
+        adjudications = load_adjudications()
+    for r in runs:
+        verdicts.update(span_verdicts(r))
+        adjudicate(r, verdicts, adjudications)
     rows = []
     for r in runs:
         expected = r.get("expected_answers") or []

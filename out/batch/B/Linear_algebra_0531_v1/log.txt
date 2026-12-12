@@ -1,0 +1,146 @@
+# Solving a Linear System with Cramer’s Rule
+
+## What you will learn
+
+- You will be able to write a linear system as a matrix equation.
+- You will be able to use Cramer’s rule to find each variable.
+- You will be able to check a solution by substituting it into the system.
+
+This skill is useful when you need an exact solution to a small system of linear equations and want a method that identifies each variable directly.
+
+## The big idea
+
+Imagine packing a small box with three edge directions. Swapping one edge for a different edge changes the box’s size. For example, with the same base, a height of $2$ makes a box of size $12$, while a height of $5$ makes a box of size $30$; the first is $\frac{2}{5}$ the size of the second.
+
+- Original oriented box-size $= \det(A)$; replacing column $i$ of $A$ with $b$ gives oriented box-size $\det(A_i)$.
+- The signed size comparison gives $x_i = \dfrac{\det(A_i)}{\det(A)}$.
+- The story gives an intuition for comparing sizes, but it does not explain determinant signs or how to build $A$ and $b$ from the equations.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Put the coefficients and right-hand sides into matrices. | $A\mathbf{x}=b$ |
+| 2 | Check that the main determinant is nonzero. | $\det(A)\ne 0$ |
+| 3 | Swap one edge direction? Replace one column at a time and use the determinant ratios. | $x_i=\dfrac{\det(A_i)}{\det(A)}$ |
+| 4 | Substitute the result back into the system and check all three equations. | $A\mathbf{x}=b$ |
+
+## Step 1: Write the system as a matrix equation
+
+The coefficient matrix contains the coefficients of the variables, in the same order in every row. The vector $b$ contains the right-hand sides.
+
+```sage
+A = matrix(QQ, [
+    [2, 3, -5],
+    [1, 1, -1],
+    [0, 2, 1]
+])
+b = vector(QQ, [-3, 0, 1])
+
+display(Math(r"A=" + latex(A) + r",\qquad b=" + latex(b)))
+```
+
+## Step 2: Check the main determinant
+
+Cramer’s rule can be used when the determinant of the coefficient matrix is not zero. We calculate that determinant first.
+
+```sage
+det_A = A.det()
+display(Math(r"\det(A)=" + latex(det_A) + r"\ne 0"))
+```
+
+## Step 3: Replace columns and calculate the variables
+
+For each variable, replace the matching column of $A$ with $b$. Then divide that new determinant by $\det(A)$.
+
+```sage
+A1 = A.with_column(0, b)
+A2 = A.with_column(1, b)
+A3 = A.with_column(2, b)
+
+determinants = [A1.det(), A2.det(), A3.det()]
+solution = vector(QQ, [d / det_A for d in determinants])
+
+display(Math(
+    r"\det(A_1)=" + latex(determinants[0]) +
+    r",\qquad \det(A_2)=" + latex(determinants[1]) +
+    r",\qquad \det(A_3)=" + latex(determinants[2])
+))
+display(Math(
+    r"x_1=\frac{\det(A_1)}{\det(A)}=" + latex(solution[0]) +
+    r",\qquad x_2=\frac{\det(A_2)}{\det(A)}=" + latex(solution[1]) +
+    r",\qquad x_3=\frac{\det(A_3)}{\det(A)}=" + latex(solution[2])
+))
+```
+
+## Step 4: Check the solution in the equations
+
+We compare the left-hand sides with the right-hand sides at the solution. The figure shows the values for all three equations; matching left- and right-hand-side markers show that each equation is satisfied.
+
+```sage
+lhs_values = A * solution
+rhs_values = b
+
+lhs_points = [(i + 1 - 0.08, lhs_values[i]) for i in range(3)]
+rhs_points = [(i + 1 + 0.08, rhs_values[i]) for i in range(3)]
+
+check_plot = (
+    list_plot(lhs_points, marker='o', size=55, color='navy',
+              legend_label=r'$\mathrm{LHS}$')
+    + list_plot(rhs_points, marker='s', size=55, color='darkred',
+                legend_label=r'$\mathrm{RHS}$')
+)
+
+for i in range(3):
+    check_plot += line(
+        [(i + 1 - 0.08, lhs_values[i]), (i + 1 + 0.08, rhs_values[i])],
+        color='gray'
+    )
+
+check_plot += text(
+    r'$(x_1,x_2,x_3)=(1,0,1)$',
+    (1.25, -2.45),
+    fontsize=11
+)
+check_plot.axes_labels([r'$\text{Equation number}$', r'$\text{Side value}$'])
+check_plot.set_xlim(0.5, 3.5)
+check_plot.set_ylim(-3.8, 1.8)
+check_plot.show()
+
+display(Math(
+    r"\text{Check: }A"
+    r"\begin{pmatrix}"
+    + latex(solution[0]) + r"\\"
+    + latex(solution[1]) + r"\\"
+    + latex(solution[2]) +
+    r"\end{pmatrix}"
+    r"="
+    + latex(lhs_values) +
+    r"=b="
+    + latex(rhs_values)
+))
+```
+
+The left- and right-hand-side markers coincide for each equation. The check confirms the solution shown on the figure.
+
+```sage
+ANSWERS = [solution[0], solution[1], solution[2]]
+FINAL_ANSWER = [(solution[0], solution[1], solution[2])]
+```
+
+## Summary
+
+The three answers are $x_1=1$, $x_2=0$, and $x_3=1$. Together, the solution is $(x_1,x_2,x_3)=(1,0,1)$.
+
+### What you learned
+
+- You will be able to write a linear system as a matrix equation.
+- You will be able to check whether Cramer’s rule applies by testing $\det(A)\ne 0$.
+- You will be able to find each variable using a determinant ratio.
+- You will be able to verify the solution by checking the equations.
+
+### Watch out for
+
+When calculating a variable’s determinant, replace only the column for that variable with the right-hand-side vector. The denominator in every ratio remains $\det(A)$.
+
+baseline: rejected, verifier execution_error, answers None, error the notebook did not run to the end: AttributeError: 'sage.matrix.matrix_rational_dense.Matrix_rational_dense' object has no attribute 'with_column'

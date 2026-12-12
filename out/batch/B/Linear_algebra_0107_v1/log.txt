@@ -1,0 +1,142 @@
+# Solving a Population Mixture with a System of Equations
+
+## What you will learn
+
+- You will be able to turn population totals and percentages into equations.
+- You will be able to solve a system of linear equations with SageMath.
+- You will be able to check that a solution satisfies both conditions.
+
+These skills are useful whenever groups with different proportions are combined, such as when analyzing survey results or blending ingredients.
+
+## The big idea
+
+Imagine pouring trail mix from two bowls into one big bowl. One bowl has 8 raisins in every 100 pieces, and the other has 12 raisins in every 100 pieces. If you pour in 100 pieces from each bowl, the big bowl has 20 raisins in 200 pieces, or 10 raisins in every 100 pieces.
+
+Town A’s residents = $x$; Town B’s residents = $y$.  
+African American residents contributed by the towns = $0.08x$ and $0.12y$; the combined count is $0.11(4800)$.  
+This mixing picture explains how the percentages combine; the total-population information is also needed to determine the town sizes.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | How much came from each bowl? Define the two populations and write both total conditions. | $\begin{cases}x+y=4800\\0.08x+0.12y=0.11(4800)\end{cases}$ |
+| 2 | Solve the system for both populations. | Find $(x,y)$ satisfying both equations. |
+| 3 | Check both totals and state the populations. | Verify $x+y=4800$ and $0.08x+0.12y=0.11(4800)$. |
+
+## Step 1: Set up the system
+
+Let $x$ be the number of residents Town A had and $y$ the number Town B had. The total population gives one equation, and the combined African American population gives the other.
+
+```sage
+x, y = var('x y')
+
+target_count = QQ(11) / 100 * 4800
+eq_population = (x + y == 4800)
+eq_african = (QQ(8) / 100 * x + QQ(12) / 100 * y == target_count)
+
+display(Math(
+    r"\begin{cases}%s\\%s\end{cases}"
+    % (latex(eq_population), latex(eq_african))
+))
+```
+
+## Step 2: Solve the system
+
+Use exact fractions for the percentages so the calculations stay exact. The two lines in the figure represent the equations; their intersection is the pair of populations that satisfies both conditions.
+
+Look for the two constraint lines and their marked intersection. The intersection is where both totals hold at once.
+
+```sage
+M = matrix(QQ, [
+    [1, 1],
+    [QQ(8) / 100, QQ(12) / 100]
+])
+b = vector(QQ, [4800, target_count])
+
+solution = M.solve_right(b)
+xA, xB = solution[0], solution[1]
+
+display(Math(
+    r"\text{Solution: }(x,y)=(%s,%s)"
+    % (latex(xA), latex(xB))
+))
+
+u = var('u')
+line_population = plot(
+    4800 - u, (u, 0, 4800),
+    color="navy",
+    legend_label=r"$x+y=4800$"
+)
+line_african = plot(
+    (target_count - QQ(8) / 100 * u) / (QQ(12) / 100),
+    (u, 0, 4800),
+    color="darkgreen",
+    legend_label=r"$0.08x+0.12y=528$"
+)
+answer_point = point((xA, xB), color="red", size=60)
+answer_label = text(
+    r"$\left(%s,%s\right)$" % (latex(xA), latex(xB)),
+    (xA + 250, xB + 250),
+    color="red",
+    fontsize=12
+)
+
+(line_population + line_african + answer_point + answer_label).show(
+    xmin=0, xmax=4800, ymin=0, ymax=4800,
+    axes_labels=["Town A residents", "Town B residents"],
+    legend_loc="upper right",
+    figsize=6
+)
+```
+
+The marked intersection is the pair $(4000,800)$.
+
+## Step 3: Check and state the populations
+
+Check that the populations add to the city’s total and that their African American resident counts add to the combined count. This helps catch errors such as reversing the town populations.
+
+```sage
+population_check = xA + xB
+african_count_A = QQ(8) / 100 * xA
+african_count_B = QQ(12) / 100 * xB
+african_check = african_count_A + african_count_B
+
+display(Math(
+    r"\text{Population check: } %s+%s=%s=4800"
+    % (latex(xA), latex(xB), latex(population_check))
+))
+display(Math(
+    r"\text{African American count check: } %s+%s=%s=0.11(4800)"
+    % (
+        latex(african_count_A),
+        latex(african_count_B),
+        latex(african_check)
+    )
+))
+
+ANSWERS = [xA, xB]
+FINAL_ANSWER = [(xA, xB)]
+
+display(Math(
+    r"\text{Town A: }%s\text{ residents; Town B: }%s\text{ residents.}"
+    % (latex(xA), latex(xB))
+))
+```
+
+## Summary
+
+Town A used to have $4000$ residents, and Town B used to have $800$ residents.
+
+### What you learned
+
+- Translate a total population into an equation.
+- Combine group percentages by counting each group’s contribution.
+- Solve a system of linear equations with SageMath.
+- Check a solution against both original conditions.
+
+### Watch out for
+
+Do not simply average the two percentages: the correct combined percentage depends on how many residents came from each town.
+
+baseline: accepted, verifier verified, answers ['1200', '3600'], error None

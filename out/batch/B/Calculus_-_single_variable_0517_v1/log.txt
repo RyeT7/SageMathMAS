@@ -1,0 +1,159 @@
+# Newton’s Method for Approximating a Square Root
+
+## What you will learn
+
+- You will be able to turn a square-root calculation into a root-finding problem.
+- You will be able to use Newton’s Method to improve an initial estimate.
+- You will be able to check and round a numerical answer to a stated number of significant figures.
+
+This skill is useful when you need a precise numerical answer but do not have a formula that gives it directly.
+
+## The big idea
+
+On a curved skate ramp, you can use the direction of the ramp where you stand to imagine a short straight ramp and guess where it reaches the floor. If it is $2$ meters above the floor and drops $0.5$ meter for each meter forward, that straight-ahead guess puts the floor about $4$ meters away.
+
+- Height above the target level at position $x$ = $x^2-14$.
+- The straight-line estimate for the next position = $x_{n+1}=x_n-\frac{x_n^2-14}{2x_n}$.
+
+The ramp scene does not explain how many iterations to use or how to round to six significant figures.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Rewrite the square root as a root-finding problem and get the Newton update. | $x^2-14=0,\quad x_{n+1}=x_n-\frac{x_n^2-14}{2x_n}$ |
+| 2 | Straight-line ramp estimate: iterate from the given starting value until the digits settle. | $x_0=3.5,\quad x_{n+1}=\frac{1}{2}\left(x_n+\frac{14}{x_n}\right)$ |
+| 3 | Compare with a calculator value and round to six significant figures. | $\sqrt{14}\approx 3.74166$ |
+
+## Step 1: Find the Newton update
+
+To find $\sqrt{14}$, we look for the positive solution of $f(x)=x^2-14=0$. Newton’s Method uses the derivative of this function to calculate each improved estimate.
+
+```sage
+x = var('x')
+f = x^2 - 14
+fprime = diff(f, x)
+newton_update = factor(x - f/fprime)
+
+display(Math(r"f(x)=" + latex(f)))
+display(Math(r"f'(x)=" + latex(fprime)))
+display(Math(r"x-\frac{f(x)}{f'(x)}=" + latex(newton_update)))
+```
+
+Since $x-\frac{x^2-14}{2x}$ simplifies to $\frac{1}{2}\left(x+\frac{14}{x}\right)$, we can use this form to calculate each next estimate.
+
+## Step 2: Iterate from the starting value
+
+We start with $x_0=3.5$ and apply the update repeatedly. The displayed values let us see how the estimate settles.
+
+```sage
+R = RealField(80)
+x_values = [R("3.5")]
+
+for n in range(5):
+    current = x_values[-1]
+    x_values.append((current + R(14)/current) / 2)
+
+rows = [
+    rf"{n} & {format(value, '.15g')}"
+    for n, value in enumerate(x_values)
+]
+iteration_table = (
+    r"\begin{array}{c|c}"
+    r"n & x_n \\ \hline "
+    + r" \\ ".join(rows)
+    + r"\end{array}"
+)
+display(Math(iteration_table))
+```
+
+The estimates become stable near the final entries. Next, we will view the equation itself and mark its positive solution.
+
+```sage
+root = R(14).sqrt()
+rounded_answer = format(x_values[-1], ".6g")
+
+t = var('t')
+equation_plot = (
+    plot(t^2, (t, 0, 5), color="navy", legend_label=r"$y=x^2$")
+    + plot(lambda t: 14, (t, 0, 5), color="darkorange",
+           legend_label=r"$y=14$")
+    + point((float(root), 14), color="darkred", size=45)
+    + text(r"$\sqrt{14}\approx " + rounded_answer + r"$",
+           (4.0, 12.5), color="darkred", fontsize=11)
+)
+equation_plot.show(
+    axes_labels=(r"$x$", r"$y$"),
+    xmin=0, xmax=5, ymin=0, ymax=25,
+    legend_loc="upper left"
+)
+```
+
+The marked intersection is where $x^2=14$. The positive intersection gives the value we want, $\sqrt{14}$.
+
+Because Newton’s Method is an iteration, it is also helpful to look at the successive estimates. The following figure shows each estimate against its iteration number.
+
+```sage
+state_points = [(n, float(value)) for n, value in enumerate(x_values)]
+states_plot = list_plot(
+    state_points, plotjoined=True, marker="o", color="navy",
+    legend_label=r"$x_n$"
+)
+states_plot += plot(
+    lambda n: float(root), (0, 5),
+    color="darkgreen", linestyle="--", legend_label=r"$\sqrt{14}$"
+)
+
+for n, value in enumerate(x_values):
+    states_plot += text(
+        rf"$x_{n}$", (n, float(value) + 0.012),
+        color="navy", fontsize=10
+    )
+
+states_plot.show(
+    axes_labels=(r"$n$", r"$x_n$"),
+    xmin=-0.2, xmax=5.2, ymin=3.45, ymax=3.82,
+    legend_loc="upper right"
+)
+```
+
+The estimates move toward the dashed calculator value, and the later changes are very small.
+
+## Step 3: Compare and round
+
+A calculator gives a more precise value for comparison. Rounding the Newton estimate to six significant figures gives the required approximation.
+
+```sage
+calculator_value = format(root, ".25g")
+
+display(Math(
+    r"\text{Newton estimate to six significant figures: }\sqrt{14}\approx "
+    + rounded_answer
+))
+display(Math(
+    r"\text{Calculator value: }\sqrt{14}\approx "
+    + calculator_value
+))
+```
+
+```sage
+ANSWERS = [R("3.74166")]
+FINAL_ANSWER = [R("3.74166")]
+```
+
+## Summary
+
+The answer is $\sqrt{14}\approx 3.74166$ to six significant figures. The calculator value is approximately $3.741657386773941385$.
+
+### What you learned
+
+- You rewrote a square-root calculation as solving $x^2-14=0$.
+- You used Newton’s update $x_{n+1}=\frac{1}{2}\left(x_n+\frac{14}{x_n}\right)$.
+- You checked successive estimates against a calculator value.
+- You rounded the result to six significant figures.
+
+### Watch out for
+
+Do not stop after rounding an early estimate: check that later iterations have settled to the requested number of significant figures.
+
+baseline: rejected, verifier incorrect, answers ['3.7416600000000000000000'], error None

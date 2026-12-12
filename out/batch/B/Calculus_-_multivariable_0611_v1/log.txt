@@ -1,0 +1,127 @@
+# Finding Flux Through a Circular Surface
+
+## What you will learn
+
+You will be able to:
+
+- Use the direction of a surface to identify the component of a vector field that contributes to flux.
+- Use polar coordinates to integrate a radially symmetric quantity over a disk.
+- Check whether the sign and size of a flux answer make sense.
+
+These skills are useful whenever a quantity flows through a surface, such as fluid through a pipe opening or light through a circular window.
+
+## The big idea
+
+Imagine a circular garden divided into very thin bands. Every point on one band is the same distance from the center, so the band’s size can be described using its distance from the center. For example, a thin band 2 meters from the center is about 12.6 meters around.  
+**Distance from the center** corresponds to \(r\), with \(x^2+y^2=r^2\).  
+**The garden’s outer edge** corresponds to \(x^2+y^2\leq 36\), or \(0\leq r\leq 6\); a thin band has area \(2\pi r\,dr\).  
+This band picture does not determine the flux sign from the upward orientation; we will account for that separately.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Use the upward direction to select the field component that passes through the disk. | \(\vec F\cdot\vec k=\cos(x^2+y^2)\) |
+| 2 | Same-distance garden bands: rewrite the disk integral using polar coordinates. | \(\displaystyle \int_0^6 \cos(r^2)\,2\pi r\,dr\) |
+| 3 | Evaluate the radial integral by substituting \(u=r^2\). | \(\displaystyle \pi\int_0^{36}\cos(u)\,du\) |
+| 4 | Check the sign and display the disk with the result marked. | \(\displaystyle \Phi=\pi\sin(36)\) |
+
+## Step 1: Select the component in the upward direction
+
+The disk lies horizontally, so its upward unit normal is \(\vec k\). The flux integrand is the dot product of the vector field with that normal.
+
+```sage
+x, y, z = var('x y z')
+
+F = vector([0, 0, cos(x^2 + y^2)])
+upward_normal = vector([0, 0, 1])
+
+normal_component = F.dot_product(upward_normal)
+display(Math(r"\text{Upward component: } \vec F\cdot\vec k = " + latex(normal_component)))
+```
+
+## Step 2: Rewrite the disk integral using polar coordinates
+
+The integrand depends on \(x\) and \(y\) only through \(x^2+y^2\). In polar coordinates, \(x^2+y^2=r^2\), and the disk’s radius is \(6\). The factor \(2\pi r\,dr\) accounts for the area of a thin circular band.
+
+```sage
+r = var('r')
+
+display(Math(
+    r"\text{Flux integral: } "
+    r"\Phi=\int_0^6 \cos(r^2)\,2\pi r\,dr"
+))
+```
+
+## Step 3: Evaluate the integral
+
+Let \(u=r^2\), so \(du=2r\,dr\). The limits change from \(r=0,6\) to \(u=0,36\).
+
+```sage
+u = var('u')
+
+flux_exact = simplify(pi * integral(cos(u), u, 0, 36))
+display(Math(r"\text{Exact flux: } \Phi = " + latex(flux_exact)))
+```
+
+## Step 4: Check the sign and view the disk
+
+The upward normal points upward, but the flux can still be negative if the vertical component of the field is negative over more of the disk. The approximation below makes the sign visible.
+
+```sage
+flux_approx = numerical_approx(flux_exact, digits=8)
+display(Math(r"\text{Numerical flux: } \Phi \approx " + latex(flux_approx)))
+```
+
+In the figure, look for the shaded disk, its circular boundary, and the upward normal label. The flux label marks the computed result; its negative value indicates net flow opposite to the upward normal.
+
+```sage
+points_on_boundary = [
+    (float(6*cos(2*pi*i/240)), float(6*sin(2*pi*i/240)))
+    for i in range(241)
+]
+
+disk = polygon(points_on_boundary, color="lightblue", alpha=0.45)
+boundary = circle((0, 0), 6, color="navy", thickness=2)
+
+picture = (
+    disk
+    + boundary
+    + text(r"$x^2+y^2=36$", (0, 6.35), fontsize=12)
+    + text(r"$\Phi=\pi\sin(36)$", (0, 0), fontsize=14)
+    + text(r"$\vec n=\vec k$", (-4.8, -6.5), fontsize=12)
+)
+
+picture.show(
+    aspect_ratio=1,
+    axes=True,
+    xmin=-7.5, xmax=7.5,
+    ymin=-7.5, ymax=7.5
+)
+```
+
+## Summary
+
+The upward normal selects the vertical component of the field. Converting the disk integral to polar coordinates gives the flux
+
+\[
+\boxed{\Phi=\pi\sin(36)}
+\]
+
+### What you learned
+
+- A surface’s orientation determines which component of a vector field contributes to flux.
+- Radial symmetry makes polar coordinates a natural choice for a disk.
+- The polar area factor \(2\pi r\,dr\) represents a thin circular band.
+- A negative flux means net flow opposite to the chosen normal direction.
+
+### Watch out for
+
+Do not omit the factor \(r\) in the polar area element. Also, SageMath evaluates \(\sin(36)\) in radians.
+
+```sage
+ANSWERS = [flux_exact]
+FINAL_ANSWER = flux_exact
+```
+
+baseline: accepted, verifier verified, answers ['pi*sin(36)'], error None

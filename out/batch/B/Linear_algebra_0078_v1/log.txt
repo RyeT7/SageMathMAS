@@ -1,0 +1,129 @@
+# Detecting When a Linear System Has No Solutions
+
+## What you will learn
+
+- You will be able to spot when one equation’s coefficients are a combination of others.
+- You will be able to check whether the corresponding constants agree.
+- You will be able to use SageMath to verify a no-solution conclusion.
+
+This skill matters because a system can look like it has several equations, yet one equation may contradict the others.
+
+## The big idea
+
+A driver may combine familiar routes to match a third route. For example, going 5 blocks east and then 2 blocks west has the same net trip as going 3 blocks east. If the same trip is assigned two different destinations, both instructions cannot be followed.
+
+- Route movements correspond to coefficient rows:  
+  $$-\begin{bmatrix}1&1&4\end{bmatrix}+7\begin{bmatrix}1&2&-3\end{bmatrix}=\begin{bmatrix}6&13&-25\end{bmatrix}.$$
+- The destination instructions correspond to the right-hand sides:  
+  $$-(-1)+7(-1)=-6\ne -5.$$
+
+The route story does not show how to find the row combination; elimination will do that.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Write the augmented matrix in SageMath. | $$\begin{bmatrix}1&1&4&-1\\1&2&-3&-1\\6&13&k&-5\end{bmatrix}$$ |
+| 2 | Find how to combine the first two coefficient rows to match the first two entries of the third row. | $$a(1,1)+b(1,2)=(6,13)$$ |
+| 3 | Same route, different destination? Find the matching value of $k$ and compare the constants. | $$k=4a-3b,\qquad -a-b\stackrel{?}{=}-5$$ |
+| 4 | Use the resulting contradiction to decide whether there are solutions. | $$0=1$$ |
+
+## Step 1: Enter the augmented matrix
+
+We enter the matrix with a symbolic parameter. This keeps the unknown entry visible while we inspect the rows.
+
+```sage
+var('k')
+
+A = matrix(SR, [
+    [1, 1,  4, -1],
+    [1, 2, -3, -1],
+    [6, 13, k, -5]
+])
+
+show(Math(r"\text{Augmented matrix: }" + latex(A)))
+```
+
+## Step 2: Find the row combination
+
+The first two entries of the third coefficient row are $6$ and $13$. We find the combination of the first two rows that produces those entries.
+
+```sage
+C = matrix(QQ, [
+    [1, 1],
+    [1, 2]
+])
+
+combo = C.solve_right(vector(QQ, [6, 13]))
+a, b = combo
+
+show(Math(r"(a,b)=" + latex(combo)))
+```
+
+The result gives the combination to use on the first two rows. Next, we use the same combination on their third coefficients and their right-hand sides.
+
+## Step 3: Match the third coefficient and check the constants
+
+The coefficient rows match when the third entry is the same combination of $4$ and $-3$. The figure marks this value of the parameter.
+
+```sage
+k_value = a*4 + b*(-3)
+implied_rhs = a*(-1) + b*(-1)
+given_rhs = -5
+rhs_difference = given_rhs - implied_rhs
+
+show(Math(r"\text{Coefficient match: } k=" + latex(k_value)))
+show(Math(
+    r"\text{Right-hand side from the same combination: }"
+    + latex(implied_rhs)
+))
+show(Math(
+    r"\text{Given right-hand side: }"
+    + latex(given_rhs)
+    + r",\qquad \text{difference: }"
+    + latex(rhs_difference)
+))
+
+number_line = (
+    line([(-30, 0), (-20, 0),])
+    + point((k_value, 0), size=90, color="red")
+    + text(r"$k=-25$", (k_value, 0.16), color="red", fontsize=12)
+)
+
+number_line.show(
+    xmin=-30, xmax=-20, ymin=-0.35, ymax=0.35,
+    axes_labels=[r"$k$", ""],
+    ticks=[[-30, -25, -20], []]
+)
+```
+
+The marked point is where the coefficient rows match. The right-hand-side check shows that the corresponding constants do not match.
+
+## Step 4: Confirm the contradiction
+
+At this parameter value, subtracting the matching combination of the first two rows from the third row leaves zero coefficients but a nonzero right-hand side. That is impossible, so the system has no solutions.
+
+```sage
+show(Math(r"\text{Reduced equation: }0=1"))
+show(Math(r"\text{Therefore, the system has no solutions when }k=-25."))
+```
+
+## Summary
+
+The system has no solutions when $$k=-25.$$
+
+### What you learned
+
+- A row combination can reveal that one equation’s coefficients depend on other rows.
+- When coefficient rows match, their right-hand sides must match as well for the system to be consistent.
+- SageMath can solve for a row combination and check the resulting constants.
+
+### Watch out for
+
+Matching coefficient rows is not enough to conclude that the system has solutions. Always check whether the right-hand sides match too.
+
+```sage
+ANSWERS = [k_value]
+```
+
+baseline: accepted, verifier unverifiable, answers ['-25'], error None
