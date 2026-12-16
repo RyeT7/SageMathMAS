@@ -8,6 +8,11 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Optional, List, Dict, Any
 
 from dotenv import load_dotenv
+from attempt_budget import MAX_ATTEMPTS
+from blank_schema import schema_prompt, validate_schema, validate_answers
+from cell_repair import diagnose, apply_patches
+from math_review import review_math
+from specification_review import review_spec
 from sagecell_client import run_sagecell, run_sagecell_rich, select_runner
 from verifier import implemented_kinds, new_claim, notebook_code, verify
 from crewai import Agent, Task, Crew
@@ -308,7 +313,8 @@ def prose_fixes_of(evaluation: Dict[str, Any]) -> Optional[str]:
 
 def decide_technical_status(llm_status: str, banned_calls: List[Dict[str, Any]], math_status: Optional[str],
                             iteration: int, max_iter: int, notebook_written: bool = True,
-                            answers_problem: Optional[str] = None, structure_problems: Optional[List[str]] = None):
+                            answers_problem: Optional[str] = None, structure_problems: Optional[List[str]] = None,
+                            review_status: Optional[str] = None):
     if not notebook_written:
         return ("rejected" if iteration >= max_iter else "needs_technical_revision"), ["notebook_not_written"]
     failed = [f"structure: {p}" for p in structure_problems or []]
@@ -318,6 +324,8 @@ def decide_technical_status(llm_status: str, banned_calls: List[Dict[str, Any]],
         failed.append("banned_calls")
     if math_status in MATH_FAILURES:
         failed.append(f"verifier: {math_status}")
+    if review_status is not None and review_status != "approved":
+        failed.append(f"math_review: {review_status}")
     if llm_status == "unparseable":
         failed.append("evaluator_output_unparseable")
     elif llm_status != "technical_approved":
@@ -1232,6 +1240,43 @@ validator = Agent(
 )
 
 
+def _independent_call(stage, role, prompt):
+    agent = Agent(role=role, goal="Follow the task exactly and return only the requested JSON.",
+                  backstory="You specialize in mathematical correctness and SageMath.", llm=LLM_SMART,
+                  allow_delegation=False, verbose=False)
+    task = Task(description=prompt, expected_output="Valid JSON only", agent=agent)
+    return _kickoff(agent, task, stage, verbose=False)
+
+
+def _check_spec(question, spec, claim, n_blanks):
+    errors = validate_schema(spec.get("blank_schema", []), n_blanks)
+    if errors:
+        return {"status": "revise", "feedback": " ".join(errors)}
+    return review_spec(question, dict(spec, formal_claim=claim), n_blanks,
+                       lambda prompt: _independent_call("spec_review", "Specification Reviewer", prompt))
+
+
+def _repair_cells(indices, feedback):
+    nb = nbformat.read(_nb_path(), as_version=4)
+    prompt = f"""Repair the failing SageMath cells. Return only a JSON array of objects
+like [{{"cell": 3, "source": "replacement source"}}]. Use the supplied zero-based indices.
+Only these cells are editable: {indices}. Preserve the computation, units and intended lesson.
+Fix root errors first. Do not change cells that failed only because a previous cell failed.
+{SAGEMATH_RULES}
+Feedback: {feedback}
+Notebook: {notebook_json()}"""
+    raw = _independent_call("cell_repair", "SageMath Cell Repairer", prompt)
+    patches = _parse_json(raw)
+    if not isinstance(patches, list) or not patches:
+        raise ValueError("Expected a non-empty array of cell edits")
+    revised = apply_patches(nb, patches, indices)
+    changed = [i for i in indices if nb.cells[i].source != revised.cells[i].source]
+    if not changed:
+        raise ValueError("No valid edits to failing cells")
+    nbformat.write(revised, _nb_path())
+    return changed
+
+
 class PipelineState:
     def __init__(self):
         self.math_spec:             dict = {}
@@ -1247,13 +1292,20 @@ class PipelineState:
         self.answers_error:         Optional[str] = "not_run"
         self.notation_issues:       List[Dict[str, Any]] = []
         self.claim_revisions:       List[Dict[str, Any]] = []
+        self.spec_reviews = []
+        self.math_reviews = []
+        self.cell_diagnostics = []
+        self.cell_repairs = []
         self.figure_check:          Optional[Dict[str, Any]] = None
 
 
 def run_pipeline(question: Optional[str] = None,
                  notebook_path: Optional[str] = None, n_blanks: Optional[int] = None,
-                 max_tech: int = 3, max_ped: int = 2) -> Dict[str, Any]:
-    print("Initializing 5-Agent Step-by-Step SageMath Tutorial Pipeline (v4)...\n")
+                 max_tech: int = MAX_ATTEMPTS, max_ped: int = 2) -> Dict[str, Any]:
+    if max_tech < 1:
+        raise ValueError("At least one technical attempt is required")
+    max_tech = min(max_tech, MAX_ATTEMPTS)
+    print("Initializing SageMath Tutorial Pipeline (v4)...\n")
     state = PipelineState()
 
     q = question if question is not None else DEFAULT_QUESTION
@@ -1274,6 +1326,7 @@ def run_pipeline(question: Optional[str] = None,
             description=f"""\
 Problem: '{q}'
 {blanks_text}
+{schema_prompt(n_blanks)}
 {review}
 Identify the variables, equations or inequalities, domain constraints, the exact question, and
 step-by-step solution strategies (no black-box solvers).
@@ -1331,10 +1384,9 @@ Return ONLY valid JSON (no surrounding markdown or prose):
             if not isinstance(spec, dict):
                 raise ValueError("the Modeler did not return a JSON object")
         except Exception as e:
-            print(f"Modeler parse notice ({e}) — continuing without a specification or FormalClaim.")
-            spec = {"implicit_question": q, "approach_candidates": [], "formal_claim": None}
+            return {}, None, [f"Invalid modeler JSON: {e}"]
         fc = spec.pop("formal_claim", None)
-        claim, problems = None, ["formal_claim is missing or is not a JSON object"]
+        claim, problems = None, [] if fc is None else ["formal_claim must be an object or null"]
         if isinstance(fc, dict):
             try:
                 claim, problems = new_claim(
@@ -1347,16 +1399,36 @@ Return ONLY valid JSON (no surrounding markdown or prose):
                 )
             except Exception as e:
                 claim, problems = None, [f"{type(e).__name__}: {e}"]
+        if fc is not None and claim is None and not problems:
+            problems = ["The proposed formal claim could not be constructed."]
         return spec, claim, problems
 
     print("Stage 1: Modeler — Formalizing mathematical structure...")
-    state.math_spec, claim, problems = model_problem("modeler")
+    correction = ""
+    for attempt in range(min(2, max_tech)):
+        state.math_spec, claim, problems = model_problem("modeler" if not attempt else "modeler_revision", correction)
+        if not state.math_spec or problems:
+            check = {"status": "revise", "feedback": " ".join(problems) or "Missing specification"}
+        else:
+            check = _check_spec(q, state.math_spec, claim, n_blanks)
+        state.spec_reviews.append(check)
+        print(f"Specification review: {check['status']} — {check['feedback']}")
+        if check["status"] == "approved":
+            break
+        correction = (f"Correct the specification and return all fields again. Review: {check['feedback']}\n"
+                      f"Previous draft: {json.dumps(dict(state.math_spec, formal_claim=claim))}")
+    else:
+        state.technical_iteration = 0
+        state.answers_error = "specification rejected"
+        _add_time("total", run_start)
+        print("Rejected before notebook generation. The specification did not pass review.")
+        return build_result(state, "rejected", ["specification: " + check["status"]], "skipped", [], n_blanks)
     if claim is not None and not problems:
         state.formal_claim = claim
         print(f"FormalClaim locked: {claim['kind']} (sha256 {claim['claim_hash'][:12]})")
     else:
         state.math_verdict = "unverifiable"
-        print(f"No usable formal_claim from Modeler ({'; '.join(problems)}) — math verification will be skipped.")
+        print("No deterministic claim. Independent mathematical review required.")
     print("Stage 1 complete — Mathematical specification locked.\n")
 
     print("Stage 2: Architect — Building step-by-step pedagogical scaffold...")
@@ -1431,24 +1503,37 @@ Standing 5 steps to the left or 5 steps to the right, she is 5 steps away both t
             f"\nANSWERS is a list of exactly {n_blanks} entries, one per blank in order: computed values, or strings "
             "such as 'A', 'T' or 'NONE' for multiple-choice, true/false or 'none' blanks. A blank that asks to "
             "classify (which kind, how many solutions, increasing or decreasing) takes the category word, "
-            "not the computed result."
+            "not the computed result. Follow blank_schema exactly, including labels, ordering and lengths. "
+            "A symbolic combination of named vectors is an expression, not a coordinate tuple. "
+            "Keep FINAL_ANSWER separate when its verifier format differs."
         )
 
     best: Optional[Dict[str, Any]] = None
+    repair_indices = []
     while state.technical_iteration <= max_tech:
         print(f"\nTechnical Iteration {state.technical_iteration}/{max_tech}")
-        previous = ""
-        if os.path.exists(_nb_path()):
-            # a full rewrite brings in new bugs, so the writer revises its own previous cells
-            previous = (
-                "\nYour previous notebook, as JSON cells with their outputs:\n" + notebook_json() +
-                "\nRevise it: copy every cell that ran correctly unchanged and change only what the feedback "
-                "names. Leave out the locked cells; they are inserted again automatically.\n"
-            )
-            os.remove(_nb_path())
+        if repair_indices:
+            record = {"iteration": state.technical_iteration, "allowed": repair_indices}
+            try:
+                record["changed"] = _repair_cells(repair_indices, tech_feedback)
+            except (ValueError, TypeError, SyntaxError, KeyError) as exc:
+                record["error"] = str(exc)
+            print(f"  Cell repair: {record}")
+            state.cell_repairs.append(record)
+            repair_indices = []
+        else:
+            previous = ""
+            if state.technical_iteration > 1 and os.path.exists(_nb_path()):
+                previous = (
+                    "\nYour previous notebook, as JSON cells with their outputs:\n" + notebook_json() +
+                    "\nRevise it: copy every cell that ran correctly unchanged and change only what the feedback "
+                    "names. Leave out the locked cells; they are inserted again automatically.\n"
+                )
+            if os.path.exists(_nb_path()):
+                os.remove(_nb_path())
 
-        task3 = Task(
-            description=f"""\
+            task3 = Task(
+                description=f"""\
 Lesson plan: {json.dumps(state.scaffold, ensure_ascii=False)}
 Mathematical specification: {json.dumps(state.math_spec, ensure_ascii=False)}
 Student: {AUDIENCE}
@@ -1491,14 +1576,14 @@ Format (sources shortened):
   {{"cell_type": "code", "role": "step", "source": "FINAL_ANSWER = ...\\nshow_step(r\\"Final answer\\", FINAL_ANSWER)"}},
   {{"cell_type": "markdown", "role": "summary", "source": "## Summary\\n\\n...\\n\\n### What you learned\\n- ...\\n\\n### Watch out for\\n..."}}
 ]""",
-            expected_output="Confirmation that the notebook was saved.",
-            agent=cell_writer,
-        )
-        crew3_out = _kickoff(cell_writer, task3, "cell_writer")
+                expected_output="Confirmation that the notebook was saved.",
+                agent=cell_writer,
+            )
+            crew3_out = _kickoff(cell_writer, task3, "cell_writer")
 
-        if not os.path.exists(_nb_path()):
-            print("  Notebook file not found on disk — extracting from kickoff response...")
-            notebook_writer_tool.run(cells_json_str=crew3_out)
+            if not os.path.exists(_nb_path()):
+                print("  Notebook file not found on disk — extracting from kickoff response...")
+                notebook_writer_tool.run(cells_json_str=crew3_out)
 
         notebook_written = os.path.exists(_nb_path())
         banned_calls = []
@@ -1523,6 +1608,8 @@ Format (sources shortened):
             with open(_nb_path(), "r", encoding="utf-8") as f:
                 structure_problems = check_structure(nbformat.read(f, as_version=4),
                                                      outputs_embedded=embed_report.startswith("SUCCESS"))
+            if not embed_report.startswith("SUCCESS") and "notebook_did_not_run" not in structure_problems:
+                structure_problems.append("notebook_did_not_run")
             print(f"  Lesson structure: {', '.join(structure_problems) or 'complete'}")
         else:
             print("  No notebook was written in this iteration — skipping verification and technical review.")
@@ -1530,8 +1617,9 @@ Format (sources shortened):
         answers_problem = None
         if notebook_written and n_blanks:
             state.answers, state.answers_error = captured["answers"], captured["error"]
-            if state.answers is not None and len(state.answers) != n_blanks:
-                state.answers_error = f"ANSWERS has {len(state.answers)} entries, expected {n_blanks}"
+            if state.answers is not None and not state.answers_error:
+                issues = validate_answers(state.math_spec["blank_schema"], state.answers)
+                state.answers_error = "; ".join(issues) or None
             answers_problem = state.answers_error
             print(f"  ANSWERS: {state.answers!r}" + (f" — {answers_problem}" if answers_problem else ""))
 
@@ -1554,6 +1642,16 @@ Format (sources shortened):
                 run_status = "the notebook ran to the end" + (f", but {answers_problem}" if answers_problem else "")
             else:
                 run_status = answers_problem or re.sub(r"\x1b\[[0-9;]*m", "", embed_report)[-600:]
+        if notebook_written and embed_report.startswith("FAILED") and state.technical_iteration < max_tech:
+            nb = nbformat.read(_nb_path(), as_version=4)
+            try:
+                report = diagnose(nb, _execute_sagemath)
+            except (RuntimeError, ValueError) as exc:
+                report = {"errors": [], "failure": str(exc)}
+            state.cell_diagnostics.append(dict(report, iteration=state.technical_iteration))
+            repair_indices = [e["cell"] for e in report["errors"] if not _is_locked(nb.cells[e["cell"]])]
+            if repair_indices:
+                run_status += "\nIsolated cell errors (later errors may be consequences): " + json.dumps(report["errors"])
         task4 = Task(
             description=f"""\
 Technical review of the SageMath notebook: its code and displayed outputs.
@@ -1610,7 +1708,13 @@ Return ONLY JSON:
             revision = {"iteration": state.technical_iteration, "old_hash": old_hash,
                         "new_hash": new["claim_hash"] if new is not None else None, "changed": False,
                         "verdict_before": math_status, "verdict_after": math_status}
-            if new is not None and not review_problems and new["claim_hash"] != old_hash:
+            changed = new is not None and not review_problems and new["claim_hash"] != old_hash
+            if changed:
+                check = _check_spec(q, state.math_spec, new, n_blanks)
+                state.spec_reviews.append(check)
+                changed = check["status"] == "approved"
+            if changed:
+                best = None
                 revision["changed"] = True
                 final_answer_rule = final_answer_rule.replace(state.formal_claim["answer_format"], new["answer_format"])
                 state.formal_claim = new
@@ -1623,9 +1727,17 @@ Return ONLY JSON:
                 print("  The Modeler kept its claim"
                       + (f" ({'; '.join(review_problems)})" if review_problems and new is None else "") + ".")
             state.claim_revisions.append(revision)
+        math_check = None
+        if (notebook_written and embed_report.startswith("SUCCESS") and not answers_problem
+                and (math_status in (None, "unverifiable", "claim_tampered") or
+                     (n_blanks > 1 and math_status == "verified"))):
+            math_check = review_math(q, state.answers, code,
+                                     lambda prompt: _independent_call("math_review", "Mathematical Reviewer", prompt))
+            state.math_reviews.append(dict(math_check, iteration=state.technical_iteration))
+            print(f"  Independent math review: {math_check['status']} - {math_check['feedback']}")
         tech_status, tech_failed = decide_technical_status(
             llm_tech, banned_calls, math_status, state.technical_iteration, max_tech, notebook_written,
-            answers_problem, structure_problems)
+            answers_problem, structure_problems, math_check["status"] if math_check else None)
 
         if notebook_written:
             rank = iteration_rank(embed_report.startswith("SUCCESS"), answers_problem, math_status, len(tech_failed))
@@ -1641,6 +1753,10 @@ Return ONLY JSON:
             break
 
         parts = []
+        if repair_indices:
+            parts.append(run_status)
+        if math_check and math_check["status"] != "approved":
+            parts.append("Independent math review: " + math_check["feedback"])
         if not notebook_written:
             parts.append("No notebook was saved. You must call NotebookWriterTool with the complete JSON array "
                          "of cells; describing the notebook in your reply is not enough.")
@@ -1857,6 +1973,10 @@ def build_result(state, tech_status: str, tech_failed: List[str], ped_status: st
         "pedagogical_iterations": state.pedagogical_iteration if ped_status != "skipped" else 0,
         "notation_issues": state.notation_issues,
         "claim_revisions": state.claim_revisions,
+        "spec_reviews": state.spec_reviews,
+        "math_reviews": state.math_reviews,
+        "cell_diagnostics": state.cell_diagnostics,
+        "cell_repairs": state.cell_repairs,
         "figure_check": state.figure_check,
         "usage": dict(_RUN["usage"]),
         "timings": dict(_RUN["timings"]),

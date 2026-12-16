@@ -464,6 +464,10 @@ def test_prose_errors_go_to_the_narrative_reviser_not_the_cell_writer(tmp_path, 
 
     def kickoff(agent, task, stage, verbose=True):
         stages.append((stage, task.description))
+        if stage == "modeler":
+            return '{"formal_model":["p"],"formal_claim":null}'
+        if stage in ("spec_review", "math_review"):
+            return '{"status":"approved","feedback":""}'
         if stage == "cell_writer":
             nbformat.write(_complete("p"), m._nb_path())
         return json.dumps(replies.get(stage, {}))
@@ -474,9 +478,10 @@ def test_prose_errors_go_to_the_narrative_reviser_not_the_cell_writer(tmp_path, 
     for key in list(m._RUN):
         monkeypatch.setitem(m._RUN, key, m._RUN[key])
     result = m.run_pipeline("p", notebook_path=str(tmp_path / "nb.ipynb"))
-    assert [s for s, _ in stages] == ["modeler", "architect", "cell_writer", "evaluator", "narrative_reviser",
+    assert [s for s, _ in stages] == ["modeler", "spec_review", "architect", "cell_writer", "evaluator",
+                                      "math_review", "narrative_reviser",
                                       "validator"]
-    assert "Correct these factual errors in the text: Cell 5: the interval is wrong." in stages[4][1]
+    assert "Correct these factual errors in the text: Cell 5: the interval is wrong." in stages[6][1]
     assert result["pedagogical_iterations"] == 1
 
 
@@ -486,6 +491,10 @@ def test_ablation_runs_one_technical_pass_and_no_pedagogical_loop(tmp_path, monk
 
     def kickoff(agent, task, stage, verbose=True):
         stages.append(stage)
+        if stage == "modeler":
+            return '{"formal_model":["p"],"formal_claim":null}'
+        if stage in ("spec_review", "math_review"):
+            return '{"status":"approved","feedback":""}'
         if stage == "cell_writer":
             nbformat.write(_complete("p"), m._nb_path())
         return json.dumps(replies.get(stage, {}))
@@ -499,7 +508,7 @@ def test_ablation_runs_one_technical_pass_and_no_pedagogical_loop(tmp_path, monk
         stages.clear()
         replies["evaluator"]["status"] = review
         result = m.run_pipeline("p", notebook_path=str(tmp_path / "nb.ipynb"), max_tech=1, max_ped=0)
-        assert stages == ["modeler", "architect", "cell_writer", "evaluator"]
+        assert stages == ["modeler", "spec_review", "architect", "cell_writer", "evaluator", "math_review"]
         assert result["technical_status"] == status and result["technical_iterations"] == 1
         assert result["pedagogical_status"] == "skipped" and result["pedagogical_iterations"] == 0
         assert result["model"] == m.OPENAI_MODEL.removeprefix("openai/")
@@ -520,9 +529,14 @@ def test_sagemath_rules_name_the_matrix_and_label_pitfalls():
 
 
 def test_rejected_run_keeps_its_best_iteration_and_revisions_see_the_previous_notebook(tmp_path, monkeypatch):
+    monkeypatch.setattr(m, "diagnose", lambda nb, run: {"errors": []})
     writes, embeds = [], iter(["SUCCESS", "FAILED: the notebook raised an error", "FAILED: again"])
 
     def kickoff(agent, task, stage, verbose=True):
+        if stage == "modeler":
+            return '{"formal_model":["p"],"formal_claim":null}'
+        if stage in ("spec_review", "math_review"):
+            return '{"status":"approved","feedback":""}'
         if stage == "cell_writer":
             writes.append(task.description)
             nb = _complete("p")

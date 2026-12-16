@@ -8,6 +8,7 @@ import nbformat
 from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
 
 import main_v4
+from attempt_budget import MAX_REPAIRS
 from evaluation.retry import with_backoff
 
 CODE_LANGS = ("", "sage", "sagemath", "python", "py", "python3")
@@ -180,7 +181,7 @@ def _problems(a, notebook_path, n_blanks):
 
 
 def run_repair(question: str, notebook_path: Optional[str] = None, n_blanks: Optional[int] = None,
-               claim: Optional[dict] = None, max_repairs: int = 3, client=None) -> Dict[str, Any]:
+               claim: Optional[dict] = None, max_repairs: int = MAX_REPAIRS, client=None) -> Dict[str, Any]:
     """Compute-matched baseline: one agent that sees execution feedback and rewrites the whole tutorial."""
     notebook_path, n_blanks, messages = _start(question, notebook_path, n_blanks, claim)
     model = main_v4.OPENAI_MODEL.removeprefix("openai/")
@@ -190,7 +191,7 @@ def run_repair(question: str, notebook_path: Optional[str] = None, n_blanks: Opt
         a = _attempt(client, model, messages, question, notebook_path, n_blanks, claim)
         usage.update(a["usage"])
         problems = _problems(a, notebook_path, n_blanks)
-        if not problems or len(history) >= max_repairs:
+        if not problems or len(history) >= min(max_repairs, MAX_REPAIRS):
             break
         history.append({"round": len(history) + 1, "problems": problems})
         messages += [
