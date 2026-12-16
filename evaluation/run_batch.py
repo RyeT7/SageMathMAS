@@ -16,6 +16,7 @@ DEFAULT_OUT = {
     "pipeline": os.path.join("out", "batch", "sample100"),
     "baseline": os.path.join("out", "batch", "baseline100"),
     "ablation": os.path.join("out", "batch", "ablation100"),
+    "repair": os.path.join("out", "batch", "SD"),
 }
 PROBLEM_FIELDS = ("uid", "id", "variant", "subject", "topic", "subtopic", "level", "keywords",
                   "keywords_specific", "n_blanks", "answers", "answer_types", "options", "warnings")
@@ -83,7 +84,13 @@ def run_one(problem, out_dir, pipeline, system="pipeline", extra=None):
     run_dir = os.path.join(out_dir, problem["uid"])
     os.makedirs(run_dir, exist_ok=True)
     notebook = os.path.join(run_dir, "notebook.ipynb")
-    attempt = ((load_result(out_dir, problem["uid"]) or {}).get("attempt") or 0) + 1
+    previous = load_result(out_dir, problem["uid"]) or {}
+    attempt = (previous.get("attempt") or 0) + 1
+    attempts = list(previous.get("attempts") or [])
+    if previous:
+        attempts.append({k: previous.get(k) for k in ("attempt", "started_at", "error", "error_transient")})
+    if os.path.exists(notebook):  # run_pipeline would treat it as the previous notebook and revise it
+        os.remove(notebook)
     started = datetime.datetime.now().isoformat(timespec="seconds")
     t0 = time.time()
     error, transient, result = None, None, {}
@@ -105,6 +112,8 @@ def run_one(problem, out_dir, pipeline, system="pipeline", extra=None):
     record["expected_answers"] = record.pop("answers")
     record.update(system=system, started_at=started, duration_s=round(time.time() - t0, 1), error=error,
                   error_transient=transient, attempt=attempt)
+    if attempts:
+        record["attempts"] = attempts
     record.update(result)
     record["system"] = system
     with open(result_path(out_dir, problem["uid"]), "w", encoding="utf-8", newline="\n") as fh:
@@ -191,7 +200,7 @@ def main(argv=None, pipeline=None):
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--shard", help="I/N: run only problems whose position mod N is I, so N processes share one folder")
     ap.add_argument("--wait-claims", action="store_true",
-                    help="baseline only: wait for each problem's pipeline claim in --claims-from instead of requiring it up front")
+                    help="baseline and repair only: wait for each problem's pipeline claim in --claims-from instead of requiring it up front")
     args = ap.parse_args(argv)
     suffix = f"_{args.tag}" if args.tag else ""
     args.out = args.out or DEFAULT_OUT[args.system] + suffix
@@ -209,25 +218,28 @@ def main(argv=None, pipeline=None):
             print(f"  {p['uid']}  ({p['subject']} | {p['topic']}, {p['n_blanks']} blank(s))")
         return 0
 
-    if args.system == "baseline":
+    uses_claims = args.system in ("baseline", "repair")
+    if uses_claims:
         from evaluation.baseline import load_claim
     if pipeline is None and args.system == "baseline":
         from evaluation.baseline import run_baseline as pipeline
+    elif pipeline is None and args.system == "repair":
+        from evaluation.baseline import run_repair as pipeline
     elif pipeline is None:
         from main_v4 import run_pipeline as pipeline
     os.makedirs(args.out, exist_ok=True)
     skipped = []
-    queue = in_claim_order(todo, args.claims_from, skipped) if args.system == "baseline" and args.wait_claims else todo
+    queue = in_claim_order(todo, args.claims_from, skipped) if uses_claims and args.wait_claims else todo
     for i, p in enumerate(queue, 1):
         print(f"\n{'#' * 70}\n# [{i}/{len(todo)}] {p['uid']}  ({p['subject']} | {p['topic']})\n{'#' * 70}")
-        if args.system == "baseline":
+        if uses_claims:
             extra = {"claim": load_claim(args.claims_from, p["uid"])}
         else:
             extra = {"max_tech": 1, "max_ped": 0} if args.system == "ablation" else None
         rec = run_one(p, args.out, pipeline, args.system + suffix, extra)
         if rec["error"]:
             status = "ERROR"
-        elif args.system == "baseline":
+        elif uses_claims:
             status = f"{rec.get('technical_status')} (verifier {rec.get('math_verdict')})"
         else:
             status = f"{rec.get('technical_status')} / {rec.get('pedagogical_status')}"

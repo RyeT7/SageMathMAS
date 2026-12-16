@@ -1,4 +1,5 @@
 import json
+import os
 
 import pytest
 
@@ -157,3 +158,48 @@ def test_hidden_dropdown_options_are_shown_with_the_problem():
     shown = {"problem": "Is it Increasing or Decreasing? [ANS]", "answer_types": ["MCS"],
              "options": [["Increasing", "Decreasing"]]}
     assert run_batch.problem_text(shown) == shown["problem"]
+
+
+def test_repair_system_gets_claims_like_baseline(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(run_batch, "DEFAULT_OUT", {k: str(tmp_path / k) for k in run_batch.DEFAULT_OUT})
+    assert "repair" in run_batch.DEFAULT_OUT
+    claims = tmp_path / "claims" / "P_0000_v1"
+    claims.mkdir(parents=True)
+    (claims / "result.json").write_text(json.dumps({"formal_claim": {"kind": "k"}}), encoding="utf-8")
+
+    def fake(question, notebook_path, n_blanks, **extra):
+        calls.append(extra)
+        return {}
+
+    args = ["--problems", str(_problems(tmp_path)), "--limit", "1", "--system", "repair",
+            "--claims-from", str(tmp_path / "claims")]
+    run_batch.main(args, pipeline=fake)
+    assert calls == [{"claim": {"kind": "k"}}]
+    rec = json.loads((tmp_path / "repair" / "P_0000_v1" / "result.json").read_text(encoding="utf-8"))
+    assert rec["system"] == "repair"
+
+
+def test_retry_removes_stale_notebook_and_keeps_attempt_history(tmp_path):
+    seen = []
+    state = {"fail": True}
+
+    def pipeline(question, notebook_path, n_blanks):
+        seen.append(os.path.exists(notebook_path))
+        open(notebook_path, "w").close()
+        if state["fail"]:
+            raise ValueError("bad prompt")
+        return {}
+
+    out = tmp_path / "out"
+    problem = run_batch.load_problems(str(_problems(tmp_path)))[0]
+    run_batch.run_one(problem, str(out), pipeline)
+    state["fail"] = False
+    run_batch.run_one(problem, str(out), pipeline)
+    state["fail"] = True
+    run_batch.run_one(problem, str(out), pipeline)
+    assert seen == [False, False, False]
+    rec = json.loads((out / "P_0000_v1" / "result.json").read_text(encoding="utf-8"))
+    assert rec["attempt"] == 3 and [a["attempt"] for a in rec["attempts"]] == [1, 2]
+    assert "bad prompt" in rec["attempts"][0]["error"] and rec["attempts"][1]["error"] is None
+    assert set(rec["attempts"][0]) == {"attempt", "started_at", "error", "error_transient"}

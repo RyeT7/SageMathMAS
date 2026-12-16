@@ -45,7 +45,7 @@ def parse_winner(raw):
 def ask(client, model, prompt, usage, attempts=2):
     for attempt in range(attempts):
         try:
-            response = with_backoff(lambda: client.chat.completions.create(model=model, messages=[
+            response = with_backoff(lambda: judge._complete(client, model, [
                 {"role": "system", "content": judge.SYSTEM},
                 {"role": "user", "content": prompt}]))
             u = getattr(response, "usage", None)

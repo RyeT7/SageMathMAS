@@ -1,3 +1,4 @@
+import collections
 import json
 import os
 import re
@@ -39,6 +40,7 @@ def baseline_prompt(question: str, n_blanks: int, answer_format: Optional[str] =
         "right after it automatically, so do not repeat it.",
         "",
         main_v4.LESSON_STANDARDS,
+        main_v4.SAGEMATH_RULES,
         "A setup cell runs first and already imports display, Markdown and Math from IPython.display. "
         "Display computed results as rendered math with show(...) or display(Math(latex(...))), never print(). "
         "Draw figures in 2D and call .show() on them; do not use plot3d.",
@@ -92,22 +94,9 @@ def _usage(response) -> Dict[str, int]:
     }
 
 
-def run_baseline(question: str, notebook_path: Optional[str] = None, n_blanks: Optional[int] = None,
-                 claim: Optional[dict] = None) -> Dict[str, Any]:
-    notebook_path = notebook_path or "baseline_tutorial.ipynb"
-    if n_blanks is None:
-        n_blanks = question.count("[ANS]")
-    model = main_v4.OPENAI_MODEL.removeprefix("openai/")
-    prompt = baseline_prompt(question, n_blanks, (claim or {}).get("answer_format"))
-    client = _client()
-    messages = [
-        {"role": "system", "content": "You are a mathematics tutor who writes SageMath tutorials."},
-        {"role": "user", "content": prompt},
-    ]
-    os.makedirs(os.path.dirname(os.path.abspath(notebook_path)), exist_ok=True)
-
+def _attempt(client, model, messages, question, notebook_path, n_blanks, claim):
+    """One model call, then build, write, verify, embed outputs and capture answers."""
     response = with_backoff(lambda: client.chat.completions.create(model=model, messages=messages))
-    usage = _usage(response)
     reply = response.choices[0].message.content or ""
     print(reply)
 
@@ -120,6 +109,12 @@ def run_baseline(question: str, notebook_path: Optional[str] = None, n_blanks: O
                if claim else None)
     embedded = main_v4.embed_notebook_outputs(notebook_path)
     answers = main_v4.capture_answers(notebook_path) if n_blanks else {"answers": None, "error": None}
+    return {"reply": reply, "usage": _usage(response), "nb": nb, "verdict": verdict, "embedded": embedded,
+            "answers": answers}
+
+
+def _result(a, system, model, question, notebook_path, n_blanks, claim, usage):
+    verdict, answers = a["verdict"], a["answers"]
     math_verdict, p_correct = (verdict.status, verdict.p_correct) if verdict else ("unverifiable", None)
     status = baseline_status(answers.get("error"), n_blanks, math_verdict)
     result = {
@@ -127,18 +122,82 @@ def run_baseline(question: str, notebook_path: Optional[str] = None, n_blanks: O
         "formal_claim": claim,
         "math_verdict": math_verdict,
         "math_p_correct": p_correct,
-        "system": "baseline",
+        "system": system,
         "model": model,
         "question": question,
         "notebook_path": notebook_path,
         "n_blanks": n_blanks,
         "answers": answers.get("answers"),
         "answers_error": answers.get("error"),
-        "n_cells": len(nb.cells),
-        "n_code_cells": sum(1 for c in nb.cells if c.cell_type == "code"),
-        "outputs_embedded": str(embedded),
+        "n_cells": len(a["nb"].cells),
+        "n_code_cells": sum(1 for c in a["nb"].cells if c.cell_type == "code"),
+        "outputs_embedded": str(a["embedded"]),
         "usage": usage,
     }
-    print(f"\nbaseline: {status}, verifier {math_verdict}, answers {result['answers']}, "
+    print(f"\n{system}: {status}, verifier {math_verdict}, answers {result['answers']}, "
           f"error {result['answers_error']}")
+    return result
+
+
+def _start(question, notebook_path, n_blanks, claim):
+    notebook_path = notebook_path or "baseline_tutorial.ipynb"
+    if n_blanks is None:
+        n_blanks = question.count("[ANS]")
+    messages = [
+        {"role": "system", "content": "You are a mathematics tutor who writes SageMath tutorials."},
+        {"role": "user", "content": baseline_prompt(question, n_blanks, (claim or {}).get("answer_format"))},
+    ]
+    os.makedirs(os.path.dirname(os.path.abspath(notebook_path)), exist_ok=True)
+    return notebook_path, n_blanks, messages
+
+
+def run_baseline(question: str, notebook_path: Optional[str] = None, n_blanks: Optional[int] = None,
+                 claim: Optional[dict] = None) -> Dict[str, Any]:
+    notebook_path, n_blanks, messages = _start(question, notebook_path, n_blanks, claim)
+    model = main_v4.OPENAI_MODEL.removeprefix("openai/")
+    a = _attempt(_client(), model, messages, question, notebook_path, n_blanks, claim)
+    return _result(a, "baseline", model, question, notebook_path, n_blanks, claim, a["usage"])
+
+
+def _problems(a, notebook_path, n_blanks):
+    """What a single agent with execution feedback would see: a crashed cell, missing answers, a failed check.
+    Never includes the expected answers."""
+    problems = []
+    for i, cell in enumerate(nbformat.read(notebook_path, as_version=4).cells):
+        err = next((o for o in cell.get("outputs", []) if o.get("output_type") == "error"), None) \
+            if cell.cell_type == "code" else None
+        if err:
+            problems.append(f"Code cell {i} crashed with {err.get('ename')}: {err.get('evalue')}\n"
+                            f"Cell source:\n{cell.source}")
+            break
+    if n_blanks and a["answers"].get("error"):
+        problems.append(f"The notebook did not produce the ANSWERS list: {a['answers']['error']}")
+    verdict = a["verdict"]
+    if verdict and verdict.status in main_v4.MATH_FAILURES:
+        problems.append(f"The check of the final answer failed ({verdict.status}). "
+                        + (getattr(verdict, "revision_instruction", None) or ""))
+    return [p.strip() for p in problems]
+
+
+def run_repair(question: str, notebook_path: Optional[str] = None, n_blanks: Optional[int] = None,
+               claim: Optional[dict] = None, max_repairs: int = 3, client=None) -> Dict[str, Any]:
+    """Compute-matched baseline: one agent that sees execution feedback and rewrites the whole tutorial."""
+    notebook_path, n_blanks, messages = _start(question, notebook_path, n_blanks, claim)
+    model = main_v4.OPENAI_MODEL.removeprefix("openai/")
+    client = client or _client()
+    usage, history = collections.Counter(), []
+    while True:
+        a = _attempt(client, model, messages, question, notebook_path, n_blanks, claim)
+        usage.update(a["usage"])
+        problems = _problems(a, notebook_path, n_blanks)
+        if not problems or len(history) >= max_repairs:
+            break
+        history.append({"round": len(history) + 1, "problems": problems})
+        messages += [
+            {"role": "assistant", "content": a["reply"]},
+            {"role": "user", "content": "Running your tutorial showed these problems:\n\n" + "\n\n".join(problems)
+             + "\n\nWrite the complete corrected tutorial in the same Markdown format."},
+        ]
+    result = _result(a, "repair", model, question, notebook_path, n_blanks, claim, dict(usage))
+    result.update(repair_rounds=len(history), repair_history=history)
     return result

@@ -101,3 +101,19 @@ def test_refuses_self_judge_and_mixed_folders(tmp_path, monkeypatch):
     with pytest.raises(SystemExit) as e:
         pairwise.main(_argv(b, a, out, "--allow-self-judge"), client=_client([], []))
     assert e.value.code != 0
+
+
+def test_stream_option_is_used(tmp_path, monkeypatch):
+    # a slow judge streams so the client timeout does not cut off and retry a long answer
+    a, b = _dirs(tmp_path, ["P1"])
+    replies, seen = iter([_win("1"), _win("2")]), []
+    chunk = lambda t: types.SimpleNamespace(choices=[types.SimpleNamespace(delta=types.SimpleNamespace(content=t))])
+
+    def create(**kw):
+        seen.append(kw.get("stream"))
+        return iter([chunk(next(replies))])
+
+    client = types.SimpleNamespace(chat=types.SimpleNamespace(completions=types.SimpleNamespace(create=create)))
+    monkeypatch.setenv("JUDGE_STREAM", "1")
+    assert pairwise.main(_argv(a, b, tmp_path / "res"), client=client) == 0
+    assert seen == [True, True] and _rows(tmp_path / "res")[0]["final"] == "A"

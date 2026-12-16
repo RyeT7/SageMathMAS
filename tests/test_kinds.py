@@ -14,8 +14,9 @@ def eq(op, expr, var="x", vars=("x",), assumptions=(), **params):
     return make_claim("equality", {"lhs_op": op, "expr": expr, "var": var, **params}, vars=vars, assumptions=assumptions)
 
 
-def ss(equations, unknowns=("x",), domain="real"):
-    return make_claim("solution_set", {"equations": list(equations), "unknowns": list(unknowns)}, vars=(), domain=domain)
+def ss(equations, unknowns=("x",), domain="real", assumptions=()):
+    return make_claim("solution_set", {"equations": list(equations), "unknowns": list(unknowns)}, vars=(), domain=domain,
+                      assumptions=assumptions)
 
 
 def iq(*inequalities):
@@ -74,6 +75,10 @@ SOLUTION_CORRECT = [
     ("circle_line", ss(["x^2 + y^2 == 1", "x == y"], ("x", "y")), XY + "FINAL_ANSWER = [(sqrt(2)/2, sqrt(2)/2), (-sqrt(2)/2, -sqrt(2)/2)]"),
     ("transcendental", ss(["exp(x) == 2"]), X + "FINAL_ANSWER = [log(2)]"),
     ("integer_domain", ss(["(2*x - 1)*(x - 3) == 0"], domain="integer"), X + "FINAL_ANSWER = [3]"),
+    ("assumption_excludes_root", ss(["x^2 - 4 == 0"], assumptions=("x > 0",)), X + "FINAL_ANSWER = [2]"),
+    # Mean Value Theorem point on [1, 7] for x^(-7): the root -c lies outside the interval
+    ("mvt_point_in_interval", ss(["-7*c^(-8) == (7^(-7) - 1^(-7))/(7 - 1)"], ("c",), assumptions=("1 < c", "c < 7")),
+     "c = var('c')\nFINAL_ANSWER = [7*(1/137257)^(1/8)]"),
 ]
 
 SOLUTION_WRONG = [
@@ -85,6 +90,7 @@ SOLUTION_WRONG = [
     ("system_swapped", ss(["x + y == 3", "x - y == 1"], ("x", "y")), XY + "FINAL_ANSWER = [(1, 2)]"),
     ("transcendental_wrong", ss(["exp(x) == 2"]), X + "FINAL_ANSWER = [log(3)]"),
     ("non_integer_in_integer_domain", ss(["(2*x - 1)*(x - 3) == 0"], domain="integer"), X + "FINAL_ANSWER = [3, 1/2]"),
+    ("missing_root_allowed_by_assumptions", ss(["x^3 - x == 0"], assumptions=("x >= 0",)), X + "FINAL_ANSWER = [1]"),
 ]
 
 ABS = "abs((3-4*x)/7) > 3+2*x"

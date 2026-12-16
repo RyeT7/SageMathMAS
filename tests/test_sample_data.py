@@ -29,3 +29,15 @@ def test_sample_uses_only_requested_variant_and_is_reproducible():
     assert missing == ["C_0000"]
     again, *_ = sample(recs, 8, 7, "v1")
     assert [r["uid"] for r in again] == [r["uid"] for r in chosen]
+
+
+def test_exclude_ids_removes_every_variant_of_a_problem():
+    recs = []
+    for i in range(10):
+        recs += [_rec(f"A_{i:04d}", "A", "t1"), _rec(f"A_{i:04d}", "A", "t1", "v2")]
+    exclude = {"A_0000", "A_0001", "A_0002"}
+    chosen, subj, topics, missing = sample(recs, 7, 1, "v1", exclude)
+    assert len(chosen) == 7 and not {r["id"] for r in chosen} & exclude
+    assert topics["A | t1"]["available"] == 7 and missing == []
+    again, *_ = sample(recs, 7, 1, "v1", ())
+    assert len(again) == 7

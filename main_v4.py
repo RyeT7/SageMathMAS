@@ -327,6 +327,52 @@ def decide_technical_status(llm_status: str, banned_calls: List[Dict[str, Any]],
     return ("rejected" if iteration >= max_iter else "needs_technical_revision"), failed
 
 
+def should_review_claim(math_status: Optional[str], ran: bool, answers_problem: Optional[str], llm_tech: str,
+                        already_reviewed: bool) -> bool:
+    """An 'incorrect' verdict on a notebook that ran, answered every blank and passed review often means the claim is wrong."""
+    return math_status == "incorrect" and ran and not answers_problem and llm_tech == "technical_approved" \
+        and not already_reviewed
+
+
+MAX_FIGURE_CHECKS = 3
+
+
+def check_figures(nb, client=None) -> Dict[str, Any]:
+    figures = [(i, o["data"]["image/png"]) for i, c in enumerate(nb.cells) if c.cell_type == "code"
+               for o in c.get("outputs", []) if "image/png" in (o.get("data") or {})]
+    if not figures:
+        return {"status": "no_figures", "issues": [], "usage": {}}
+    prose = {i for i, c in enumerate(nb.cells) if c.cell_type == "markdown" and _role(c) == "visualization"}
+    for i, _ in figures:
+        prose.update(list(j for j in range(i + 1, len(nb.cells)) if nb.cells[j].cell_type == "markdown")[:1])
+    text = "\n\n".join(f"[text cell {i}]\n{nb.cells[i].source}" for i in sorted(prose))
+    prompt = ("Below is the text of a lesson that describes the figure(s) attached after it. Check every factual "
+              "statement the text makes about a figure (what is drawn, where points lie, which curve is which, "
+              "colors, shaded regions, axis ranges) against the image. Ignore style.\n\n" + text +
+              '\n\nReturn ONLY JSON: {"consistent": true | false, "issues": ["<the wrong statement and what the '
+              'figure actually shows>"]}')
+    content: List[Dict[str, Any]] = [{"type": "text", "text": prompt}]
+    for n, (_, png) in enumerate(figures[:MAX_FIGURE_CHECKS], 1):
+        content.append({"type": "text", "text": f"Figure {n}:"})
+        content.append({"type": "image_url", "image_url": {"url": f"data:image/png;base64,{png}"}})
+    usage: Dict[str, int] = {}
+    try:
+        if client is None:
+            from openai import OpenAI
+            client = OpenAI(api_key=OPENAI_API_KEY)
+        response = client.chat.completions.create(model=OPENAI_MODEL.removeprefix("openai/"),
+                                                  messages=[{"role": "user", "content": content}])
+        u = getattr(response, "usage", None)
+        usage = {f: int(getattr(u, f, 0) or 0) for f in ("prompt_tokens", "completion_tokens", "total_tokens")}
+        usage["successful_requests"] = 1
+        verdict = _parse_json(response.choices[0].message.content)
+        issues = [str(x) for x in verdict.get("issues") or []]
+        consistent = verdict["consistent"] is True
+    except Exception as e:
+        return {"status": "error", "issues": [], "error": f"{type(e).__name__}: {e}", "usage": usage}
+    return {"status": "consistent" if consistent else "inconsistent", "issues": issues, "usage": usage}
+
+
 LOCK_KEY = "mas_locked"
 PROBLEM_STATEMENT_LOCK = "problem_statement"
 DEFAULT_NOTEBOOK = "output_tutorial.ipynb"
@@ -373,10 +419,26 @@ SETUP_CODE = r'''from IPython.display import display, Markdown, Math
 import operator
 
 
+_ESC = {**{c: "\\" + c for c in "{}_#%&$"}, "\\": r"\textbackslash{}", "^": r"\^{}", "~": r"\~{}"}
+
+
+def _has_text(v):
+    return isinstance(v, (str, bool)) or isinstance(v, (list, tuple)) and any(_has_text(t) for t in v)
+
+
+def _tex(v):
+    if isinstance(v, (str, bool)):
+        return r"\text{" + "".join(_ESC.get(c, c) for c in str(v)) + "}"
+    if isinstance(v, (list, tuple)) and _has_text(v):
+        left, right = ("[", "]") if isinstance(v, list) else ("(", ")")
+        return r"\left" + left + ", ".join(_tex(t) for t in v) + r"\right" + right
+    return latex(v)
+
+
 def show_step(label, *values):
     display(Markdown(f"**{label}**"))
     for v in values:
-        display(Math(latex(v)))
+        display(Math(_tex(v)))
 
 
 _FLIP = {operator.lt: operator.gt, operator.gt: operator.lt, operator.le: operator.ge, operator.ge: operator.le}
@@ -398,10 +460,104 @@ def isolate(rel, x):
     return [rel, collected, scale(collected, 1/a)]'''
 
 
-def problem_statement_markdown(question: str) -> str:
+BARE_COMMAND = re.compile(r"\\(?:[A-Za-z]+|[!,;:])")
+LEAD_IN = re.compile(r"[A-Za-z0-9=+\-*/^_<>']+$")
+BLANK_MATH = r"\boxed{(%d)}\ \underline{\quad}"
+
+
+def _lead_in_start(s: str, start: int, floor: int) -> int:
+    """Moves a run's start back over an attached lead-in such as 'z=' or '5x+', but never over a word."""
+    m = LEAD_IN.search(s, floor, start)
+    if m and any(c in "=+-*/<>^_" for c in m.group()) and not re.search(r"[A-Za-z]{2}", m.group()):
+        return m.start()
+    return start
+
+
+def _math_start(s: str, j: int) -> bool:
+    c = s[j]
+    if s.startswith("[ANS]", j):
+        return False
+    if c in "([":
+        return j + 1 < len(s) and (s[j + 1].isdigit() or s[j + 1] in "\\-" or _math_start(s, j + 1))
+    if c.isalpha():
+        return not s[j + 1:j + 2].isalpha() and not s[j + 1:].lstrip()[:1].isalpha()
+    return bool(BARE_COMMAND.match(s, j)) or c.isdigit() or c in "=+-*/^_|<>{"
+
+
+def _bare_latex_end(s: str, start: int) -> Optional[int]:
+    """End of the bare LaTeX run starting at the command at s[start]; None if its brackets do not balance."""
+    i, depth, n = start, 0, len(s)
+    while i < n:
+        c = s[i]
+        m = BARE_COMMAND.match(s, i)
+        if m:
+            name = m.group()[1:]
+            if name in ("end", "right") and depth == 0:
+                break
+            depth += (name in ("begin", "left")) - (name in ("end", "right"))
+            i = m.end()
+            if name in ("left", "right") and s[i:i + 2] in ("\\{", "\\}"):
+                i += 2
+            elif name in ("left", "right") and s[i:i + 1] and s[i] in ".()[]|":
+                i += 1
+        elif c in "{([" and not (depth == 0 and s.startswith("[ANS]", i)):
+            depth, i = depth + 1, i + 1
+        elif c in "})]":
+            if depth == 0:
+                break
+            depth, i = depth - 1, i + 1
+        elif depth > 0:
+            i += 2 if s.startswith("\\\\", i) else 1
+        elif c.isspace():
+            j = i
+            while j < n and s[j].isspace():
+                j += 1
+            if j >= n or not _math_start(s, j):
+                break
+            i = j
+        elif c in ".,;:!?" and (i + 1 >= n or s[i + 1].isspace()):
+            break
+        elif c.isalpha() and s[i + 1:i + 2].isalpha():
+            break
+        elif c.isalnum() or c in "=+-*/^_|<>'.,":
+            i += 1
+        else:
+            break
+    return i if depth == 0 else None
+
+
+def delimit_bare_latex(text: str) -> str:
+    """Wraps LaTeX written outside $...$ in $...$ and numbers the [ANS] blanks, in math or in prose."""
     counter = iter(range(1, 100000))
-    body = re.sub(r"\[ANS\]", lambda _: f"**({next(counter)})** \\_\\_\\_", question.strip())
-    return f"## Problem\n\n{body}"
+
+    def blanks(seg: str, in_math: bool) -> str:
+        return re.sub(r"\[ANS\]", lambda _: (BLANK_MATH if in_math else "**(%d)** \\_\\_\\_") % next(counter), seg)
+
+    def free(seg: str) -> str:
+        out, i = [], 0
+        while True:
+            m = BARE_COMMAND.search(seg, i)
+            if not m:
+                return "".join(out) + blanks(seg[i:], False)
+            end = _bare_latex_end(seg, m.start())
+            # a stray \right or \end gives an empty run; skipping it keeps the loop moving
+            if end is None or end <= m.start():
+                out.append(blanks(seg[i:m.end()], False))
+                i = m.end()
+            else:
+                start = _lead_in_start(seg, m.start(), i)
+                out.append(blanks(seg[i:start], False) + "$" + blanks(seg[start:end], True) + "$")
+                i = end
+
+    out, pos = [], 0
+    for m in MATH_DELIMITED.finditer(text):
+        out.append(free(text[pos:m.start()]) + blanks(m.group(), True))
+        pos = m.end()
+    return "".join(out) + free(text[pos:])
+
+
+def problem_statement_markdown(question: str) -> str:
+    return f"## Problem\n\n{delimit_bare_latex(question.strip())}"
 
 
 def problem_statement_cell(question: str):
@@ -470,6 +626,9 @@ STRUCTURE_FEEDBACK = {
     "output_not_latex": ('A displayed output contains math written as plain text. Write math in show_step labels and '
                          'display(Markdown(...)) text as LaTeX, e.g. show_step(r"Derivative $f\'(x)$", d), and pass '
                          'expressions as values so they are rendered with latex().'),
+    "output_verbatim": ('A displayed output is typewriter text because a string was passed to latex() or show_step. '
+                        'Put the words in the show_step label, or write them as \\text{...} inside a LaTeX value; '
+                        'pass only expressions, numbers and sets as values.'),
     "silent_code_cell": ('Every code cell must end with show_step(...) or .show() so the student sees its result '
                          'without running anything; merge pure-assignment lines into the cell that displays them.'),
     "long_code_cell": ('Keep each code cell to at most 8 lines (12 for a figure): write routine algebra in fewer lines '
@@ -530,6 +689,20 @@ def output_plain_math(nb) -> List[str]:
     return hits
 
 
+VERBATIM = re.compile(r"\\(?:verb|texttt|mathtt)\b")
+
+
+def output_verbatim(nb) -> List[str]:
+    hits = []
+    for c in nb.cells:
+        if c.cell_type == "code" and not _is_locked(c):
+            for o in c.get("outputs", []):
+                text = (o.get("data") or {}).get("text/latex")
+                if text and VERBATIM.search(text):
+                    hits.append(text.strip()[:80])
+    return hits
+
+
 def has_figure(cell) -> bool:
     return any("image/png" in (o.get("data") or {}) for o in cell.get("outputs", []))
 
@@ -554,6 +727,8 @@ def check_structure(nb, outputs_embedded: bool = True) -> List[str]:
         problems.append("print_used")
     if outputs_embedded and output_plain_math(nb):
         problems.append("output_not_latex")
+    if outputs_embedded and output_verbatim(nb):
+        problems.append("output_verbatim")
     if outputs_embedded:
         code = [c for c in cells if c.cell_type == "code" and not _is_locked(c)]
         if any(not c.get("outputs") for c in code):
@@ -1071,6 +1246,8 @@ class PipelineState:
         self.answers:               Optional[List[str]] = None
         self.answers_error:         Optional[str] = "not_run"
         self.notation_issues:       List[Dict[str, Any]] = []
+        self.claim_revisions:       List[Dict[str, Any]] = []
+        self.figure_check:          Optional[Dict[str, Any]] = None
 
 
 def run_pipeline(question: Optional[str] = None,
@@ -1092,12 +1269,12 @@ def run_pipeline(question: Optional[str] = None,
     else:
         blanks_text = "The problem has no numbered answer blanks."
 
-    print("Stage 1: Modeler — Formalizing mathematical structure...")
-    task1 = Task(
-        description=f"""\
+    def model_problem(stage: str, review: str = ""):
+        task1 = Task(
+            description=f"""\
 Problem: '{q}'
 {blanks_text}
-
+{review}
 Identify the variables, equations or inequalities, domain constraints, the exact question, and
 step-by-step solution strategies (no black-box solvers).
 
@@ -1144,32 +1321,36 @@ Return ONLY valid JSON (no surrounding markdown or prose):
   ],
   "formal_claim": {{"kind": "inequality_solution", "domain": "real", "vars": ["x"], "assumptions": [], "objects": {{"inequalities": ["abs((3-4*x)/7) > 3+2*x"], "var": "x"}}}}
 }}""",
-        expected_output="JSON: formal mathematical specification",
-        agent=modeler,
-    )
+            expected_output="JSON: formal mathematical specification",
+            agent=modeler,
+        )
 
-    raw1 = _kickoff(modeler, task1, "modeler", verbose=False).strip()
-    try:
-        state.math_spec = _parse_json(raw1)
-        if not isinstance(state.math_spec, dict):
-            raise ValueError("the Modeler did not return a JSON object")
-    except Exception as e:
-        print(f"Modeler parse notice ({e}) — continuing without a specification or FormalClaim.")
-        state.math_spec = {"implicit_question": q, "approach_candidates": [], "formal_claim": None}
-    fc = state.math_spec.pop("formal_claim", None)
-    claim, problems = None, ["formal_claim is missing or is not a JSON object"]
-    if isinstance(fc, dict):
+        raw1 = _kickoff(modeler, task1, stage, verbose=False).strip()
         try:
-            claim, problems = new_claim(
-                fc.get("kind", ""),
-                fc.get("objects") or {},
-                vars=fc.get("vars") or [],
-                domain=fc.get("domain", "real"),
-                assumptions=fc.get("assumptions") or [],
-                claim_id="pipeline",
-            )
+            spec = _parse_json(raw1)
+            if not isinstance(spec, dict):
+                raise ValueError("the Modeler did not return a JSON object")
         except Exception as e:
-            claim, problems = None, [f"{type(e).__name__}: {e}"]
+            print(f"Modeler parse notice ({e}) — continuing without a specification or FormalClaim.")
+            spec = {"implicit_question": q, "approach_candidates": [], "formal_claim": None}
+        fc = spec.pop("formal_claim", None)
+        claim, problems = None, ["formal_claim is missing or is not a JSON object"]
+        if isinstance(fc, dict):
+            try:
+                claim, problems = new_claim(
+                    fc.get("kind", ""),
+                    fc.get("objects") or {},
+                    vars=fc.get("vars") or [],
+                    domain=fc.get("domain", "real"),
+                    assumptions=fc.get("assumptions") or [],
+                    claim_id="pipeline",
+                )
+            except Exception as e:
+                claim, problems = None, [f"{type(e).__name__}: {e}"]
+        return spec, claim, problems
+
+    print("Stage 1: Modeler — Formalizing mathematical structure...")
+    state.math_spec, claim, problems = model_problem("modeler")
     if claim is not None and not problems:
         state.formal_claim = claim
         print(f"FormalClaim locked: {claim['kind']} (sha256 {claim['claim_hash'][:12]})")
@@ -1416,6 +1597,32 @@ Return ONLY JSON:
         prose_fixes = prose_fixes_of(eval4)
 
         math_status = math_verdict.status if math_verdict is not None else None
+        if notebook_written and should_review_claim(math_status, embed_report.startswith("SUCCESS"), answers_problem,
+                                                    llm_tech, bool(state.claim_revisions)):
+            # The Modeler sees the problem and its old claim, never the notebook, so the claim stays independent of the answer.
+            print("  Math verdict 'incorrect' on an approved notebook — asking the Modeler to re-check its claim...")
+            review = ("A previous formalisation is shown below. Re-read the problem and check whether it formalises "
+                      "exactly the quantity the problem asks for (all blanks / the asked form). If it is wrong, return "
+                      "a corrected claim; if it is right, return it unchanged.\n"
+                      f"Previous formal_claim: {json.dumps({k: v for k, v in state.formal_claim.items() if k != 'claim_hash'}, ensure_ascii=False)}\n")
+            _, new, review_problems = model_problem("modeler_review", review)
+            old_hash = state.formal_claim["claim_hash"]
+            revision = {"iteration": state.technical_iteration, "old_hash": old_hash,
+                        "new_hash": new["claim_hash"] if new is not None else None, "changed": False,
+                        "verdict_before": math_status, "verdict_after": math_status}
+            if new is not None and not review_problems and new["claim_hash"] != old_hash:
+                revision["changed"] = True
+                final_answer_rule = final_answer_rule.replace(state.formal_claim["answer_format"], new["answer_format"])
+                state.formal_claim = new
+                print(f"  FormalClaim revised (sha256 {new['claim_hash'][:12]}); verifying again...")
+                math_verdict = verify(new, code, runner=select_runner())
+                state.math_verdict, state.math_p_correct = math_verdict.status, math_verdict.p_correct
+                math_status = revision["verdict_after"] = math_verdict.status
+                print(f"  Math verification after the claim review: {math_status}")
+            else:
+                print("  The Modeler kept its claim"
+                      + (f" ({'; '.join(review_problems)})" if review_problems and new is None else "") + ".")
+            state.claim_revisions.append(revision)
         tech_status, tech_failed = decide_technical_status(
             llm_tech, banned_calls, math_status, state.technical_iteration, max_tech, notebook_written,
             answers_problem, structure_problems)
@@ -1465,6 +1672,10 @@ Return ONLY JSON:
             with open(_nb_path(), "r", encoding="utf-8") as f:
                 flagged = output_plain_math(nbformat.read(f, as_version=4))
             parts.append("Plain-text math in the outputs: " + ", ".join(repr(s) for s in flagged) + ".")
+        if "output_verbatim" in structure_problems:
+            with open(_nb_path(), "r", encoding="utf-8") as f:
+                flagged = output_verbatim(nbformat.read(f, as_version=4))
+            parts.append("Typewriter text in the outputs: " + ", ".join(repr(s) for s in flagged) + ".")
 
         if tech_status == "rejected":
             if best is not None and best["iteration"] != state.technical_iteration:
@@ -1502,6 +1713,19 @@ Return ONLY JSON:
 
     while state.pedagogical_iteration <= max_ped:
         print(f"\nPedagogical Iteration {state.pedagogical_iteration}/{max_ped}")
+
+        if state.pedagogical_iteration == 1:
+            figure_start = time.perf_counter()
+            with open(_nb_path(), "r", encoding="utf-8") as f:
+                state.figure_check = check_figures(nbformat.read(f, as_version=4))
+            _add_time("figure_check", figure_start)
+            for field, value in state.figure_check["usage"].items():
+                _RUN["usage"][field] = _RUN["usage"].get(field, 0) + value
+            print(f"  Figure check: {state.figure_check['status']}"
+                  + (f" — {state.figure_check['error']}" if state.figure_check["status"] == "error" else ""))
+            if state.figure_check["status"] == "inconsistent":
+                ped_feedback = (f"{ped_feedback} Fix the text about the figure so it matches the plot: "
+                                + "; ".join(state.figure_check["issues"])).strip()
 
         if ped_feedback:
             task3b = Task(
@@ -1632,6 +1856,8 @@ def build_result(state, tech_status: str, tech_failed: List[str], ped_status: st
         "pedagogical_failed": ped_failed,
         "pedagogical_iterations": state.pedagogical_iteration if ped_status != "skipped" else 0,
         "notation_issues": state.notation_issues,
+        "claim_revisions": state.claim_revisions,
+        "figure_check": state.figure_check,
         "usage": dict(_RUN["usage"]),
         "timings": dict(_RUN["timings"]),
         "math_spec": spec,

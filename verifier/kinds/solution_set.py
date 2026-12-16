@@ -219,7 +219,29 @@ def _ss_in_domain(pt):
                 return False
     return True
 
+def _ss_assumed(pt):
+    # A point is dropped only when a claim assumption provably fails there; an undecided assumption keeps it.
+    sub = dict(zip(_SS['unk'], pt))
+    for a in _ASSUME:
+        try:
+            if not a.is_relational():
+                continue
+            d = SR(a.lhs() - a.rhs()).subs(sub)
+            try:
+                sgn = AA(_qqbar(d)).sign()
+            except Exception:
+                r = _ball(d).real()
+                if r.contains_zero():
+                    continue
+                sgn = 1 if r > 0 else -1
+        except Exception:
+            continue
+        if not a.operator()(sgn, 0):
+            return False
+    return True
+
 def _ss_compare(ref, claimed, extra=''):
+    ref = [r for r in ref if _ss_assumed(r)]
     missing = [r for r in ref if not any(all(QQbar(a) == QQbar(b) for a, b in zip(r, c)) for c in claimed)]
     if missing:
         _ev('completeness', 'fail', True, 'FINAL_ANSWER lists %d of the %d distinct solutions in the %s domain%s' % (len(ref) - len(missing), len(ref), _DOMAIN, extra))
@@ -430,7 +452,7 @@ def _ss_t2_complete():
         if kind != 'list':
             _ev('completeness', 'undecided', False, '%s returned a result that could not be parsed' % b, name)
             continue
-        found = [z for z in (_ss_numeric_ok(p) for p in pts) if z is not None]
+        found = [z for z in (_ss_numeric_ok(p) for p in pts) if z is not None and _ss_assumed(z)]
         missing = [z for z in found if not any(_ss_close(z, c, 1e-20) for c in claimed)]
         if missing:
             _ev('completeness', 'fail', False, '%s finds %d solution(s) in the %s domain that FINAL_ANSWER does not list' % (b, len(missing), _DOMAIN), name)
@@ -551,7 +573,7 @@ def _ss_t4_complete():
         if not any(all(abs(a - b) <= 1e-7 * max(1, abs(a)) for a, b in zip(r, q)) for q in roots):
             roots.append(r)
     claimed = [[complex(t) for t in c] for c in _ss_claimed_numeric()]
-    miss = [r for r in roots if not any(all(abs(a - b) <= 1e-6 * max(1, abs(a)) for a, b in zip(r, c)) for c in claimed)]
+    miss = [r for r in roots if _ss_assumed(r) and not any(all(abs(a - b) <= 1e-6 * max(1, abs(a)) for a, b in zip(r, c)) for c in claimed)]
     if miss:
         _ev('completeness', 'fail', False, 'a seeded numerical root search (%d starts) finds %d solution(s) in the %s domain that FINAL_ANSWER does not list' % (starts, len(miss), _DOMAIN))
     else:

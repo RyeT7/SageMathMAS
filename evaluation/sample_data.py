@@ -27,7 +27,9 @@ def load_jsonl(path):
         return [json.loads(line) for line in fh if line.strip()]
 
 
-def sample(records, n, seed, variant):
+def sample(records, n, seed, variant, exclude_ids=()):
+    exclude_ids = set(exclude_ids)
+    records = [r for r in records if r["id"] not in exclude_ids]
     pool = [r for r in records if r["variant"] == variant]
     ids_all = {r["id"] for r in records}
     ids_pool = {r["id"] for r in pool}
@@ -52,7 +54,7 @@ def sample(records, n, seed, variant):
     return chosen, subject_alloc, topic_alloc, sorted(ids_all - ids_pool)
 
 
-def report(chosen, subject_alloc, topic_alloc, missing_variant, args, n_pool):
+def report(chosen, subject_alloc, topic_alloc, missing_variant, args, n_pool, n_excluded=0):
     return {
         "source": args.src,
         "variant": args.variant,
@@ -60,6 +62,8 @@ def report(chosen, subject_alloc, topic_alloc, missing_variant, args, n_pool):
         "requested": args.n,
         "sampled": len(chosen),
         "pool_size": n_pool,
+        "excluded_paths": args.exclude,
+        "excluded_ids": n_excluded,
         "problems_without_this_variant": missing_variant,
         "by_subject": subject_alloc,
         "by_subject_topic": topic_alloc,
@@ -79,16 +83,19 @@ def main(argv=None):
     ap.add_argument("--n", type=int, default=100)
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--variant", default="v1")
+    ap.add_argument("--exclude", action="append", default=[],
+                    help="jsonl of problems whose ids are left out (repeatable); excludes every variant of them")
     args = ap.parse_args(argv)
 
     records = load_jsonl(args.src)
-    chosen, subject_alloc, topic_alloc, missing = sample(records, args.n, args.seed, args.variant)
-    n_pool = sum(1 for r in records if r["variant"] == args.variant)
+    exclude_ids = {r["id"] for path in args.exclude for r in load_jsonl(path)}
+    chosen, subject_alloc, topic_alloc, missing = sample(records, args.n, args.seed, args.variant, exclude_ids)
+    n_pool = sum(1 for r in records if r["variant"] == args.variant and r["id"] not in exclude_ids)
     os.makedirs(args.out, exist_ok=True)
     with open(os.path.join(args.out, "problems.jsonl"), "w", encoding="utf-8", newline="\n") as fh:
         for r in chosen:
             fh.write(json.dumps(r, ensure_ascii=False) + "\n")
-    rep = report(chosen, subject_alloc, topic_alloc, missing, args, n_pool)
+    rep = report(chosen, subject_alloc, topic_alloc, missing, args, n_pool, len(exclude_ids))
     with open(os.path.join(args.out, "report.json"), "w", encoding="utf-8", newline="\n") as fh:
         json.dump(rep, fh, ensure_ascii=False, indent=2)
     print(json.dumps(rep, ensure_ascii=False, indent=2))

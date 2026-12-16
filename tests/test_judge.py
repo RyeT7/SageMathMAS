@@ -42,12 +42,24 @@ def _run_dir(tmp_path, uid, system="pipeline"):
 def test_render_and_prompt(tmp_path):
     d, run = _run_dir(tmp_path, "P_v1")
     text = judge.render_notebook(str(d / "notebook.ipynb"))
-    assert "role purpose" in text and "[rendered markdown] **x:** $1$" in text
+    assert "role" not in text and "--- cell 0 | markdown ---" in text
+    assert "[rendered markdown] **x:** $1$" in text
     assert "[figure] [a rendered figure]" in text and "[printed text] raw 1" in text
     prompt = judge.judge_prompt(run["question"], text)
     from main_v4 import AUDIENCE
     assert all(f'"{n}"' in prompt for n in judge.CRITERIA) and AUDIENCE in prompt
     assert "education level" not in prompt
+
+
+def test_render_shows_crashed_cells(tmp_path):
+    nb = new_notebook()
+    bad = new_code_cell("y = x + 1")
+    bad.outputs = [new_output("error", ename="NameError", evalue="name 'x' is not defined", traceback=["tb"])]
+    nb.cells = [bad, new_code_cell("show_step('y', y)")]
+    nbformat.write(nb, str(tmp_path / "nb.ipynb"))
+    text = judge.render_notebook(str(tmp_path / "nb.ipynb"))
+    assert "[error] NameError: name 'x' is not defined" in text
+    assert text.endswith("Output: (none)")
 
 
 def test_parse_scores_rejects_missing_or_out_of_range():
@@ -196,3 +208,5 @@ def test_workers_judge_all_and_keep_profile(tmp_path, monkeypatch):
                       client=_reply_client(*[json.dumps(_scores())] * 3)) == 0
     rows = judge.load_judgements(str(tmp_path), "glm")
     assert sorted(r["uid"] for r in rows) == ["a_v1", "b_v1", "c_v1"] and {r["judge_model"] for r in rows} == {"other"}
+    # --profile is for that call only; a leftover value would make later in-process callers use the GLM settings
+    assert judge.judge_env("MODEL") == "judge-x"

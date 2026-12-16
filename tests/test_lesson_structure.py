@@ -53,7 +53,24 @@ def test_show_step_stacks_values_under_the_label():
     ns.update(display=shown.append, latex=str)
     ns["show_step"]("Multiply by $7$", "a", "b")
     assert [(type(o).__name__, o.data) for o in shown] == [
-        ("Markdown", "**Multiply by $7$**"), ("Math", "a"), ("Math", "b")]
+        ("Markdown", "**Multiply by $7$**"), ("Math", r"\text{a}"), ("Math", r"\text{b}")]
+
+
+def test_show_step_displays_text_and_booleans_as_text_and_other_values_via_latex():
+    ns, shown = {}, []
+    exec(m.SETUP_CODE, ns)
+    ns.update(display=shown.append, latex=lambda v: f"L({v})")
+    ns["show_step"]("t", "50% of a_b", True, 3)
+    assert [o.data for o in shown[1:]] == [r"\text{50\% of a\_b}", r"\text{True}", "L(3)"]
+
+
+def test_show_step_displays_text_inside_lists_and_tuples_as_text():
+    ns, shown = {}, []
+    exec(m.SETUP_CODE, ns)
+    ns.update(display=shown.append, latex=lambda v: f"L({v})")
+    ns["show_step"]("t", ["one point", True, 3], ("a_b",), [1, 2])
+    assert [o.data for o in shown[1:]] == [r"\left[\text{one point}, \text{True}, L(3)\right]",
+                                           r"\left(\text{a\_b}\right)", "L([1, 2])"]
 
 
 def test_scale_flips_inequality_for_negative_factor():
@@ -530,3 +547,52 @@ def test_rejected_run_keeps_its_best_iteration_and_revisions_see_the_previous_no
 def test_format_feedback_keeps_the_blank_answers_in_their_own_form():
     assert "ANSWERS" in m.FORMAT_SCOPE and "FINAL_ANSWER" in m.FORMAT_SCOPE
     assert "column vectors" in m.MODELER_CONVENTIONS
+
+
+def test_output_verbatim_flags_string_rendered_by_latex():
+    nb = _complete()
+    assert m.output_verbatim(nb) == [] and "output_verbatim" not in m.check_structure(nb)
+    nb.cells[4].outputs = [new_output("display_data", data={"text/latex": r"$$\verb|hello|$$"})]
+    assert m.output_verbatim(nb) and "output_verbatim" in m.check_structure(nb)
+    assert "output_verbatim" in m.STRUCTURE_FEEDBACK
+    nb.cells[4].outputs = [new_output("display_data", data={"text/latex": r"\texttt{a}"})]
+    assert m.output_verbatim(nb)
+
+
+def test_delimit_bare_latex_wraps_array_equation():
+    text = (r"Find $a$ and $b$ such that \left\lbrack \begin{array}{r} 5 \\ 2 \\ 7 \end{array} \right\rbrack="
+            r"a \left\lbrack \begin{array}{r} 1 \\ 2 \\ 3 \end{array} \right\rbrack.")
+    out = m.delimit_bare_latex(text)
+    assert out == (r"Find $a$ and $b$ such that $\left\lbrack \begin{array}{r} 5 \\ 2 \\ 7 \end{array} \right\rbrack="
+                   r"a \left\lbrack \begin{array}{r} 1 \\ 2 \\ 3 \end{array} \right\rbrack$.")
+
+
+def test_delimit_bare_latex_numbers_blanks_in_order_inside_and_outside_math():
+    text = r"Fill \begin {array}{cc} [ANS] & [ANS] \\ 1 & 2 \end{array} then x = [ANS]"
+    out = m.delimit_bare_latex(text)
+    assert out == (r"Fill $\begin {array}{cc} \boxed{(1)}\ \underline{\quad} & \boxed{(2)}\ \underline{\quad} \\ 1 & 2 "
+                   r"\end{array}$ then x = **(3)** \_\_\_")
+    assert m.problem_statement_markdown(text).endswith(out)
+
+
+def test_delimit_bare_latex_leaves_safe_text_alone():
+    for text in (r"Solve $\frac{1}{2}x = 3$ and $$\sqrt{x}$$ or \(\vec{v}\).", "Find all x with 5x^{2}-160x+y^{2}+79=0.",
+                 "Plain English, no math.", r"Unbalanced \left( x and more words"):
+        assert m.delimit_bare_latex(text) == text
+    assert m.delimit_bare_latex(r"Use \frac{1}{2} of the cake.") == r"Use $\frac{1}{2}$ of the cake."
+
+
+def test_delimit_bare_latex_keeps_spacing_commands_and_the_lead_in_inside_one_run():
+    text = r"is defined. z=\sin\!\left(6x^{4}y-6xy^{4}\right). $z_x=$ [ANS]"
+    assert m.delimit_bare_latex(text) == r"is defined. $z=\sin\!\left(6x^{4}y-6xy^{4}\right)$. $z_x=$ **(1)** \_\_\_"
+    assert m.delimit_bare_latex(r"Let y=5x+\frac{1}{2} hold.") == r"Let $y=5x+\frac{1}{2}$ hold."
+    assert m.delimit_bare_latex(r"Function: \vec f(t)") == r"Function: $\vec f(t)$"
+    assert m.delimit_bare_latex(r"See the\frac{1}{2}") == r"See the$\frac{1}{2}$"
+
+
+def test_delimit_bare_latex_terminates_on_stray_closers_and_wraps_brace_systems():
+    for text in (r"a \right) b", r"x \end{array} y"):
+        assert m.delimit_bare_latex(text) == text
+    system = r"solve: \left\{\begin{array}{rcr} x_1 &-& x_2 \cr 4x_1 &=& 7 \end{array} \right. then"
+    assert m.delimit_bare_latex(system) == (
+        r"solve: $\left\{\begin{array}{rcr} x_1 &-& x_2 \cr 4x_1 &=& 7 \end{array} \right.$ then")

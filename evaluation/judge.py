@@ -86,15 +86,16 @@ def render_notebook(path, output_limit=800, with_images=False):
     nb = nbformat.read(path, as_version=4)
     parts, images = [], []
     for i, c in enumerate(nb.cells):
-        role = c.get("metadata", {}).get("mas_role")
-        head = f"--- cell {i} | {c.cell_type}" + (f" | role {role}" if role else "") + " ---"
-        parts.append(head)
+        # no mas_role in the header: only the pipeline's notebooks carry it, which would reveal the system
+        parts.append(f"--- cell {i} | {c.cell_type} ---")
         parts.append(c.source.strip())
         if c.cell_type == "code":
             outs = []
             for o in c.get("outputs", []):
                 if o.get("output_type") == "stream":
                     outs.append(("printed text", o.get("text", "").strip()))
+                elif o.get("output_type") == "error":
+                    outs.append(("error", f"{o.get('ename', '')}: {o.get('evalue', '')}"))
                 else:
                     d = o.get("data") or {}
                     if "image/png" in d:
@@ -286,6 +287,11 @@ def report(rows, against=None):
 
 
 def main(argv=None, client=None):
+    # run in a copied context so --profile ends with this call; otherwise later in-process callers inherit it
+    return contextvars.copy_context().run(_main, argv, client)
+
+
+def _main(argv=None, client=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=run_batch.DEFAULT_OUT["pipeline"])
     ap.add_argument("--against", help="another batch folder to compare with, e.g. the baseline run")
