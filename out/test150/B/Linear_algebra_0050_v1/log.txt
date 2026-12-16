@@ -1,0 +1,144 @@
+# Solving a Linear System with Gauss–Jordan Reduction
+
+## What you will learn
+
+- You will be able to represent a linear system with an augmented matrix.
+- You will be able to use row operations to reach reduced row-echelon form.
+- You will be able to identify a free variable and write all solutions using a parameter.
+
+This skill is useful when a system has infinitely many solutions: row reduction reveals which variables can vary and how the others depend on them.
+
+## The big idea
+
+On a straight bike path, choosing how far you ride fixes your location along the path. Riding $2$ km or $5$ km gives two different locations, each determined by the distance you chose.
+
+- Distance along the path $=x_3=s$.
+- Location on the path $=(x_1,x_2,x_3)=(1,-1,0)+s(5,9,1)$.
+
+The path story does not explain how row operations reveal this relationship.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Write the system as an augmented matrix. | $\left[\begin{array}{ccc|c}1&-1&4&2\\4&-3&7&7\\-2&0&10&-2\end{array}\right]$ |
+| 2 | Eliminate entries below the pivots. | $R_2\leftarrow R_2-4R_1,\quad R_3\leftarrow R_3+2R_1$ |
+| 3 | Finish the reduction and identify the free variable. | $\operatorname{RREF}\longrightarrow x_1-5x_3=1,\quad x_2-9x_3=-1$ |
+| 4 | Choose the position along the path and write the solution family. | $x_3=s,\quad (x_1,x_2,x_3)=(1,-1,0)+s(5,9,1)$ |
+
+## Step 1: Build the augmented matrix
+
+Each row records one equation. The last column contains the right-hand sides.
+
+```sage
+var('x1 x2 x3 s t')
+M0 = matrix(QQ, [[1, -1, 4, 2], [4, -3, 7, 7], [-2, 0, 10, -2]])
+show_step(r"Initial augmented matrix", M0)
+```
+
+## Step 2: Eliminate below the first pivot
+
+Use the first row to make the entries beneath its leading entry equal to zero. These row operations preserve the solutions of the system.
+
+```sage
+E1 = identity_matrix(QQ, 3)
+E1[1, 0] = -4
+E1[2, 0] = 2
+M1 = E1 * M0
+show_step(r"After eliminating below the first pivot", M1)
+```
+
+Now eliminate the entry below the second pivot. The third row becomes a zero row, so it adds no new restriction.
+
+```sage
+E2 = identity_matrix(QQ, 3)
+E2[2, 1] = 2
+M2 = E2 * M1
+show_step(r"After eliminating below the second pivot", M2)
+```
+
+## Step 3: Finish the Gauss–Jordan reduction
+
+Make the entry above the second pivot equal to zero. The resulting matrix shows the pivot variables and the free variable.
+
+```sage
+E3 = identity_matrix(QQ, 3)
+E3[0, 1] = 1
+M3 = E3 * M2
+show_step(r"Reduced row-echelon form", M3)
+```
+
+The last column gives the constants in the pivot equations. The non-pivot column shows that $x_3$ is free.
+
+```sage
+x1_expr = M3[0, 3] - M3[0, 2] * x3
+x2_expr = M3[1, 3] - M3[1, 2] * x3
+show_step(r"Read the pivot equations", x1 == x1_expr, x2 == x2_expr, x3 == s)
+```
+
+## Step 4: Write the solution using a parameter
+
+Choose $s$ freely for $x_3$. Substituting that choice into the pivot equations gives the full family of solutions.
+
+```sage
+parametric = vector(SR, [x1_expr.subs(x3=s), x2_expr.subs(x3=s), s])
+particular = vector(QQ, [M3[0, 3], M3[1, 3], 0])
+direction = vector(QQ, [-M3[0, 2], -M3[1, 2], 1])
+show_step(r"Solution vector", parametric, particular, direction)
+```
+
+The figure shows the solution set projected onto the $(x_3,x_1)$ plane. Look for the marked line: each point on it corresponds to a solution, with $x_2$ determined by the same parameter.
+
+```sage
+g = parametric_plot((particular[2] + direction[2]*t, particular[0] + direction[0]*t), (t, -2, 2), color="blue")
+g += point((particular[2], particular[0]), color="red", size=35)
+g += text(r"$\mathrm{solution\ set}$", (particular[2] + QQ(1)/2, particular[0] + QQ(1)/2))
+g.axes_labels([r"$x_3$", r"$x_1$"])
+g.show()
+```
+
+The line is the projection of the whole solution family, not just one solution. The red point marks the solution obtained when $s=0$.
+
+## Summary
+
+The system has infinitely many solutions, described by a parameter $s$.
+
+### Answers to the blanks
+
+$$
+\begin{aligned}
+(1)&:\ 1, &
+(2)&:\ -1, &
+(3)&:\ 0,\\
+(4)&:\ 5, &
+(5)&:\ 9, &
+(6)&:\ 1.
+\end{aligned}
+$$
+
+Thus,
+$$
+\begin{bmatrix}x_1\\x_2\\x_3\end{bmatrix}
+=
+\begin{bmatrix}1\\-1\\0\end{bmatrix}
++s\begin{bmatrix}5\\9\\1\end{bmatrix},
+\qquad s\in\mathbb{R}.
+$$
+
+### What you learned
+
+- You will be able to translate a linear system into an augmented matrix.
+- You will be able to use row operations to reduce that matrix.
+- You will be able to recognize a free variable and express the solutions as a parameterized family.
+
+### Watch out for
+
+A zero row does not mean the system has no solutions. Check the other rows: here, the zero row leaves one variable free.
+
+```sage
+ANSWERS = [particular[0], particular[1], particular[2], direction[0], direction[1], direction[2]]
+FINAL_ANSWER = [tuple(parametric)]
+show_step(r"Answers and full solution family", ANSWERS, FINAL_ANSWER)
+```
+
+baseline: rejected, verifier format_error, answers ['1', '-1', '0', '5', '9', '1'], error None

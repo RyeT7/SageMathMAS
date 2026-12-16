@@ -1,0 +1,481 @@
+# Solving a Ticket-Count System with SageMath
+
+## What you will learn
+
+- You will be able to turn two totals into a system of equations.
+- You will be able to solve the system by eliminating one variable.
+- You will be able to check and interpret a solution with SageMath.
+
+This skill is useful whenever two unknown quantities must satisfy two different totals.
+
+## The big idea
+
+A shop bag can be checked by how many items it holds and how much it costs. A bag with $3$ apples and $2$ rolls has $5$ items and costs $8$ dollars. The same bag must match both clues.
+
+The bag’s item-count clue corresponds to $a+c=178$, and its cost clue corresponds to $\frac{23}{4}a+\frac{18}{5}c=\frac{3105}{4}$, where $a$ and $c$ represent adult and child tickets. The shop story explains why both equations must hold; it does not explain how to eliminate a variable.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Same bag, both clues: define the unknown counts and write both totals. | $a+c=178,\quad \frac{23}{4}a+\frac{18}{5}c=\frac{3105}{4}$ |
+| 2 | Clear the fractions and eliminate the child count. | $115a+72c=15525,\quad 72a+72c=12816$ |
+| 3 | Find the child count, check both totals, and interpret the intersection. | Substitute the value of $a$ into $a+c=178$; verify both equations. |
+
+First, set up SageMath helpers for displaying rendered results and isolating a variable in a linear equation.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+def isolate(rel, x):
+    residual = rel.lhs() - rel.rhs()
+    return [x == -residual.subs(x=0)/residual.coefficient(x)]
+show_step(r"Notebook tools are ready")
+```
+
+## Step 1: Write the two equations
+
+Let $a$ be the number of adult tickets and $c$ the number of child tickets. Use exact fractions for the ticket prices and revenue so the calculations stay exact.
+
+```sage
+var('a c')
+adult_price, child_price, revenue = QQ(575)/100, QQ(360)/100, QQ(77625)/100
+ticket_eq = a + c == 178
+revenue_eq = adult_price*a + child_price*c == revenue
+show_step(r"Ticket model", ticket_eq, revenue_eq)
+```
+
+## Step 2: Eliminate the child-ticket count
+
+Clear the fractions in the revenue equation by multiplying it by $20$. Multiply the ticket equation by $72$, then subtract the second equation from the first to remove $c$.
+
+```sage
+rev20 = 20*(adult_price*a + child_price*c) == 20*revenue
+ticket72 = 72*(a + c) == 72*178
+adult_eq = rev20.lhs() - ticket72.lhs() == rev20.rhs() - ticket72.rhs()
+show_step(r"Clear fractions and eliminate $c$", rev20, ticket72, adult_eq)
+```
+
+Now isolate $a$ in the resulting linear equation.
+
+```sage
+adult_lines = isolate(adult_eq, a)
+adult_count = adult_lines[-1].rhs()
+show_step(r"Solve for $a$", *adult_lines)
+```
+
+## Step 3: Find the child count and check the result
+
+Substitute the adult-ticket count into the ticket-total equation, then isolate $c$.
+
+```sage
+child_sub = ticket_eq.subs(a=adult_count)
+child_lines = isolate(child_sub, c)
+child_count = child_lines[-1].rhs()
+show_step(r"Substitute and solve for $c$", child_sub, *child_lines)
+```
+
+The first figure shows both equations from the ticket model. Look for their crossing: it is the pair of counts that satisfies both totals.
+
+```sage
+ticket_curve = plot(178-a, (a, 0, 178), ymin=0, ymax=220, legend_label=r"$a+c=178$")
+revenue_curve = plot((revenue-adult_price*a)/child_price, (a, 0, 178), ymin=0, ymax=220, legend_label=r"$5.75a+3.60c=776.25$")
+g = ticket_curve + revenue_curve + point((adult_count, child_count), size=45, color="red")
+g += text(r"$\mathrm{solution}$", (adult_count+8, child_count+8), fontsize=10)
+g.axes_labels([r"$a$ (adult tickets)", r"$c$ (child tickets)"])
+g.show()
+```
+
+The crossing marks the counts that meet both conditions. Check the result by substituting the counts into each original equation.
+
+```sage
+ticket_check = ticket_eq.subs(a=adult_count, c=child_count)
+revenue_check = revenue_eq.subs(a=adult_count, c=child_count)
+show_step(r"Check both totals", ticket_check, revenue_check)
+```
+
+## Summary
+
+The event sold $63$ adult tickets and $115$ child tickets.
+
+### What you learned
+
+- You can represent two ticket totals with a system of equations.
+- You can eliminate one variable to find the other count.
+- You can substitute the result back into the original equations to check it.
+- You can interpret the intersection of the two lines as the solution.
+
+### Watch out for
+
+Keep each ticket price paired with the correct ticket count in the revenue equation.
+
+```sage
+ANSWERS = [adult_count, child_count]
+FINAL_ANSWER = [(adult_count, child_count)]
+show_step(r"Final answers: adult tickets, then child tickets", ANSWERS, FINAL_ANSWER)
+```
+# Solving a Ticket-Count System with SageMath
+
+## What you will learn
+
+- You will be able to represent two totals with a system of equations.
+- You will be able to solve the system by eliminating one variable.
+- You will be able to check the solution using SageMath.
+
+This skill is useful whenever two unknown quantities must satisfy two different totals.
+
+## The big idea
+
+A shopping bag can be checked by how many items it holds and how much it costs. A bag with $3$ apples and $2$ rolls has $5$ items and costs $8$ dollars. Both clues must describe the same bag.
+
+The item-count clue corresponds to $a+c=178$, and the cost clue corresponds to $\frac{23}{4}a+\frac{18}{5}c=\frac{3105}{4}$, where $a$ and $c$ are the adult and child ticket counts. The shopping story does not explain how to eliminate a variable.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Same bag, both clues: define the counts and write both totals. | $a+c=178,\quad \frac{23}{4}a+\frac{18}{5}c=\frac{3105}{4}$ |
+| 2 | Clear the fractions and eliminate the child-ticket count. | $115a+72c=15525,\quad 72a+72c=12816$ |
+| 3 | Find the child-ticket count and check both totals. | Substitute the value of $a$ into $a+c=178$; verify both equations. |
+
+First, define small helpers for displaying results and isolating a variable in a linear equation.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+def isolate(rel, x):
+    residual = rel.lhs() - rel.rhs()
+    return [x == -residual.subs(x=0)/residual.coefficient(x)]
+show_step(r"Notebook tools are ready")
+```
+
+## Step 1: Write the two equations
+
+Let $a$ be the number of adult tickets and $c$ the number of child tickets. Use exact fractions for prices and revenue so the calculations remain exact.
+
+```sage
+var('a c')
+adult_price, child_price, revenue = QQ(575)/100, QQ(360)/100, QQ(77625)/100
+ticket_eq = a + c == 178
+revenue_eq = adult_price*a + child_price*c == revenue
+show_step(r"Ticket model", ticket_eq, revenue_eq)
+```
+
+## Step 2: Eliminate the child-ticket count
+
+Multiply the revenue equation by $20$ to clear its fractions, and multiply the ticket equation by $72$. Subtract the resulting equations to eliminate $c$.
+
+```sage
+rev20 = 20*(adult_price*a + child_price*c) == 20*revenue
+ticket72 = 72*(a + c) == 72*178
+adult_eq = rev20.lhs() - ticket72.lhs() == rev20.rhs() - ticket72.rhs()
+show_step(r"Clear fractions and eliminate $c$", rev20, ticket72, adult_eq)
+```
+
+Now isolate $a$ in the resulting linear equation.
+
+```sage
+adult_lines = isolate(adult_eq, a)
+adult_count = adult_lines[-1].rhs()
+show_step(r"Solve for $a$", *adult_lines)
+```
+
+## Step 3: Find the child-ticket count and check the result
+
+Substitute the adult-ticket count into the ticket-total equation, then isolate $c$.
+
+```sage
+child_sub = ticket_eq.subs(a=adult_count)
+child_lines = isolate(child_sub, c)
+child_count = child_lines[-1].rhs()
+show_step(r"Substitute and solve for $c$", child_sub, *child_lines)
+```
+
+The figure shows both equations from the ticket model. Look for their crossing: it marks the pair of counts that satisfies both totals.
+
+```sage
+var('u')
+ticket_curve = plot(178-u, (u, 0, 178), ymin=0, ymax=220, legend_label=r"$a+c=178$")
+revenue_curve = plot((revenue-adult_price*u)/child_price, (u, 0, 178), ymin=0, ymax=220, legend_label=r"$5.75a+3.60c=776.25$")
+solution_mark = list_plot([(adult_count, child_count)], size=45, color="red", legend_label=r"$\mathrm{solution}$")
+g = ticket_curve + revenue_curve + solution_mark
+g.axes_labels([r"$a$ (adult tickets)", r"$c$ (child tickets)"])
+g.show()
+```
+
+The marked crossing is the solution. Check it by calculating the total number of tickets and the total revenue from the two counts.
+
+```sage
+ticket_check = adult_count + child_count
+revenue_check = adult_price*adult_count + child_price*child_count
+show_step(r"Check the totals", ticket_check, revenue_check)
+```
+
+## Summary
+
+The event sold $63$ adult tickets and $115$ child tickets.
+
+### What you learned
+
+- You can translate two totals into a system of equations.
+- You can eliminate a variable to find one of the unknown counts.
+- You can substitute into an equation to find the other count.
+- You can check a solution by evaluating both totals.
+
+### Watch out for
+
+Pair each ticket price with the correct ticket count in the revenue equation.
+
+```sage
+ANSWERS = [adult_count, child_count]
+FINAL_ANSWER = [(adult_count, child_count)]
+show_step(r"Final answers: adult tickets, then child tickets", ANSWERS, FINAL_ANSWER)
+```
+# Solving a Ticket-Count System with SageMath
+
+## What you will learn
+
+- You will be able to represent two totals with a system of equations.
+- You will be able to solve the system by eliminating one variable.
+- You will be able to check the solution using SageMath.
+
+This skill is useful whenever two unknown quantities must satisfy two different totals.
+
+## The big idea
+
+A shopping bag can be checked by how many items it holds and how much it costs. If apples cost $2 each and rolls cost $1 each, then a bag with $3 apples and $2 rolls has $5 items and costs $8. Both clues must describe the same bag.
+
+The item-count clue corresponds to $a+c=178$, and the cost clue corresponds to $\frac{23}{4}a+\frac{18}{5}c=\frac{3105}{4}$, where $a$ and $c$ are the adult and child ticket counts. The shopping story does not explain how to eliminate a variable.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Same bag, both clues: define the counts and write both totals. | $a+c=178,\quad \frac{23}{4}a+\frac{18}{5}c=\frac{3105}{4}$ |
+| 2 | Clear the fractions and eliminate the child-ticket count. | $115a+72c=15525,\quad 72a+72c=12816$ |
+| 3 | Find the child-ticket count and check both totals. | Substitute the value of $a$ into $a+c=178$; verify both equations. |
+
+First, define helpers for displaying rendered results and isolating a variable in a linear equation.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+def isolate(rel, x):
+    residual = rel.lhs() - rel.rhs()
+    return [x == -residual.subs(x=0)/residual.coefficient(x)]
+show_step(r"Notebook tools are ready")
+```
+
+## Step 1: Write the two equations
+
+Let $a$ be the number of adult tickets and $c$ the number of child tickets. Use exact fractions for the prices and revenue so the calculations remain exact.
+
+```sage
+var('a c')
+adult_price, child_price, revenue = QQ(575)/100, QQ(360)/100, QQ(77625)/100
+ticket_eq = a + c == 178
+revenue_eq = adult_price*a + child_price*c == revenue
+show_step(r"Ticket model", ticket_eq, revenue_eq)
+```
+
+## Step 2: Eliminate the child-ticket count
+
+Multiply the revenue equation by $20$ to clear its fractions, and multiply the ticket equation by $72$. Subtract the resulting equations to eliminate $c$.
+
+```sage
+rev20 = 20*(adult_price*a + child_price*c) == 20*revenue
+ticket72 = 72*(a + c) == 72*178
+adult_eq = rev20.lhs() - ticket72.lhs() == rev20.rhs() - ticket72.rhs()
+show_step(r"Clear fractions and eliminate $c$", rev20, ticket72, adult_eq)
+```
+
+Now isolate $a$ in the resulting linear equation.
+
+```sage
+adult_lines = isolate(adult_eq, a)
+adult_count = adult_lines[-1].rhs()
+show_step(r"Solve for $a$", *adult_lines)
+```
+
+## Step 3: Find the child-ticket count and check the result
+
+Substitute the adult-ticket count into the ticket-total equation, then isolate $c$.
+
+```sage
+child_sub = ticket_eq.subs(a=adult_count)
+child_lines = isolate(child_sub, c)
+child_count = child_lines[-1].rhs()
+show_step(r"Substitute and solve for $c$", child_sub, *child_lines)
+```
+
+The figure shows both equations from the ticket model. Look for their crossing: it marks the pair of counts that satisfies both totals. The exact solution values are converted to real numbers here just for plotting.
+
+```sage
+var('u')
+adult_plot, child_plot = RDF(adult_count), RDF(child_count)
+ticket_curve = plot(178-u, (u, 0, 178), ymin=0, ymax=220, legend_label=r"$a+c=178$")
+revenue_curve = plot((RDF(revenue)-RDF(adult_price)*u)/RDF(child_price), (u, 0, 178), ymin=0, ymax=220, legend_label=r"$5.75a+3.60c=776.25$")
+solution_mark = list_plot([(adult_plot, child_plot)], size=45, color="red", legend_label=r"$\mathrm{solution}$")
+g = ticket_curve + revenue_curve + solution_mark
+g.axes_labels([r"$a$ (adult tickets)", r"$c$ (child tickets)"])
+g.show()
+```
+
+The marked crossing is the solution. Check it by calculating the total number of tickets and the total revenue from the two counts.
+
+```sage
+ticket_check = adult_count + child_count
+revenue_check = adult_price*adult_count + child_price*child_count
+show_step(r"Check the totals", ticket_check, revenue_check)
+```
+
+## Summary
+
+The event sold $63$ adult tickets and $115$ child tickets.
+
+### What you learned
+
+- You can translate two totals into a system of equations.
+- You can eliminate a variable to find one of the unknown counts.
+- You can substitute into an equation to find the other count.
+- You can check a solution by evaluating both totals.
+
+### Watch out for
+
+Pair each ticket price with the correct ticket count in the revenue equation.
+
+```sage
+ANSWERS = [adult_count, child_count]
+FINAL_ANSWER = [(adult_count, child_count)]
+show_step(r"Final answers: adult tickets, then child tickets", ANSWERS, FINAL_ANSWER)
+```
+# Solving a Ticket-Count System with SageMath
+
+## What you will learn
+
+- You will be able to translate two totals into a system of equations.
+- You will be able to eliminate one variable to solve the system.
+- You will be able to check the solution with SageMath.
+
+This skill is useful whenever two unknown quantities must satisfy two different totals.
+
+## The big idea
+
+A shopping bag can be checked by how many items it holds and how much it costs. If apples cost $2 each and rolls cost $1 each, a bag with $3 apples and $2 rolls has $5 items and costs $8. Both clues must describe the same bag.
+
+The item-count clue corresponds to $a+c=178$, and the cost clue corresponds to $\frac{23}{4}a+\frac{18}{5}c=\frac{3105}{4}$, where $a$ and $c$ are the adult and child ticket counts. The shopping story does not explain how to eliminate a variable.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Same bag, both clues: define the counts and write both totals. | $a+c=178,\quad \frac{23}{4}a+\frac{18}{5}c=\frac{3105}{4}$ |
+| 2 | Clear the fractions and eliminate the child-ticket count. | $115a+72c=15525,\quad 72a+72c=12816$ |
+| 3 | Find the child-ticket count and check both totals. | Substitute the value of $a$ into $a+c=178$; verify both equations. |
+
+First, define helpers for displaying rendered results and isolating a variable in a linear equation.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+def isolate(rel, x):
+    residual = (rel.lhs() - rel.rhs()).simplify_full()
+    coefficient = residual.coefficient(x, 1)
+    constant = residual.subs({x: 0})
+    return [x == (-constant/coefficient).simplify_full()]
+show_step(r"Notebook tools are ready")
+```
+
+## Step 1: Write the two equations
+
+Let $a$ be the number of adult tickets and $c$ the number of child tickets. Use exact fractions for the prices and revenue so the calculations remain exact.
+
+```sage
+var('a c')
+adult_price, child_price, revenue = QQ(575)/100, QQ(360)/100, QQ(77625)/100
+ticket_eq = a + c == 178
+revenue_eq = adult_price*a + child_price*c == revenue
+show_step(r"Ticket model", ticket_eq, revenue_eq)
+```
+
+## Step 2: Eliminate the child-ticket count
+
+Multiply the revenue equation by $20$ to clear its fractions, and multiply the ticket equation by $72$. Subtract the resulting equations to eliminate $c$.
+
+```sage
+rev20 = 20*(adult_price*a + child_price*c) == 20*revenue
+ticket72 = 72*(a + c) == 72*178
+adult_eq = rev20.lhs() - ticket72.lhs() == rev20.rhs() - ticket72.rhs()
+show_step(r"Clear fractions and eliminate $c$", rev20, ticket72, adult_eq)
+```
+
+Now isolate $a$ in the resulting linear equation.
+
+```sage
+adult_lines = isolate(adult_eq, a)
+adult_count = adult_lines[-1].rhs()
+show_step(r"Solve for $a$", *adult_lines)
+```
+
+## Step 3: Find the child-ticket count and check the result
+
+Substitute the adult-ticket count into the ticket-total equation, then isolate $c$.
+
+```sage
+child_sub = ticket_eq.subs(a=adult_count)
+child_lines = isolate(child_sub, c)
+child_count = child_lines[-1].rhs()
+show_step(r"Substitute and solve for $c$", child_sub, *child_lines)
+```
+
+The figure shows both equations from the ticket model. Look for their crossing: it marks the pair of counts that satisfies both totals. SageMath uses real-number coordinates for the plotted point.
+
+```sage
+var('u')
+adult_plot, child_plot = RDF(adult_count), RDF(child_count)
+ticket_curve = plot(178-u, (u, 0, 178), ymin=0, ymax=220, legend_label=r"$a+c=178$")
+revenue_curve = plot((RDF(revenue)-RDF(adult_price)*u)/RDF(child_price), (u, 0, 178), ymin=0, ymax=220, legend_label=r"$5.75a+3.60c=776.25$")
+solution_mark = list_plot([(adult_plot, child_plot)], size=45, color="red", legend_label=r"$\mathrm{solution}$")
+g = ticket_curve + revenue_curve + solution_mark
+g.axes_labels([r"$a$ (adult tickets)", r"$c$ (child tickets)"])
+g.show()
+```
+
+The marked crossing is the solution. Check it by calculating the total number of tickets and the total revenue from the two counts.
+
+```sage
+ticket_check = adult_count + child_count
+revenue_check = adult_price*adult_count + child_price*child_count
+show_step(r"Check the totals", ticket_check, revenue_check)
+```
+
+## Summary
+
+The event sold $63$ adult tickets and $115$ child tickets.
+
+### What you learned
+
+- You can translate two totals into a system of equations.
+- You can eliminate a variable to find one unknown count.
+- You can substitute into an equation to find the other count.
+- You can check a solution by evaluating both totals.
+
+### Watch out for
+
+Pair each ticket price with the correct ticket count in the revenue equation.
+
+```sage
+ANSWERS = [adult_count, child_count]
+FINAL_ANSWER = [(adult_count, child_count)]
+show_step(r"Final answers: adult tickets, then child tickets", ANSWERS, FINAL_ANSWER)
+```
+
+repair: accepted, verifier verified, answers ['63', '115'], error None

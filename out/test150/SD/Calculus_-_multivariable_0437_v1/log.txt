@@ -1,0 +1,274 @@
+# Integrating Over a Paraboloid with Cylindrical Coordinates
+
+## What you will learn
+
+You will be able to:
+
+- Describe a solid’s bounds using cylindrical coordinates.
+- Include the cylindrical volume factor when changing coordinates.
+- Evaluate a triple integral in the stated order.
+
+These skills are useful whenever a solid has circular symmetry: cylindrical coordinates can turn a complicated-looking region into simple bounds.
+
+## The big idea
+
+Imagine walking around a fountain. A path farther from the middle has more room around it than a path close to the middle. For example, a full lap at a distance of $4$ meters is twice as long as one at $2$ meters.
+
+Room in each circular layer = the factor $r$ in $dV=r\,dz\,dr\,d\theta$.  
+The expression $(x^2+y^2)^{1/5}$ becomes $r^{2/5}$.  
+This story does not determine the solid’s vertical bounds.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find where the paraboloid meets the $xy$-plane and set the bounds. | $z=0$, $z=7-6r^2$, $0\le r\le\sqrt{7/6}$, $0\le\theta\le2\pi$ |
+| 2 | Account for the wider circular layers. | $(x^2+y^2)^{1/5}\,dV=r^{2/5}\,r\,dz\,dr\,d\theta$ |
+| 3 | Write and evaluate the integral in the required order. | $\displaystyle\int_0^{2\pi}\int_0^{\sqrt{7/6}}\int_0^{7-6r^2}r^{7/5}\,dz\,dr\,d\theta$ |
+| 4 | Place the bounds, integrand, and value into the answer blanks. | $\text{(1)}$ through $\text{(8)}$ |
+
+We will use a small helper to display SageMath results as rendered mathematics. The symbols and helper functions are set up here.
+
+```sage
+import operator
+var("r theta z")
+def show_step(label, *values): display(Markdown(label)); [display(Math(latex(value))) for value in values]
+def scale(rel, c):
+    op = rel.operator(); op = ({operator.lt:operator.gt, operator.le:operator.ge, operator.gt:operator.lt, operator.ge:operator.le, operator.eq:operator.eq}[op] if c < 0 else op)
+    return op(c*rel.lhs(), c*rel.rhs())
+def isolate(rel, x):
+    f = rel.lhs()-rel.rhs(); a = f.coefficient(x); b = f.subs({x:0}); op = rel.operator()
+    return [({operator.lt:operator.gt, operator.le:operator.ge, operator.gt:operator.lt, operator.ge:operator.le, operator.eq:operator.eq}[op] if a < 0 else op)(x, -b/a)]
+show_step(r"Setup", r, theta, z)
+```
+
+## Step 1: Find the radial edge of the solid
+
+In a vertical cross-section, the solid lies between the $xy$-plane and the paraboloid. Their intersection determines the largest radius. Before the figure, look for the shaded cross-section and its outer endpoint.
+
+```sage
+surface = 7 - 6*r^2
+rmax = sqrt(QQ(7)/6)
+show_step(r"Set the surfaces equal and use the nonnegative radius", surface == 0, rmax)
+```
+
+The shaded region below is the $rz$ cross-section of the solid. The marked endpoint shows the largest radius, where the paraboloid reaches $z=0$.
+
+```sage
+g = region_plot((z >= 0) & (z <= surface), (r, 0, rmax), (z, 0, 7), incol="lightblue", bordercol="gray")
+g += plot(surface, (r, 0, rmax), color="navy") + point((rmax, 0), color="red", size=35)
+g += text(r"$(r_{\max},0)$", (rmax, QQ(1)/2), color="red")
+g.axes_labels([r"$r$", r"$z$"])
+g.show()
+```
+
+The figure shows $0\le z\le 7-6r^2$ and $0\le r\le\sqrt{7/6}$. Since the region goes all the way around the axis, the angular bounds are $0\le\theta\le2\pi$.
+
+## Step 2: Convert the integrand and volume element
+
+In cylindrical coordinates, $x^2+y^2=r^2$, so the given function becomes $r^{2/5}$. The volume element contributes another factor of $r$.
+
+```sage
+raw_factor = r^(QQ(2)/5)*r
+cyl_factor = raw_factor.simplify_full()
+show_step(r"Convert the function and include the cylindrical volume factor", raw_factor, cyl_factor)
+```
+
+## Step 3: Write and evaluate the iterated integral
+
+The integration order is $dz\,dr\,d\theta$. First, the inner limits run from the plane to the paraboloid; then the radial and angular limits cover the entire projection.
+
+```sage
+setup = integral(integral(integral(cyl_factor, z, 0, surface, hold=True), r, 0, rmax, hold=True), theta, 0, 2*pi, hold=True)
+show_step(r"Write the integral in the order $dz\,dr\,d\theta$", setup)
+```
+
+Now evaluate one integral at a time. This keeps the role of each set of bounds clear.
+
+```sage
+after_z = integral(cyl_factor, z, 0, surface)
+show_step(r"Integrate with respect to $z$", after_z)
+after_r = integral(after_z, r, 0, rmax)
+show_step(r"Integrate with respect to $r$", after_r)
+```
+
+```sage
+answer = integral(after_r, theta, 0, 2*pi)
+show_step(r"Integrate with respect to $\theta$", answer)
+```
+
+## Step 4: Fill the answer blanks
+
+The entries below follow the order of the blanks: angular bounds, radial bounds, vertical bounds, integrand, and final value.
+
+```sage
+ANSWERS = [0, 2*pi, 0, rmax, 0, surface, cyl_factor, answer]
+show_step(r"Answers for blanks $(1)$ through $(8)$", *ANSWERS)
+```
+
+## Summary
+
+The integral is
+
+$$
+\int_0^{2\pi}\int_0^{\sqrt{7/6}}\int_0^{7-6r^2}
+r^{7/5}\,dz\,dr\,d\theta
+=
+\frac{175\pi}{66}\left(\frac{7}{6}\right)^{6/5}.
+$$
+
+Thus the eight entries, in order, are
+
+$$
+0,\quad 2\pi,\quad 0,\quad \sqrt{\frac{7}{6}},\quad
+0,\quad 7-6r^2,\quad r^{7/5},\quad
+\frac{175\pi}{66}\left(\frac{7}{6}\right)^{6/5}.
+$$
+
+### What you learned
+
+- Use the intersection of the surfaces to find the radial limit.
+- Use $0\le\theta\le2\pi$ for a full revolution.
+- Include the cylindrical volume factor $r$.
+- Evaluate the integral in its stated order.
+
+### Watch out for
+
+The most common mistake is to change $(x^2+y^2)^{1/5}$ to $r^{2/5}$ but forget the additional factor of $r$ from the volume element.
+# Integrating Over a Paraboloid with Cylindrical Coordinates
+
+## What you will learn
+
+You will be able to:
+
+- Find cylindrical-coordinate bounds for a solid between two surfaces.
+- Convert an integrand and volume element to cylindrical coordinates.
+- Evaluate a triple integral in the stated order.
+
+These skills are useful for solids with circular symmetry, where cylindrical coordinates often make the bounds easier to describe.
+
+## The big idea
+
+Think of walking one lap around a fountain. The farther you are from the middle, the longer the lap: a lap at $4$ meters from the center is twice as long as one at $2$ meters.
+
+The extra length of each circular layer = the factor $r$ in $dV=r\,dz\,dr\,d\theta$.  
+The expression $(x^2+y^2)^{1/5}$ becomes $r^{2/5}$.  
+This story explains the volume factor, but not the solid’s vertical bounds.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find where the two surfaces meet and set the bounds. | $0\le z\le 7-6r^2$, $0\le r\le\sqrt{7/6}$, $0\le\theta\le2\pi$ |
+| 2 | Include the factor for each circular layer. | $(x^2+y^2)^{1/5}\,dV=r^{7/5}\,dz\,dr\,d\theta$ |
+| 3 | Write and evaluate the integral in the required order. | $\displaystyle\int_0^{2\pi}\int_0^{\sqrt{7/6}}\int_0^{7-6r^2}r^{7/5}\,dz\,dr\,d\theta$ |
+| 4 | Put the bounds, integrand, and value into the answer blanks. | $\text{(1)}$ through $\text{(8)}$ |
+
+The setup cell defines a helper to display SageMath results as rendered mathematics. We also declare the coordinate symbols.
+
+```sage
+var("r theta z")
+def show_step(label, *values):
+    display(Markdown(label))
+    display(Math(r"\begin{aligned}" + r"\\ ".join(latex(value) for value in values) + r"\end{aligned}"))
+show_step(r"Coordinates", r, theta, z)
+```
+
+## Step 1: Find the radial edge of the solid
+
+At the edge of the solid, the paraboloid meets the $xy$-plane. That intersection gives the largest radius.
+
+```sage
+surface = 7 - 6*r^2
+rmax = sqrt(QQ(7)/6)
+show_step(r"Set the surfaces equal to find the edge", surface == 0, rmax)
+```
+
+Before the figure, look for the shaded cross-section and the marked endpoint. The cross-section shows the solid’s vertical extent, and the endpoint marks its largest radius.
+
+```sage
+g = region_plot(lambda rr, zz: 0 <= zz <= 7 - 6*rr^2, (r, 0, rmax), (z, 0, 7), incol="lightblue", bordercol="gray")
+g += plot(surface, (r, 0, rmax), color="navy") + point((rmax, 0), color="red", size=35)
+g += text(r"$(r_{\max},0)$", (rmax, QQ(1)/2), color="red")
+g.axes_labels([r"$r$", r"$z$"])
+g.show()
+```
+
+The figure shows $0\le z\le 7-6r^2$ and $0\le r\le\sqrt{7/6}$. The solid goes all the way around the axis, so $0\le\theta\le2\pi$.
+
+## Step 2: Convert the integrand and volume element
+
+In cylindrical coordinates, $x^2+y^2=r^2$, so the function becomes $r^{2/5}$. The cylindrical volume element contributes another factor of $r$.
+
+```sage
+raw_factor = r^(QQ(2)/5)*r
+cyl_factor = raw_factor.simplify_full()
+show_step(r"Convert the function and include the volume factor", raw_factor, cyl_factor)
+```
+
+## Step 3: Write and evaluate the iterated integral
+
+The order is $dz\,dr\,d\theta$. The inner integral uses the vertical bounds; the next two integrals cover the radial and angular ranges.
+
+```sage
+setup = integral(integral(integral(cyl_factor, z, 0, surface, hold=True), r, 0, rmax, hold=True), theta, 0, 2*pi, hold=True)
+show_step(r"Write the integral in the order $dz\,dr\,d\theta$", setup)
+```
+
+Evaluate the integrals one at a time.
+
+```sage
+after_z = integral(cyl_factor, z, 0, surface)
+show_step(r"Integrate with respect to $z$", after_z)
+```
+
+```sage
+after_r = integral(after_z, r, 0, rmax)
+show_step(r"Integrate with respect to $r$", after_r)
+```
+
+```sage
+answer = integral(after_r, theta, 0, 2*pi)
+show_step(r"Integrate with respect to $\theta$", answer)
+```
+
+## Step 4: Fill the answer blanks
+
+The entries are in order: lower and upper angular bounds, lower and upper radial bounds, lower and upper vertical bounds, the cylindrical integrand, and the integral’s value.
+
+```sage
+ANSWERS = [0, 2*pi, 0, rmax, 0, surface, cyl_factor, answer]
+show_step(r"Answers for blanks $(1)$ through $(8)$", *ANSWERS)
+```
+
+## Summary
+
+The integral is
+
+$$
+\int_0^{2\pi}\int_0^{\sqrt{7/6}}\int_0^{7-6r^2}
+r^{7/5}\,dz\,dr\,d\theta
+=
+\frac{175\pi}{66}\left(\frac{7}{6}\right)^{6/5}.
+$$
+
+Thus the answers for blanks $(1)$ through $(8)$ are
+
+$$
+0,\quad 2\pi,\quad 0,\quad \sqrt{\frac{7}{6}},\quad
+0,\quad 7-6r^2,\quad r^{7/5},\quad
+\frac{175\pi}{66}\left(\frac{7}{6}\right)^{6/5}.
+$$
+
+### What you learned
+
+- Find the radial limit by locating where the surfaces meet.
+- Use a full angular range for a solid that goes all the way around the axis.
+- Include the extra factor $r$ in the cylindrical volume element.
+- Evaluate the integral in the stated order.
+
+### Watch out for
+
+Do not forget the factor $r$ from the volume element. The given function becomes $r^{2/5}$, but the full integrand for the cylindrical integral is $r^{7/5}$.
+
+repair: accepted, verifier unverifiable, answers ['0', '2*pi', '0', 'sqrt(7/6)', '0', '-6*r^2 + 7', 'r^(7/5)', '1225/2376*7^(1/5)*6^(4/5)*pi'], error None

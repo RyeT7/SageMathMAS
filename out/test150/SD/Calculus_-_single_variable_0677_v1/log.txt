@@ -1,0 +1,251 @@
+# Finding the Area Between a Line and a Parabola
+
+## What you will learn
+
+- You will be able to find where two curves intersect and use those points as integration bounds.
+- You will be able to describe the same enclosed region using vertical slices and horizontal slices.
+- You will be able to use SageMath to evaluate both area integrals and check that they agree.
+
+This skill is useful because changing the direction of the slices can turn a complicated area calculation into a simpler one.
+
+## The big idea
+
+Imagine walking through a fenced park in narrow strips, either up-and-down or side-to-side. If the two edges of one strip are 5 steps apart, that strip is 5 steps wide. The park can be covered with strips taken in either direction.
+
+- An up-and-down strip has height \(\sqrt{x+7}-\bigl(-\sqrt{x+7}\bigr)\) or \(14-\frac{x}{2}-\bigl(-\sqrt{x+7}\bigr)\).
+- A side-to-side strip has width \((28-2y)-(y^2-7)\).
+
+The walking story does not tell us where the curves meet; we will find those points separately.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the intersections and the parabola’s vertex. | \(y^2+2y-35=0\), and \(x=y^2-7\) |
+| 2 | Use up-and-down strips and split where the top edge changes. | \(\displaystyle \int_{-7}^{18} f(x)\,dx+\int_{18}^{42}g(x)\,dx\) |
+| 3 | Use side-to-side strips across the full region. | \(\displaystyle \int_{-7}^{5}h(y)\,dy\) |
+| 4 | Evaluate both descriptions and compare them. | \(\text{vertical area}=\text{horizontal area}\) |
+
+## Step 1: Find the intersection points
+
+At an intersection, both curves have the same \(x\)-coordinate. Substituting \(x=y^2-7\) into \(x+2y=28\) gives an equation in \(y\). We also find the parabola’s vertex to get the leftmost \(x\)-bound.
+
+```sage
+var("x y")
+intersection_poly = (y^2 - 7) + 2*y - 28
+y_values = sorted([root[0] for root in intersection_poly.roots(y)])
+y_lower, y_upper = y_values
+x_vertex = (y^2 - 7).subs(y=0)
+x_at_upper = (y^2 - 7).subs(y=y_upper)
+x_at_lower = (y^2 - 7).subs(y=y_lower)
+show_step(r"Intersection values and the vertex", y_values, (x_vertex, x_at_upper, x_at_lower))
+```
+
+## The curves and the enclosed region
+
+The shaded region is the area we will measure. Look for the two intersection points and the vertex; they mark where the boundary changes.
+
+```sage
+shade = region_plot(((x >= x_vertex) & (x <= x_at_upper) & (y^2 <= x + 7)) | ((x >= x_at_upper) & (x <= x_at_lower) & (y >= -sqrt(x + 7)) & (y <= 14 - x/2)), (x, -8, 43), (y, -9, 19), incol="lightblue", bordercol=None)
+line_graph = plot(14 - x/2, (x, x_at_upper, x_at_lower), color="darkred", thickness=2)
+curve_graph = implicit_plot(y^2 == x + 7, (x, x_vertex, x_at_lower), (y, -8, 6), color="navy", thickness=2)
+picture = shade + line_graph + curve_graph + text(r"$R$", (12, 0), color="black")
+picture.axes_labels([r"$x$", r"$y$"])
+picture.show()
+```
+
+## Step 2: Set up vertical slices
+
+For \(x\) from the vertex to the upper-branch intersection, the slice runs between the two branches of the parabola. After that, it runs from the lower branch to the line. These are the two vertical-slice heights.
+
+```sage
+upper_branch = sqrt(x + 7)
+lower_branch = -sqrt(x + 7)
+line_y = 14 - x/2
+f_expr = upper_branch - lower_branch
+g_expr = line_y - lower_branch
+show_step(r"Vertical-slice heights", f_expr, g_expr)
+```
+
+The first height is used from \(x=-7\) to \(x=18\); the second is used from \(x=18\) to \(x=42\).
+
+## Step 3: Set up horizontal slices
+
+For each \(y\) from the lower intersection to the upper intersection, the line is the right boundary and the parabola is the left boundary. Subtracting the left boundary from the right boundary gives the slice width.
+
+```sage
+line_x = 28 - 2*y
+parabola_x = y^2 - 7
+h_expr = line_x - parabola_x
+show_step(r"Horizontal-slice width", h_expr)
+```
+
+## Step 4: Evaluate both area integrals
+
+We integrate each vertical-slice height over its own interval, then evaluate the horizontal-slice integral over the full \(y\)-interval. Look for matching exact values and a difference of zero.
+
+```sage
+area_vertical = integral(f_expr, x, x_vertex, x_at_upper) + integral(g_expr, x, x_at_upper, x_at_lower)
+area_horizontal = integral(h_expr, y, y_lower, y_upper)
+show_step(r"Areas from the two slice directions", area_vertical, area_horizontal, area_vertical - area_horizontal)
+```
+
+## Summary
+
+The two intersection \(y\)-values are \(-7\) and \(5\), giving intersection \(x\)-values \(42\) and \(18\). The parabola’s vertex has \(x=-7\).
+
+The requested entries are:
+\[
+\begin{aligned}
+a&=-7, & b&=18, & c&=42,\\
+f(x)&=2\sqrt{x+7}, &&
+g(x)=14-\frac{x}{2}+\sqrt{x+7},\\
+\alpha&=-7, & \beta&=5, &
+h(y)&=35-2y-y^2,\\
+\text{area}&=288.
+\end{aligned}
+\]
+
+```sage
+ANSWERS = [x_vertex, x_at_upper, x_at_lower, f_expr, g_expr, y_lower, y_upper, h_expr, area_vertical]
+FINAL_ANSWER = area_vertical
+show_step(r"Answers in blank order", *ANSWERS)
+show_step(r"Final area", FINAL_ANSWER)
+```
+
+### What you learned
+
+- Find intersection points by substituting one curve’s expression into the other.
+- Set up vertical slices using top minus bottom, splitting where the boundary changes.
+- Set up horizontal slices using right minus left.
+- Check an area calculation by evaluating it in two different directions.
+
+### Watch out for
+
+For vertical slices, the top and bottom boundaries can change across the region. Check the intersection points carefully so each integral uses the correct pair of curves.
+# Finding the Area Between a Line and a Parabola
+
+## What you will learn
+
+- You will be able to find intersection points and use them to set integration bounds.
+- You will be able to describe an enclosed region using both vertical and horizontal slices.
+- You will be able to use SageMath to evaluate both area calculations and check that they agree.
+
+This skill is useful because choosing a different slice direction can make an area calculation easier to set up.
+
+## The big idea
+
+Imagine covering a park with narrow strips, either up-and-down or side-to-side. If a strip is 5 steps wide, it covers 5 steps of the park; using strips in another direction can describe the same park. For example, a shop 5 steps to your left or 5 steps to your right is 5 steps away either way.
+
+- A side-to-side strip’s width is the right boundary minus the left boundary: \((28-2y)-(y^2-7)\).
+- That strip width corresponds to the distance between the two curves at height \(y\).
+
+This picture explains how to get a strip’s width; it does not tell us where the curves meet.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the intersections and the parabola’s vertex. | \(y^2+2y-35=0\), and \(x=y^2-7\) |
+| 2 | Set up vertical slices, splitting where the top boundary changes. | \(\displaystyle \int_a^b f(x)\,dx+\int_b^c g(x)\,dx\) |
+| 3 | Set up horizontal slices across the region. | \(\displaystyle \int_\alpha^\beta h(y)\,dy\) |
+| 4 | Evaluate both area descriptions and compare them. | \(\text{vertical area}=\text{horizontal area}\) |
+
+## Step 1: Find the intersections and vertex
+
+At an intersection, the \(x\)-coordinates from the two curve equations agree. Substitute \(x=y^2-7\) into \(x+2y=28\) to get an equation in \(y\). The parabola’s vertex gives the leftmost \(x\)-coordinate.
+
+```sage
+var("x y")
+intersection_poly = (y^2 - 7) + 2*y - 28
+y_values = sorted([root[0] for root in intersection_poly.roots(y)])
+y_lower, y_upper = y_values
+x_vertex = (y^2 - 7).subs(y=0)
+x_at_upper = (y^2 - 7).subs(y=y_upper)
+x_at_lower = (y^2 - 7).subs(y=y_lower)
+show_step(r"Find the intersection coordinates and vertex", y_values, (x_vertex, x_at_upper, x_at_lower))
+```
+
+## The curves and enclosed region
+
+Look for the shaded region between the curves, along with the marked intersection points and vertex. The label \(R\) marks the region whose area we will calculate.
+
+```sage
+shade = region_plot([x >= x_vertex, x <= x_at_upper, y^2 <= x + 7], (x, -8, 43), (y, -9, 19), incol="lightblue", bordercol=None) + region_plot([x >= x_at_upper, x <= x_at_lower, y >= -sqrt(x + 7), y <= 14 - x/2], (x, -8, 43), (y, -9, 19), incol="lightblue", bordercol=None)
+line_graph = plot(14 - x/2, (x, -8, 43), color="darkred", thickness=2)
+curve_graph = implicit_plot(y^2 == x + 7, (x, -8, 43), (y, -9, 19), color="navy", thickness=2)
+marked = point([(x_vertex, 0), (x_at_upper, y_upper), (x_at_lower, y_lower)], color="black", size=35)
+picture = shade + line_graph + curve_graph + marked + text(r"$R$", (12, 0), color="black")
+picture.axes_labels([r"$x$", r"$y$"])
+picture.show()
+```
+
+## Step 2: Set up vertical slices
+
+For the first interval, each vertical slice goes from the lower branch of the parabola to its upper branch. For the second interval, the line is the top boundary and the lower branch of the parabola is the bottom boundary.
+
+```sage
+upper_branch = sqrt(x + 7)
+lower_branch = -sqrt(x + 7)
+line_y = 14 - x/2
+f_expr = upper_branch - lower_branch
+g_expr = line_y - lower_branch
+show_step(r"Define the vertical-slice heights", f_expr, g_expr)
+```
+
+The first interval runs from the vertex to the intersection with \(y=5\). The second runs from that intersection to the intersection with \(y=-7\).
+
+## Step 3: Set up horizontal slices
+
+At each height, the line gives the right boundary and the parabola gives the left boundary. So the horizontal-slice width is right boundary minus left boundary.
+
+```sage
+line_x = 28 - 2*y
+parabola_x = y^2 - 7
+h_expr = line_x - parabola_x
+show_step(r"Define the horizontal-slice width", h_expr)
+```
+
+## Step 4: Evaluate both area integrals
+
+Integrate each vertical-slice height over its interval, then integrate the horizontal-slice width over the full range of \(y\). Look for the two areas to match and their difference to be zero.
+
+```sage
+area_vertical = integral(f_expr, x, x_vertex, x_at_upper) + integral(g_expr, x, x_at_upper, x_at_lower)
+area_horizontal = integral(h_expr, y, y_lower, y_upper)
+show_step(r"Evaluate and compare the two area descriptions", area_vertical, area_horizontal, area_vertical - area_horizontal)
+```
+
+## Summary
+
+In the order requested, the answers are
+\[
+\begin{aligned}
+a&=-7, & b&=18, & c&=42,\\
+f(x)&=2\sqrt{x+7}, &&
+g(x)=14-\frac{x}{2}+\sqrt{x+7},\\
+\alpha&=-7, & \beta&=5, &
+h(y)&=35-2y-y^2,\\
+\text{area}&=288.
+\end{aligned}
+\]
+
+### What you learned
+
+- Find intersection coordinates by substituting one curve’s expression into the other.
+- Set up vertical slices using top minus bottom, splitting where the boundary changes.
+- Set up horizontal slices using right minus left.
+- Check an area calculation by evaluating it using both slice directions.
+
+### Watch out for
+
+For vertical slices, the top or bottom boundary can change across the region. Use the intersection points to split the integral where that happens.
+
+```sage
+ANSWERS = [x_vertex, x_at_upper, x_at_lower, f_expr, g_expr, y_lower, y_upper, h_expr, area_vertical]
+FINAL_ANSWER = area_vertical
+show_step(r"Answers in blank order", *ANSWERS)
+show_step(r"Final area", FINAL_ANSWER)
+```
+
+repair: accepted, verifier unverifiable, answers ['-7', '18', '42', '2*sqrt(x + 7)', '-1/2*x + sqrt(x + 7) + 14', '-7', '5', '-y^2 - 2*y + 35', '288'], error None

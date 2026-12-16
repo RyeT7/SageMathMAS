@@ -1,0 +1,238 @@
+# Using Green’s Theorem to Find and Maximize a Circulation
+
+## What you will learn
+
+- You will be able to turn a counterclockwise line integral into an integral over the enclosed region.
+- You will be able to evaluate the resulting expression for a particular radius.
+- You will be able to use a derivative and its sign to justify a global maximum.
+
+This skill is useful when a boundary integral is difficult to calculate directly, but the field’s local behavior over the enclosed region is simpler.
+
+## The big idea
+
+Picture walking along the edge of a plaza while small floor fans across it push walkers around in circles. If one patch adds $5$ units of turning effect and another adds $5$ units, together they add $10$ units.  
+- The local swirl across the plaza = $Q_x-P_y=216-6x^2-6y^2$.
+- The total effect along the edge = the accumulated swirl over the disk.
+- This picture does not explain how the field’s component formulas produce the local swirl.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Add the local swirl across the region. | $Q_x-P_y$ |
+| 2 | Use polar coordinates to integrate over a disk of radius $a$. | $\displaystyle \int_0^{2\pi}\int_0^a (Q_x-P_y)\,r\,dr\,d\theta$ |
+| 3 | Substitute the requested radius. | $L(1)$ |
+| 4 | Find where the circulation increases and decreases. | $L'(a)$ for $a\geq 0$ |
+
+## Step 1: Find the local swirl
+
+Green’s theorem for a counterclockwise boundary uses $Q_x-P_y$. Differentiate the two components of the field and take their difference.
+
+```sage
+import operator
+var('x y r theta a')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values: display(Math(latex(value)))
+show_step(r"Symbols for the calculation", x, y, r, theta, a)
+```
+
+```sage
+P = 6*x^2*y + 2*y^3 + 6*exp(x)
+Q = 7*exp(y^2) + 216*x
+curl = diff(Q, x) - diff(P, y)
+show_step(r"Green's theorem: differentiate and subtract", diff(Q, x), diff(P, y), curl)
+```
+
+## Step 2: Integrate over the disk
+
+In polar coordinates, $x^2+y^2=r^2$, and the area element contributes a factor of $r$. Since $a$ is a radius, we take $a\geq 0$.
+
+```sage
+polar_curl = curl.subs({x: r*cos(theta), y: r*sin(theta)}).simplify_full()
+area_integrand = polar_curl*r
+circulation = integral(integral(area_integrand, r, 0, a), theta, 0, 2*pi).simplify_full()
+show_step(r"Convert to polar coordinates and integrate", polar_curl, area_integrand, circulation)
+```
+
+The result is the circulation as a function of the radius. Now substitute $a=1$ to answer part (a).
+
+```sage
+unit_value = circulation.subs(a=1).simplify_full()
+show_step(r"Part (a): circulation when $a=1$", unit_value)
+```
+
+## Step 3: Find and justify the maximum
+
+Differentiate the circulation with respect to the radius. A positive derivative means the circulation is increasing; a negative derivative means it is decreasing.
+
+```sage
+derivative = diff(circulation, a).factor()
+linear_coefficient = derivative.coefficient(a, 1)
+cubic_coefficient = derivative.coefficient(a, 3)
+critical_radius = sqrt(-linear_coefficient/cubic_coefficient)
+show_step(r"Differentiate and identify the positive critical radius", derivative, a^2 == -linear_coefficient/cubic_coefficient, critical_radius)
+```
+
+Because $a\geq 0$, the factored derivative is positive for $0<a<6$ and negative for $a>6$. Thus the circulation increases up to this radius and decreases afterward, so this critical radius gives the global maximum.
+
+```sage
+maximum_value = circulation.subs(a=critical_radius).simplify_full()
+second_derivative_at_maximum = diff(circulation, a, 2).subs(a=critical_radius).simplify_full()
+show_step(r"Part (b): maximizing radius and maximum value", critical_radius, maximum_value, second_derivative_at_maximum)
+```
+
+Look for the circulation curve rising before its marked peak and falling after it. The marked point shows the maximizing radius and the circulation there.
+
+```sage
+graph = plot(circulation, (a, 0, 9), color="navy", thickness=2)
+marker = point((critical_radius, maximum_value), color="red", size=50)
+tag = text(r"$a=a_{\max}$", (critical_radius, maximum_value), color="red", vertical_alignment="bottom")
+graph = graph + marker + tag
+graph.axes_labels([r"$a$", r"$L(a)$"])
+graph.show()
+```
+
+## Summary
+
+Part (a) gives a circulation of $\boxed{213\pi}$. Part (b) gives the maximizing radius $\boxed{6}$; the derivative is positive before this radius and negative after it, which proves the maximum is global.
+
+### What you learned
+
+- You will be able to use Green’s theorem to replace a boundary integral with an integral over the enclosed region.
+- You will be able to use polar coordinates to integrate over a disk.
+- You will be able to justify a maximum by checking where the derivative changes sign.
+
+### Watch out for
+
+Use $Q_x-P_y$ for the counterclockwise line integral, not $P_y-Q_x$. Also, a radius cannot be negative.
+
+```sage
+ANSWERS = [unit_value, critical_radius]
+show_step(r"Answers", *ANSWERS)
+```
+# Using Green’s Theorem to Find and Maximize a Circulation
+
+## What you will learn
+
+- You will be able to use Green’s theorem to convert a counterclockwise line integral into an integral over the enclosed region.
+- You will be able to evaluate the circulation for a specified radius.
+- You will be able to use a derivative’s sign to justify a global maximum.
+
+These skills are useful when calculating around a boundary is difficult, but the behavior of the field over the enclosed region is simpler.
+
+## The big idea
+
+Imagine walking around a plaza while small fans across it push you around. One patch adds $5$ units of turning effect, and another adds $5$ units, so together they add $10$ units.  
+- The turning effect across the disk = $Q_x-P_y=216-6x^2-6y^2$.
+- The accumulated turning effect inside the disk = the counterclockwise line integral around its boundary.
+- This story does not explain how differentiating the field’s components gives the turning effect.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the local turning effect. | $Q_x-P_y$ |
+| 2 | Add it across a disk of radius $a$. | $\displaystyle \int_0^{2\pi}\int_0^a (Q_x-P_y)r\,dr\,d\theta$ |
+| 3 | Evaluate the result at the requested radius. | $L(1)$ |
+| 4 | Find where the circulation changes from increasing to decreasing. | $L'(a)$ for $a\geq 0$ |
+
+## Step 1: Find the local turning effect
+
+For a counterclockwise curve, Green’s theorem uses $Q_x-P_y$. Differentiate the field components and subtract.
+
+```sage
+var('x y r theta a')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Symbols for the calculation", x, y, r, theta, a)
+```
+
+```sage
+P = 6*x^2*y + 2*y^3 + 6*exp(x)
+Q = 7*exp(y^2) + 216*x
+curl = diff(Q, x) - diff(P, y)
+show_step(r"Green's theorem: differentiate and subtract", diff(Q, x), diff(P, y), curl)
+```
+
+## Step 2: Add the turning effect over the disk
+
+In polar coordinates, $x^2+y^2=r^2$, and the area element contributes a factor of $r$. Since $a$ is a radius, we consider $a\geq 0$.
+
+```sage
+polar_curl = curl.subs({x: r*cos(theta), y: r*sin(theta)}).simplify_full()
+area_integrand = polar_curl*r
+circulation = integral(integral(area_integrand, r, 0, a), theta, 0, 2*pi).simplify_full()
+show_step(r"Convert to polar coordinates and integrate", polar_curl, area_integrand, circulation)
+```
+
+The resulting expression gives the circulation as a function of the radius. Substitute $a=1$ to answer part (a).
+
+```sage
+unit_value = circulation.subs(a=1).simplify_full()
+show_step(r"Part (a): circulation when $a=1$", unit_value)
+```
+
+## Step 3: Find the maximizing radius
+
+Differentiate the circulation with respect to $a$. A positive derivative means the circulation is increasing, and a negative derivative means it is decreasing. Expand the derivative before extracting its coefficients.
+
+```sage
+derivative = diff(circulation, a).factor()
+derivative_expanded = derivative.expand()
+linear_coefficient = derivative_expanded.coefficient(a, 1)
+cubic_coefficient = derivative_expanded.coefficient(a, 3)
+critical_radius = sqrt(-linear_coefficient/cubic_coefficient)
+show_step(r"Differentiate and identify the positive critical radius", derivative, a^2 == -linear_coefficient/cubic_coefficient, critical_radius)
+```
+
+The derivative has the form $12\pi a(36-a^2)$. For $0<a<6$ it is positive, and for $a>6$ it is negative. Therefore the circulation increases up to $a=6$ and decreases afterward, so this radius gives the global maximum for $a\geq 0$.
+
+Look for the disk bounded by the counterclockwise circle, with the maximizing radius marked. The shaded region is the area used in Green’s theorem.
+
+```sage
+disk = region_plot(x^2 + y^2 <= critical_radius^2, (x, -7, 7), (y, -7, 7), incol="lightblue", alpha=0.35)
+boundary = parametric_plot((critical_radius*cos(theta), critical_radius*sin(theta)), (theta, 0, 2*pi), color="navy", thickness=2)
+orientation = arrow((critical_radius, 0), (critical_radius*cos(pi/6), critical_radius*sin(pi/6)), color="darkred")
+label = text(r"$a_{\max}$", (0, 0), color="darkred")
+figure = disk + boundary + orientation + label
+figure.axes_labels([r"$x$", r"$y$"])
+figure.show()
+```
+
+## Step 4: Check the maximum visually
+
+The plot below shows the circulation as the radius varies. Its marked peak corresponds to the radius where the derivative changes from positive to negative.
+
+```sage
+maximum_value = circulation.subs(a=critical_radius).simplify_full()
+graph = plot(circulation, (a, 0, 9), color="navy", thickness=2)
+marker = point((critical_radius, maximum_value), color="red", size=50)
+tag = text(r"$a_{\max}$", (critical_radius, maximum_value), color="red", vertical_alignment="bottom")
+graph = graph + marker + tag
+graph.axes_labels([r"$a$", r"$L(a)$"])
+graph.show()
+```
+
+## Summary
+
+Part (a): the line integral is $\boxed{213\pi}$. Part (b): it is maximized at $\boxed{a=6}$. The derivative is positive for $0<a<6$ and negative for $a>6$, so the circulation increases up to $6$ and decreases afterward.
+
+### What you learned
+
+- You will be able to use Green’s theorem to replace a counterclockwise line integral with an area integral.
+- You will be able to integrate over a disk using polar coordinates.
+- You will be able to justify a global maximum by checking the derivative’s sign.
+
+### Watch out for
+
+For a counterclockwise curve, use $Q_x-P_y$, not $P_y-Q_x$. Also, expand a polynomial before asking Sage for its coefficients.
+
+```sage
+ANSWERS = [unit_value, critical_radius]
+show_step(r"Answers", *ANSWERS)
+```
+
+repair: accepted, verifier unverifiable, answers ['213*pi', '6'], error None

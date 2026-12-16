@@ -1,0 +1,113 @@
+# Finding Probabilities from an Exponential Density
+
+## What you will learn
+
+- You will be able to find the probability that a call duration falls within a time range.
+- You will be able to convert a probability into a percentage.
+- You will be able to build a cumulative distribution function from a density.
+
+These skills help turn a model of individual outcomes into useful statements about how often those outcomes occur.
+
+## The big idea
+
+A phone log is like a record of how long each call lasted. If 100 calls are recorded and 18 last between 2 and 3 minutes, then 18 out of 100 calls fall in that time window.  
+For example, 20 calls out of 100 is 20 percent.
+
+- Calls lasting between 2 and 3 minutes = the area under $p(x)=0.7e^{-0.7x}$ from $x=2$ to $x=3$.
+- Calls lasting 2 minutes or less = the area under that density from $x=0$ to $x=2$.
+
+This story explains how a density gives probabilities; it does not explain why this particular density is a good model for call durations.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Set up the density and its duration range. | $p(x)=0.7e^{-0.7x}$, $x\geq 0$ |
+| 2 | Find the areas for the three requested time ranges. | $\int_2^3p(x)\,dx$, $\int_0^2p(x)\,dx$, $\int_5^\infty p(x)\,dx$ |
+| 3 | Left or right of the shop? Convert each probability to a percentage and mark the ranges. | $\text{percentage}=100\cdot\text{probability}$ |
+| 4 | Accumulate probability up to time $t$. | $P(t)=\int_0^t p(x)\,dx$ for $t\geq 0$ |
+
+## Step 1: Set up the density
+
+Call duration cannot be negative, so the model is used for $x\geq 0$. We define the symbols and store the density using exact fractions.
+
+```sage
+x, t = var('x t')
+density = QQ(7)/10 * exp(-QQ(7)/10*x)
+show_step(r"Density and duration range", density, x >= 0)
+```
+
+## Step 2: Find the probabilities for the requested ranges
+
+A probability is the area under the density across the specified range. Sage evaluates each definite integral, including the tail that extends to infinity.
+
+```sage
+prob_a = integral(density, x, 2, 3)
+prob_b = integral(density, x, 0, 2)
+prob_c = integral(density, x, 5, infinity)
+show_step(r"Calls lasting between $2$ and $3$ minutes", prob_a)
+show_step(r"Calls lasting $2$ minutes or less", prob_b)
+show_step(r"Calls lasting $5$ minutes or more", prob_c)
+```
+
+## Step 3: Convert the probabilities to percentages
+
+Multiply each probability by $100$ to express it as a percentage. The figure marks the three ranges; the tail is shown only up to $x=10$ so it fits on the graph.
+
+```sage
+percent_a = 100 * prob_a
+percent_b = 100 * prob_b
+percent_c = 100 * prob_c
+show_step(r"Part (a): percentage", percent_a, percent_a.n(digits=6))
+show_step(r"Part (b): percentage", percent_b, percent_b.n(digits=6))
+show_step(r"Part (c): percentage", percent_c, percent_c.n(digits=6))
+```
+
+Look for the shaded areas corresponding to parts (a), (b), and (c). Each shaded area represents the probability for that part.
+
+```sage
+g = plot(density, (x, 0, 10), color="black")
+g += plot(density, (x, 2, 3), fill=0, color="blue", alpha=0.35)
+g += plot(density, (x, 0, 2), fill=0, color="green", alpha=0.35)
+g += plot(density, (x, 5, 10), fill=0, color="red", alpha=0.35)
+g += text(r"$(a)$", (2.5, 0.16), color="blue")
+g += text(r"$(b)$", (1.0, 0.19), color="green")
+g += text(r"$(c)$", (7.0, 0.07), color="red")
+g.axes_labels(["Call duration $x$ (minutes)", "$p(x)$"])
+g.show()
+```
+
+The blue region marks calls lasting between 2 and 3 minutes, the green region marks calls lasting 2 minutes or less, and the red region illustrates the tail for calls lasting 5 minutes or more.
+
+## Step 4: Build the cumulative distribution function
+
+For nonnegative $t$, the cumulative distribution adds up the density from duration $0$ through duration $t$. A duration below zero has probability zero, so the full CDF also includes that case.
+
+```sage
+assume(t > 0)
+cdf_positive = integral(density, x, 0, t)
+show_step(r"Cumulative distribution for $t\geq 0$", cdf_positive)
+```
+
+```sage
+ANSWERS = [percent_a, percent_b, percent_c, r"\begin{cases}0,&t<0,\\1-e^{-7t/10},&t\geq 0.\end{cases}"]
+FINAL_ANSWER = cdf_positive
+show_step(r"Answers in blank order", ANSWERS, FINAL_ANSWER)
+```
+
+## Summary
+
+The four results, in blank order, are displayed in the `ANSWERS` output above: part (a) is the percentage for the interval from 2 to 3 minutes, part (b) is the percentage up to 2 minutes, part (c) is the percentage from 5 minutes onward, and part (d) is the CDF.
+
+### What you learned
+
+- A probability over a duration range is the area under the density on that range.
+- Multiplying a probability by $100$ converts it to a percentage.
+- The tail probability can be found by integrating from the requested time to infinity.
+- The CDF accumulates probability from the start of the duration range up to $t$.
+
+### Watch out for
+
+The value $p(x)$ is a density, not the probability of a call lasting exactly $x$ minutes. For a range of durations, find the area under the density.
+
+baseline: accepted, verifier unverifiable, answers ['100*e^(-7/5) - 100*e^(-21/10)', '-100*e^(-7/5) + 100', '100*e^(-7/2)', '\\begin{cases}0,&t<0,\\\\1-e^{-7t/10},&t\\geq 0.\\end{cases}'], error None

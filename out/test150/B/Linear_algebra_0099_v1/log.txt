@@ -1,0 +1,113 @@
+# Balancing a Chemical Equation with a Matrix
+
+## What you will learn
+
+- You will be able to represent atom conservation with a matrix.
+- You will be able to find coefficient ratios using a matrix nullspace.
+- You will be able to turn those ratios into the smallest whole-number coefficients.
+
+Balancing equations is useful because it keeps track of what is conserved in a chemical reaction.
+
+## The big idea
+
+At lunch, moving apple slices between plates does not make any disappear. If there are 5 apple slices before the move, there are still 5 afterward.
+
+- Apple slices staying the same = atoms of $\mathrm{K}$ staying the same: $a\,\mathrm{KO}_4$ contributes $a$ atoms of $\mathrm{K}$, while $c\,\mathrm{K}_2\mathrm{C}_4\mathrm{O}_2$ contributes $2c$ atoms of $\mathrm{K}$.
+- This picture explains why atom counts must match, but not how to find the smallest whole-number coefficients.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Atoms stay put: write one balance condition for each element. | $\begin{bmatrix}1&0&-2&0\\0&1&-4&0\\4&4&-2&-4\end{bmatrix}\begin{bmatrix}a\\b\\c\\d\end{bmatrix}=\begin{bmatrix}0\\0\\0\end{bmatrix}$ |
+| 2 | Find coefficient ratios that satisfy all the conditions. | Find a basis for the nullspace of the atom-balance matrix. |
+| 3 | Clear any fractions and remove a shared factor. | Convert the ratio vector to primitive integers. |
+| 4 | Check the atom counts and report the coefficients. | Verify the matrix product is zero. |
+
+First, define coefficient variables and a helper that displays results as rendered mathematics.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+a, b, c, d = var('a b c d')
+show_step(r"Coefficient variables", a, b, c, d)
+```
+
+## Step 1: Write the atom-balance conditions
+
+Use one column for each coefficient in the equation, in order. Product-side atom counts get negative signs, so a zero result means the counts match.
+
+```sage
+atoms = matrix(QQ, [[1, 0, -2, 0], [0, 1, -4, 0], [4, 4, -2, -4]])
+coeff_vector = vector([a, b, c, d])
+show_step(r"Atom-balance matrix and conditions", atoms, atoms * coeff_vector)
+```
+
+## Step 2: Find the coefficient ratios
+
+The nullspace contains the coefficient vectors that make every atom-balance condition equal zero. Its basis gives the ratios we need.
+
+```sage
+basis = atoms.right_kernel().basis()
+show_step(r"Coefficient ratio from the nullspace", basis[0])
+```
+
+## Step 3: Make the ratios the smallest whole numbers
+
+Clear any denominators, then divide by the greatest common factor. This gives whole-number coefficients that do not all share a factor.
+
+```sage
+v = basis[0]
+denominator = lcm([q.denominator() for q in v])
+whole = vector(ZZ, [ZZ(denominator * q) for q in v])
+common = gcd(list(whole))
+coeffs = vector(ZZ, [n // common for n in whole])
+if coeffs[0] < 0:
+    coeffs = -coeffs
+show_step(r"Clear denominators and remove the common factor", whole, coeffs, gcd(list(coeffs)))
+```
+
+## Step 4: Verify and read the balanced equation
+
+A zero vector confirms that every element has the same count on both sides. In the figure, the bold coefficients mark the balanced equation.
+
+```sage
+show_step(r"Atom-count check", atoms * coeffs)
+```
+
+The figure displays the equation with the balanced coefficients marked in bold.
+
+```sage
+eq = r"$\mathbf{%s}\,\mathrm{KO}_4+\mathbf{%s}\,\mathrm{CO}_4\rightarrow\mathbf{%s}\,\mathrm{K}_2\mathrm{C}_4\mathrm{O}_2+\mathbf{%s}\,\mathrm{O}_4$" % tuple(latex(q) for q in coeffs)
+g = text(eq, (0, 0), fontsize=14)
+g.axes_labels([r"$\mathrm{Equation}$", r"$\mathrm{Balanced\ form}$"])
+g.set_axes_range(-1, 1, -1, 1)
+g.show(figsize=[10, 2])
+```
+
+Here are the four coefficients in the order of the blanks.
+
+```sage
+ANSWERS = [coeffs[0], coeffs[1], coeffs[2], coeffs[3]]
+show_step(r"Coefficients in blank order", *ANSWERS)
+```
+
+## Summary
+
+The coefficients are $4$, $8$, $2$, and $11$, respectively, so the balanced equation is
+$$4\,\mathrm{KO}_4+8\,\mathrm{CO}_4\longrightarrow 2\,\mathrm{K}_2\mathrm{C}_4\mathrm{O}_2+11\,\mathrm{O}_4.$$
+
+### What you learned
+
+- You will be able to represent atom conservation with a matrix.
+- You will be able to use a matrix nullspace to find coefficient ratios.
+- You will be able to convert ratios into the smallest whole-number coefficients.
+- You will be able to check a balanced equation using atom counts.
+
+### Watch out for
+
+Do not stop at whole-number coefficients if they still share a common factor. Reduce them so the coefficients are in lowest terms.
+
+baseline: accepted, verifier unverifiable, answers ['4', '8', '2', '11'], error None

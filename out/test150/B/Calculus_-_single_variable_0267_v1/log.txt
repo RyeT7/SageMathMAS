@@ -1,0 +1,137 @@
+# Cost, Revenue, and the Minimum Sales Needed for Profit
+
+## What you will learn
+
+- You will be able to write linear cost and revenue functions from a company’s prices.
+- You will be able to compare revenue with cost to express when a company makes a profit.
+- You will be able to use SageMath to find the smallest whole-number production amount that makes a profit.
+
+These skills help turn a business situation into equations and make it easier to check whether a production target will be profitable.
+
+## The big idea
+
+At a snack stand, money from orders has to cover what was spent. If orders bring in $10 and supplies cost $8, $2 is left.
+
+Money from sales \(=R(x)\); money spent \(=C(x)\).  
+Making a profit \(=R(x)>C(x)\).  
+This story does not describe the company’s particular start-up and per-item costs.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Write the cost and revenue functions from the given prices. | \(C(x)=40108+\frac{11}{4}x,\quad R(x)=\frac{243}{50}x\) |
+| 2 | Sales money versus spending: express profit as an inequality and find its boundary. | \(R(x)>C(x)\) |
+| 3 | Convert the boundary into the smallest whole-number production amount that gives a profit. | \(x\in\mathbb{Z}_{\geq 0}\) |
+
+## Step 1: Set up the functions
+
+The cost is the start-up cost plus the cost of making each item. Revenue is the selling price per item multiplied by the number sold. SageMath will keep the prices as exact fractions.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+var('x')
+show_step(r"Setup", x)
+```
+
+```sage
+from operator import gt, ge, lt, le
+def isolate(rel, x):
+    e = (rel.lhs() - rel.rhs()).expand()
+    a = e.coefficient(x)
+    op = rel.operator() if a > 0 else {gt: lt, ge: le, lt: gt, le: ge}[rel.operator()]
+    return [op(x, -e.subs(x=0)/a)]
+show_step(r"Linear-inequality helper ready", x)
+```
+
+Now build both functions from the given amounts. The fractions represent the per-item prices exactly.
+
+```sage
+start_cost = 40108
+unit_cost = QQ(11)/4
+selling_price = QQ(243)/50
+C = start_cost + unit_cost*x
+R = selling_price*x
+show_step(r"Cost function", C)
+show_step(r"Revenue function", R)
+```
+
+## Step 2: Find when revenue exceeds cost
+
+A profit occurs when revenue is greater than cost. Form that inequality using the functions, then ask SageMath to isolate \(x\).
+
+```sage
+profit_rel = R - C > 0
+show_step(r"Profit condition", profit_rel)
+```
+
+```sage
+lines = isolate(profit_rel, x)
+show_step(r"Solve the inequality for $x$", *lines)
+```
+
+The inequality gives the production amounts that would make a profit if fractional amounts were possible. Since items are counted in whole numbers, we will use the boundary to find the first whole-number amount that satisfies the inequality.
+
+```sage
+profitable_set = RealSet(lines[-1])
+show_step(r"Profitable amounts on the real number line", profitable_set)
+```
+
+## Step 3: Find the minimum whole-number amount
+
+Because the inequality is strict, the production amount must be greater than its boundary. The smallest whole number strictly above a boundary is one more than its floor.
+
+```sage
+bound = lines[-1].rhs()
+x_min = floor(bound) + 1
+show_step(r"Boundary and minimum whole-number production amount", bound, x_min)
+```
+
+## Step 4: View the cost and revenue graph
+
+Look for where the revenue curve crosses above the cost curve. The marked point shows the revenue at the minimum whole-number production amount that makes a profit.
+
+```sage
+y_min = R.subs(x=x_min)
+g = plot(C, (x, 0, 23000), color="blue", legend_label=r"$C(x)$")
+g += plot(R, (x, 0, 23000), color="orange", legend_label=r"$R(x)$")
+g += line([(x_min, 0), (x_min, y_min)], color="gray", linestyle="--")
+g += point((x_min, y_min), color="red", size=45, legend_label=r"$x_{\min}$")
+g += text(r"$x_{\min}$", (x_min + 500, y_min + 3500), color="red")
+g.axes_labels([r"$x$", r"$\mathrm{dollars}$"])
+g.show()
+```
+
+The marked production amount is just to the right of the point where revenue and cost meet. There, revenue is greater than cost.
+
+## Final answers
+
+The cost function is \(C(x)=40108+\frac{11}{4}x\), and the revenue function is \(R(x)=\frac{243}{50}x\). The minimum whole-number production amount that makes a profit is \(19008\).
+
+```sage
+ANSWERS = [C, R, x_min]
+FINAL_ANSWER = {'value': x_min, 'points': [x_min]}
+show_step(r"Final results", C, R, x_min)
+```
+
+## Summary
+
+- Cost function: \(C(x)=40108+\frac{11}{4}x\).
+- Revenue function: \(R(x)=\frac{243}{50}x\).
+- Minimum number of items to produce and sell for a profit: \(19008\).
+
+### What you learned
+
+- You will be able to build a cost function from a start-up cost and a per-item cost.
+- You will be able to build a revenue function from a selling price and a quantity.
+- You will be able to express profit with the strict inequality \(R(x)>C(x)\).
+- You will be able to convert a strict boundary into a minimum whole-number quantity.
+
+### Watch out for
+
+Profit requires revenue to be **greater than** cost, not merely equal to it. The break-even amount itself does not make a profit.
+
+baseline: accepted, verifier unverifiable, answers ['11/4*x + 40108', '243/50*x', '19009'], error None

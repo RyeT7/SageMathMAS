@@ -1,0 +1,111 @@
+# Finding Divergence and Curl with SageMath
+
+## What you will learn
+
+- You will be able to compute divergence by adding partial derivatives of the matching components.
+- You will be able to compute curl by taking the three required differences of partial derivatives.
+- You will be able to use SageMath to check your work and visualize a slice of a vector field.
+
+These skills help describe how a vector field changes around a point, which is useful in topics such as fluid flow and electromagnetism.
+
+## The big idea
+
+Imagine a breeze crossing a room. You compare its left-right strength at two nearby spots as you walk upward. If it changes by $5$ units during a $1$-meter walk, that is $5$ units for each meter.
+
+Wind’s left-right change as you move up = $\frac{\partial(5yz)}{\partial y}$.
+
+Wind’s up-down change as you move right = $\frac{\partial(2xy)}{\partial x}$.
+
+This scene explains local changes only; it does not give the rules for combining them into divergence and curl.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Record the three components of the field. | $F=(5yz,2xz,2xy)$ |
+| 2 | Nearby breeze changes: add each component’s change along its matching coordinate. | $\nabla\cdot F=\frac{\partial(5yz)}{\partial x}+\frac{\partial(2xz)}{\partial y}+\frac{\partial(2xy)}{\partial z}$ |
+| 3 | Compute the three cross-direction differences, keeping their order. | $\nabla\times F=\left(\frac{\partial(2xy)}{\partial y}-\frac{\partial(2xz)}{\partial z},\frac{\partial(5yz)}{\partial z}-\frac{\partial(2xy)}{\partial x},\frac{\partial(2xz)}{\partial x}-\frac{\partial(5yz)}{\partial y}\right)$ |
+| 4 | Collect the results in the requested order. | $\left(\nabla\cdot F,\nabla\times F\right)$ |
+
+## Step 1: Define the vector field
+
+We first tell SageMath which symbols are variables and enter the field as a vector.
+
+```sage
+var('x y z')
+F = vector([5*y*z, 2*x*z, 2*x*y])
+show_step(r"Vector field", F)
+```
+
+## Step 2: Compute the divergence
+
+The divergence adds the partial derivative of each component with respect to its matching coordinate: the first component with respect to $x$, the second with respect to $y$, and the third with respect to $z$.
+
+```sage
+dx = diff(F[0], x)
+dy = diff(F[1], y)
+dz = diff(F[2], z)
+div_F = dx + dy + dz
+show_step(r"Divergence terms and result", dx, dy, dz, div_F)
+```
+
+### Divergence result
+
+Thus, $\operatorname{div}(F)=\nabla\cdot F=0$.
+
+## Step 3: Compute the curl
+
+For curl, compute the three cross-direction differences in the standard order. Keeping the order straight is important because changing it can change the signs.
+
+```sage
+c1 = diff(F[2], y) - diff(F[1], z)
+c2 = diff(F[0], z) - diff(F[2], x)
+c3 = diff(F[1], x) - diff(F[0], y)
+curl_F = vector([c1, c2, c3])
+show_step(r"Curl components and result", c1, c2, c3, curl_F)
+```
+
+### Curl result
+
+Thus, $\operatorname{curl}(F)=\nabla\times F=(0,3y,-3z)$.
+
+## Step 4: Check the results on a slice
+
+The formulas give the result at every point. For a visual check, the plot below shows the $xy$-projection of the field on the slice $z=1$. It marks the point $(1,0,1)$ and labels the divergence and curl there.
+
+```sage
+sample = {x: 1, y: 0, z: 1}
+div_sample = div_F.subs(sample)
+curl_sample = vector([component.subs(sample) for component in curl_F])
+g = plot_vector_field((5*y, 2*x), (x, -2, 2), (y, -2, 2))
+g += point((1, 0), color='red', size=45)
+label = r"$\nabla\cdot F=" + latex(div_sample) + r",\ \nabla\times F=" + latex(curl_sample) + r"$"
+g += text(label, (1.15, 0.2), color='red', fontsize=9)
+g.axes_labels([r"$x$", r"$y$"])
+g.show()
+```
+
+Look for the red marker and its label. The plot shows the projected field on the chosen slice, while the label gives the divergence and curl at the marked point.
+
+The four answers, in blank order, are stored below.
+
+```sage
+ANSWERS = [div_F, curl_F[0], curl_F[1], curl_F[2]]
+show_step(r"Answers in blank order", *ANSWERS)
+```
+
+## Summary
+
+The answers are $\operatorname{div}(F)=0$ and $\operatorname{curl}(F)=(0,3y,-3z)$.
+
+### What you learned
+
+- Divergence is the sum of the matching component derivatives.
+- Curl is built from three ordered differences of cross-direction derivatives.
+- SageMath can compute the derivatives and display a vector-field slice.
+
+### Watch out for
+
+A common mistake is to reverse the order of a curl difference, which changes its sign.
+
+repair: accepted, verifier unverifiable, answers ['0', '0', '3*y', '-3*z'], error None

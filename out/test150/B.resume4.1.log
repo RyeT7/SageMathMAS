@@ -1,0 +1,1224 @@
+50 problems selected, 39 already done, 11 to run
+output: out/test150/B
+
+######################################################################
+# [1/11] Differential_equations_0216_v1  (Differential_equations | Higher order differential equations)
+######################################################################
+# Finding the Shape of a Whirling String
+
+## What you will learn
+
+- You will be able to connect a mode number to the number of times a string crosses its axis.
+- You will be able to scale a mode shape to match a given maximum displacement.
+- You will be able to use SageMath to display the formula and plot an example.
+
+This skill is useful when a physical system’s allowed shapes are determined by fixed endpoints and a specified mode.
+
+## The big idea
+
+Think of a jump rope held at both ends, moving through its resting line. If it passes through that line twice between the hands, that is two interior crossings. For example, a rope that passes through the resting line three times inside has three interior crossings.
+
+- Number of interior crossings \(=k-1\).
+- The \(k\)-th mode has shape \(\sin\!\left(\frac{k\pi x}{8}\right)\).
+- This story explains the crossing count, but not the \(0.07\)-meter displacement scale.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Identify the fixed-end mode and its interior crossings. | \(y(x)=C\sin\!\left(\frac{k\pi x}{8}\right)\), with crossings at \(x=\frac{8j}{k}\) for \(j=1,\ldots,k-1\) |
+| 2 | Scale the mode to the stated maximum displacement. | \(\max \lvert y(x)\rvert=0.07\) |
+| 3 | Plot one mode to visualize the resulting shape. | For example, use \(k=3\) in the formula for \(y(x)\). |
+
+## Step 1: Write the \(k\)-th mode
+
+For a string whose ends stay on the axis, the mode shapes are sine waves that vanish at both ends. For a string of length \(8\), the \(k\)-th mode is \(\sin\!\left(\frac{k\pi x}{8}\right)\). Its interior axis crossings occur at \(x=\frac{8j}{k}\), where \(j=1,\ldots,k-1\), giving \(k-1\) crossings.
+
+In the cell below, SageMath writes the mode and the crossing locations using the string’s length.
+
+```sage
+var('x k j')
+L = QQ(8)
+mode = sin(k*pi*x/L)
+crossing_x = L*j/k
+show_step(r"Fixed-end mode and interior crossing locations", mode, crossing_x)
+```
+
+## Step 2: Set the maximum displacement
+
+The largest absolute value of the sine factor is \(1\). Therefore, the coefficient in front of the mode must be \(0.07\) meters to give the string its stated maximum displacement. This determines the shape for every positive integer \(k\).
+
+```sage
+amplitude = QQ(7)/100
+shape = amplitude*mode
+show_step(r"Scale the mode to the stated maximum displacement", amplitude, shape)
+```
+
+## Step 3: Plot an example mode
+
+The formula describes every mode through \(k\). To see what one of them looks like, the plot uses \(k=3\); the marked point shows a maximum displacement. The curve has three interior crossings, as expected for this mode.
+
+```sage
+sample_k = 3
+sample_curve = plot(shape.subs(k == sample_k), (x, 0, L), color="navy", legend_label=r"$y(x)=0.07\sin(3\pi x/8)$")
+peak_x = L/(2*sample_k)
+peak_marker = point((peak_x, amplitude), color="red", size=35)
+peak_label = text(r"$y_{\max}=0.07\,\mathrm{m}$", (peak_x, amplitude + QQ(1)/100), color="red")
+g = sample_curve + peak_marker + peak_label
+g.axes_labels([r"$x\;(\mathrm{m})$", r"$y\;(\mathrm{m})$"])
+g.show(ymin=-QQ(1)/10, ymax=QQ(1)/10)
+```
+
+## Summary
+
+The string’s shape is
+\[
+y(x)=0.07\sin\!\left(\frac{k\pi x}{8}\right),
+\qquad 0\le x\le 8,\quad k\in\mathbb{Z}_{>0}.
+\]
+
+### What you learned
+
+- The \(k\)-th fixed-end mode has \(k-1\) interior axis crossings.
+- Its unscaled shape is \(\sin\!\left(\frac{k\pi x}{8}\right)\).
+- Multiplying by \(0.07\) gives the required maximum displacement.
+- SageMath can represent the formula symbolically and plot a chosen mode.
+
+### Watch out for
+
+The mode number determines the number of crossings, not the maximum displacement. The displacement is set separately by scaling the sine wave.
+
+```sage
+ANSWERS = [shape]
+show_step(r"Answer for the blank", ANSWERS[0])
+```
+
+baseline: accepted, verifier unverifiable, answers ['7/100*sin(1/8*pi*k*x)'], error None
+# [1/11] Differential_equations_0216_v1 -> accepted (verifier unverifiable) in 58.0s
+
+######################################################################
+# [2/11] Linear_algebra_0050_v1  (Linear_algebra | Systems of linear equations)
+######################################################################
+# Solving a Linear System with Gauss–Jordan Reduction
+
+## What you will learn
+
+- You will be able to represent a linear system with an augmented matrix.
+- You will be able to use row operations to reach reduced row-echelon form.
+- You will be able to identify a free variable and write all solutions using a parameter.
+
+This skill is useful when a system has infinitely many solutions: row reduction reveals which variables can vary and how the others depend on them.
+
+## The big idea
+
+On a straight bike path, choosing how far you ride fixes your location along the path. Riding $2$ km or $5$ km gives two different locations, each determined by the distance you chose.
+
+- Distance along the path $=x_3=s$.
+- Location on the path $=(x_1,x_2,x_3)=(1,-1,0)+s(5,9,1)$.
+
+The path story does not explain how row operations reveal this relationship.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Write the system as an augmented matrix. | $\left[\begin{array}{ccc|c}1&-1&4&2\\4&-3&7&7\\-2&0&10&-2\end{array}\right]$ |
+| 2 | Eliminate entries below the pivots. | $R_2\leftarrow R_2-4R_1,\quad R_3\leftarrow R_3+2R_1$ |
+| 3 | Finish the reduction and identify the free variable. | $\operatorname{RREF}\longrightarrow x_1-5x_3=1,\quad x_2-9x_3=-1$ |
+| 4 | Choose the position along the path and write the solution family. | $x_3=s,\quad (x_1,x_2,x_3)=(1,-1,0)+s(5,9,1)$ |
+
+## Step 1: Build the augmented matrix
+
+Each row records one equation. The last column contains the right-hand sides.
+
+```sage
+var('x1 x2 x3 s t')
+M0 = matrix(QQ, [[1, -1, 4, 2], [4, -3, 7, 7], [-2, 0, 10, -2]])
+show_step(r"Initial augmented matrix", M0)
+```
+
+## Step 2: Eliminate below the first pivot
+
+Use the first row to make the entries beneath its leading entry equal to zero. These row operations preserve the solutions of the system.
+
+```sage
+E1 = identity_matrix(QQ, 3)
+E1[1, 0] = -4
+E1[2, 0] = 2
+M1 = E1 * M0
+show_step(r"After eliminating below the first pivot", M1)
+```
+
+Now eliminate the entry below the second pivot. The third row becomes a zero row, so it adds no new restriction.
+
+```sage
+E2 = identity_matrix(QQ, 3)
+E2[2, 1] = 2
+M2 = E2 * M1
+show_step(r"After eliminating below the second pivot", M2)
+```
+
+## Step 3: Finish the Gauss–Jordan reduction
+
+Make the entry above the second pivot equal to zero. The resulting matrix shows the pivot variables and the free variable.
+
+```sage
+E3 = identity_matrix(QQ, 3)
+E3[0, 1] = 1
+M3 = E3 * M2
+show_step(r"Reduced row-echelon form", M3)
+```
+
+The last column gives the constants in the pivot equations. The non-pivot column shows that $x_3$ is free.
+
+```sage
+x1_expr = M3[0, 3] - M3[0, 2] * x3
+x2_expr = M3[1, 3] - M3[1, 2] * x3
+show_step(r"Read the pivot equations", x1 == x1_expr, x2 == x2_expr, x3 == s)
+```
+
+## Step 4: Write the solution using a parameter
+
+Choose $s$ freely for $x_3$. Substituting that choice into the pivot equations gives the full family of solutions.
+
+```sage
+parametric = vector(SR, [x1_expr.subs(x3=s), x2_expr.subs(x3=s), s])
+particular = vector(QQ, [M3[0, 3], M3[1, 3], 0])
+direction = vector(QQ, [-M3[0, 2], -M3[1, 2], 1])
+show_step(r"Solution vector", parametric, particular, direction)
+```
+
+The figure shows the solution set projected onto the $(x_3,x_1)$ plane. Look for the marked line: each point on it corresponds to a solution, with $x_2$ determined by the same parameter.
+
+```sage
+g = parametric_plot((particular[2] + direction[2]*t, particular[0] + direction[0]*t), (t, -2, 2), color="blue")
+g += point((particular[2], particular[0]), color="red", size=35)
+g += text(r"$\mathrm{solution\ set}$", (particular[2] + QQ(1)/2, particular[0] + QQ(1)/2))
+g.axes_labels([r"$x_3$", r"$x_1$"])
+g.show()
+```
+
+The line is the projection of the whole solution family, not just one solution. The red point marks the solution obtained when $s=0$.
+
+## Summary
+
+The system has infinitely many solutions, described by a parameter $s$.
+
+### Answers to the blanks
+
+$$
+\begin{aligned}
+(1)&:\ 1, &
+(2)&:\ -1, &
+(3)&:\ 0,\\
+(4)&:\ 5, &
+(5)&:\ 9, &
+(6)&:\ 1.
+\end{aligned}
+$$
+
+Thus,
+$$
+\begin{bmatrix}x_1\\x_2\\x_3\end{bmatrix}
+=
+\begin{bmatrix}1\\-1\\0\end{bmatrix}
++s\begin{bmatrix}5\\9\\1\end{bmatrix},
+\qquad s\in\mathbb{R}.
+$$
+
+### What you learned
+
+- You will be able to translate a linear system into an augmented matrix.
+- You will be able to use row operations to reduce that matrix.
+- You will be able to recognize a free variable and express the solutions as a parameterized family.
+
+### Watch out for
+
+A zero row does not mean the system has no solutions. Check the other rows: here, the zero row leaves one variable free.
+
+```sage
+ANSWERS = [particular[0], particular[1], particular[2], direction[0], direction[1], direction[2]]
+FINAL_ANSWER = [tuple(parametric)]
+show_step(r"Answers and full solution family", ANSWERS, FINAL_ANSWER)
+```
+
+baseline: rejected, verifier format_error, answers ['1', '-1', '0', '5', '9', '1'], error None
+# [2/11] Linear_algebra_0050_v1 -> rejected (verifier format_error) in 60.2s
+
+######################################################################
+# [3/11] Linear_algebra_0074_v1  (Linear_algebra | Systems of linear equations)
+######################################################################
+# Translating an Augmented Matrix into a Linear System
+
+## What you will learn
+
+- You will be able to identify the coefficient columns and the constants column in an augmented matrix.
+- You will be able to translate each row into an equation.
+- You will be able to check that the equations preserve the information in the matrix.
+
+This skill matters because a matrix can be a compact way to record a system of equations, and translating it makes the equations easier to read and use.
+
+## The big idea
+
+A bank record can track two kinds of balance changes and the final change. Deposits raise a balance, while withdrawals lower it. For example, a deposit of \(\$3\) and a withdrawal of \(\$1\) leave a \(\$2\) increase.
+
+- The first two entries in a row correspond to the coefficients in expressions such as \(3x_1+x_2\) and \(2x_1-2x_2\).
+- The last entry in each row is the right-hand side: \(1\), \(0\), or \(-1\).
+
+This story is only about how each row records an equation; it does not cover finding values for \(x_1\) and \(x_2\).
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Two changes and their total: separate the coefficient columns from the constants column. | \(\begin{bmatrix}3&1\\2&-2\\1&1\end{bmatrix}\) and \(\begin{bmatrix}1\\0\\-1\end{bmatrix}\) |
+| 2 | Translate each row into one equation. | \(3x_1+x_2=1,\quad 2x_1-2x_2=0,\quad x_1+x_2=-1\) |
+| 3 | Check the equations visually as three lines. | The three equations plotted in the \(x_1x_2\)-plane |
+
+### Step 1: Separate the coefficient columns and constants
+
+The first two columns give the coefficients of \(x_1\) and \(x_2\). The final column gives the right-hand side of each equation.
+
+```sage
+x1, x2 = var('x1 x2')
+M = matrix(QQ, [[3, 1, 1], [2, -2, 0], [1, 1, -1]])
+C = M.matrix_from_columns([0, 1])
+b = M.column(2)
+show_step(r"Separate coefficients from constants", M, C, b)
+```
+
+### Step 2: Turn each row into an equation
+
+For each row, multiply the first entry by \(x_1\), multiply the second entry by \(x_2\), and set their sum equal to the last entry.
+
+```sage
+unknowns = [x1, x2]
+eqs = [sum(M[i, j] * unknowns[j] for j in range(2)) == M[i, 2] for i in range(3)]
+show_step(r"Translate each row into an equation", *eqs)
+```
+
+### Step 3: View the equations as lines
+
+Look for three labeled lines, one for each equation. This plot is a visual check of the equations; the task is to translate the matrix, not to find a solution point.
+
+```sage
+curves = [(M[i, 2] - M[i, 0] * x1) / M[i, 1] for i in range(3)]
+g = plot(curves[0], (x1, -2, 2), color="blue", legend_label=r"$3x_1+x_2=1$")
+g += plot(curves[1], (x1, -2, 2), color="red", legend_label=r"$2x_1-2x_2=0$")
+g += plot(curves[2], (x1, -2, 2), color="green", legend_label=r"$x_1+x_2=-1$")
+g.axes_labels([r"$x_1$", r"$x_2$"])
+g.show()
+```
+
+The labels match the three equations produced from the rows. Each row of the augmented matrix becomes one equation in the system.
+
+```sage
+ANSWERS = [3*x1 + x2, 1, 2*x1 - 2*x2, 0, x1 + x2, -1]
+show_step(r"Fill the six entries", *ANSWERS)
+```
+
+## Summary
+
+The equivalent linear system is
+\[
+\begin{aligned}
+3x_1+x_2&=1,\\
+2x_1-2x_2&=0,\\
+x_1+x_2&=-1.
+\end{aligned}
+\]
+In order, the six blanks are \(3x_1+x_2,\ 1,\ 2x_1-2x_2,\ 0,\ x_1+x_2,\ -1\).
+
+### What you learned
+
+- You will be able to identify the coefficient columns and the constants column in an augmented matrix.
+- You will be able to translate each row into an equation.
+- You will be able to check that the equations preserve the information in the matrix.
+
+### Watch out for
+
+The last column is the right-hand side of each equation; it is not another coefficient for \(x_1\) or \(x_2\).
+
+baseline: accepted, verifier unverifiable, answers ['3*x1 + x2', '1', '2*x1 - 2*x2', '0', 'x1 + x2', '-1'], error None
+# [3/11] Linear_algebra_0074_v1 -> accepted (verifier unverifiable) in 663.9s
+
+######################################################################
+# [4/11] Linear_algebra_0099_v1  (Linear_algebra | Systems of linear equations)
+######################################################################
+# Balancing a Chemical Equation with a Matrix
+
+## What you will learn
+
+- You will be able to represent atom conservation with a matrix.
+- You will be able to find coefficient ratios using a matrix nullspace.
+- You will be able to turn those ratios into the smallest whole-number coefficients.
+
+Balancing equations is useful because it keeps track of what is conserved in a chemical reaction.
+
+## The big idea
+
+At lunch, moving apple slices between plates does not make any disappear. If there are 5 apple slices before the move, there are still 5 afterward.
+
+- Apple slices staying the same = atoms of $\mathrm{K}$ staying the same: $a\,\mathrm{KO}_4$ contributes $a$ atoms of $\mathrm{K}$, while $c\,\mathrm{K}_2\mathrm{C}_4\mathrm{O}_2$ contributes $2c$ atoms of $\mathrm{K}$.
+- This picture explains why atom counts must match, but not how to find the smallest whole-number coefficients.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Atoms stay put: write one balance condition for each element. | $\begin{bmatrix}1&0&-2&0\\0&1&-4&0\\4&4&-2&-4\end{bmatrix}\begin{bmatrix}a\\b\\c\\d\end{bmatrix}=\begin{bmatrix}0\\0\\0\end{bmatrix}$ |
+| 2 | Find coefficient ratios that satisfy all the conditions. | Find a basis for the nullspace of the atom-balance matrix. |
+| 3 | Clear any fractions and remove a shared factor. | Convert the ratio vector to primitive integers. |
+| 4 | Check the atom counts and report the coefficients. | Verify the matrix product is zero. |
+
+First, define coefficient variables and a helper that displays results as rendered mathematics.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+a, b, c, d = var('a b c d')
+show_step(r"Coefficient variables", a, b, c, d)
+```
+
+## Step 1: Write the atom-balance conditions
+
+Use one column for each coefficient in the equation, in order. Product-side atom counts get negative signs, so a zero result means the counts match.
+
+```sage
+atoms = matrix(QQ, [[1, 0, -2, 0], [0, 1, -4, 0], [4, 4, -2, -4]])
+coeff_vector = vector([a, b, c, d])
+show_step(r"Atom-balance matrix and conditions", atoms, atoms * coeff_vector)
+```
+
+## Step 2: Find the coefficient ratios
+
+The nullspace contains the coefficient vectors that make every atom-balance condition equal zero. Its basis gives the ratios we need.
+
+```sage
+basis = atoms.right_kernel().basis()
+show_step(r"Coefficient ratio from the nullspace", basis[0])
+```
+
+## Step 3: Make the ratios the smallest whole numbers
+
+Clear any denominators, then divide by the greatest common factor. This gives whole-number coefficients that do not all share a factor.
+
+```sage
+v = basis[0]
+denominator = lcm([q.denominator() for q in v])
+whole = vector(ZZ, [ZZ(denominator * q) for q in v])
+common = gcd(list(whole))
+coeffs = vector(ZZ, [n // common for n in whole])
+if coeffs[0] < 0:
+    coeffs = -coeffs
+show_step(r"Clear denominators and remove the common factor", whole, coeffs, gcd(list(coeffs)))
+```
+
+## Step 4: Verify and read the balanced equation
+
+A zero vector confirms that every element has the same count on both sides. In the figure, the bold coefficients mark the balanced equation.
+
+```sage
+show_step(r"Atom-count check", atoms * coeffs)
+```
+
+The figure displays the equation with the balanced coefficients marked in bold.
+
+```sage
+eq = r"$\mathbf{%s}\,\mathrm{KO}_4+\mathbf{%s}\,\mathrm{CO}_4\rightarrow\mathbf{%s}\,\mathrm{K}_2\mathrm{C}_4\mathrm{O}_2+\mathbf{%s}\,\mathrm{O}_4$" % tuple(latex(q) for q in coeffs)
+g = text(eq, (0, 0), fontsize=14)
+g.axes_labels([r"$\mathrm{Equation}$", r"$\mathrm{Balanced\ form}$"])
+g.set_axes_range(-1, 1, -1, 1)
+g.show(figsize=[10, 2])
+```
+
+Here are the four coefficients in the order of the blanks.
+
+```sage
+ANSWERS = [coeffs[0], coeffs[1], coeffs[2], coeffs[3]]
+show_step(r"Coefficients in blank order", *ANSWERS)
+```
+
+## Summary
+
+The coefficients are $4$, $8$, $2$, and $11$, respectively, so the balanced equation is
+$$4\,\mathrm{KO}_4+8\,\mathrm{CO}_4\longrightarrow 2\,\mathrm{K}_2\mathrm{C}_4\mathrm{O}_2+11\,\mathrm{O}_4.$$
+
+### What you learned
+
+- You will be able to represent atom conservation with a matrix.
+- You will be able to use a matrix nullspace to find coefficient ratios.
+- You will be able to convert ratios into the smallest whole-number coefficients.
+- You will be able to check a balanced equation using atom counts.
+
+### Watch out for
+
+Do not stop at whole-number coefficients if they still share a common factor. Reduce them so the coefficients are in lowest terms.
+
+baseline: accepted, verifier unverifiable, answers ['4', '8', '2', '11'], error None
+# [4/11] Linear_algebra_0099_v1 -> accepted (verifier unverifiable) in 660.4s
+
+######################################################################
+# [5/11] Linear_algebra_0167_v1  (Linear_algebra | Matrices)
+######################################################################
+# Evaluating a Matrix Product to Find Real Values
+
+## What you will learn
+
+- You will be able to evaluate a row–matrix–column product in SageMath.
+- You will be able to turn the product into a polynomial equation.
+- You will be able to use the discriminant to decide whether a quadratic has real solutions.
+
+These skills help when a matrix expression looks complicated but ultimately produces a single number.
+
+## The big idea
+
+A phone can apply a three-setting filter to a list of readings, then combine the new readings using three weights. If the new readings are $2$, $4$, and $1$, and the weights are $3$, $0$, and $2$, the final reading is $3$ times $2$ plus $0$ times $4$ plus $2$ times $1$, which is $8$.
+
+- The filter corresponds to $\begin{bmatrix}1&-2&-1\\-2&2&-1\\-1&-16&-1\end{bmatrix}$, and the incoming readings are $\begin{bmatrix}x\\-1\\2\end{bmatrix}$.
+- The weights correspond to $\begin{bmatrix}x&2&1\end{bmatrix}$, which combines the filtered readings into one number.
+
+The story does not explain why that final number must equal $0$.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Apply the matrix, then combine the results. | $\begin{bmatrix}x&2&1\end{bmatrix}\left(\begin{bmatrix}1&-2&-1\\-2&2&-1\\-1&-16&-1\end{bmatrix}\begin{bmatrix}x\\-1\\2\end{bmatrix}\right)$ |
+| 2 | Simplify the resulting equation. | $x^2-x+6=0$ |
+| 3 | Check whether the quadratic has real roots. | $\Delta=b^2-4ac$ |
+
+## Step 1: Evaluate the matrix product
+
+We multiply the matrix by the column first, then use the row to combine the entries of that result.
+
+```sage
+var('x')
+row = matrix(SR, 1, 3, [x, 2, 1])
+M = matrix(SR, [[1, -2, -1], [-2, 2, -1], [-1, -16, -1]])
+v = matrix(SR, 3, 1, [x, -1, 2])
+filtered = M * v
+product = (row * filtered)[0, 0]
+show_step(r"\text{Matrix action, then weighted sum}", filtered, product)
+```
+
+## Step 2: Simplify the scalar equation
+
+The product is a single expression, so we set that expression equal to $0$ and expand it. This gives a quadratic equation in $x$.
+
+```sage
+poly = product.expand()
+equation = (poly == 0)
+show_step(r"\text{Expand the equation's left side}", product, poly, equation)
+```
+
+## Step 3: Check for real solutions
+
+For a quadratic $ax^2+bx+c=0$, a negative discriminant means there are no real roots. We will also find the graph’s minimum to see whether the curve reaches the horizontal axis.
+
+```sage
+a = poly.coefficient(x, 2)
+b = poly.coefficient(x, 1)
+c = poly.coefficient(x, 0)
+disc = b^2 - 4*a*c
+x_min = -b/(2*a)
+y_min = poly.subs(x=x_min)
+show_step(r"\text{Discriminant}", disc)
+show_step(r"\text{Vertex and minimum value}", x_min, y_min)
+```
+
+Look for where the curve meets the horizontal axis. The marked minimum is above that axis, so the graph does not meet it.
+
+```sage
+g = plot(poly, (x, -3, 4), color="navy", legend_label=latex(poly))
+g += plot(0, (x, -3, 4), color="black", linestyle="--", legend_label=r"$0$")
+g += point((x_min, y_min), color="red", size=45)
+g += text(r"$\mathrm{minimum}>0$", (x_min, y_min + 1), color="red")
+g.axes_labels([r"$x$", r"$y$"])
+g.show(ymin=-1, ymax=10, figsize=6, legend_loc="upper left")
+```
+
+The graph shows that the quadratic stays above $0$. The exact check agrees: its discriminant is negative, so there are no real values of $x$ that satisfy the equation.
+
+## Summary
+
+The real solution set is $\varnothing$: **there are no real values of $x$**.
+
+### What you learned
+
+- You evaluated the matrix–vector product and then combined its entries with a row vector.
+- You simplified the resulting scalar equation to a quadratic.
+- You used the discriminant and graph to check for real solutions.
+
+### Watch out for
+
+A row–matrix–column product produces one scalar, not a vector equation. Also, a graph can suggest whether roots exist, but the discriminant gives an exact check.
+
+```sage
+ANSWERS = ["No real values of x"]
+FINAL_ANSWER = []
+show_step(r"\text{Real solution set}", RealSet())
+```
+
+baseline: rejected, verifier incorrect, answers ['No real values of x'], error None
+# [5/11] Linear_algebra_0167_v1 -> rejected (verifier incorrect) in 70.8s
+
+######################################################################
+# [6/11] Linear_algebra_0226_v1  (Linear_algebra | Matrix factorizations)
+######################################################################
+# Eigenvalues, Eigenspaces, and Diagonalizability
+
+## What you will learn
+
+- You will be able to find a matrix’s eigenvalues and their multiplicities.
+- You will be able to find the dimensions of the corresponding eigenspaces.
+- You will be able to use those dimensions to decide whether a matrix is diagonalizable.
+- You will be able to check a diagonalization using SageMath.
+
+These skills help you understand how a matrix acts along special directions and whether those directions are enough to describe the whole space.
+
+## The big idea
+
+Think about crossing a small room using routes that take you in different directions. Going $2$ steps east and then another $2$ steps east still gives you just one way to move. To cover the room, you need enough genuinely different directions.
+
+Independent ways to move = independent eigenvectors of $C$.  
+Enough ways to cover three-dimensional space = $\dim E_{\lambda_1}(C)+\dim E_{\lambda_2}(C)=3$.  
+This picture does not tell us the eigenvalues or their algebraic multiplicities.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the eigenvalues and their multiplicities from the characteristic polynomial. | $\det(tI-C)=0$ |
+| 2 | Find the dimension of each eigenvalue’s eigenspace. | $\dim E_{\lambda_1}(C)$ and $\dim E_{\lambda_2}(C)$ |
+| 3 | Do the directions cover all of space? Compare the eigenspace dimensions with the matrix size. | $\dim E_{\lambda_1}(C)+\dim E_{\lambda_2}(C)=3$ |
+| 4 | Build and check a diagonalization. | $C=PDP^{-1}$ |
+
+## Step 1: Find the eigenvalues and multiplicities
+
+The roots of the characteristic polynomial are the eigenvalues. A root’s multiplicity in that polynomial is its algebraic multiplicity.
+
+```sage
+var('t')
+C = matrix(QQ, [[7, 4, 4], [-4, -1, -4], [-4, -4, -1]])
+char_poly = C.charpoly(t)
+root_data = sorted(char_poly.roots(), key=lambda pair: pair[0])
+show_step(r"Characteristic polynomial and its roots", C, char_poly.factor(), root_data)
+```
+
+Look at the two marked locations on the number line. Each point represents an eigenvalue; the next step will give the multiplicity and eigenspace dimension for each.
+
+```sage
+lam1, lam2 = [pair[0] for pair in root_data]
+g = plot(0, (t, lam1 - 1, lam2 + 1), thickness=2)
+g += point([(lam1, 0), (lam2, 0)], size=70, color="red")
+g += text(r"$\lambda_1$", (lam1, 0.18), color="blue") + text(r"$\lambda_2$", (lam2, 0.18), color="blue")
+g.axes_labels([r"$\lambda$", r"$y=0$"])
+g.show()
+```
+
+The marked points show the two eigenvalues, in increasing order.
+
+## Step 2: Find the eigenspace dimensions
+
+The algebraic multiplicity counts how often an eigenvalue occurs in the characteristic polynomial. The eigenspace dimension counts how many independent eigenvectors belong to that eigenvalue. Sage can compute the eigenspaces directly.
+
+```sage
+eigenspaces = C.eigenspaces_right()
+space_data = [(ev, mult, next(space.dimension() for val, space in eigenspaces if val == ev)) for ev, mult in root_data]
+show_step(r"Eigenvalue, algebraic multiplicity, and eigenspace dimension", space_data)
+```
+
+## Step 3: Decide whether the matrix is diagonalizable
+
+A matrix with two distinct eigenvalues is diagonalizable if its eigenspaces together provide enough independent eigenvectors to span the whole space. Here the space has dimension three, so compare the sum of the two eigenspace dimensions with three.
+
+```sage
+dimension_total = sum(item[2] for item in space_data)
+is_diagonalizable = dimension_total == C.nrows()
+show_step(r"Compare the total eigenspace dimension with the matrix dimension", dimension_total, C.nrows(), is_diagonalizable)
+```
+
+## Step 4: Build and check a diagonalization
+
+Sage returns a diagonal matrix and a change-of-basis matrix. We check that they satisfy $C=PDP^{-1}$.
+
+```sage
+D, P = C.diagonalization()
+show_step(r"Diagonalization matrices and the reconstructed matrix", P, D, P * D * P.inverse())
+```
+
+## Summary
+
+The eigenvalues in increasing order are $\lambda_1=-1$ and $\lambda_2=3$. The eigenvalue $\lambda_1=-1$ has multiplicity $1$ and eigenspace dimension $1$. The eigenvalue $\lambda_2=3$ has multiplicity $2$ and eigenspace dimension $2$. Since the eigenspace dimensions add to $3$, the matrix is **diagonalizable**.
+
+### What you learned
+
+- You can read eigenvalues and algebraic multiplicities from the characteristic polynomial.
+- You can find eigenspace dimensions using SageMath.
+- You can decide diagonalizability by comparing the total eigenspace dimension with the matrix dimension.
+- You can check a diagonalization by reconstructing the original matrix.
+
+### Watch out for
+
+A repeated eigenvalue does not by itself tell you whether a matrix is diagonalizable. Check the eigenspace dimensions.
+
+```sage
+ANSWERS = [lam1, root_data[0][1], space_data[0][2], lam2, root_data[1][1], space_data[1][2], "diagonalizable"]
+FINAL_ANSWER = (P, D)
+show_step(r"Answers and diagonalization", ANSWERS, FINAL_ANSWER)
+```
+
+baseline: accepted, verifier verified, answers ['-1', '1', '1', '3', '2', '2', 'diagonalizable'], error None
+# [6/11] Linear_algebra_0226_v1 -> accepted (verifier verified) in 60.2s
+
+######################################################################
+# [7/11] Linear_algebra_0301_v1  (Linear_algebra | Euclidean spaces)
+######################################################################
+Traceback (most recent call last):
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpx\_transports\default.py", line 101, in map_httpcore_exceptions
+    yield
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpx\_transports\default.py", line 250, in handle_request
+    resp = self._pool.handle_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpcore\_sync\connection_pool.py", line 256, in handle_request
+    raise exc from None
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpcore\_sync\connection_pool.py", line 236, in handle_request
+    response = connection.handle_request(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpcore\_sync\connection.py", line 103, in handle_request
+    return self._connection.handle_request(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpcore\_sync\http11.py", line 136, in handle_request
+    raise exc
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpcore\_sync\http11.py", line 106, in handle_request
+    ) = self._receive_response_headers(**kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpcore\_sync\http11.py", line 177, in _receive_response_headers
+    event = self._receive_event(timeout=timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpcore\_sync\http11.py", line 217, in _receive_event
+    data = self._network_stream.read(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpcore\_backends\sync.py", line 126, in read
+    with map_exceptions(exc_map):
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpcore\_exceptions.py", line 14, in map_exceptions
+    raise to_exc(exc) from exc
+httpcore.ReadTimeout: The read operation timed out
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\openai\_base_client.py", line 1080, in request
+    response = self._send_request(
+               ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\openai\_client.py", line 491, in _send_request
+    response = self._send_with_auth_retry(request, stream=stream, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\openai\_client.py", line 469, in _send_with_auth_retry
+    response = super()._send_request(request, stream=stream, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\openai\_base_client.py", line 1005, in _send_request
+    return self._client.send(request, stream=stream, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpx\_client.py", line 1014, in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpx\_transports\default.py", line 249, in handle_request
+    with map_httpcore_exceptions():
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpx\_transports\default.py", line 118, in map_httpcore_exceptions
+    raise mapped_exc(message) from exc
+httpx.ReadTimeout: The read operation timed out
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Tugas\Pre-Thesis\SageMathMAS\evaluation\run_batch.py", line 102, in run_one
+    result = pipeline(question=problem_text(problem), notebook_path=notebook,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Tugas\Pre-Thesis\SageMathMAS\evaluation\baseline.py", line 158, in run_baseline
+    a = _attempt(_client(), model, messages, question, notebook_path, n_blanks, claim)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Tugas\Pre-Thesis\SageMathMAS\evaluation\baseline.py", line 99, in _attempt
+    response = with_backoff(lambda: client.chat.completions.create(model=model, messages=messages))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Tugas\Pre-Thesis\SageMathMAS\evaluation\retry.py", line 32, in with_backoff
+    return call()
+           ^^^^^^
+  File "C:\Tugas\Pre-Thesis\SageMathMAS\evaluation\baseline.py", line 99, in <lambda>
+    response = with_backoff(lambda: client.chat.completions.create(model=model, messages=messages))
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\openai\_utils\_utils.py", line 298, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\openai\resources\chat\completions\completions.py", line 1296, in create
+    return self._post(
+           ^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\openai\_base_client.py", line 1375, in post
+    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\openai\_base_client.py", line 1098, in request
+    raise APITimeoutError(request=request) from err
+openai.APITimeoutError: Request timed out.
+
+# [7/11] Linear_algebra_0301_v1 -> ERROR in 10877.4s
+
+######################################################################
+# [8/11] Linear_algebra_0354_v1  (Linear_algebra | Eigenvalues and eigenvectors)
+######################################################################
+# Finding a Characteristic Polynomial with SageMath
+
+## What you will learn
+
+- You will be able to form the matrix \(xI-M\) in SageMath.
+- You will be able to compute and factor its determinant.
+- You will be able to use the roots to check the polynomial visually.
+
+Characteristic polynomials connect matrix calculations to eigenvalues, which describe important directions and behaviors in linear transformations.
+
+## The big idea
+
+A package goes through a machine that can stretch or squash it. If the machine flattens it completely, it takes up no space. For example, making one side twice as long while keeping the other sides the same makes its volume twice as large.
+
+- The machine's signed volume-change reading \(=\displaystyle \det\!\left(xI-\begin{bmatrix}-5&-8&-1\\4&7&1\\-8&-10&0\end{bmatrix}\right)=f(x)\).
+- A zero reading \(=\displaystyle \det\!\left(xI-\begin{bmatrix}-5&-8&-1\\4&7&1\\-8&-10&0\end{bmatrix}\right)=0\); the corresponding values of \(x\) are roots of \(f(x)\).
+
+The package story does not show how to expand a determinant from the matrix entries.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Build the shifted matrix. | \(xI-\begin{bmatrix}-5&-8&-1\\4&7&1\\-8&-10&0\end{bmatrix}\) |
+| 2 | Take its determinant to get the polynomial. | \(f(x)=\det(xI-M)\) |
+| 3 | Factor the polynomial and check its zeros. | \(f(x)\) and the roots of \(f(x)=0\) |
+
+## Step 1: Build the shifted matrix
+
+Create the symbolic variable \(x\), then form \(xI-M\). This is the matrix whose determinant defines the characteristic polynomial.
+
+```sage
+x = var("x")
+M = matrix(SR, [[-5, -8, -1], [4, 7, 1], [-8, -10, 0]])
+shifted = x * identity_matrix(SR, 3) - M
+show_step(r"Form the shifted matrix", shifted)
+```
+
+## Step 2: Take the determinant
+
+The determinant of the shifted matrix is the characteristic polynomial. Sage keeps the result as a polynomial in \(x\).
+
+```sage
+f = shifted.det()
+show_step(r"Take the determinant", f)
+```
+
+## Step 3: Factor the polynomial and find its zeros
+
+Factoring gives another useful form of the polynomial. The zeros are also the values where its graph meets the horizontal axis.
+
+```sage
+factored = f.factor()
+zeros = f.roots(x)
+show_step(r"Factor and find the zeros", factored, zeros)
+```
+
+Before the figure, look for where the curve meets the horizontal axis. The marked points show the zeros of the characteristic polynomial.
+
+```sage
+g = plot(f, (x, -1.5, 2.5), color="navy", legend_label=r"$f(x)$")
+g += plot(0, (x, -1.5, 2.5), color="gray", linestyle="--")
+g += list_plot([(r[0], 0) for r in zeros], size=45, color="red", legend_label=r"zeros")
+g.axes_labels([r"$x$", r"$f(x)$"])
+g.show()
+```
+
+The marked points line up with the zeros reported above, which checks the factorization.
+
+## Summary
+
+The characteristic polynomial is the expanded polynomial displayed in the SageMath result above.
+
+### What you learned
+
+- You formed the shifted matrix \(xI-M\).
+- You used its determinant to obtain \(f(x)\).
+- You factored \(f(x)\) and checked its zeros in a graph.
+
+### Watch out for
+
+Use the convention \(f(x)=\det(xI-M)\). Reversing the subtraction to \(M-xI\) changes the sign of this polynomial for a \(3\times3\) matrix.
+
+baseline: rejected, verifier unverifiable, answers None, error ANSWERS is not defined
+# [8/11] Linear_algebra_0354_v1 -> rejected (verifier unverifiable) in 60.0s
+
+######################################################################
+# [9/11] Linear_algebra_0414_v1  (Linear_algebra | Inner products)
+######################################################################
+# Finding an Orthogonal Projection Matrix
+
+## What you will learn
+
+- You will be able to place spanning vectors into a matrix.
+- You will be able to use the Gram matrix to compute an orthogonal projection matrix.
+- You will be able to check that a matrix is an orthogonal projection.
+
+Projection matrices are useful when you want to replace a vector by the closest vector in a chosen subspace, such as when fitting data to a simpler model.
+
+## The big idea
+
+Imagine standing beside a straight sidewalk and looking for the nearest spot on it. If you are 3 steps east and 4 steps north of an east-west sidewalk, the nearest spot is 3 steps east of where you started.
+
+The sidewalk is the subspace $W=\operatorname{span}\left\{\begin{bmatrix}-1\\-1\\1\\1\end{bmatrix},\begin{bmatrix}-2\\-4\\4\\2\end{bmatrix}\right\}$.  
+The nearest spot to a vector $y$ is its projection $Ay$ onto $W$.
+
+This scene explains what projection means, but it does not show how to compute the matrix $A$.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Put the spanning vectors into the columns of a matrix. | $U=\begin{bmatrix}u_1&u_2\end{bmatrix}$ |
+| 2 | Compute how the columns of $U$ relate to each other. | $G=U^{T}U$ |
+| 3 | Find the nearest sidewalk point by forming the projection matrix. | $A=U(U^{T}U)^{-1}U^{T}$ |
+| 4 | Check the defining properties of a projection. | $A^{T}=A,\quad A^{2}=A,\quad AU=U$ |
+
+The formula in Step 3 works because it combines the spanning vectors in a way that gives the closest vector in their span. We will check the result using the properties in Step 4.
+
+## Step 1: Put the spanning vectors into a matrix
+
+Use the given vectors as the columns of $U$. This makes the subspace the set of all vectors of the form $Uc$.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Notebook display helper")
+```
+
+```sage
+U = matrix(QQ, [[-1, -2], [-1, -4], [1, 4], [1, 2]])
+show_step(r"Choose the spanning vectors as columns of $U$", U)
+```
+
+## Step 2: Compute the Gram matrix
+
+The matrix $G=U^{T}U$ records the dot products between the columns of $U$. Its inverse is needed in the projection formula.
+
+```sage
+G = U.transpose() * U
+G_inverse = G.inverse()
+show_step(r"Compute $G=U^{T}U$ and its inverse", G, G_inverse)
+```
+
+## Step 3: Form the projection matrix
+
+Use $A=U(U^{T}U)^{-1}U^{T}$. The resulting matrix sends each vector in $\mathbb{R}^{4}$ to its orthogonal projection onto $W$.
+
+```sage
+A = U * G_inverse * U.transpose()
+show_step(r"Projection matrix $A$", A)
+```
+
+The grid below displays the entries of the computed matrix. Look across each row and down each column to see how the answer is arranged.
+
+```sage
+fig = Graphics()
+for k in range(5):
+    fig += line([(0.5, k + 0.5), (4.5, k + 0.5)], color="gray")
+for k in range(5):
+    fig += line([(k + 0.5, 0.5), (k + 0.5, 4.5)], color="gray")
+fig += text("$" + latex(A[0,0]) + "$", (1,4)) + text("$" + latex(A[0,1]) + "$", (2,4)) + text("$" + latex(A[0,2]) + "$", (3,4)) + text("$" + latex(A[0,3]) + "$", (4,4))
+fig += text("$" + latex(A[1,0]) + "$", (1,3)) + text("$" + latex(A[1,1]) + "$", (2,3)) + text("$" + latex(A[1,2]) + "$", (3,3)) + text("$" + latex(A[1,3]) + "$", (4,3))
+fig += text("$" + latex(A[2,0]) + "$", (1,2)) + text("$" + latex(A[2,1]) + "$", (2,2)) + text("$" + latex(A[2,2]) + "$", (3,2)) + text("$" + latex(A[2,3]) + "$", (4,2))
+fig += text("$" + latex(A[3,0]) + "$", (1,1)) + text("$" + latex(A[3,1]) + "$", (2,1)) + text("$" + latex(A[3,2]) + "$", (3,1)) + text("$" + latex(A[3,3]) + "$", (4,1))
+fig.axes_labels([r"$j$", r"$i$"])
+fig.show()
+```
+
+Each grid entry is the corresponding entry of $A$: the vertical axis gives row index $i$, and the horizontal axis gives column index $j$.
+
+## Step 4: Check the projection properties
+
+An orthogonal projection matrix is symmetric and idempotent, meaning $A^{T}=A$ and $A^{2}=A$. It also leaves every vector in $W$ unchanged, so $AU=U$.
+
+```sage
+show_step(r"Check $A^{T}-A$, $A^{2}-A$, and $AU-U$", A.transpose() - A, A * A - A, A * U - U)
+```
+
+## Summary
+
+The computed matrix $A$ above is the orthogonal projection matrix onto $W$.
+
+### What you learned
+
+- Place the spanning vectors of a subspace into the columns of a matrix $U$.
+- Compute the Gram matrix $U^{T}U$ and its inverse.
+- Form the projection matrix $A=U(U^{T}U)^{-1}U^{T}$.
+- Check a projection using $A^{T}=A$, $A^{2}=A$, and $AU=U$.
+
+### Watch out for
+
+The order of the factors matters: use $U(U^{T}U)^{-1}U^{T}$, not a rearrangement of those factors.
+
+```sage
+ANSWERS = [A[0,0], A[0,1], A[0,2], A[0,3], A[1,0], A[1,1], A[1,2], A[1,3], A[2,0], A[2,1], A[2,2], A[2,3], A[3,0], A[3,1], A[3,2], A[3,3]]
+show_step(r"Answer entries for the sixteen blanks, in row order", ANSWERS)
+```
+
+baseline: accepted, verifier unverifiable, answers ['1/2', '0', '0', '-1/2', '0', '1/2', '-1/2', '0', '0', '-1/2', '1/2', '0', '-1/2', '0', '0', '1/2'], error None
+# [9/11] Linear_algebra_0414_v1 -> accepted (verifier unverifiable) in 60.1s
+
+######################################################################
+# [10/11] Linear_algebra_0449_v1  (Linear_algebra | Linear transformations)
+######################################################################
+# Composing Linear Transformations with Coordinates
+
+## What you will learn
+
+- You will be able to represent a linear transformation by a matrix using an ordered basis.
+- You will be able to compose transformations in the correct order.
+- You will be able to read the resulting vectors from their coordinates.
+
+This skill is useful whenever several linear rules are applied one after another, such as in geometry, computer graphics, or systems of equations.
+
+## The big idea
+
+At a campus café, a meal bundle can be exchanged for a fixed mix of two items. A later exchange rule acts on every item in that mix. If one bundle becomes 2 sandwiches and 3 drinks, then two bundles become 4 sandwiches and 6 drinks.
+
+- The first exchange rule = $T_1$; the later exchange rule = $T_2$.
+- The first mix $T_1(v)=6v+5u$ becomes $T_2(6v+5u)$ after the later rule.
+- The story does not tell us the replacement recipes for $v$ and $u$; the problem supplies those.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Record each transformation using the ordered basis $(v,u)$. | Put the images of $v$ and $u$ into the columns of $M_1$ and $M_2$. |
+| 2 | The later rule acts on the first mix. | Form $M_2M_1$. |
+| 3 | Apply the composite to each basis vector. | Compute $M_2M_1\begin{pmatrix}1\\0\end{pmatrix}$ and $M_2M_1\begin{pmatrix}0\\1\end{pmatrix}$. |
+| 4 | Read the coordinates as combinations of $v$ and $u$. | Convert each coordinate column back into a vector in $V$. |
+
+## 1. Encode the transformations as matrices
+
+Use the ordered basis $(v,u)$. The first column of each matrix is the image of $v$, and the second column is the image of $u$. Declare the symbols, then enter the given coordinate columns.
+
+```sage
+var('v u')
+M1 = matrix(QQ, [[6, -4], [5, -3]])
+M2 = matrix(QQ, [[3, -6], [-5, -5]])
+show_step(r"Coordinate matrices in the basis $(v,u)$", M1, M2)
+```
+
+## 2. Compose in the correct order
+
+In $T_2T_1$, the transformation $T_1$ acts first, followed by $T_2$. Therefore the composite matrix is $M_2M_1$.
+
+```sage
+C = M2 * M1
+show_step(r"Compose in the order $T_2T_1$", M2, M1, C)
+```
+
+## 3. Find the images of the basis vectors
+
+The coordinate columns of $v$ and $u$ are $\begin{pmatrix}1\\0\end{pmatrix}$ and $\begin{pmatrix}0\\1\end{pmatrix}$. Multiplying the composite matrix by these columns gives the coordinates of their images.
+
+```sage
+e_v = vector(QQ, [1, 0])
+e_u = vector(QQ, [0, 1])
+coords_v = C * e_v
+coords_u = C * e_u
+show_step(r"Apply the composite to the basis columns", coords_v, coords_u)
+```
+
+## 4. Translate coordinates back into vectors
+
+A coordinate column $\begin{pmatrix}a\\b\end{pmatrix}$ in this basis represents $av+bu$. Use the computed coordinates to write each image.
+
+```sage
+image_v = coords_v[0]*v + coords_v[1]*u
+image_u = coords_u[0]*v + coords_u[1]*u
+show_step(r"Read the coordinates in the basis $(v,u)$", image_v, image_u)
+```
+
+The figure uses coordinates in the ordered basis $(v,u)$. Look for the two labelled endpoints: they mark the coordinate vectors found above.
+
+```sage
+g = arrow((0, 0), (coords_v[0], coords_v[1]), color="blue")
+g += arrow((0, 0), (coords_u[0], coords_u[1]), color="red")
+g += text(r"$T_2T_1(v)$", (coords_v[0], coords_v[1]), color="blue", horizontal_alignment="left", vertical_alignment="bottom")
+g += text(r"$T_2T_1(u)$", (coords_u[0], coords_u[1]), color="red", horizontal_alignment="left", vertical_alignment="bottom")
+g.axes_labels([r"$v$ coefficient", r"$u$ coefficient"])
+g.show()
+```
+
+The two arrows show the outputs in basis coordinates. They are coordinate pictures of vectors in $V$, not a claim that $V$ itself is the plotted plane.
+
+```sage
+ANSWERS = [image_v, image_u]
+show_step(r"Final answers, in the order of the blanks", *ANSWERS)
+```
+
+## Summary
+
+The first answer is the first expression in the final Sage output, and the second answer is the second expression. They correspond, in order, to $(T_2T_1)(v)$ and $(T_2T_1)(u)$.
+
+### What you learned
+
+- You can form a transformation matrix by putting basis-vector images in its columns.
+- You can compose transformations in the order $M_2M_1$ when $T_1$ acts first and $T_2$ acts second.
+- You can use the columns of the composite matrix to find the images of the basis vectors.
+- You can translate those coordinates back into vector expressions.
+
+### Watch out for
+
+The most common mistake is reversing the order of composition: $T_2T_1$ means apply $T_1$ first, then $T_2$.
+
+baseline: accepted, verifier unverifiable, answers ['-55*u - 12*v', '35*u + 6*v'], error None
+# [10/11] Linear_algebra_0449_v1 -> accepted (verifier unverifiable) in 51.5s
+
+######################################################################
+# [11/11] Linear_algebra_0516_v1  (Linear_algebra | Determinants)
+######################################################################
+# Finding a Parameter That Makes a Matrix Singular
+
+## What you will learn
+
+- You will be able to connect singularity with a zero determinant.
+- You will be able to calculate a symbolic determinant in SageMath.
+- You will be able to solve for a parameter and check the result.
+
+This skill is useful whenever you need to tell whether a matrix transformation can be reversed.
+
+## The big idea
+
+A delivery box can be pressed flat until its height disappears. If a box with a height of $4$ cm is pressed down to $0$ cm, different marks can overlap, and the original box cannot be rebuilt from the flattened result.
+
+- Box’s volume scale = $\lvert\det(M)\rvert$
+- Box fully flattened = $\det(M)=0$
+
+This story explains why we test the determinant; it does not show how to calculate $\det(M)$ from the matrix entries.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Enter the matrix and calculate its determinant. | Find $\det(M)$. |
+| 2 | Flattened box? Set the determinant to zero and isolate $k$. | Solve $\det(M)=0$ for $k$. |
+| 3 | Check the candidate and visualize where the determinant is zero. | Evaluate $\det(M)$ at the candidate. |
+
+## Step 1: Calculate the determinant
+
+Enter the matrix using the symbolic parameter $k$. Then ask SageMath to calculate its determinant.
+
+```sage
+k = var('k')
+M = matrix(SR, [[2, 1, 1], [4, 1, 0], [-2 + k, 0, 1]])
+detM = M.det()
+show_step(r"Matrix and determinant", M, detM)
+```
+
+## Step 2: Set the determinant to zero and isolate $k$
+
+A matrix is singular exactly when its determinant is zero. SageMath’s `isolate` helper shows the algebraic steps and returns the solved relation.
+
+```sage
+singular_condition = detM == 0
+lines = isolate(singular_condition, k)
+show_step(r"Singularity condition", singular_condition)
+show_step(r"Isolate $k$", *lines)
+show_step(r"Solution set", RealSet(lines[-1]))
+root_k = lines[-1].rhs()
+```
+
+## Step 3: Check and visualize the answer
+
+Substitute the candidate into the determinant. The determinant should be zero at that value.
+
+```sage
+root_y = detM.subs(k=root_k)
+show_step(r"Candidate and determinant check", root_k, root_y)
+```
+
+Before the figure, look for where the determinant curve crosses the horizontal zero line. The marked point identifies the value of $k$ that makes the determinant zero.
+
+```sage
+curve = plot(detM, (k, 0, 4), color="blue", legend_label=r"$\det(M)$")
+zero_line = plot(0, (k, 0, 4), color="gray", linestyle="--", legend_label=r"$0$")
+answer_point = point((root_k, root_y), color="red", size=45)
+answer_tag = text("$k = " + latex(root_k) + "$", (root_k, root_y), color="red", vertical_alignment="bottom")
+figure = curve + zero_line + answer_point + answer_tag
+figure.axes_labels([r"$k$", r"$\det(M)$"])
+figure.show()
+```
+
+The marked crossing is where $\det(M)=0$, so it gives the singular case.
+
+```sage
+ANSWERS = [root_k]
+show_step(r"Answer", ANSWERS[0])
+```
+
+## Summary
+
+The matrix is singular when its determinant is zero. The calculation gives $k=2$.
+
+### What you learned
+
+- Singularity corresponds to a zero determinant.
+- SageMath can calculate the determinant of a matrix containing a symbol.
+- The `isolate` helper shows the steps for solving a linear relation.
+- Substitution and a graph provide checks on the result.
+
+### Watch out for
+
+Do not set the matrix itself equal to zero to test singularity; set its determinant equal to zero.
+
+baseline: accepted, verifier unverifiable, answers ['0'], error None
+# [11/11] Linear_algebra_0516_v1 -> accepted (verifier unverifiable) in 48.2s
+
+{
+  "runs": 146,
+  "errors": 9,
+  "answers_captured": 120,
+  "technical_status": {
+    "rejected": 43,
+    "accepted": 94
+  },
+  "pedagogical_status": {
+    "null": 137
+  },
+  "math_verdict": {
+    "format_error": 17,
+    "unverifiable": 61,
+    "verified": 40,
+    "incorrect": 10,
+    "execution_error": 9
+  },
+  "usage": {
+    "prompt_tokens": 271687,
+    "cached_prompt_tokens": 107637,
+    "completion_tokens": 777493,
+    "reasoning_tokens": 601571,
+    "total_tokens": 1049180,
+    "successful_requests": 137
+  }
+}

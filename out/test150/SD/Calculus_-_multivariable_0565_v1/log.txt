@@ -1,0 +1,127 @@
+# Symbolic Vector Calculus in SageMath
+
+## What you will learn
+
+- You will be able to compute a gradient from partial derivatives.
+- You will be able to compute a curl and a cross product from their component formulas.
+- You will be able to compute a dot product and display symbolic results in SageMath.
+
+These skills help turn vector-calculus definitions into reliable, checkable calculations.
+
+## The big idea
+
+At a sandwich shop, you can change the amount of cheese while keeping the other ingredients the same. If a sandwich has $5$ slices of cheese, adding one more slice changes only the cheese amount.
+
+Changing $x$ while holding $y$ and $z$ fixed = $\frac{\partial f}{\partial x}$ for $f(x,y,z)=x^3y^2z$.  
+Changing $y$ or $z$ while holding the other variables fixed = the other partial derivatives of $f(x,y,z)=x^3y^2z$.  
+This story explains partial derivatives, but it does not explain curl, cross products, or dot products.
+
+## Approach
+
+| Step | What we do (plain words) | In math (LaTeX) |
+|---|---|---|
+| 1 | One ingredient at a time: compute the gradient. | $\nabla f=\left(\frac{\partial f}{\partial x},\frac{\partial f}{\partial y},\frac{\partial f}{\partial z}\right)$ |
+| 2 | Compute the curl using its component formula. | $\nabla\times F=\left(\frac{\partial R}{\partial y}-\frac{\partial Q}{\partial z},\frac{\partial P}{\partial z}-\frac{\partial R}{\partial x},\frac{\partial Q}{\partial x}-\frac{\partial P}{\partial y}\right)$ |
+| 3 | Compute the cross product component by component. | $F\times\nabla f=(Qf_z-Rf_y,\;Rf_x-Pf_z,\;Pf_y-Qf_x)$ |
+| 4 | Multiply matching components and add. | $F\cdot\nabla f=Pf_x+Qf_y+Rf_z$ |
+
+## Step 1: Compute the gradient
+
+Differentiate $f$ once with respect to each variable, keeping the other variables fixed. Before the figure, look for the arrows of the gradient in the slice $z=1$ and the marked sample point; after it, notice that the arrows show the gradient’s two plotted components in that slice.
+
+```sage
+x, y, z = var("x y z")
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Notebook setup", 1)
+```
+
+```sage
+f = x^3*y^2*z
+dfx, dfy, dfz = diff(f, x), diff(f, y), diff(f, z)
+gradf = vector([dfx, dfy, dfz])
+show_step(r"Gradient: differentiate in each coordinate", dfx, dfy, dfz, gradf)
+```
+
+```sage
+fig = plot_vector_field((gradf[0].subs({z: 1}), gradf[1].subs({z: 1})), (x, -1, 2), (y, -1, 2))
+fig += point((1, 1), color="red", size=40)
+fig += text(r"$\nabla f$ at $(1,1,1)$", (1.12, 1.18), color="red")
+fig.axes_labels([r"$x$", r"$y$"])
+fig.show()
+```
+
+## Step 2: Compute the curl
+
+Use the curl formula from the table, with $P=5xz^2$, $Q=2xyz$, and $R=2xy^3z$. Differentiate the required components and subtract in the specified order.
+
+```sage
+P, Q, R = 5*x*z^2, 2*x*y*z, 2*x*y^3*z
+curlx = diff(R, y) - diff(Q, z)
+curly = diff(P, z) - diff(R, x)
+curlz = diff(Q, x) - diff(P, y)
+curlF = vector([curlx, curly, curlz])
+show_step(r"Curl: differentiate the components and subtract", curlx, curly, curlz, curlF)
+```
+
+## Step 3: Compute the cross product
+
+For $F\times\nabla f$, use the components in the order shown in the table. Keeping that order matters: switching the two vectors would reverse the result.
+
+```sage
+crossF = vector([Q*gradf[2] - R*gradf[1], R*gradf[0] - P*gradf[2], P*gradf[1] - Q*gradf[0]])
+show_step(r"Cross product: use the component formula", crossF)
+```
+
+## Step 4: Compute the dot product
+
+Multiply matching components of $F$ and $\nabla f$, then add the three products.
+
+```sage
+dotF = P*gradf[0] + Q*gradf[1] + R*gradf[2]
+show_step(r"Dot product: multiply matching components and add", dotF)
+```
+
+## Summary
+
+The requested results are:
+
+$$
+\nabla f=\left(3x^2y^2z,\;2x^3yz,\;x^3y^2\right).
+$$
+
+$$
+\nabla\times F=\left(6xy^2z-2xy,\;10xz-2y^3z,\;2yz\right).
+$$
+
+$$
+F\times\nabla f=
+\left(
+2x^4y^3z-4x^4y^4z^2,\;
+6x^3y^5z^2-5x^4y^2z^2,\;
+10x^4y^2z^3-6x^3y^3z^2
+\right).
+$$
+
+$$
+F\cdot\nabla f=15x^3y^2z^3+4x^4y^2z^2+2x^4y^5z.
+$$
+
+### What you learned
+
+- You can build a gradient by taking one partial derivative per coordinate.
+- You can compute curl by differentiating and subtracting the components in the stated order.
+- You can compute cross and dot products by applying their component formulas.
+
+### Watch out for
+
+The most common mistake in a cross product is using the components in the wrong order. Swapping the two vectors changes the sign of the result.
+
+```sage
+ANSWERS = [gradf[0], gradf[1], gradf[2], curlF[0], curlF[1], curlF[2], crossF[0], crossF[1], crossF[2], dotF]
+show_step(r"Answers in blank order", *ANSWERS)
+```
+
+repair: accepted, verifier unverifiable, answers ['3*x^2*y^2*z', '2*x^3*y*z', 'x^3*y^2', '6*x*y^2*z - 2*x*y', '-2*y^3*z + 10*x*z', '2*y*z', '-4*x^4*y^4*z^2 + 2*x^4*y^3*z', '6*x^3*y^5*z^2 - 5*x^4*y^2*z^2', '-6*x^3*y^3*z^2 + 10*x^4*y*z^3', '2*x^4*y^5*z + 4*x^4*y^2*z^2 + 15*x^3*y^2*z^3'], error None

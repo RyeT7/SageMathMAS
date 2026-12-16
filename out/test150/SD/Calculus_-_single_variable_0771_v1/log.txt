@@ -1,0 +1,122 @@
+# Finding Water Forces on a Tank
+
+## What you will learn
+
+- You will be able to convert measurements to SI units before calculating.
+- You will be able to find the force of water on a flat horizontal surface.
+- You will be able to find the force on a vertical side by adding the forces on thin strips.
+
+These skills are useful when estimating water loads on tanks, pools, and other structures.
+
+## The big idea
+
+When you dive in a pool, water presses more on your ears than on your shoulders. At a depth of \(1\text{ m}\), the push on the same small patch is twice as strong as at \(0.5\text{ m}\).
+
+Depth \(y\) = the depth used in the water pressure \(\rho g y\).  
+The push on a thin strip of a vertical side = \(\rho g y\) times the strip's area.
+
+This story explains how the force changes with depth; it does not cover the bottom, where the depth is the same everywhere.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Convert the measurements to metres and identify the face dimensions. | \(L=1.25,\ W=1,\ H=0.70\) |
+| 2 | Find the force on the bottom, where the depth is constant. | \(F_{\mathrm{bottom}}=\rho g H L W\) |
+| 3 | For each larger side, add the strip forces from top to bottom. | \(F_{\mathrm{larger}}=\int_0^H \rho g y L\,dy\) |
+| 4 | For each smaller side, use its width in the same strip calculation. | \(F_{\mathrm{smaller}}=\int_0^H \rho g y W\,dy\) |
+
+## Set up SageMath
+
+This helper displays each calculation as rendered mathematics. The setup cell is provided so later cells can show each step clearly.
+
+```sage
+def show_step(label, *values):
+    display(Math(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"\text{Display helper ready}", 1)
+```
+
+## Step 1: Convert the measurements
+
+The tank dimensions are now all in metres. We also define the water density and gravitational acceleration for use in the force calculations.
+
+```sage
+var('y')
+rho, g = 1000, QQ(49)/5
+L, W, H = QQ(5)/4, 1, QQ(7)/10
+show_step(r"\text{Tank dimensions and constants}", L, W, H, rho, g)
+```
+
+## Step 2: Find the force on the bottom
+
+Every point on the bottom is at depth \(H\), so the pressure is constant across it. Multiply that pressure by the bottom area \(LW\).
+
+```sage
+p_bottom = rho*g*H
+F_bottom = p_bottom*L*W
+show_step(r"\text{Bottom: pressure, area, and force}", p_bottom, L*W, F_bottom)
+```
+
+## Step 3: Find the force on each larger side
+
+Left or right of the pool: the deeper strips get a stronger push. A strip at depth \(y\) has area \(L\,dy\), so we integrate its force from the water surface to the bottom.
+
+```sage
+F_larger = integral(rho*g*y*L, y, 0, H)
+show_step(r"\text{Larger side: strip-force integral and result}",
+          integral(rho*g*y*L, y, 0, H, hold=True), F_larger)
+```
+
+## Step 4: Find the force on each smaller side
+
+The smaller side has width \(W\) instead of \(L\). The pressure still increases with depth, so we add the forces on its vertical strips in the same way.
+
+```sage
+F_smaller = integral(rho*g*y*W, y, 0, H)
+show_step(r"\text{Smaller side: strip-force integral and result}",
+          integral(rho*g*y*W, y, 0, H, hold=True), F_smaller)
+```
+
+## Visual check
+
+Look for the three red-outlined faces: the bottom, a larger side, and a smaller side. Each face is labelled with its force; the side-face forces account for the increasing push with depth.
+
+```sage
+gph = Graphics()
+gph += line([(0,0), (L,0), (L,H), (0,H), (0,0)], color="red", thickness=4)
+gph += line([(QQ(5)/3,0), (QQ(5)/3+W,0), (QQ(5)/3+W,H), (QQ(5)/3,H), (QQ(5)/3,0)], color="red", thickness=4)
+gph += line([(3,0), (3+L,0), (3+L,W), (3,W), (3,0)], color="red", thickness=4)
+gph += text(r"$F_{\mathrm{larger}}=" + latex(F_larger) + r"\,\mathrm{N}$", (L/2, H/2), fontsize=10)
+gph += text(r"$F_{\mathrm{smaller}}=" + latex(F_smaller) + r"\,\mathrm{N}$", (QQ(5)/3+W/2, H/2), fontsize=10)
+gph += text(r"$F_{\mathrm{bottom}}=" + latex(F_bottom) + r"\,\mathrm{N}$", (3+L/2, W/2), fontsize=10)
+gph.axes_labels([r"$\mathrm{horizontal\ dimension\ (m)}$", r"$\mathrm{vertical\ dimension\ (m)}$"])
+gph.show()
+```
+
+## Summary
+
+The forces are:
+
+- On the bottom: \(8575\text{ N}\).
+- On each larger side: \(\frac{12005}{4}\text{ N}\).
+- On each smaller side: \(2401\text{ N}\).
+
+### What you learned
+
+- You converted the tank dimensions to metres before calculating.
+- You found the bottom force by multiplying constant pressure by area.
+- You found each vertical-side force by adding the forces on thin strips.
+- You used the side's width to distinguish the larger and smaller sides.
+
+### Watch out for
+
+Pressure is not constant from top to bottom on a vertical side. Using the pressure at the bottom across the whole side would overestimate the force.
+
+```sage
+ANSWERS = [F_bottom, F_larger, F_smaller]
+show_step(r"\text{Answers in order}", *ANSWERS)
+```
+
+repair: accepted, verifier unverifiable, answers ['8575', '12005/4', '2401'], error None

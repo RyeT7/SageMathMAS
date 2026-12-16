@@ -1,0 +1,136 @@
+# Minimizing the Cost of a Rectangular Carton
+
+## What you will learn
+
+- You will be able to write a cost function from a product’s dimensions and material prices.
+- You will be able to use symmetry to simplify an optimization problem.
+- You will be able to use SageMath derivatives to find and check a minimum.
+
+These skills are useful when a design must meet a fixed capacity while using as little material as possible.
+
+## The big idea
+
+Think of packing the same number of floor tiles into a rectangular patch. A long, narrow patch takes more tape around its edge than a compact patch. For example, a patch that is $3$ tiles by $12$ tiles and one that is $6$ tiles by $6$ tiles both use $36$ tiles, but the second needs less tape.
+
+- For a fixed height $h$, the tile count corresponds to $wl=\dfrac{526}{h}$.
+- The edge to wrap corresponds to $w+l$, which determines the sides’ cost $4h(w+l)$.
+
+This story does not describe the cost of the top and bottom or the choice of height.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Write the material cost and the volume condition. | $C=4h(w+l)+8wl,\quad wlh=526$ |
+| 2 | Same tile count, less tape: find the least costly base shape for a fixed base area. | $w+l\geq 2\sqrt{wl}$, with equality when $w=l$ |
+| 3 | Reduce the cost to one variable and find its stationary point. | $C(t)=\dfrac{4208}{t}+8t^2$ |
+| 4 | Recover the dimensions and check that the stationary point is a minimum. | $w=l=t,\quad h=\dfrac{526}{t^2}$ |
+
+## Step 1: Write the cost and volume condition
+
+There are two side faces of area $wh$ and two of area $lh$. The top and bottom each have area $wl$. We will use $C$ for total cost, measured in cents.
+
+```sage
+var('w l h t')
+assume(w > 0, l > 0, h > 0, t > 0)
+def show_step(label, *values):
+    display(Markdown(label))
+    display(Math(r"\begin{gathered}" + r"\\ ".join(latex(value) for value in values) + r"\end{gathered}"))
+show_step(r"Positive dimensions", w, l, h, t)
+```
+
+The sides cost $2$ cents per square centimetre, and the top and bottom cost $4$ cents per square centimetre. The volume must be $526$ cubic centimetres.
+
+```sage
+C = (2 * (2*w*h + 2*l*h) + 4 * (2*w*l)).expand()
+volume_condition = w*l*h == 526
+show_step(r"Cost and volume condition", C, volume_condition)
+```
+
+## Step 2: Use the least costly base shape for a fixed base area
+
+For a fixed product $wl$, the top-and-bottom cost stays fixed, and the height is fixed by the volume condition. The side cost is then least when $w+l$ is least. Since $w+l\geq 2\sqrt{wl}$, equality holds when the base is square: $w=l=t$.
+
+With this choice, the volume condition gives $h=\dfrac{526}{t^2}$. Substitute these dimensions into the cost.
+
+```sage
+fixed_base_cost = C.subs({w: t, l: t, h: QQ(526)/(t^2)}).simplify_full()
+show_step(r"Cost when $w=l=t$", fixed_base_cost)
+```
+
+## Step 3: Find the stationary point
+
+Differentiate the one-variable cost with respect to $t$. Since $t>0$, multiplying the derivative equation by $\dfrac{t^2}{16}$ does not change its solutions. The resulting equation gives the positive value of $t$.
+
+```sage
+reduced_cost = fixed_base_cost
+first_derivative = diff(reduced_cost, t)
+scaled_stationary = (first_derivative * t^2 / 16).simplify_full() == 0
+constant = (-scaled_stationary.lhs().subs(t=0)).simplify_full()
+cube_relation = t^3 == constant
+tstar = constant^(QQ(1)/3)
+show_step(r"Differentiate and find the positive stationary value", reduced_cost, first_derivative, scaled_stationary, cube_relation, tstar)
+```
+
+## Step 4: Recover the dimensions and check the minimum
+
+The second derivative is positive for every $t>0$, so the cost function is strictly convex on its allowed domain. Thus the stationary point gives the minimum. Use the volume condition to recover the height.
+
+```sage
+wstar = tstar
+lstar = tstar
+hstar = (QQ(526)/(wstar*lstar)).simplify_full()
+second_derivative = diff(reduced_cost, t, 2)
+minimum_cost = reduced_cost.subs(t=tstar).simplify_full()
+show_step(r"Optimal dimensions, second derivative, and minimum cost", (wstar, lstar, hstar), second_derivative, minimum_cost)
+```
+
+The next figure shows the reduced cost against the base side length $t$. Look for the marked point at the bottom of the curve.
+
+```sage
+tstar_n = RDF(tstar)
+cost_n = RDF(minimum_cost)
+g = plot(reduced_cost, (t, tstar_n/5, 2*tstar_n), color="navy")
+g += point((tstar_n, cost_n), color="red", size=45)
+g += text(r"$t=\sqrt[3]{263}$", (tstar_n*1.15, cost_n*1.08), color="red")
+g.axes_labels([r"$t\ (\mathrm{cm})$", r"$C(t)\ (\mathrm{cent})$"])
+g.show()
+```
+
+The marked point is the minimum of the cost curve. The equal-width and equal-length base, together with the height from the volume condition, gives the carton dimensions.
+
+The exact dimensions and cost, followed by their decimal approximations, are:
+
+```sage
+dimensions = (wstar, lstar, hstar)
+dimensions_approx = tuple(value.n() for value in dimensions)
+minimum_cost_approx = minimum_cost.n()
+show_step(r"Exact and approximate dimensions; exact and approximate minimum cost", dimensions, dimensions_approx, minimum_cost, minimum_cost_approx)
+```
+
+## Summary
+
+The carton dimensions that minimize material cost are
+$$
+w=l=\sqrt[3]{263}\,\mathrm{cm},\qquad h=2\sqrt[3]{263}\,\mathrm{cm}.
+$$
+The minimum material cost is $24\sqrt[3]{263^2}$ cents.
+
+### What you learned
+
+- You will be able to write a cost function from surface areas and material prices.
+- You will be able to use the equal-base case to reduce the number of variables.
+- You will be able to use a derivative and a second-derivative check to find a minimum.
+- You will be able to use the volume condition to recover the remaining dimension.
+
+### Watch out for
+
+Do not minimize the sides’ cost while forgetting that the top and bottom have a different price. Keep both parts in the cost function.
+
+```sage
+ANSWERS = [", ".join(latex(value) for value in dimensions)]
+FINAL_ANSWER = {'value': minimum_cost, 'points': [dimensions]}
+show_step(r"Final dimensions and minimum cost", dimensions, minimum_cost)
+```
+
+baseline: accepted, verifier unverifiable, answers ['263^{\\frac{1}{3}}, 263^{\\frac{1}{3}}, 2 \\cdot 263^{\\frac{1}{3}}'], error None

@@ -1,0 +1,112 @@
+# Evaluating a Triple Integral over a Cylinder
+
+## What you will learn
+
+- You will be able to recognize when cylindrical coordinates fit a circular solid.
+- You will be able to set the coordinate bounds and include the cylindrical volume factor.
+- You will be able to use SageMath to evaluate and combine exact integral factors.
+
+This skill is useful whenever a three-dimensional region has circular symmetry: a good coordinate choice can turn a complicated-looking integral into simpler one-variable integrals.
+
+## The big idea
+
+A circular walking path can be thought of as many thin circular bands. If one band is 2 meters from a fountain, every spot along it is 2 meters from the fountain.  
+Distance from the cylinder’s axis = $r=\sqrt{x^2+y^2}$, so $\sin(x^2+y^2)=\sin(r^2)$.  
+A thin circular slice = $r\,dr\,d\theta\,dz$.  
+The story explains the circular symmetry, but not the cylinder’s vertical limits.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Distance from the axis? Set cylindrical-coordinate bounds. | $0\leq r\leq 2,\quad 0\leq\theta\leq 2\pi,\quad -2\leq z\leq 5$ |
+| 2 | Rewrite the integrand and include the volume factor. | $\sin(x^2+y^2)\,dV=\sin(r^2)\,r\,dr\,d\theta\,dz$ |
+| 3 | Evaluate the radial integral. | $\displaystyle\int_0^2\sin(r^2)r\,dr$ |
+| 4 | Combine the radial, angular, and vertical factors. | $\displaystyle\left(\int_0^2\sin(r^2)r\,dr\right)\left(\int_0^{2\pi}d\theta\right)\left(\int_{-2}^{5}dz\right)$ |
+
+We will use SageMath to keep the calculations exact and to display each result as mathematics.
+
+```sage
+var('x y z r theta')
+def show_step(label, *values):
+    display(Math(label))
+    display(Math(r"\begin{aligned}&" + r"\\ &".join(latex(value) for value in values) + r"\end{aligned}"))
+show_step(r"\text{Coordinate symbols}", (x, y, z, r, theta))
+```
+
+The base is at $z=-2$ and the cylinder is $7$ units high, so calculate the upper vertical bound by adding the height to the base level.
+
+```sage
+z_bottom = -2
+cylinder_height = 7
+z_top = z_bottom + cylinder_height
+show_step(r"\text{Set }z_{\mathrm{top}}=z_{\mathrm{bottom}}+\text{height}", (z_bottom, cylinder_height, z_top), (z, z_bottom, z_top))
+```
+
+The figure shows a cross-section through the cylinder’s axis. Look for the shaded integration region: it extends from the axis to radius $2$ and from height $-2$ to height $5$.
+
+```sage
+g = region_plot((r >= 0) & (r <= 2) & (z >= z_bottom) & (z <= z_top), (r, 0, 2.5), (z, -3, 6), incol="lightblue", bordercol="navy")
+g += text((1, 1.5), "integration region", color="navy")
+g.axes_labels(["$r$", "$z$"])
+g.show()
+```
+
+The shaded rectangle is the cylindrical solid represented in the $r$-$z$ cross-section. Its width gives the radial range, and its height gives the vertical range.
+
+In cylindrical coordinates, $x^2+y^2=r^2$. The volume factor contributes an additional factor of $r$ to the integrand.
+
+```sage
+cyl_integrand = sin(r^2) * r
+show_step(r"\text{Replace }x^2+y^2\text{ by }r^2\text{ and include the volume factor}", sin(x^2 + y^2), cyl_integrand)
+```
+
+Now integrate over the radial coordinate. The factor $r$ is essential: it comes from the cylindrical volume element.
+
+$$
+\int_0^2 \sin(r^2)\,r\,dr
+$$
+
+```sage
+radial_factor = integral(cyl_integrand, r, 0, 2).simplify_full()
+show_step(r"\text{Integrate over }r", cyl_integrand, radial_factor)
+```
+
+The angular and vertical factors are constant across the region, so each is just the length of its interval.
+
+```sage
+angle_factor = integral(1, theta, 0, 2*pi)
+height_factor = integral(1, z, z_bottom, z_top)
+show_step(r"\text{Integrate over }\theta\text{ and }z", (theta, 0, 2*pi), angle_factor, (z, z_bottom, z_top), height_factor)
+```
+
+Multiply the three computed factors to get the exact value of the triple integral.
+
+```sage
+answer = (radial_factor * angle_factor * height_factor).simplify_full()
+show_step(r"\text{Value of the integral}", radial_factor, angle_factor, height_factor, answer)
+```
+
+Store the answer for blank (1).
+
+```sage
+ANSWERS = [answer]
+show_step(r"\text{Answer for blank (1)}", ANSWERS[0])
+```
+
+## Summary
+
+Blank (1) is the exact value displayed in the final computation.
+
+### What you learned
+
+- Cylindrical coordinates are a natural choice when the region and integrand have circular symmetry.
+- The cylinder’s vertical interval follows from its starting level and height.
+- The cylindrical volume element includes the factor $r$.
+- SageMath can evaluate each factor exactly and combine them.
+
+### Watch out for
+
+The most common mistake is forgetting the factor $r$ in the cylindrical volume element.
+
+baseline: rejected, verifier unverifiable, answers None, error the notebook did not run to the end: TypeError: unsupported operand type(s) for &: 'sage.symbolic.expression.Expression' and 'sage.symbolic.expression.Expression'

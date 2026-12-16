@@ -1,0 +1,131 @@
+# Finding Exact Cutoffs for a Sequence
+
+## What you will learn
+
+- You will be able to rewrite the distance from a sequence term to its limit.
+- You will be able to find the smallest integer cutoff for a given tolerance.
+- You will be able to choose a cutoff that proves a limit using its definition.
+
+These skills matter because a limit proof turns the idea of “getting close” into a precise guarantee about all sufficiently late terms.
+
+## The big idea
+
+On a sidewalk, a painted mark is the meeting point. You might stand 5 steps to its left or 5 steps to its right; either way, you are 5 steps away. For example, being 3 steps to either side means a distance of 3 steps.
+
+- Distance between $a_n$ and $1$ $=$ $\lvert a_n-1\rvert$.
+- The story does not tell us how large $n$ must be for that distance to stay small.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Left or right of the target? Rewrite the distance in a simpler form. | $\lvert a_n-1\rvert=\frac{2}{n+5}$ |
+| 2 | Find the first integer index that meets each tolerance. | $\frac{2}{n+5}\leq 0.001$ and $\frac{2}{n+5}\leq 0.00001$ |
+| 3 | Find a cutoff that works for any positive tolerance. | $\frac{2}{n+5}<t$ when $n>M$ |
+| 4 | State the three cutoffs and the main caution. | $M$ for (a), $M$ for (b), and $M(t)$ for (c) |
+
+The setup below defines a display helper and inequality utilities for the notebook.
+
+```sage
+import operator
+var('n t x M_a_display M_b_display M_t_display')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+def scale(rel, c):
+    op = rel.operator()
+    if c < 0:
+        op = {operator.lt: operator.gt, operator.le: operator.ge, operator.gt: operator.lt, operator.ge: operator.le}[op]
+    return op(c*rel.lhs(), c*rel.rhs())
+def isolate(rel, x):
+    d = rel.lhs() - rel.rhs()
+    c = d.coefficient(x)
+    k = d.subs({x: 0})
+    shifted = rel.operator()(rel.lhs()-k, rel.rhs()-k)
+    return [rel, shifted, scale(shifted, 1/c)]
+```
+
+## Step 1: Rewrite the distance
+
+Since $n$ is a positive integer, $n+5$ is positive. The difference is negative, so its absolute value is $\frac{2}{n+5}$.
+
+```sage
+a_n = (n+3)/(n+5)
+difference = (a_n - 1).simplify_full()
+distance = 2/(n+5)
+show_step(r"Rewrite the distance", a_n, difference, distance)
+```
+
+## Step 2: Find the integer cutoffs
+
+For each tolerance, the inequality reduces to requiring $n\geq \frac{2}{\text{tolerance}}-5$. Since $n$ is an integer, round that threshold up to get the smallest eligible index.
+
+```sage
+eps_a = QQ(1)/1000
+eps_b = QQ(1)/100000
+cutoff_a = 2/eps_a - 5
+cutoff_b = 2/eps_b - 5
+M_a = ZZ(ceil(cutoff_a))
+M_b = ZZ(ceil(cutoff_b))
+show_step(r"Divide by each tolerance, then round up", cutoff_a, M_a, cutoff_b, M_b)
+```
+
+The displayed values are, in order, the real thresholds and the smallest integer cutoffs. In the figure, look for where the distance curve meets the tolerance line; the marked index is that crossing.
+
+```sage
+low = eps_a - QQ(1)/100000
+high = eps_a + QQ(1)/100000
+g = plot(2/(x+5), (x, M_a-3, M_a+3), ymin=low, ymax=high, legend_label=r"$|a_n-1|$")
+g += plot(eps_a, (x, M_a-3, M_a+3), color="orange", legend_label=r"$0.001$")
+g += point((M_a, eps_a), color="red", size=35, legend_label=r"$M$")
+g.axes_labels([r"$n$", r"$|a_n-1|$"])
+g.show()
+```
+
+The curves meet at the marked cutoff. At that index, the distance equals the allowed tolerance, so the non-strict inequality is satisfied.
+
+## Step 3: Find a cutoff for any positive tolerance
+
+Let $t>0$. The cutoff occurs where the distance reaches $t$:
+$$
+\frac{2}{n+5}=t
+\quad\Longleftrightarrow\quad
+n=\frac{2}{t}-5.
+$$
+Thus, if $n>M$, then $n+5>\frac{2}{t}$. Both sides are positive, so taking reciprocals gives $\frac{2}{n+5}<t$.
+
+```sage
+M_t = (2/t - 5).simplify_full()
+M_t_plus_5 = (M_t + 5).simplify_full()
+show_step(r"Choose the strict cutoff", M_t, M_t_plus_5)
+```
+
+This proves the limit definition: for every $t>0$, all indices $n>M_t$ satisfy $\lvert a_n-1\rvert<t$. The cutoff is the boundary value where the distance equals $t$.
+
+## Summary
+
+The answers to the three parts, in order, are
+$$
+\boxed{1995},\qquad
+\boxed{199995},\qquad
+\boxed{\frac{2}{t}-5}.
+$$
+
+### What you learned
+
+- You rewrote $\lvert a_n-1\rvert$ as $\frac{2}{n+5}$.
+- You used integer rounding to find the smallest cutoffs for the two given tolerances.
+- You found a cutoff that works for every positive $t$ and used it to prove the limit.
+
+### Watch out for
+
+For parts (a) and (b), the threshold must be rounded up to an integer because the index $n$ is an integer.
+
+```sage
+ANSWERS = [M_a, M_b, M_t]
+FINAL_ANSWER = RealSet(n >= M_a)
+show_step(r"Record the answers", M_a_display == M_a, M_b_display == M_b, M_t_display == M_t, FINAL_ANSWER)
+```
+
+repair: accepted, verifier unverifiable, answers ['1995', '199995', '-(5*t - 2)/t'], error None

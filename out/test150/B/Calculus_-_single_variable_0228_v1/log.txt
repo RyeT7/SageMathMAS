@@ -1,0 +1,108 @@
+# High-Order Derivatives and Repeating Patterns
+
+## What you will learn
+
+- You will be able to spot a repeating pattern in successive derivatives.
+- You will be able to use SageMath to compute and check a high-order derivative.
+- You will be able to use the cycle length to simplify a large derivative order.
+
+Recognizing a derivative cycle makes high-order derivatives easier to compute and helps avoid doing many repetitive steps.
+
+## The big idea
+
+Think of walking around a square block: you turn at each corner. A runner who makes $4$ turns of $90$ degrees faces the original way again. The repeated direction is the useful part of the scene.
+
+- One turn corresponds to a quarter-cycle shift in the derivatives of $\cos(x/2)$.
+- Four turns correspond to four derivatives, which return the cosine shape: $\frac{d^4}{dx^4}\cos(x/2)=\frac{1}{16}\cos(x/2)$.
+
+The walking scene explains the repeating cycle, but not the factor that changes the size of the derivative.
+
+## Approach
+
+| Step | What we do (plain words) | In math (LaTeX) |
+|---|---|---|
+| 1 | Compute and view the requested derivative. | $\frac{d^{90}}{dx^{90}}\cos(x/2)$ |
+| 2 | Inspect the first few derivatives to find the cycle. | $\frac{d^n}{dx^n}\cos(x/2)$ for $n=0,\ldots,4$ |
+| 3 | Four corners: count full cycles and handle the remainder. | $90=4q+r$ |
+| 4 | Check the result and report it. | Compare the direct derivative with the cycle result. |
+
+## 1. View the requested derivative
+
+We use SageMath to compute the derivative and plot both the original function and the result. Look for the same cosine shape with a much smaller amplitude and the opposite sign; the second panel labels the requested derivative.
+
+```sage
+var('x')
+f = cos(QQ(1)/2*x)
+d90 = diff(f, x, 90)
+show_step(r"Requested derivative from Sage", d90)
+g1 = plot(f, (x, 0, 4*pi), legend_label=r"$\cos(x/2)$")
+g2 = plot(d90, (x, 0, 4*pi), legend_label=r"$d^{90}\cos(x/2)/dx^{90}$")
+g1.axes_labels([r"$x$", r"$y$"])
+g2.axes_labels([r"$x$", r"$y$"])
+graphics_array([g1, g2]).show()
+```
+
+The first panel shows the original function, and the second shows the computed derivative on its own scale. The second curve keeps the cosine shape but has a very small amplitude.
+
+## 2. Inspect the derivative cycle
+
+We compute the derivatives from order $0$ through order $4$. Notice how the sine and cosine shapes return to the original cosine shape after four differentiations, while their coefficients change.
+
+```sage
+d0 = f
+d1 = diff(f, x)
+d2 = diff(f, x, 2)
+d3 = diff(f, x, 3)
+d4 = diff(f, x, 4)
+show_step(r"Derivatives from order $0$ through $4$", d0, d1, d2, d3, d4)
+```
+
+In particular, each group of four derivatives multiplies the original function by $\left(\frac{1}{2}\right)^4$. The coefficient matters just as much as the repeating sine-cosine pattern.
+
+## 3. Count full cycles and handle the remainder
+
+Since each cycle contains $4$ derivatives, SageMath divides the order $90$ into full cycles and a remainder. We use the remainder to select the matching derivative from the short cycle, then include the coefficient from the full cycles.
+
+```sage
+a = QQ(1)/2
+q, r = divmod(90, 4)
+reduced = diff(f, x, r)
+candidate = a^(4*q)*reduced
+show_step(r"Full cycles, remainder, and cycle result", q, r, candidate)
+check = (d90 - candidate).simplify_full()
+show_step(r"Direct result minus cycle result", check)
+```
+
+A difference of $0$ confirms that the cycle calculation agrees with the direct computation.
+
+## 4. Record the answer
+
+We simplify the cycle result and store it as the answer for the blank.
+
+```sage
+answer = candidate.simplify_full()
+ANSWERS = [answer]
+FINAL_ANSWER = answer
+show_step(r"Final answer", answer)
+```
+
+## Summary
+
+The requested derivative is
+
+$$
+-\frac{1}{2^{90}}\cos(x/2).
+$$
+
+### What you learned
+
+- You can use SageMath to compute a high-order derivative directly.
+- The derivatives of $\cos(x/2)$ repeat their sine-cosine pattern every $4$ differentiations.
+- You can divide the derivative order into full cycles and a remainder.
+- You can verify a cycle-based result by comparing it with a direct computation.
+
+### Watch out for
+
+Do not track only the repeating sine-cosine pattern. Each differentiation also contributes a factor of $\frac{1}{2}$, so the $90$ differentiations contribute a factor of $\left(\frac{1}{2}\right)^{90}$.
+
+baseline: accepted, verifier verified, answers ['-1/1237940039285380274899124224*cos(1/2*x)'], error None

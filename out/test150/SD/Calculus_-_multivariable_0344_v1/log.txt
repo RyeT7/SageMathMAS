@@ -1,0 +1,141 @@
+# Choosing Work, Play, and Sleep with Lagrange Multipliers
+
+## What you will learn
+
+- You will be able to translate time and spending limits into constraints.
+- You will be able to use Lagrange multipliers to find an interior optimum.
+- You will be able to use SageMath to derive a work-hours formula and check a specific wage.
+
+These skills are useful when a choice must satisfy several limits at once, such as balancing time, spending, and preferences.
+
+## The big idea
+
+Imagine working a shift and spending every dollar from the paycheck at an arcade. A paycheck of $16$ dollars buys one hour of play; a paycheck of $32$ dollars buys two.  
+Pay from work spent on play $=wx_3=16x_1$.  
+This story captures the paycheck-to-play connection, but it does not describe how the utility function compares playing with sleeping.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Convert the paycheck to play time and record the daily time limit. | $16x_1-wx_3=0$, $x_1+x_2+x_3=24$ |
+| 2 | Build the Lagrangian and calculate its first-order conditions. | $\Lambda=U-\lambda g-\mu h$; set its partial derivatives to $0$ |
+| 3 | Remove the multipliers to find the relationship between play and sleep. | $\nabla\Lambda=0$ |
+| 4 | Apply the constraints, then check the result and the specified wage. | $x_1+x_2+x_3=24$, $16x_1=wx_3$ |
+
+## Step 1: Set up the constraints
+
+There are $24$ hours in the day. The cost of playing must equal the money earned from work. We assume the wage is positive, so an interior choice can include both play and sleep.
+
+```sage
+from IPython.display import display, Markdown, Math
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+var('x1 x2 x3 w lam mu')
+assume(w > 0)
+show_step(r"Variables", x1, x2, x3, w, lam, mu)
+```
+
+The spending constraint is $16x_1-wx_3=0$, and the time constraint is $x_1+x_2+x_3-24=0$. We use these as the two constraints in the Lagrangian.
+
+```sage
+U = x1^(QQ(2)/3) * x2^(QQ(1)/3)
+g = 16*x1 - w*x3
+h = x1 + x2 + x3 - 24
+show_step(r"Spending and time constraints", g, h)
+```
+
+## Step 2: Form the Lagrangian and its first-order conditions
+
+The Lagrangian combines utility with the two constraints. At an interior optimum, its partial derivatives with respect to the choice variables and the multipliers are set to zero.
+
+```sage
+L = U - lam*g - mu*h
+show_step(r"Lagrangian", L)
+```
+
+Differentiate with respect to the three choice variables. The multiplier equations reproduce the two constraints.
+
+```sage
+show_step(r"First-order conditions", diff(L, x1), diff(L, x2), diff(L, x3))
+```
+
+## Step 3: Remove the multipliers
+
+The condition for $x_2$ gives $\mu=\frac{\partial U}{\partial x_2}$. The condition for $x_3$ gives $\lambda=\frac{\mu}{w}$. Substitute both into the condition for $x_1$; since the choices and wage are positive, the common positive factor can be removed.
+
+```sage
+mu_expr = diff(U, x2)
+lam_expr = mu_expr/w
+foc_x1 = diff(L, x1).subs({mu: mu_expr, lam: lam_expr}).simplify_full()
+ratio = (foc_x1 * (3*w*x1*x2)/U).simplify_full()
+coef_x2 = ratio.coefficient(x2)
+rest_x2 = ratio.subs(x2=0)
+x2_star = (-rest_x2/coef_x2).simplify_full()
+show_step(r"Eliminate the multipliers and rearrange", foc_x1, ratio == 0, x2 == x2_star)
+```
+
+The resulting relationship says that the optimal amount of sleep is tied to the amount of play. Next, use both constraints to turn that relationship into hours.
+
+## Step 4: Apply the constraints and check the result
+
+Use the spending constraint to express work in terms of play. Substitute that expression and the sleep relationship into the time constraint to find the optimal hours.
+
+```sage
+x3_from_x1 = (-g.subs(x3=0)/g.coefficient(x3)).simplify_full()
+remaining = h.subs(x2=x2_star, x3=x3_from_x1).simplify_full()
+coef_x1 = remaining.coefficient(x1)
+x1_star = (-remaining.subs(x1=0)/coef_x1).simplify_full()
+x2_opt = x2_star.subs(x1=x1_star).simplify_full()
+x3_star = x3_from_x1.subs(x1=x1_star).simplify_full()
+show_step(r"Optimal hours", x1_star, x2_opt, x3_star)
+```
+
+The first figure shows utility as a function of work hours when the wage is $16$. Look for the peak of the curve; the marked point labels the maximizing work choice.
+
+```sage
+w_sample = QQ(16)
+x1_play = (w*x3/16).subs(w=w_sample)
+x2_sleep = (24 - x3 - w*x3/16).subs(w=w_sample)
+u_curve = U.subs({x1: x1_play, x2: x2_sleep})
+x3_max = 24/(1 + w_sample/16)
+x3_value = x3_star.subs(w=w_sample)
+u_value = u_curve.subs(x3=x3_value).simplify_full()
+curve = plot(u_curve, (x3, 0, x3_max), legend_label=r"$U(x_3)$")
+fig = curve + point((x3_value, u_value), color="red", size=45, legend_label=r"optimum $x_3^*$")
+fig.axes_labels([r"Work hours $x_3$", r"Utility $U$"])
+fig.show()
+```
+
+The curve reaches its maximum at the marked work-hours choice for this wage. The general formula and its value at the specified wage are shown below.
+
+```sage
+work_star = x3_star.simplify_full()
+work_at_16 = work_star.subs(w=QQ(16)).simplify_full()
+show_step(r"Optimal work hours as a function of wage", work_star)
+show_step(r"Optimal work hours when $w=16$", work_at_16)
+```
+
+## Summary
+
+For a positive wage, the optimal work hours are given by the general formula below. At the specified wage, the optimum is the second value.
+
+### What you learned
+
+- The spending and time limits become two equations.
+- Lagrange multiplier conditions let us eliminate the multipliers and relate the choices.
+- Applying the constraints gives $x_3^*=\frac{256}{w+16}$ for $w>0$.
+- When $w=16$, the optimal work time is $8$ hours.
+
+### Watch out for
+
+Do not treat play, sleep, and work as independent choices: they must satisfy both the spending constraint and the $24$-hour time limit. If $w=0$, no play can be purchased, so the positive-wage interior calculation does not apply and the optimum is not unique.
+
+```sage
+ANSWERS = [work_star, work_at_16]
+show_step(r"Answers", *ANSWERS)
+```
+
+repair: accepted, verifier unverifiable, answers ['256/(w + 16)', '8'], error None

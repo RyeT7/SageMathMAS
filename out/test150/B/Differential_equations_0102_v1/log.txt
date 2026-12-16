@@ -1,0 +1,118 @@
+# Carbon-14 Dating with SageMath
+
+## What you will learn
+
+- You will be able to connect a half-life to the decay constant in an exponential model.
+- You will be able to use a measured fraction of carbon-14 to estimate an age.
+- You will be able to use SageMath to calculate and plot the results.
+
+This skill matters whenever a quantity decreases by the same fraction over equal time spans, including radioactive dating.
+
+## The big idea
+
+Imagine a phone battery that keeps half its charge after each equal-length stretch of time. Starting with $100\%$, it has $50\%$ after one stretch and $25\%$ after two.  
+Half the amount after one stretch of $5583$ years = $C(5583)=C(0)/2$.  
+The measured remaining amount = $C(t)/C(0)=91/100$.  
+This story does not explain how a historical measurement is interpreted as the cloth’s age.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Write the exponential model for proportional decay. | $C(t)=C(0)e^{-kt}$ |
+| 2 | Use the half-life to find the decay constant. | $C(5583)/C(0)=1/2$ |
+| 3 | Use the measured fraction to find the age, then plot it. | $C(t)/C(0)=91/100$ |
+
+## Step 1: Write the decay model
+
+A decay rate proportional to the amount present leads to an exponential model. We can check its form by differentiating it: its derivative is $-k$ times the model itself.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+from operator import eq, lt, le, gt, ge
+def scale(rel, c):
+    op = rel.operator()
+    if c < 0:
+        op = {lt: gt, le: ge, gt: lt, ge: le}.get(op, op)
+    return op(c*rel.lhs(), c*rel.rhs())
+def isolate(rel, x):
+    f = rel.lhs() - rel.rhs()
+    a = f.coefficient(x)
+    b = f.subs({x: 0})
+    op = rel.operator()
+    if a < 0:
+        op = {lt: gt, le: ge, gt: lt, ge: le}.get(op, op)
+    return [op(x, -b/a)]
+show_step(r"Notebook tools", "Ready")
+```
+
+```sage
+var('t C0 k')
+model = C0*exp(-k*t)
+show_step(r"Exponential model and its derivative", model, diff(model, t))
+```
+
+## Step 2: Find the decay constant from the half-life
+
+A half-life of $5583$ years means half the original amount remains at $t=5583$. Divide by the original amount, then take logarithms to isolate $k$.
+
+```sage
+half_life_ratio = exp(-k*5583)
+log_relation = -5583*k == log(QQ(1)/2)
+k_value = log(2)/5583
+show_step(r"Half-life condition and logarithm step", half_life_ratio == QQ(1)/2, log_relation, k_value, RR(k_value))
+```
+
+Therefore, the decay constant is $k=\dfrac{\ln 2}{5583}$ per year.
+
+## Step 3: Find the Shroud’s age
+
+The measured fraction remaining is $91/100$. Applying the exponential model and taking logarithms gives the age. Sage will display both the exact expression and its decimal approximation.
+
+```sage
+ratio = QQ(91)/100
+age = -log(ratio)/k_value
+show_step(r"Measured fraction and age", ratio == exp(-k_value*t), age, RR(age))
+```
+
+The result estimates the Shroud’s age in 1988. The plot below shows the fraction remaining over time, with the measured fraction and estimated age marked.
+
+```sage
+var('u')
+age_num = RR(age)
+ratio_num = RR(ratio)
+decay_curve = plot(exp(-k_value*u), (u, 0, 900), color="blue")
+measured_line = plot(ratio_num, (u, 0, 900), color="gray", linestyle="--")
+marked_age = point((age_num, ratio_num), color="red", size=45) + text(r"$t$", (age_num, ratio_num + 0.035), color="red")
+graph = decay_curve + measured_line + marked_age
+graph.axes_labels([r"$t$ (years)", r"$C(t)/C(0)$"])
+graph.show()
+```
+
+Look for where the decay curve crosses the horizontal $91\%$ level. The marked point shows the estimated age at that crossing.
+
+```sage
+ANSWERS = [k_value, age]
+FINAL_ANSWER = [k_value, age]
+show_step(r"Final values: $k$, then age in years", *ANSWERS)
+```
+
+## Summary
+
+- **(1)** The decay constant is $k=\dfrac{\ln 2}{5583}\approx 0.00012415$ per year.
+- **(2)** The Shroud was approximately $760.2$ years old in 1988.
+
+### What you learned
+
+- You will be able to connect a half-life to the decay constant in an exponential model.
+- You will be able to use a measured fraction of carbon-14 to estimate an age.
+- You will be able to use SageMath to calculate and plot the results.
+
+### Watch out for
+
+The measured $91\%$ is the fraction remaining, not the fraction that has decayed.
+
+baseline: rejected, verifier format_error, answers ['1/5583*log(2)', '-5583*log(91/100)/log(2)'], error None

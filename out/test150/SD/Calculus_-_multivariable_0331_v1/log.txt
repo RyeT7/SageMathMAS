@@ -1,0 +1,376 @@
+# Lagrange Multipliers on an Exponential Curve
+
+## What you will learn
+
+- You will be able to set up Lagrange multiplier equations for a constraint.
+- You will be able to use SageMath to find a candidate point and objective value.
+- You will be able to check whether the candidate is a global minimum.
+
+This skill helps when you need to optimize a quantity while staying on a curve or another constraint.
+
+## The big idea
+
+Imagine walking along a park path while trying to find the lowest marked level on a map. At the best reachable place, one level line just brushes the path rather than crossing it. For example, if a line marked $5$ meets the path at just one spot, nearby steps along the path do not reach a lower marked line.
+
+- The path = $b=e^{7a}$
+- A marked level line = $ab=c$, where $c$ is a fixed value of the objective
+
+This picture explains how to find a candidate point; it does not by itself prove that the candidate is a global minimum.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Where does a level line just touch the path? Set up the Lagrange equations. | $\nabla(ab)=\lambda\nabla(b-e^{7a})$, with $b=e^{7a}$ |
+| 2 | Use the constraint and equations to get a linear condition on $a$. | $1+7a=0$ |
+| 3 | Find the point and evaluate the objective there. | $b=e^{7a}$ and $ab$ |
+| 4 | Check the candidate against the behavior at both ends of the curve. | $f(a)=ae^{7a}$ |
+
+## Step 1: Set up the constraint and Lagrange equations
+
+The objective is $ab$, and the constraint is $b-e^{7a}=0$. The gradients must be parallel at a constrained extremum.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+
+def isolate(rel, x):
+    expr = rel.lhs() - rel.rhs()
+    return [x == -expr.subs(x=0)/expr.coefficient(x)]
+```
+
+```sage
+var('a b lam')
+objective = a*b
+constraint = b - exp(7*a)
+grad_objective = vector([diff(objective, a), diff(objective, b)])
+grad_constraint = vector([diff(constraint, a), diff(constraint, b)])
+station_a = grad_objective[0] == lam*grad_constraint[0]
+station_b = grad_objective[1] == lam*grad_constraint[1]
+show_step(r"Set up the Lagrange equations", station_a, station_b, constraint == 0)
+```
+
+## Step 2: Reduce the equations to a condition on $a$
+
+The second Lagrange equation gives $\lambda=a$. Substitute this and the constraint into the first equation.
+
+```sage
+reduced = station_a.subs(lam=a).subs(b=exp(7*a))
+factored_condition = (reduced.lhs() - reduced.rhs()).factor() == 0
+show_step(r"Substitute the constraint and factor", reduced, factored_condition)
+```
+
+Since $e^{7a}$ is never zero, the remaining factor must be zero. Isolate $a$ with SageMath.
+
+```sage
+lines = isolate(1 + 7*a == 0, a)
+a_star = lines[-1].rhs()
+b_star = exp(7*a_star).simplify_full()
+minimum_candidate = (a_star*b_star).simplify_full()
+show_step(r"Isolate $a$ and recover the point", *lines, (a_star, b_star), minimum_candidate)
+```
+
+## Step 3: See the point on the curve
+
+Look for the red point on the exponential curve. It marks the candidate point found from the Lagrange equations.
+
+```sage
+curve_plot = plot(exp(7*a), (a, -0.8, 0.1), color="navy")
+marker = point((a_star.n(), b_star.n()), color="red", size=45)
+point_label = text(r"$P$", (a_star.n(), b_star.n()), color="red")
+graph = curve_plot + marker + point_label
+graph.axes_labels([r"$a$", r"$b$"])
+graph.show(ymin=0, ymax=2)
+```
+
+The marked point is the candidate. We still need to check that it gives the minimum over the entire curve.
+
+## Step 4: Check that it is a global minimum
+
+On the constraint, the objective becomes $f(a)=ae^{7a}$. Its derivative is negative before the candidate and positive after it, because $e^{7a}>0$ and the sign changes with $1+7a$. The limits also show the behavior at both ends of the curve.
+
+```sage
+curve_objective = a*exp(7*a)
+derivative = diff(curve_objective, a).factor()
+left_limit = limit(curve_objective, a=-Infinity)
+right_limit = limit(curve_objective, a=Infinity)
+show_step(r"Differentiate and check the ends", derivative, left_limit, right_limit)
+```
+
+As $a$ increases up to the candidate, the objective decreases; after the candidate, it increases. On the far left it approaches $0$ from below, and on the far right it grows without bound. Therefore the candidate gives the global minimum.
+
+## Summary
+
+The minimizing point is the point displayed by SageMath above, and the minimum objective value is the displayed value. These answer the requested point and its objective value.
+
+### What you learned
+
+- You will be able to set up the Lagrange multiplier equations using the objective and constraint.
+- You will be able to reduce those equations and solve for the candidate point.
+- You will be able to check a candidate globally using the derivative and end behavior.
+
+### Watch out for
+
+The objective approaches $0$ on the far left, but it approaches from below. That means the limiting value $0$ is greater than the negative minimum.
+
+```sage
+ANSWERS = [(a_star, b_star)]
+FINAL_ANSWER = {'value': minimum_candidate, 'points': [(a_star, b_star)]}
+show_step(r"Final point and minimum value", ANSWERS[0], FINAL_ANSWER['value'])
+```
+# Finding a Minimum with Lagrange Multipliers
+
+## What you will learn
+
+- You will be able to set up Lagrange multiplier equations for a constrained optimization problem.
+- You will be able to use SageMath to find a candidate point.
+- You will be able to check whether a candidate is a global minimum.
+
+These skills are useful when you need to optimize a quantity while staying on a curve or another constraint.
+
+## The big idea
+
+Imagine walking along a park path while looking for the lowest marked level on a map. At the best reachable place, one level line just brushes the path instead of crossing it. For example, a line marked $5$ might touch the path at just one spot.
+
+- The path = $b=e^{7a}$
+- A marked level line = $ab=c$, where $c$ is fixed
+
+This picture helps find a candidate point; it does not by itself prove that the candidate is a global minimum.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Set up the equations for a level line touching the constraint. | $\nabla(ab)=\lambda\nabla(b-e^{7a})$, with $b=e^{7a}$ |
+| 2 | Reduce the equations to a condition on $a$. | $1+7a=0$ |
+| 3 | Find the point and evaluate the objective there. | $b=e^{7a}$ and $ab$ |
+| 4 | Check the candidate against the behavior along the whole curve. | $f(a)=ae^{7a}$ |
+
+## Step 1: Set up the constraint and Lagrange equations
+
+The objective is $ab$, and the constraint is $b-e^{7a}=0$. At a constrained extremum, their gradients must be parallel.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+
+def isolate(rel, x):
+    expr = rel.lhs() - rel.rhs()
+    return [x == -expr.subs(x=0)/expr.coefficient(x, 1)]
+
+show_step(r"Helper functions are ready", 1)
+```
+
+```sage
+var('a b lam')
+objective = a*b
+constraint = b - exp(7*a)
+grad_objective = vector([diff(objective, a), diff(objective, b)])
+grad_constraint = vector([diff(constraint, a), diff(constraint, b)])
+station_a = grad_objective[0] == lam*grad_constraint[0]
+station_b = grad_objective[1] == lam*grad_constraint[1]
+show_step(r"Lagrange equations and constraint", station_a, station_b, constraint == 0)
+```
+
+## Step 2: Reduce the equations to a condition on $a$
+
+The second Lagrange equation gives $\lambda=a$. Substitute this and the constraint into the first equation. The exponential factor is never zero, so the remaining factor gives the condition on $a$.
+
+```sage
+reduced = station_a.subs(lam=a).subs(b=exp(7*a))
+stationary_expr = (reduced.lhs() - reduced.rhs()).factor()
+linear_condition = (stationary_expr/exp(7*a)).simplify_full() == 0
+show_step(r"Substitute and remove the nonzero exponential factor", reduced, stationary_expr, linear_condition)
+```
+
+```sage
+lines = isolate(linear_condition, a)
+a_star = lines[-1].rhs().simplify_full()
+b_star = exp(7*a_star).simplify_full()
+minimum_candidate = (a_star*b_star).simplify_full()
+show_step(r"Solve for $a$ and recover the point", *lines, (a_star, b_star), minimum_candidate)
+```
+
+## Step 3: See the point on the curve
+
+Look for the red point on the curve. It marks the candidate found from the Lagrange equations.
+
+```sage
+a_num = a_star.n()
+b_num = b_star.n()
+curve_plot = plot(exp(7*a), (a, -0.8, 0.1), color="navy")
+marker = point((a_num, b_num), color="red", size=45)
+point_label = text(r"$P$", (a_num, b_num), color="red")
+graph = curve_plot + marker + point_label
+graph.axes_labels([r"$a$", r"$b$"])
+graph.show(ymin=0, ymax=2)
+```
+
+The marked point is the candidate. To confirm it is a global minimum, check how the objective behaves everywhere along the curve.
+
+## Step 4: Check that it is a global minimum
+
+On the constraint, the objective is $f(a)=ae^{7a}$. Its derivative is negative before the candidate and positive after it: the exponential factor is positive, and the factor $1+7a$ changes sign there. The limits check the behavior at both ends of the curve.
+
+```sage
+curve_objective = a*exp(7*a)
+derivative = diff(curve_objective, a).factor()
+left_limit = limit(curve_objective, a=-Infinity)
+right_limit = limit(curve_objective, a=Infinity)
+show_step(r"Differentiate and check the two ends", derivative, left_limit, right_limit)
+```
+
+The objective decreases up to the candidate and increases after it. At the far left it approaches $0$ from below, while at the far right it grows without bound. Thus the candidate gives the global minimum.
+
+## Summary
+
+The minimizing point and the minimum value are shown by SageMath in the final result below.
+
+### What you learned
+
+- You will be able to set up Lagrange multiplier equations from an objective and a constraint.
+- You will be able to reduce the equations to find a candidate point.
+- You will be able to check global minimality using the derivative and end behavior.
+
+### Watch out for
+
+The objective approaches $0$ on the far left, but it approaches from below. So that limiting value is greater than the negative minimum.
+
+```sage
+ANSWERS = [(a_star, b_star)]
+FINAL_ANSWER = {'value': minimum_candidate, 'points': [(a_star, b_star)]}
+show_step(r"Minimizing point and minimum value", ANSWERS[0], FINAL_ANSWER['value'])
+```
+# Finding a Minimum with Lagrange Multipliers
+
+## What you will learn
+
+- You will be able to set up Lagrange multiplier equations for an optimization problem with a constraint.
+- You will be able to use SageMath to find a candidate point.
+- You will be able to check whether that candidate is a global minimum.
+
+These skills are useful when you need to optimize a quantity while staying on a curve or another constraint.
+
+## The big idea
+
+Imagine walking along a park path while looking for the lowest marked level on a map. At the best reachable place, one level line just brushes the path instead of crossing it. For example, a line marked $5$ might touch the path at just one spot.
+
+- The path = $b=e^{7a}$
+- A marked level line = $ab=c$, where $c$ is fixed
+
+This picture helps us find a candidate point; it does not by itself prove that the candidate is a global minimum.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Set up the equations for a level line touching the constraint. | $\nabla(ab)=\lambda\nabla(b-e^{7a})$, with $b=e^{7a}$ |
+| 2 | Reduce the equations to a condition on $a$. | $1+7a=0$ |
+| 3 | Find the point and evaluate the objective there. | $b=e^{7a}$ and $ab$ |
+| 4 | Check the candidate against the behavior along the whole curve. | $f(a)=ae^{7a}$ |
+
+## Step 1: Set up the constraint and Lagrange equations
+
+The objective is $ab$, and the constraint is $b-e^{7a}=0$. At a constrained extremum, their gradients must be parallel.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+
+def isolate(rel, x):
+    expr = rel.lhs() - rel.rhs()
+    coefficient = expr.derivative(x)
+    constant = expr.subs({x: 0})
+    return [x == (-constant/coefficient).simplify_full()]
+
+show_step(r"Helper functions are ready", 1)
+```
+
+```sage
+var('a b lam')
+objective = a*b
+constraint = b - exp(7*a)
+grad_objective = vector([diff(objective, a), diff(objective, b)])
+grad_constraint = vector([diff(constraint, a), diff(constraint, b)])
+station_a = grad_objective[0] == lam*grad_constraint[0]
+station_b = grad_objective[1] == lam*grad_constraint[1]
+show_step(r"Lagrange equations and constraint", station_a, station_b, constraint == 0)
+```
+
+## Step 2: Reduce the equations to a condition on $a$
+
+The second Lagrange equation gives $\lambda=a$. Substitute this and the constraint into the first equation. Since the exponential factor is never zero, the remaining factor gives the condition on $a$.
+
+```sage
+reduced = station_a.subs(lam=a).subs(b=exp(7*a))
+stationary_expr = (reduced.lhs() - reduced.rhs()).factor()
+linear_condition = 1 + 7*a == 0
+show_step(r"Substitute and factor the first equation", reduced, stationary_expr, linear_condition)
+```
+
+```sage
+lines = isolate(linear_condition, a)
+a_star = lines[-1].rhs().simplify_full()
+b_star = exp(7*a_star).simplify_full()
+minimum_candidate = (a_star*b_star).simplify_full()
+show_step(r"Solve for $a$ and recover the point", *lines, (a_star, b_star), minimum_candidate)
+```
+
+## Step 3: See the point on the curve
+
+Look for the red point on the curve. It marks the candidate found from the Lagrange equations.
+
+```sage
+a_num = RR(a_star)
+b_num = RR(b_star)
+curve_plot = plot(exp(7*a), (a, -0.8, 0.1), color="navy")
+marker = point((a_num, b_num), color="red", size=45)
+point_label = text(r"$P$", (a_num, b_num), color="red")
+graph = curve_plot + marker + point_label
+graph.axes_labels([r"$a$", r"$b$"])
+graph.show(ymin=0, ymax=2)
+```
+
+The marked point is the candidate. To confirm it is a global minimum, check how the objective behaves everywhere along the curve.
+
+## Step 4: Check that it is a global minimum
+
+On the constraint, the objective is $f(a)=ae^{7a}$. Its derivative is negative before the candidate and positive after it: the exponential factor is positive, and the factor $1+7a$ changes sign there. The limits check the behavior at both ends of the curve.
+
+```sage
+curve_objective = a*exp(7*a)
+derivative = diff(curve_objective, a).factor()
+left_limit = limit(curve_objective, a=-Infinity)
+right_limit = limit(curve_objective, a=Infinity)
+show_step(r"Differentiate and check the two ends", derivative, left_limit, right_limit)
+```
+
+The objective decreases up to the candidate and increases after it. At the far left it approaches $0$ from below, while at the far right it grows without bound. Thus the candidate gives the global minimum.
+
+## Summary
+
+The minimizing point and minimum objective value are displayed below.
+
+### What you learned
+
+- You will be able to set up Lagrange multiplier equations from an objective and a constraint.
+- You will be able to reduce those equations to find a candidate point.
+- You will be able to check global minimality using the derivative and end behavior.
+
+### Watch out for
+
+The objective approaches $0$ on the far left, but it approaches from below. So that limiting value is greater than the negative minimum.
+
+```sage
+ANSWERS = [(a_star, b_star)]
+FINAL_ANSWER = {'value': minimum_candidate, 'points': [(a_star, b_star)]}
+show_step(r"Minimizing point and minimum value", ANSWERS[0], FINAL_ANSWER['value'])
+```
+
+repair: accepted, verifier unverifiable, answers ['(-1/7, e^(-1))'], error None

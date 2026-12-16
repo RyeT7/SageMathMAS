@@ -1,0 +1,114 @@
+# Finding the Area Between Two Curves in SageMath
+
+## What you will learn
+
+- You will be able to find where two curves meet using SageMath.
+- You will be able to decide which curve is above the other on each interval.
+- You will be able to calculate and add the areas of the enclosed regions.
+
+This skill is useful whenever a changing gap between two boundaries forms a region whose area you need to measure.
+
+## The big idea
+
+Two garden fences can leave a strip of grass whose width changes as you walk along them. At one spot, a fence that is \(8\) centimeters above the other leaves a gap of \(8\) centimeters, no matter which fence is higher.
+
+The vertical gap at \(x\) is \(\lvert (11x^{2}-x^{3}+x)-(x^{2}+25x)\rvert\). The total area is the sum of those gaps between the points where the curves meet.  
+The garden story does not tell us where the fences meet; we will find those points algebraically.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the points where the curves meet. | \(11x^{2}-x^{3}+x=x^{2}+25x\) |
+| 2 | Which border is higher? Check the sign of the difference on each interval. | \((11x^{2}-x^{3}+x)-(x^{2}+25x)\) |
+| 3 | Find the area on each interval using the upper curve minus the lower curve. | \(\int (\text{upper curve}-\text{lower curve})\,dx\) |
+| 4 | Add the two areas. | \(\text{left area}+\text{right area}\) |
+
+## Step 1: Find where the curves meet
+
+Subtract the second curve from the first. The roots of this difference give the \(x\)-coordinates where the curves meet.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+var('x y')
+show_step(r"Symbol", x)
+```
+
+```sage
+f = 11*x^2 - x^3 + x
+g = x^2 + 25*x
+gap = f - g
+show_step(r"Curves and factored difference", y == f, y == g, gap.factor())
+```
+
+```sage
+roots = [entry[0] for entry in gap.roots(x)]
+show_step(r"Intersection $x$-coordinates", roots)
+```
+
+## Step 2: Decide which curve is higher
+
+The difference is negative on the first interval and positive on the second. That means the upper curve switches at the middle intersection, so we will calculate the two enclosed areas separately.
+
+```sage
+left_test = gap.subs(x=2)
+right_test = gap.subs(x=5)
+show_step(r"Difference at a test point in each interval", left_test, right_test)
+```
+
+Look for the two curves and the shaded region between them. The meeting points mark the interval boundaries, and the shading shows both enclosed parts.
+
+```sage
+shade = region_plot((y - f)*(y - g) <= 0, (x, 0, 6), (y, 0, 200), incol="lightblue", plot_points=100)
+curve_f = plot(f, (x, 0, 6), color="navy", legend_label=r"$y=11x^2-x^3+x$")
+curve_g = plot(g, (x, 0, 6), color="darkred", legend_label=r"$y=x^2+25x$")
+marks = point([(r, f.subs(x=r)) for r in roots], color="black", size=35)
+pic = shade + curve_f + curve_g + marks + text(r"$\mathrm{enclosed\ region}$", (3, 80), color="black")
+pic.axes_labels([r"$x$", r"$y$"])
+pic.show(legend_loc="upper left")
+```
+
+## Step 3: Calculate each enclosed area
+
+On the first interval, \(g\) is above \(f\), so use \(g-f\). On the second interval, \(f\) is above \(g\), so use \(f-g\).
+
+```sage
+left_area = integral(g - f, x, roots[0], roots[1])
+right_area = integral(f - g, x, roots[1], roots[2])
+show_step(r"Lobe areas, left then right", left_area, right_area)
+```
+
+## Step 4: Add the areas
+
+Adding the two lobe areas gives the total area enclosed between the curves.
+
+```sage
+total_area = left_area + right_area
+show_step(r"Total enclosed area", total_area)
+```
+
+## Summary
+
+The area is \(\frac{148}{3}\) square units.
+
+### What you learned
+
+- You found the intersection points by finding the roots of the difference between the curves.
+- You used test points to determine which curve was higher on each interval.
+- You integrated upper curve minus lower curve on each interval.
+- You added the two areas to get the total enclosed area.
+
+### Watch out for
+
+The upper curve can switch at an intersection. If you subtract the curves in the same order on every interval, one of the signed integrals may be negative instead of giving the area.
+
+```sage
+ANSWERS = [total_area]
+FINAL_ANSWER = total_area
+show_step(r"Final answer", FINAL_ANSWER)
+```
+
+baseline: accepted, verifier verified, answers ['148/3'], error None

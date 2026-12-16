@@ -1,0 +1,123 @@
+# Classifying First-Order Linear Differential Equations
+
+## What you will learn
+
+- You will be able to identify the order of a differential equation.
+- You will be able to check whether a differential equation is linear.
+- You will be able to use SageMath to organize and verify a classification.
+
+These checks help you choose the right method for solving a differential equation.
+
+## The big idea
+
+At a cafe, a bill can have a fixed fee plus a price for each sandwich. The price per sandwich may depend on the time, but the number of sandwiches is not squared or multiplied by itself. Two sandwiches at $3 each cost $6.
+
+- The amount and its rate correspond to \(y\) and \(\frac{dy}{dx}\) in C and D, or \(P\) and \(\frac{dP}{dt}\) in E.
+- A squared amount or rate, such as \(y^2\) in A or \(\left(\frac{dy}{dx}\right)^2\) in B, breaks the “one price per sandwich” pattern.
+- The cafe story does not tell us the order of a derivative, so we check the highest derivative separately.
+
+## Approach
+
+| Step | What we do (plain words) | In math (LaTeX) |
+|---|---|---|
+| 1 | Find the highest derivative in each option. | First order means the highest derivative is \(\frac{dy}{dx}\) or \(\frac{dP}{dt}\). |
+| 2 | One sandwich at a time? Check whether the dependent quantity and its first derivative appear linearly. | \(a_1(x)y' + a_0(x)y = g(x)\) |
+| 3 | Rearrange E to show its linear form. | \(\frac{dP}{dt} + (2t-1)P = 4t-2\) |
+| 4 | Keep the options that pass both checks. | First order and linear |
+
+## Step 1: Enter the equations in SageMath
+
+We will represent each differential equation symbolically. SageMath will keep the equations in a form that we can inspect.
+
+```sage
+var('x t A B C D E F')
+y = function('y')
+P = function('P')
+odeA = diff(y(x), x) == y(x)^2 - 3*y(x)
+odeB = diff(y(x), x)^2 + cos(x)*y(x) == 5
+odeC = x*diff(y(x), x) - 4*y(x) == x^6*exp(x)
+odeD = sin(x)*diff(y(x), x) - 3*y(x) == 0
+show_step(r"Enter options A through D", odeA, odeB, odeC, odeD)
+```
+
+Now enter the remaining two options.
+
+```sage
+odeE = diff(P(t), t) + 2*t*P(t) == P(t) + 4*t - 2
+odeF = diff(y(x), x, 2) + sin(x)*diff(y(x), x) == cos(x)
+show_step(r"Enter options E and F", odeE, odeF)
+```
+
+## Step 2: Check linearity and order
+
+A first-order linear equation has no squared dependent quantity or squared first derivative. It also must not contain a second derivative as its highest derivative. In these options, \(y^2\) flags A, \(\left(\frac{dy}{dx}\right)^2\) flags B, and \(\frac{d^2y}{dx^2}\) flags F.
+
+```sage
+show_step(r"Features to check", y(x)^2, diff(y(x), x)^2, diff(y(x), x, 2))
+```
+
+## Step 3: Put E in standard form
+
+Move \(P\) from the right side to the left. Collecting the terms involving \(P\) makes the linear form visible.
+
+```sage
+relE = odeE - P(t)
+odeE_standard = relE.lhs().collect(P(t)) == relE.rhs()
+options = [odeA, odeB, odeC, odeD, odeE_standard, odeF]
+show_step(r"Rearrange E", odeE, relE, odeE_standard)
+```
+
+## Step 4: Apply both checks
+
+The next SageMath cell checks the specific features appearing in these options: squared dependent quantities, squared first derivatives, and second derivatives. It then collects the option labels that pass the checks.
+
+```sage
+residuals = [eq.lhs() - eq.rhs() for eq in options]
+unknowns = [y(x), y(x), y(x), y(x), P(t), y(x)]
+rates = [diff(y(x), x), diff(y(x), x), diff(y(x), x), diff(y(x), x), diff(P(t), t), diff(y(x), x)]
+accelerations = [diff(y(x), x, 2), diff(y(x), x, 2), diff(y(x), x, 2), diff(y(x), x, 2), diff(P(t), t, 2), diff(y(x), x, 2)]
+accepted = [not (r.has(u^2) or r.has(v^2) or r.has(a)) for r, u, v, a in zip(residuals, unknowns, rates, accelerations)]
+answer = [label for label, keep in zip([A, B, C, D, E, F], accepted) if keep]
+show_step(r"Options passing both checks", answer)
+```
+
+The first figure lists all six equations. Look for the equations marked in the “Yes” column.
+
+```sage
+no_points = [(0, 5-i) for i in range(6) if not accepted[i]]
+yes_points = [(1, 5-i) for i in range(6) if accepted[i]]
+g = list_plot(no_points, color="firebrick", size=70) + list_plot(yes_points, color="seagreen", size=70)
+g += text(r"$\mathrm{No}$", (0, 5.55), fontsize=11) + text(r"$\mathrm{Yes}$", (1, 5.55), fontsize=11)
+g += text(r"$\mathrm{A}$", (-0.25, 5)) + text(r"$y' = y^2 - 3y$", (1.3, 5))
+g += text(r"$\mathrm{B}$", (-0.25, 4)) + text(r"$(y')^2 + \cos(x)y = 5$", (1.3, 4))
+g += text(r"$\mathrm{C}$", (-0.25, 3)) + text(r"$xy' - 4y = x^6e^x$", (1.3, 3))
+g += text(r"$\mathrm{D}$", (-0.25, 2)) + text(r"$\sin(x)y' - 3y = 0$", (1.3, 2))
+g += text(r"$\mathrm{E}$", (-0.25, 1)) + text(r"$P' + 2tP = P + 4t - 2$", (1.3, 1))
+g += text(r"$\mathrm{F}$", (-0.25, 0)) + text(r"$y'' + \sin(x)y' = \cos(x)$", (1.3, 0))
+g.axes_labels(["Classification", "Option"])
+g.show(xmin=-0.5, xmax=5.5, ymin=-0.5, ymax=5.8, figsize=[12, 6])
+```
+
+The “Yes” markers identify the options that meet both requirements. A and B fail the linearity check, while F fails the first-order check.
+
+```sage
+ANSWERS = [answer]
+show_step(r"Answer for the blank", answer)
+```
+
+## Summary
+
+The first-order linear differential equations are \(\mathrm{C}\), \(\mathrm{D}\), and \(\mathrm{E}\). Options A and B are nonlinear because they contain a squared dependent quantity or a squared first derivative. Option F is not first order because it contains a second derivative.
+
+### What you learned
+
+- You identified the order of an equation by checking its highest derivative.
+- You checked linearity by looking for squared dependent quantities or derivatives.
+- You rearranged an equation to make its linear form visible.
+- You used SageMath to apply the checks and display the selected options.
+
+### Watch out for
+
+A first derivative alone does not make an equation linear: a squared first derivative, as in B, makes the equation nonlinear.
+
+baseline: accepted, verifier unverifiable, answers ['[C, D, E, F]'], error None

@@ -1,0 +1,109 @@
+# Finding the Length of a Parametric Path
+
+## What you will learn
+
+- You will be able to find the speed of a parametrized curve.
+- You will be able to use speed to calculate the length of a path over an interval.
+- You will be able to check an antiderivative by differentiating it.
+
+Path length is useful whenever you need the distance traveled along a curve, rather than the straight-line distance between its endpoints.
+
+## The big idea
+
+Walking along a winding path means adding up the many tiny steps you take. If you walk 3 blocks east and then 4 blocks north, your route is 7 blocks long.  
+Each tiny walk along the curve = $\sqrt{\left(\frac{d}{dt}(5t^2)\right)^2+\left(\frac{d}{dt}(10t^3)\right)^2}\,dt$.  
+The whole walk over the given interval = the integral of that tiny distance from $t=2$ to $t=4$.  
+The walking picture explains accumulated distance, but not how the coordinate formulas create the curve.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1. Find the speed | Find how fast the point moves at each parameter value. | $v(t)=\sqrt{\left(\frac{d}{dt}(5t^2)\right)^2+\left(\frac{d}{dt}(10t^3)\right)^2}$ |
+| 2. Accumulate the tiny walks | Integrate the speed across the interval. | $L=\int_2^4 v(t)\,dt$ |
+| 3. Evaluate the length | Substitute the endpoints into an antiderivative and simplify. | $L=F(4)-F(2)$ |
+
+## Step 1: See the part of the curve we need
+
+Look for the curve traced from $t=2$ to $t=4$. The marked endpoints show which portion of the curve contributes to the length.
+
+```sage
+var('t')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Parameter", t)
+```
+
+```sage
+xcoord = 5*t^2
+ycoord = 10*t^3
+pos = vector([xcoord, ycoord])
+start_xy = pos.subs(t=2)
+end_xy = pos.subs(t=4)
+mid_xy = pos.subs(t=3)
+show_step(r"Path endpoints", start_xy, end_xy)
+graph = parametric_plot((xcoord, ycoord), (t, 2, 4), color="navy", thickness=3)
+graph += point(start_xy, size=50, color="red") + point(end_xy, size=50, color="red")
+graph += text(r"$t=2$", start_xy, color="black") + text(r"$t=4$", end_xy, color="black")
+graph += text(r"$2\leq t\leq4$", mid_xy, color="black")
+graph.axes_labels([r"$x(t)$", r"$y(t)$"])
+graph.show()
+```
+
+The highlighted curve segment is the requested path. Its endpoints correspond to the start and finish parameter values.
+
+## Step 2: Find the speed
+
+The point’s velocity comes from differentiating each coordinate. Its speed is the length of that velocity vector, so it measures the size of each tiny walk.
+
+```sage
+velocity = vector([diff(xcoord, t), diff(ycoord, t)])
+speed = sqrt(velocity[0]^2 + velocity[1]^2).simplify_full()
+show_step(r"Velocity and speed", velocity, speed)
+```
+
+## Step 3: Integrate the speed
+
+Add up the tiny distances by integrating the speed from $t=2$ to $t=4$. For the antiderivative, the substitution $u=1+9t^2$ turns the integral into a constant multiple of $\int u^{1/2}\,du$.
+
+```sage
+antiderivative = integral(speed, t)
+derivative_check = diff(antiderivative, t).simplify_full()
+show_step(r"Antiderivative and derivative check", antiderivative, derivative_check)
+```
+
+The derivative check returns the speed, confirming that the antiderivative is correct.
+
+## Step 4: Evaluate the path length
+
+Substitute the interval endpoints into the antiderivative and simplify. The result is the length of the curved path, not the straight-line distance between its endpoints.
+
+```sage
+length = (antiderivative.subs(t=4) - antiderivative.subs(t=2)).simplify_full()
+show_step(r"Path length", length)
+```
+
+## Summary
+
+The path length is
+$$\frac{10}{27}\left(145\sqrt{145}-37\sqrt{37}\right).$$
+
+### What you learned
+
+- You found the velocity by differentiating the coordinate functions.
+- You found speed by taking the length of the velocity vector.
+- You found path length by integrating speed over the parameter interval.
+
+### Watch out for
+
+Speed is not the same as either coordinate or the straight-line distance between the endpoints. For a curved path, integrate the speed over the interval.
+
+```sage
+ANSWERS = [length]
+FINAL_ANSWER = length
+show_step(r"Final path length", FINAL_ANSWER)
+```
+
+baseline: accepted, verifier verified, answers ['1450/27*sqrt(145) - 370/27*sqrt(37)'], error None

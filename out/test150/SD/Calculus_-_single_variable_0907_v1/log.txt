@@ -1,0 +1,109 @@
+# Using the Integral Test Remainder Estimate
+
+## What you will learn
+
+- You will be able to use the Integral Test remainder estimate to bound the error in a partial sum.
+- You will be able to evaluate an improper integral by substitution.
+- You will be able to turn a strict error tolerance into the smallest suitable integer.
+- This skill matters when you need to know how many terms of an infinite series are enough for a desired accuracy.
+
+## The big idea
+
+Imagine stacking narrow strips on a grocery shelf, with each strip shorter than the one before it. A smooth sheet laid over the remaining strips can cover them all. If the sheet covers $0.2$ square units, the leftover stack is no taller than that.
+
+- The leftover stack = $\lvert s-s_n\rvert$.
+- The sheet’s area from $n$ onward = $\displaystyle\int_n^\infty \frac{1}{x(\ln x)^6}\,dx$.
+
+This picture explains the error bound; it does not evaluate the integral or choose $n$.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Identify the decreasing function whose tail we need to bound. | $f(x)=\frac{1}{x(\ln x)^6}$ |
+| 2 | The leftover stack: evaluate the integral that bounds the tail. | $\displaystyle\lvert s-s_n\rvert\leq \int_n^\infty f(x)\,dx$ |
+| 3 | Rewrite the accuracy requirement as a cutoff for $n$. | $\displaystyle\frac{1}{5(\ln n)^5}<\frac{6}{1000}$ |
+| 4 | Choose and check the smallest integer beyond that cutoff. | Check the neighboring integers around the cutoff. |
+
+## Step 1: Identify the tail function
+
+The Integral Test remainder estimate applies to a positive, decreasing function. Here the terms come from $f(x)=\frac{1}{x(\ln x)^6}$, which is positive and decreasing for $x\geq 2$.
+
+```sage
+var('x n')
+f = 1/(x*log(x)^6)
+show_step(r"Identify the tail function", f, diff(f, x))
+```
+
+## Step 2: Evaluate the remainder bound
+
+The remainder estimate is $\lvert s-s_n\rvert\leq \int_n^\infty f(x)\,dx$. Use the substitution $u=\ln x$, so the integral becomes $\int_{\ln n}^\infty u^{-6}\,du$. Since this integral is finite for $n\geq 2$, it also confirms convergence by the Integral Test.
+
+```sage
+assume(n > 1)
+u = var('u')
+tail_integrand = u^(-6)
+tail = integral(tail_integrand, u, log(n), oo)
+show_step(r"Evaluate the transformed tail integral", tail_integrand, tail)
+```
+
+Thus the error is bounded by the computed expression for `tail`.
+
+## Step 3: Convert the tolerance into a cutoff
+
+The required bound is strictly less than $\frac{6}{1000}$. Since $n\geq 2$, we have $\ln n>0$, so taking roots and exponentials preserves the inequality direction. This gives a strict cutoff for $n$.
+
+```sage
+eps = QQ(6)/1000
+cutoff = exp((1/(5*eps))**(QQ(1)/5))
+show_step(r"Rewrite the target inequality", tail < eps, n > cutoff, cutoff.n(digits=8))
+```
+
+## Step 4: Choose the smallest integer and check it
+
+Because the cutoff is strict, the smallest integer choice is the first integer greater than the cutoff. Check that this integer meets the tolerance and that the preceding integer does not.
+
+```sage
+n_min = floor(cutoff.n()) + 1
+bound_before = tail.subs(n=n_min - 1)
+bound_at_min = tail.subs(n=n_min)
+show_step(r"Check the neighboring integers", n_min - 1, bound_before.n(digits=6), n_min, bound_at_min.n(digits=6), eps)
+```
+
+## See the cutoff on a graph
+
+Look for where the decreasing remainder-bound curve crosses the horizontal tolerance line. The marked point identifies the first integer at which the bound is below the tolerance.
+
+```sage
+curve = plot(1/(5*log(x)^5), (x, 2, 12), ymin=0, ymax=0.03, color="blue")
+threshold = plot(eps, (x, 2, 12), color="orange", linestyle="--")
+fig = curve + threshold + point((n_min, bound_at_min), color="red", size=45) + text(r"$n_{\min}$", (n_min + QQ(1)/2, bound_at_min), color="red")
+fig.axes_labels([r"$n$", r"$R_n$"])
+fig.show()
+```
+
+The curve is below the tolerance at the marked integer, while the preceding integer is still above it.
+
+## Summary
+
+The Integral Test remainder estimate gives the error bound $\displaystyle\lvert s-s_n\rvert\leq \frac{1}{5(\ln n)^5}$. The smallest integer meeting the requested tolerance is $n=8$.
+
+### What you learned
+
+- You will be able to use the integral remainder estimate to bound a series error.
+- You will be able to evaluate the tail integral using a substitution.
+- You will be able to turn a strict tolerance into a cutoff for $n$.
+- You will be able to verify the smallest integer by checking its neighbor.
+
+### Watch out for
+
+Because the requested bound is **strictly less** than the tolerance, an integer exactly at the cutoff would not qualify; check the bound at the chosen integer and at the one just before it.
+
+```sage
+ANSWERS = [tail, n_min]
+FINAL_ANSWER = {'value': n_min, 'points': [n_min]}
+show_step(r"Answer (A)", ANSWERS[0])
+show_step(r"Answer (B)", ANSWERS[1])
+```
+
+repair: accepted, verifier unverifiable, answers ['1/5/log(n)^5', '8'], error None

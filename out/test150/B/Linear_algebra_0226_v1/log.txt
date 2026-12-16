@@ -1,0 +1,104 @@
+# Eigenvalues, Eigenspaces, and Diagonalizability
+
+## What you will learn
+
+- You will be able to find a matrix’s eigenvalues and their multiplicities.
+- You will be able to find the dimensions of the corresponding eigenspaces.
+- You will be able to use those dimensions to decide whether a matrix is diagonalizable.
+- You will be able to check a diagonalization using SageMath.
+
+These skills help you understand how a matrix acts along special directions and whether those directions are enough to describe the whole space.
+
+## The big idea
+
+Think about crossing a small room using routes that take you in different directions. Going $2$ steps east and then another $2$ steps east still gives you just one way to move. To cover the room, you need enough genuinely different directions.
+
+Independent ways to move = independent eigenvectors of $C$.  
+Enough ways to cover three-dimensional space = $\dim E_{\lambda_1}(C)+\dim E_{\lambda_2}(C)=3$.  
+This picture does not tell us the eigenvalues or their algebraic multiplicities.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the eigenvalues and their multiplicities from the characteristic polynomial. | $\det(tI-C)=0$ |
+| 2 | Find the dimension of each eigenvalue’s eigenspace. | $\dim E_{\lambda_1}(C)$ and $\dim E_{\lambda_2}(C)$ |
+| 3 | Do the directions cover all of space? Compare the eigenspace dimensions with the matrix size. | $\dim E_{\lambda_1}(C)+\dim E_{\lambda_2}(C)=3$ |
+| 4 | Build and check a diagonalization. | $C=PDP^{-1}$ |
+
+## Step 1: Find the eigenvalues and multiplicities
+
+The roots of the characteristic polynomial are the eigenvalues. A root’s multiplicity in that polynomial is its algebraic multiplicity.
+
+```sage
+var('t')
+C = matrix(QQ, [[7, 4, 4], [-4, -1, -4], [-4, -4, -1]])
+char_poly = C.charpoly(t)
+root_data = sorted(char_poly.roots(), key=lambda pair: pair[0])
+show_step(r"Characteristic polynomial and its roots", C, char_poly.factor(), root_data)
+```
+
+Look at the two marked locations on the number line. Each point represents an eigenvalue; the next step will give the multiplicity and eigenspace dimension for each.
+
+```sage
+lam1, lam2 = [pair[0] for pair in root_data]
+g = plot(0, (t, lam1 - 1, lam2 + 1), thickness=2)
+g += point([(lam1, 0), (lam2, 0)], size=70, color="red")
+g += text(r"$\lambda_1$", (lam1, 0.18), color="blue") + text(r"$\lambda_2$", (lam2, 0.18), color="blue")
+g.axes_labels([r"$\lambda$", r"$y=0$"])
+g.show()
+```
+
+The marked points show the two eigenvalues, in increasing order.
+
+## Step 2: Find the eigenspace dimensions
+
+The algebraic multiplicity counts how often an eigenvalue occurs in the characteristic polynomial. The eigenspace dimension counts how many independent eigenvectors belong to that eigenvalue. Sage can compute the eigenspaces directly.
+
+```sage
+eigenspaces = C.eigenspaces_right()
+space_data = [(ev, mult, next(space.dimension() for val, space in eigenspaces if val == ev)) for ev, mult in root_data]
+show_step(r"Eigenvalue, algebraic multiplicity, and eigenspace dimension", space_data)
+```
+
+## Step 3: Decide whether the matrix is diagonalizable
+
+A matrix with two distinct eigenvalues is diagonalizable if its eigenspaces together provide enough independent eigenvectors to span the whole space. Here the space has dimension three, so compare the sum of the two eigenspace dimensions with three.
+
+```sage
+dimension_total = sum(item[2] for item in space_data)
+is_diagonalizable = dimension_total == C.nrows()
+show_step(r"Compare the total eigenspace dimension with the matrix dimension", dimension_total, C.nrows(), is_diagonalizable)
+```
+
+## Step 4: Build and check a diagonalization
+
+Sage returns a diagonal matrix and a change-of-basis matrix. We check that they satisfy $C=PDP^{-1}$.
+
+```sage
+D, P = C.diagonalization()
+show_step(r"Diagonalization matrices and the reconstructed matrix", P, D, P * D * P.inverse())
+```
+
+## Summary
+
+The eigenvalues in increasing order are $\lambda_1=-1$ and $\lambda_2=3$. The eigenvalue $\lambda_1=-1$ has multiplicity $1$ and eigenspace dimension $1$. The eigenvalue $\lambda_2=3$ has multiplicity $2$ and eigenspace dimension $2$. Since the eigenspace dimensions add to $3$, the matrix is **diagonalizable**.
+
+### What you learned
+
+- You can read eigenvalues and algebraic multiplicities from the characteristic polynomial.
+- You can find eigenspace dimensions using SageMath.
+- You can decide diagonalizability by comparing the total eigenspace dimension with the matrix dimension.
+- You can check a diagonalization by reconstructing the original matrix.
+
+### Watch out for
+
+A repeated eigenvalue does not by itself tell you whether a matrix is diagonalizable. Check the eigenspace dimensions.
+
+```sage
+ANSWERS = [lam1, root_data[0][1], space_data[0][2], lam2, root_data[1][1], space_data[1][2], "diagonalizable"]
+FINAL_ANSWER = (P, D)
+show_step(r"Answers and diagonalization", ANSWERS, FINAL_ANSWER)
+```
+
+baseline: accepted, verifier verified, answers ['-1', '1', '1', '3', '2', '2', 'diagonalizable'], error None

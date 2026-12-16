@@ -1,0 +1,114 @@
+# Computing a Jacobian Determinant
+
+## What you will learn
+
+- You will be able to differentiate the components of a two-variable map.
+- You will be able to arrange those derivatives into a Jacobian matrix.
+- You will be able to compute and interpret the Jacobian determinant.
+
+Jacobians matter when changing coordinates: they describe how a map changes small areas.
+
+## The big idea
+
+When a phone map stretches a tiny patch of streets, its grid can turn into a slanted patch. A patch measuring 2 blocks by 3 blocks covers 6 square blocks before the stretch. Comparing patch sizes tells us how much the map changes local area.
+
+- The tiny grid patch in the input maps through \(\Phi(r,\theta)=(8r\cos\theta,6r\sin\theta)\).
+- The local area-change factor is \(\lvert\mathrm{Jac}(\Phi)\rvert\).
+
+The story explains patch size, but not the determinant’s sign, which records orientation.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Differentiate each output component with respect to each input. | \(\dfrac{\partial x}{\partial r},\dfrac{\partial x}{\partial\theta},\dfrac{\partial y}{\partial r},\dfrac{\partial y}{\partial\theta}\) |
+| 2 | Arrange the derivatives in a matrix, with inputs labeling the columns. | \(D\Phi=\begin{pmatrix}x_r&x_\theta\\y_r&y_\theta\end{pmatrix}\) |
+| 3 | How much did the patch stretch? Compute the determinant. | \(\mathrm{Jac}(\Phi)=\det(D\Phi)\) |
+
+## Step 1: Differentiate the output components
+
+Call the two output components \(x\) and \(y\). Differentiate each one with respect to both inputs.
+
+```sage
+var('r theta u s')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Set up the symbolic inputs", r, theta)
+```
+
+```sage
+xcoord, ycoord = 8*r*cos(theta), 6*r*sin(theta)
+dxdr, dxdtheta = diff(xcoord, r), diff(xcoord, theta)
+dydr, dydtheta = diff(ycoord, r), diff(ycoord, theta)
+show_step(r"Differentiate each output component", dxdr, dxdtheta, dydr, dydtheta)
+```
+
+## Step 2: Assemble the Jacobian matrix
+
+Put the derivatives with respect to \(r\) in the first column and those with respect to \(\theta\) in the second column.
+
+```sage
+J = matrix([[dxdr, dxdtheta], [dydr, dydtheta]])
+show_step(r"Arrange the derivatives in the Jacobian matrix", J)
+```
+
+## Step 3: Compute the determinant
+
+For a \(2\times2\) matrix, the determinant is the product of the main diagonal entries minus the product of the other diagonal entries.
+
+$$
+\det(D\Phi)
+=
+\frac{\partial x}{\partial r}\frac{\partial y}{\partial\theta}
+-
+\frac{\partial x}{\partial\theta}\frac{\partial y}{\partial r}.
+$$
+
+Have Sage compute that expression and simplify it.
+
+```sage
+det_expanded = J[0,0]*J[1,1] - J[0,1]*J[1,0]
+jac = det_expanded.simplify_full()
+show_step(r"Compute and simplify the determinant", det_expanded, jac)
+```
+
+## Step 4: View the mapped patch
+
+The plot shows a small patch in the \((r,\theta)\) input grid after it is mapped into the \((x,y)\) plane. The marked point lies on that patch, and the label gives the Jacobian computed above.
+
+```sage
+r0, r1 = QQ(1), QQ(11)/10
+c1 = parametric_plot((8*r0*cos(u), 6*r0*sin(u)), (u, 0, pi/12), color="blue")
+c2 = parametric_plot((8*r1*cos(u), 6*r1*sin(u)), (u, 0, pi/12), color="blue")
+c3 = parametric_plot((8*s, 0), (s, r0, r1), color="blue")
+c4 = parametric_plot((8*s*cos(pi/12), 6*s*sin(pi/12)), (s, r0, r1), color="blue")
+tag = text("$\\mathrm{Jac}(\\Phi)=" + latex(jac) + "$", (7.2, 0.75), color="black")
+g = c1 + c2 + c3 + c4 + tag + point((8*r0*cos(pi/24), 6*r0*sin(pi/24)), color="red", size=30)
+g.axes_labels(["$x$", "$y$"])
+g.show(aspect_ratio=1)
+```
+
+The determinant gives the signed local area-change factor. In this problem the factor is nonnegative for \(r\geq 0\), as expected when \(r\) is a radius.
+
+## Summary
+
+The requested Jacobian is \(\mathrm{Jac}(\Phi)=48r\), as computed above.
+
+### What you learned
+
+- You can differentiate each component of a map with respect to each input.
+- You can place those partial derivatives into the Jacobian matrix.
+- You can compute the determinant to find the signed local area-change factor.
+
+### Watch out for
+
+The Jacobian matrix and the Jacobian determinant are different objects. The problem asks for the determinant.
+
+```sage
+ANSWERS = [jac]
+show_step(r"Answer", *ANSWERS)
+```
+
+baseline: accepted, verifier unverifiable, answers ['48*r'], error None

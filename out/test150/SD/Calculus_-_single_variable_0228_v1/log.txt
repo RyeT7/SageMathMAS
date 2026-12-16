@@ -1,0 +1,112 @@
+# Repeated Derivatives of a Cosine Function
+
+## What you will learn
+
+- You will be able to recognize a repeating pattern in derivatives of a cosine function.
+- You will be able to use that pattern to find a high-order derivative efficiently.
+- You will be able to use SageMath to check the result.
+
+This skill is useful when repeated differentiation would otherwise involve many repetitive steps.
+
+## The big idea
+
+Imagine walking around a square block. After four turns, you are back on the same street facing the same way. For example, walking one block along each of the four sides completes one lap.
+
+One four-turn lap corresponds to the derivative pattern returning to its starting function:
+\[
+\frac{d^4}{dx^4}\cos(0.5x)=\left(\frac12\right)^4\cos(0.5x).
+\]
+The story captures the repeating pattern, but it does not explain why the factor \(\frac12\) appears each time we differentiate.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Take one four-corner lap by finding the first four derivatives. | \(f(x)=\cos(0.5x)\), then find \(f'(x), f''(x), f'''(x), f^{(4)}(x)\) |
+| 2 | Count full cycles and the leftover derivatives. | \(90=4q+r\) |
+| 3 | Combine the cycle factor with the leftover derivative. | \(\left(\frac12\right)^{4q}f^{(r)}(x)\) |
+| 4 | Check the original function and the computed derivative visually. | \(f(x)\) and \(f^{(90)}(x)\) |
+
+## Step 1: Find one four-derivative cycle
+
+We differentiate one step at a time. Four derivatives are enough to reveal the repeating pattern.
+
+```sage
+var('x')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Setup", x)
+```
+
+```sage
+f = cos(x * QQ(1)/2)
+d1 = diff(f, x)
+d2 = diff(d1, x)
+d3 = diff(d2, x)
+d4 = diff(d3, x)
+show_step(r"One four-derivative cycle", f, d1, d2, d3, d4)
+```
+
+The function returns to a cosine after four derivatives, with a scale factor from the coefficient inside the cosine.
+
+## Step 2: Count full cycles and leftover derivatives
+
+Each full cycle contains four derivatives. Sage computes how many full cycles fit into the requested order and how many derivatives remain.
+
+```sage
+cycles, remainder = divmod(90, 4)
+show_step(r"Full cycles and remainder", cycles, remainder)
+```
+
+## Step 3: Apply the cycle factor and the leftover derivatives
+
+Each full cycle contributes a factor of \(\left(\frac12\right)^4\). The leftover derivatives are already given by the matching derivative from our four-step cycle.
+
+```sage
+factor = (QQ(1)/2)^(4*cycles)
+answer = (factor*d2).simplify_full()
+show_step(r"Cycle factor and computed derivative", factor, answer)
+```
+
+## Step 4: Check the functions in a figure
+
+Look at the original function and the computed derivative over the same interval. The two panels use separate vertical scales so the very small derivative is visible.
+
+```sage
+p1 = plot(f, (x, -2*pi, 2*pi), title="Original function")
+p2 = plot(answer, (x, -2*pi, 2*pi), title="Computed 90th derivative")
+p1.axes_labels([r"$x$", r"$\cos(x/2)$"])
+p2.axes_labels([r"$x$", r"$f^{(90)}(x)$"])
+G = graphics_array([[p1, p2]])
+G.show(figsize=[10, 3])
+```
+
+The right panel shows the computed derivative: it has the cosine shape, but a very small amplitude. Its negative sign matches the two leftover derivatives in the cycle.
+
+```sage
+ANSWERS = [answer]
+FINAL_ANSWER = answer
+show_step(r"Final answer", FINAL_ANSWER)
+```
+
+## Summary
+
+The answer for the blank is
+\[
+\boxed{-\frac{\cos(0.5x)}{2^{90}}}.
+\]
+
+### What you learned
+
+- You can spot the four-derivative cycle for a cosine.
+- You can count complete cycles and leftover derivatives.
+- You can keep the scale factor from the coefficient inside the cosine.
+- You can use SageMath to compute and visualize the result.
+
+### Watch out for
+
+Remember to include the factor from differentiating the inside of the cosine each time. Forgetting it gives the right repeating shape but the wrong size.
+
+repair: accepted, verifier verified, answers ['-1/1237940039285380274899124224*cos(1/2*x)'], error None

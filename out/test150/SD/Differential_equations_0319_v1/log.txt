@@ -1,0 +1,118 @@
+# Finding Fourier coefficients for a vibrating shaft
+
+## What you will learn
+
+- You will be able to use orthogonality to find a mode’s coefficient.
+- You will be able to evaluate the required integrals in SageMath.
+- You will be able to check the coefficients visually.
+
+This skill matters whenever a complicated initial shape is represented as a sum of simpler vibration modes.
+
+## The big idea
+
+A music app can compare a recording with one clean note to find how much of that note is present. For example, a \(440\text{ Hz}\) test note can pick out the \(440\text{ Hz}\) contribution even when other notes are playing.
+
+- Recording at the start \(= 3x^2+x+1\).
+- Test note \(= \sin\!\left(\frac{2n-1}{2}\pi x\right)\); the amount measured comes from comparing the two using integrals.
+- This story does not describe how the shaft moves over time or how its boundary conditions work.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Write the spatial mode used in the given series. | \(k_n=\frac{2n-1}{2}\pi,\quad \sin(k_nx)\) |
+| 2 | Match one note: form its projection integrands. | \((3x^2+x+1)\sin(k_nx),\quad \sin^2(k_nx)\) |
+| 3 | Evaluate the integrals and divide by the mode’s squared size. | \(A_n=\dfrac{\int_0^1(3x^2+x+1)\sin(k_nx)\,dx}{\int_0^1\sin^2(k_nx)\,dx}\) |
+| 4 | Plot the resulting coefficients to check their behavior. | \(A_1,A_2,\ldots,A_{12}\) |
+
+## Step 1: Set up the spatial mode
+
+The series in the problem already gives the spatial modes. We name their common wave number \(k_n\), so the integrals are easier to write.
+
+```sage
+var('x k n a t')
+kn = (2*n - 1)*pi/2
+f = 3*x^2 + x + 1
+show_step(r"Define the separated mode", kn, sin(kn*x), a*kn)
+```
+
+## Step 2: Form the projection integrands
+
+Orthogonality lets us isolate the contribution of one mode: multiply the initial shape by that mode, then divide its integral by the integral of the mode squared. These are the two integrands needed in the coefficient formula.
+
+```sage
+phi = sin(kn*x)
+num_integrand = f*phi
+den_integrand = phi^2
+show_step(r"Match one note: form the projection integrands", num_integrand, den_integrand)
+```
+
+## Step 3: Evaluate the integrals and find \(A_n\)
+
+First, evaluate the two integrals with a general wave number \(k\). Then use the supplied wave numbers, for which \(\cos(k_n)=0\), \(\sin(k_n)=(-1)^{n-1}\), and \(\sin(2k_n)=0\).
+
+```sage
+phi_k = sin(k*x)
+num = integral(f*phi_k, x, 0, 1)
+den = integral(phi_k^2, x, 0, 1)
+show_step(r"Evaluate the projection integrals", num, den)
+```
+
+Substitute the special values of the trigonometric terms, then form the coefficient as the ratio of the two integrals.
+
+```sage
+eps = (-1)^(n - 1)
+num_mode = num.subs({cos(k): 0, sin(k): eps})
+den_mode = den.subs({sin(2*k): 0})
+An_expr = (num_mode/den_mode).subs(k=kn).simplify_full()
+show_step(r"Use the mode values and form the coefficient", num_mode, den_mode, An_expr)
+```
+
+The first two expressions below are the numerator and denominator integrands for the blanks. The last expression is the coefficient for every positive integer \(n\).
+
+```sage
+ans1 = (3*x^2 + x + 1)*sin(kn*x)
+ans2 = sin(kn*x)^2
+show_step(r"Record the two integrands", ans1, ans2)
+```
+
+## Step 4: Check the coefficients in a plot
+
+Look at the coefficients for the first twelve modes. The red point marks \(A_1\), one value from the coefficient formula; the plot shows how the coefficients vary across modes.
+
+```sage
+A1 = An_expr.subs(n=1)
+coeff_points = [(j, An_expr.subs(n=j)) for j in range(1, 13)]
+g = list_plot(coeff_points, color="navy", size=35, legend_label=r"$A_n$")
+g += point((1, A1), color="red", size=70, legend_label=r"$A_1$")
+g.axes_labels([r"$n$", r"$A_n$"])
+g.show()
+```
+
+## Summary
+
+The integrands for the numerator and denominator are \((3x^2+x+1)\sin\!\left(\frac{2n-1}{2}\pi x\right)\) and \(\sin^2\!\left(\frac{2n-1}{2}\pi x\right)\). The coefficient is
+\[
+A_n=\frac{2}{k_n}+\frac{14(-1)^{n-1}}{k_n^2}-\frac{12}{k_n^3},
+\qquad
+k_n=\frac{2n-1}{2}\pi.
+\]
+
+### What you learned
+
+- You can identify the spatial mode in the given series.
+- You can use the projection integrals to isolate a mode’s coefficient.
+- You can evaluate those integrals and simplify using the special wave numbers.
+- You can plot the resulting coefficients as a check.
+
+### Watch out for
+
+- Do not omit the denominator \(\int_0^1\sin^2(k_nx)\,dx\); it normalizes the mode.
+- The initial profile has value \(1\) at \(x=0\), while the boundary condition requires the shaft’s twist there to be \(0\). The given initial profile and boundary condition are therefore incompatible at that endpoint.
+
+```sage
+ANSWERS = [ans1, ans2, An_expr]
+show_step(r"Final answers", *ANSWERS)
+```
+
+repair: accepted, verifier unverifiable, answers ['(3*x^2 + x + 1)*sin(pi*n*x - 1/2*pi*x)', 'sin(pi*n*x - 1/2*pi*x)^2', '4*(4*pi^2*n^2 + pi^2 + 14*pi*(-1)^n - 4*(pi^2 + 7*pi*(-1)^n)*n - 24)/(8*pi^3*n^3 - 12*pi^3*n^2 + 6*pi^3*n - pi^3)'], error None

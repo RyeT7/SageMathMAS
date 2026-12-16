@@ -1,0 +1,101 @@
+# Testing Whether Matrix Columns Are Independent
+
+## What you will learn
+
+- You will be able to choose a row operation that eliminates an entry.
+- You will be able to use row reduction to check whether matrix columns are linearly independent.
+- You will be able to verify a dependence relation directly.
+
+This skill matters because row reduction can reveal when one column repeats information already contained in another.
+
+## The big idea
+
+On a campus map, one walk goes 3 blocks east and 2 blocks south. Repeating that walk twice takes you 6 blocks east and 4 blocks south. The repeated walk follows the same route direction.
+
+One route’s displacement = $\begin{bmatrix}4\\-2\end{bmatrix}$, the first column of $A$.
+
+Four repetitions of that route = $\begin{bmatrix}16\\-8\end{bmatrix}=4\begin{bmatrix}4\\-2\end{bmatrix}$, the second column of $A$.
+
+The walk story does not explain how to choose the row operation.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the multiple of row one that cancels the first entry of row two. | $-2+4c=0$ |
+| 2 | Apply that row operation and row-reduce the matrix. | $R_2\leftarrow R_2+cR_1$ |
+| 3 | Check whether one column is a multiple of the other. | $\begin{bmatrix}16\\-8\end{bmatrix}=4\begin{bmatrix}4\\-2\end{bmatrix}$ |
+
+### Step 1: Find the row-operation multiplier
+
+We choose $c$ so the first entry of the new second row is zero. Then we use the same $c$ on the entire row.
+
+```sage
+var('c')
+A = matrix(ZZ, [[4, 16], [-2, -8]])
+lines = isolate(4*c - 2 == 0, c)
+show_step(r"Given matrix", A)
+show_step(r"Find $c$", *lines)
+```
+
+The calculation gives the multiplier for adding a multiple of the first row to the second.
+
+### Step 2: Apply the row operation
+
+Use the value of $c$ to update the second row. We keep the first row unchanged.
+
+```sage
+c_value = lines[-1].rhs()
+B = matrix(QQ, [A.row(0), A.row(1) + c_value*A.row(0)])
+show_step(r"Apply $R_2\leftarrow R_2+cR_1$", A, B)
+```
+
+### Step 3: Read the row-reduced matrix
+
+A zero row indicates that the rows do not provide two independent pieces of information. Now check the columns directly to determine whether one is a multiple of the other.
+
+```sage
+R = B.echelon_form()
+show_step(r"Row-reduce", R)
+u = A.column(0)
+v = A.column(1)
+show_step(r"Compare the columns", u, v, v - 4*u)
+```
+
+The column calculation shows that the second column is four times the first. Equivalently, the nonzero combination $-4\begin{bmatrix}4\\-2\end{bmatrix}+\begin{bmatrix}16\\-8\end{bmatrix}=\begin{bmatrix}0\\0\end{bmatrix}$ shows that the columns are dependent.
+
+Look for the two column arrows pointing in the same direction, and for the marked origin that represents the zero combination. The label at the origin displays the dependence relation.
+
+```sage
+g = arrow((0, 0), (u[0], u[1]), color="blue", width=2)
+g += arrow((0, 0), (v[0], v[1]), color="orange", width=2)
+g += point((0, 0), color="red", size=35)
+g += text(r"$\mathbf{c}_1$", (u[0], u[1]), color="blue")
+g += text(r"$\mathbf{c}_2$", (v[0], v[1]), color="orange")
+g += text(r"$-4\mathbf{c}_1+\mathbf{c}_2=\mathbf{0}$", (1, 1), color="red")
+g.axes_labels(["East displacement", "North displacement"])
+g.show()
+```
+
+The arrows lie along the same direction, and the origin is reached by a combination with nonzero coefficients. This confirms that the columns are linearly dependent.
+
+```sage
+ANSWERS = [c_value, "B"]
+show_step(r"Answer entries", *ANSWERS)
+```
+
+## Summary
+
+The row-operation multiplier is $\frac{1}{2}$, and the correct conclusion is **B**: the columns of $A$ are linearly dependent.
+
+### What you learned
+
+- You can choose a row-operation multiplier by setting an entry to zero.
+- You can row-reduce a matrix and interpret the resulting rows.
+- You can verify dependence by finding a nonzero combination of columns that equals the zero vector.
+
+### Watch out for
+
+A zero row is evidence to investigate, but the key test for column dependence is a nonzero combination of the columns that equals the zero vector.
+
+baseline: accepted, verifier unverifiable, answers ['1/2', 'B'], error None

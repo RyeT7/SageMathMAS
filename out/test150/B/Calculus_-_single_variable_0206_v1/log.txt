@@ -1,0 +1,115 @@
+# Rewriting Exponential Expressions as Shifted Hyperbolic Cosines
+
+## What you will learn
+
+- You will be able to rewrite a sum of exponentials using a shifted hyperbolic cosine.
+- You will be able to find the location and value of the minimum from that form.
+- You will be able to use SageMath to check the algebra and sketch the graph.
+
+This skill is useful because a well-chosen form can make a graph’s key features visible without relying only on a calculator.
+
+## The big idea
+
+At a skate park, a ramp can have its lowest spot away from the entrance. Two spots equally far to either side of that low spot are equally high. If the low spot is 2 meters from the entrance, spots 1 meter to either side are equally far from it.
+
+The ramp’s lowest spot corresponds to the minimum of $\cosh(x-c)$, which occurs at $x=c$. Equal distances from that spot correspond to equal values of $5e^x+4e^{-x}$ after it is written as $A\cosh(x-c)$. The story helps locate the minimum, but it does not explain how to find $A$ and $c$ algebraically.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Expand the shifted cosine and match exponential terms. | $\cosh(x-c)=\dfrac{e^{x-c}+e^{-x+c}}{2}$ |
+| 2 | Use the matched terms to find the scale and shift. | $\dfrac{A e^{-c}}{2}=5,\quad \dfrac{A e^c}{2}=4$ |
+| 3 | Find the ramp’s low spot and sketch the function. | $x_{\min}=c,\quad y_{\min}=A$ |
+
+## Step 1: Expand and match the exponential terms
+
+Use the exponential definition of $\cosh$ to write the shifted expression as a sum of exponentials. Then match the coefficients of $e^x$ and $e^{-x}$ with the original expression.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+var("x A c")
+show_step(r"Symbols", x, A, c)
+```
+
+```sage
+f = 5*exp(x) + 4*exp(-x)
+shifted = (exp(x-c) + exp(-(x-c)))/2
+show_step(r"Exponential form of $\cosh(x-c)$", cosh(x-c) == shifted)
+```
+
+```sage
+eq_pos = A*exp(-c)/2 == 5
+eq_neg = A*exp(c)/2 == 4
+show_step(r"Match the coefficients of $e^x$ and $e^{-x}$", eq_pos, eq_neg)
+```
+
+## Step 2: Find the scale and shift
+
+Multiplying the two coefficient equations eliminates $c$. Dividing them eliminates $A$. Since the original function is positive and $\cosh$ is positive, choose the positive value of $A$.
+
+```sage
+A_relation = A^2/4 == 5*4
+c_relation = exp(2*c) == 4/5
+show_step(r"Multiply the equations, then divide them", A_relation, c_relation)
+```
+
+```sage
+A_value = sqrt(4*5*4)
+c_value = log(4/5)/2
+show_step(r"Values of the scale and shift", A_value, c_value)
+```
+
+Thus the expression can be written as $A\cosh(x-c)$ with the values just found. In particular, $c$ is negative because $4/5$ is less than $1$.
+
+## Step 3: Locate the minimum and sketch the graph
+
+The function $\cosh(u)$ has its minimum value $1$ at $u=0$. Therefore, $A\cosh(x-c)$ is smallest when $x=c$, and its minimum value is $A$.
+
+```sage
+x_min = c_value
+y_min = A_value
+show_step(r"Minimum: approximate $x$ and corresponding $y$", x_min.n(digits=6), y_min.n(digits=6))
+```
+
+Before looking at the figure, notice the marked point: it should lie near the bottom of the curve. The sketch shows the original function over the requested interval, with its minimum marked and labelled.
+
+```sage
+graph = plot(f, (x, -3, 3), ymin=0, ymax=20)
+mark = point((float(x_min.n()), float(y_min.n())), color="red", size=45)
+mark += text(r"$(c,A)$", (float(x_min.n()) + 0.35, float(y_min.n()) + 1.2), color="red")
+picture = graph + mark
+picture.axes_labels([r"$x$", r"$y$"])
+picture.show()
+```
+
+## Summary
+
+The minimum is at $x=\dfrac{1}{2}\ln\left(\dfrac{4}{5}\right)\approx -0.111572$. The rewrite is
+$$
+5e^x+4e^{-x}
+=4\sqrt{5}\cosh\left(x-\frac{1}{2}\ln\left(\frac{4}{5}\right)\right),
+$$
+so $A=4\sqrt{5}$ and $c=\dfrac{1}{2}\ln\left(\dfrac{4}{5}\right)$.
+
+### What you learned
+
+- You can use the exponential definition of $\cosh$ to match coefficients.
+- Multiplying and dividing the coefficient equations separates the scale $A$ from the shift $c$.
+- The shift $c$ gives the horizontal location of the minimum.
+- A graph can check whether the algebraic result matches the curve.
+
+### Watch out for
+
+The shift is inside $x-c$. Its minimum occurs at $x=c$, not at $x=-c$.
+
+```sage
+ANSWERS = [x_min.n(digits=6), A_value, c_value]
+FINAL_ANSWER = [x_min, A_value, c_value]
+show_step(r"Answers in blank order", *ANSWERS)
+```
+
+baseline: rejected, verifier format_error, answers ['-0.111572', '4*sqrt(5)', '1/2*log(4/5)'], error None

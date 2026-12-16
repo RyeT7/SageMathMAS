@@ -1,0 +1,464 @@
+# Estimating Maximum Error with Differentials
+
+## What you will learn
+
+- You will be able to use differentials to estimate how measurement errors affect a calculated quantity.
+- You will be able to combine input uncertainties to estimate a maximum output error.
+- You will be able to use SageMath to calculate and visualize the estimate.
+
+This skill matters whenever a result is calculated from measurements: it helps show how reliable the result is when those measurements are uncertain.
+
+## The big idea
+
+At a smoothie counter, a small change in the amount weighed can cause a small change in the price. A smoothie priced at $\$5$ per kilogram changes by about $\$0.50$ when the weighed amount changes by $0.1$ kilogram.
+
+- A small change in viscosity corresponds to $d\eta$.
+- Small changes in pressure and radius contribute to $d\eta$ through their sensitivities in $\eta=\frac{\pi}{8}\frac{pr^4}{v}$.
+
+The smoothie story does not describe the fluid mechanics or the viscosity formula.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Write the differential and its relative form. | $d\eta=\frac{\partial\eta}{\partial p}\,dp+\frac{\partial\eta}{\partial r}\,dr$ |
+| 2 | Insert the nominal measurements and their uncertainty sizes. | $\lvert d\eta\rvert\approx \eta\left(\frac{\lvert dp\rvert}{p}+4\frac{\lvert dr\rvert}{r}\right)$ |
+| 3 | Add the contributions to estimate the maximum error. | $\Delta\eta_{\max}\approx \eta\left(\frac{1750}{4\cdot10^5}+4\frac{0.0002}{0.007}\right)$ |
+| 4 | Mark the estimated error range around the nominal viscosity. | $\left[\eta_0-\Delta\eta_{\max},\eta_0+\Delta\eta_{\max}\right]$ |
+
+## Step 1: Express the differential
+
+A differential estimates how small changes in the inputs affect the output. Here, the rate $v$ is given without an uncertainty, so only the pressure and radius changes appear in the differential.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+var('r p v dr dp')
+eta = pi*p*r^4/(8*v)
+show_step(r"Viscosity model", eta)
+```
+
+Differentiate with respect to $p$ and $r$. Dividing the differential by $\eta$ gives the relative change.
+
+```sage
+d_eta = eta.diff(p)*dp + eta.diff(r)*dr
+relative_change = (d_eta/eta).simplify_full()
+show_step(r"Differential and relative change", d_eta, relative_change)
+```
+
+## Step 2: Insert the measured values
+
+Enter the nominal values and uncertainty sizes as exact rational numbers. This avoids rounding during the calculation.
+
+```sage
+p0 = QQ(4)*10^5
+r0 = QQ(7)/1000
+v0 = QQ(3)/8 * QQ(1)/10^9
+dp_tol = QQ(1750)
+dr_tol = QQ(2)/10000
+eta0 = eta.subs({p:p0, r:r0, v:v0})
+show_step(r"Nominal viscosity", eta0, eta0.n())
+```
+
+## Step 3: Estimate the maximum error
+
+The pressure and radius contributions can each increase or decrease the viscosity. For a maximum error estimate, add the sizes of their contributions.
+
+```sage
+p_contribution = abs(eta.diff(p).subs({p:p0, r:r0, v:v0})*dp_tol)
+r_contribution = abs(eta.diff(r).subs({p:p0, r:r0, v:v0})*dr_tol)
+relative_error = dp_tol/p0 + 4*dr_tol/r0
+max_error = eta0*relative_error
+show_step(r"Maximum-error contributions and estimate", p_contribution, r_contribution, relative_error, max_error, max_error.n())
+```
+
+## Step 4: Visualize the estimate
+
+Look for the nominal viscosity at the center and the two endpoints of the estimated error range. The figure shows the first-order range around the nominal value.
+
+```sage
+low = eta0 - max_error
+high = eta0 + max_error
+g = line([(low,0),(high,0)], color="steelblue", thickness=4)
+g += point((eta0,0), color="black", size=45)
+g += point([(low,0),(high,0)], color="steelblue", size=35)
+g += text(r"$\eta_0-\Delta\eta_{\max}$", (low,0.16), horizontal_alignment="center")
+g += text(r"$\eta_0$", (eta0,0.16), horizontal_alignment="center")
+g += text(r"$\eta_0+\Delta\eta_{\max}$", (high,0.16), horizontal_alignment="center")
+g.axes_labels([r"$\eta$ (Pa s)", ""])
+g.show(xmin=low-max_error/3, xmax=high+max_error/3, ymin=-0.1, ymax=0.3)
+```
+
+The interval endpoints are the nominal viscosity minus and plus the estimated maximum error. The estimate is approximate because differentials describe the effect of small changes to first order.
+
+## Summary
+
+The estimated maximum error in the viscosity is the sum of the pressure and radius contributions, using the differential approximation. The flow rate is treated as exact because no uncertainty for it is given.
+
+### What you learned
+
+- You will be able to write a differential for a quantity that depends on measured inputs.
+- You will be able to use the relative differential to see how each measurement uncertainty contributes.
+- You will be able to estimate a maximum error by adding the sizes of the contributions.
+- You will be able to use SageMath to calculate and visualize an estimated error range.
+
+### Watch out for
+
+For a maximum error estimate, add the magnitudes of the input contributions. Allowing positive and negative changes to cancel would instead estimate a smaller, non-worst-case error.
+
+The final values are expressed in the order $(dp,dr)$ when listing the uncertainty deviations that produce the maximum absolute first-order change.
+
+```sage
+ANSWERS = [max_error.n()]
+FINAL_ANSWER = {'value': max_error.n(), 'points': [(dp_tol, dr_tol), (-dp_tol, -dr_tol)]}
+show_step(r"Estimated maximum error", ANSWERS[0])
+```
+# Estimating Maximum Error with Differentials
+
+## What you will learn
+
+- You will be able to use differentials to estimate how measurement uncertainties affect a calculated quantity.
+- You will be able to combine the effects of several uncertainties to estimate a maximum error.
+- You will be able to use SageMath to calculate and visualize the estimate.
+
+This skill is useful whenever a result is calculated from measurements: it helps assess how reliable that result is when the measurements are uncertain.
+
+## The big idea
+
+At a smoothie counter, a small change in the amount weighed can cause a small change in the price. For example, at $\$5$ per kilogram, a change of $0.1$ kilogram changes the price by about $\$0.50$.
+
+- The small change in viscosity corresponds to $d\eta$.
+- The pressure and radius changes affect $d\eta$ through $\eta=\frac{\pi}{8}\frac{pr^4}{v}$.
+
+The smoothie story does not describe the fluid mechanics or explain the viscosity formula.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Write the differential and its relative form. | $d\eta=\frac{\partial\eta}{\partial p}\,dp+\frac{\partial\eta}{\partial r}\,dr$ |
+| 2 | Insert the nominal measurements and uncertainty sizes. | $\lvert d\eta\rvert\approx \eta\left(\frac{\lvert dp\rvert}{p}+4\frac{\lvert dr\rvert}{r}\right)$ |
+| 3 | Add the uncertainty contributions to estimate the maximum error. | $\Delta\eta_{\max}\approx \eta_0\left(\frac{1750}{4\cdot10^5}+4\frac{0.0002}{0.007}\right)$ |
+| 4 | Mark the uncertainty combination that gives the maximum increase. | $dp=1750,\quad dr=0.0002$ |
+
+## Step 1: Express the differential
+
+A differential estimates how small input changes affect the output. Since the problem gives no uncertainty for the flow rate, treat $v$ as fixed.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+var('r p v dr dp')
+eta = pi*p*r^4/(8*v)
+show_step(r"Viscosity model", eta)
+```
+
+Differentiate with respect to pressure and radius. Dividing by $\eta$ gives the relative change.
+
+```sage
+d_eta = eta.diff(p)*dp + eta.diff(r)*dr
+relative_change = (d_eta/eta).simplify_full()
+show_step(r"Differential and relative change", d_eta, relative_change)
+```
+
+## Step 2: Insert the nominal measurements
+
+Enter the nominal values and uncertainty sizes as exact rational numbers so that SageMath can preserve exactness during the calculation.
+
+```sage
+p0 = QQ(4)*10^5
+r0 = QQ(7)/1000
+v0 = QQ(3)/8 * QQ(1)/10^9
+dp_tol = QQ(1750)
+dr_tol = QQ(2)/10000
+eta0 = eta.subs({p:p0, r:r0, v:v0})
+show_step(r"Nominal viscosity", eta0, eta0.n(digits=8))
+```
+
+## Step 3: Estimate the maximum error
+
+Each input uncertainty contributes to the viscosity change. For the maximum increase, take both changes in the direction that increases viscosity: pressure and radius both increase. The maximum error estimate is the sum of the magnitudes of their contributions.
+
+```sage
+p_contribution = eta.diff(p).subs({p:p0, r:r0, v:v0})*dp_tol
+r_contribution = eta.diff(r).subs({p:p0, r:r0, v:v0})*dr_tol
+relative_error = dp_tol/p0 + 4*dr_tol/r0
+max_error = eta0*relative_error
+show_step(r"Contributions and maximum-error estimate", p_contribution, r_contribution, relative_error, max_error, max_error.n(digits=8))
+```
+
+## Step 4: Mark the maximizing uncertainty combination
+
+Look for the allowed uncertainty region and the corner that gives the maximum increase in the differential estimate. The axes use uncertainty amounts scaled by their maximum sizes, so the feasible region is a square.
+
+```sage
+g = line([(-1,-1),(1,-1)], color="steelblue", thickness=3)
+g += line([(1,-1),(1,1)], color="steelblue", thickness=3)
+g += line([(1,1),(-1,1)], color="steelblue", thickness=3)
+g += line([(-1,1),(-1,-1)], color="steelblue", thickness=3)
+g += point((1,1), color="darkred", size=55)
+g += text(r"maximum increase", (0.43,1.18), color="darkred")
+g.axes_labels([r"$dp/(1750\ \mathrm{Pa})$", r"$dr/(0.0002\ \mathrm{m})$"])
+g.show(xmin=-1.5, xmax=1.5, ymin=-1.5, ymax=1.5)
+```
+
+The marked corner represents both measurements increasing by their full uncertainty amounts. The estimated maximum error is $\max_error$.
+
+## Summary
+
+The differential estimate adds the pressure and radius contributions because both can increase the viscosity. The maximum error is approximately $\max_error$.
+
+### What you learned
+
+- You will be able to write a differential for a quantity that depends on measured inputs.
+- You will be able to use the relative differential to identify how each uncertainty contributes.
+- You will be able to estimate a maximum error by adding the magnitudes of the contributions.
+- You will be able to use SageMath to calculate and visualize the maximizing uncertainty combination.
+
+### Watch out for
+
+For a maximum-error estimate, add the magnitudes of the contributions. Letting positive and negative contributions cancel would give a smaller, non-maximum change.
+
+```sage
+ANSWERS = [max_error.n(digits=8)]
+FINAL_ANSWER = {'value': max_error, 'points': [(dp_tol, dr_tol)]}
+show_step(r"Estimated maximum error", ANSWERS[0])
+```
+# Estimating Maximum Error with Differentials
+
+## What you will learn
+
+- You will be able to use differentials to estimate how measurement uncertainties affect a calculated quantity.
+- You will be able to combine the effects of several uncertainties to estimate a maximum error.
+- You will be able to use SageMath to calculate and visualize the estimate.
+
+This skill is useful whenever a result is calculated from measurements: it helps assess how reliable that result is when those measurements are uncertain.
+
+## The big idea
+
+At a smoothie counter, a small change in the amount weighed can cause a small change in the price. For example, at $\$5$ per kilogram, a change of $0.1$ kilogram changes the price by about $\$0.50$.
+
+- The small change in viscosity corresponds to $d\eta$.
+- Pressure and radius changes contribute to $d\eta$ through $\eta=\frac{\pi}{8}\frac{pr^4}{v}$.
+
+The smoothie story does not explain the fluid mechanics or the viscosity formula.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Write the differential and its relative form. | $d\eta=\frac{\partial\eta}{\partial p}\,dp+\frac{\partial\eta}{\partial r}\,dr$ |
+| 2 | Substitute the nominal measurements and uncertainty sizes. | $\lvert d\eta\rvert\approx \eta_0\left(\frac{\lvert dp\rvert}{p_0}+4\frac{\lvert dr\rvert}{r_0}\right)$ |
+| 3 | Add the contributions to estimate the maximum error. | $\Delta\eta_{\max}\approx \eta_0\left(\frac{1750}{4\cdot10^5}+4\frac{0.0002}{0.007}\right)$ |
+| 4 | Mark the uncertainty combinations that give the maximum absolute error. | $(dp,dr)=(1750,0.0002)$ and $(dp,dr)=(-1750,-0.0002)$ |
+
+## Step 1: Express the differential
+
+A differential estimates how small input changes affect the output. Since no uncertainty is given for the flow rate, treat $v$ as fixed.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+var('r p v dr dp')
+eta = pi*p*r^4/(8*v)
+show_step(r"Viscosity model", eta)
+```
+
+Differentiate with respect to pressure and radius. Dividing the differential by $\eta$ gives its relative form.
+
+```sage
+d_eta = eta.diff(p)*dp + eta.diff(r)*dr
+relative_change = (d_eta/eta).simplify_full()
+show_step(r"Differential and relative change", d_eta, relative_change)
+```
+
+## Step 2: Substitute the nominal measurements
+
+Enter the nominal values and uncertainty sizes as exact rational numbers. This avoids rounding during the calculation.
+
+```sage
+p0 = QQ(4)*10^5
+r0 = QQ(7)/1000
+v0 = QQ(3)/8 * QQ(1)/10^9
+dp_tol = QQ(1750)
+dr_tol = QQ(2)/10000
+eta0 = eta.subs({p:p0, r:r0, v:v0})
+show_step(r"Nominal viscosity", eta0, eta0.n(digits=8))
+```
+
+Substitute the nominal measurements into the differential. This gives the estimated change in viscosity in terms of the two measurement changes.
+
+```sage
+d_eta_nominal = d_eta.subs({p:p0, r:r0, v:v0})
+show_step(r"Differential at the nominal measurements", d_eta_nominal)
+```
+
+## Step 3: Estimate the maximum error
+
+Both partial derivatives are positive at the nominal measurements. Thus, pressure and radius increasing together give the greatest increase; decreasing together gives the same maximum absolute change. Add the two contribution magnitudes to estimate that error.
+
+```sage
+p_contribution = eta.diff(p).subs({p:p0, r:r0, v:v0})*dp_tol
+r_contribution = eta.diff(r).subs({p:p0, r:r0, v:v0})*dr_tol
+max_error = p_contribution + r_contribution
+show_step(r"Pressure contribution, radius contribution, and maximum error", p_contribution, r_contribution, max_error, max_error.n(digits=8))
+```
+
+## Step 4: Visualize the estimate
+
+Look for the largest absolute differential estimate over the allowed measurement changes. The marked opposite corners give the maximum absolute change: one produces the largest increase, the other the largest decrease.
+
+```sage
+g = contour_plot(abs(d_eta_nominal), (dp,-dp_tol,dp_tol), (dr,-dr_tol,dr_tol), contours=8, fill=False)
+g += point([(dp_tol,dr_tol),(-dp_tol,-dr_tol)], color="darkred", size=55)
+g += text(r"maximum absolute change", (dp_tol*QQ(3)/5,dr_tol*QQ(4)/5), color="darkred")
+g.axes_labels([r"$dp$ (Pa)", r"$dr$ (m)"])
+g.show()
+```
+
+The contour levels show the estimated absolute change in viscosity. The two marked corners are where that change reaches its maximum.
+
+## Summary
+
+The differential estimate adds the pressure and radius contributions. The estimated maximum error is approximately $119340.47$ in viscosity units.
+
+### What you learned
+
+- You will be able to write a differential for a quantity that depends on measured inputs.
+- You will be able to use the relative differential to identify how each uncertainty contributes.
+- You will be able to estimate maximum error by adding the magnitudes of the contributions.
+- You will be able to use SageMath to calculate and visualize the uncertainty estimate.
+
+### Watch out for
+
+For maximum absolute error, add the magnitudes of the contributions. Opposite-signed input changes can make the contributions cancel, giving a smaller error.
+
+```sage
+ANSWERS = [max_error.n(digits=8)]
+FINAL_ANSWER = {'value': max_error, 'points': [(dp_tol, dr_tol), (-dp_tol, -dr_tol)]}
+show_step(r"Estimated maximum error", ANSWERS[0])
+```
+# Estimating Maximum Error with Differentials
+
+## What you will learn
+
+- You will be able to use differentials to estimate how measurement uncertainties affect a calculated quantity.
+- You will be able to combine input uncertainties to estimate a maximum error.
+- You will be able to use SageMath to calculate and visualize the estimate.
+
+This skill is useful whenever a result is calculated from measurements: it helps show how reliable the result is when those measurements are uncertain.
+
+## The big idea
+
+At a smoothie counter, a small change in the amount weighed can cause a small change in the price. For example, at $\$5$ per kilogram, a change of $0.1$ kilogram changes the price by about $\$0.50$.
+
+- The small change in viscosity corresponds to $d\eta$.
+- The pressure and radius changes contribute to $d\eta$ through $\eta=\frac{\pi}{8}\frac{pr^4}{v}$.
+
+The smoothie story does not describe the fluid mechanics or explain the viscosity formula.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Write the differential and its relative form. | $d\eta=\frac{\partial\eta}{\partial p}\,dp+\frac{\partial\eta}{\partial r}\,dr$ |
+| 2 | Substitute the nominal measurements and uncertainty sizes. | $\lvert d\eta\rvert\approx \eta_0\left(\frac{\lvert dp\rvert}{p_0}+4\frac{\lvert dr\rvert}{r_0}\right)$ |
+| 3 | Find the greatest estimated change within the uncertainty limits. | $\Delta\eta_{\max}\approx\left\lvert d\eta\right\rvert$ |
+| 4 | Mark the uncertainty combination that gives the maximum increase. | $dp=1750,\quad dr=0.0002$ |
+
+## Step 1: Express the differential
+
+A differential estimates how small input changes affect the output. Since no uncertainty is given for the flow rate, treat $v$ as fixed.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+var('r p v dr dp')
+eta = pi*p*r^4/(8*v)
+show_step(r"Viscosity model", eta)
+```
+
+Differentiate with respect to pressure and radius. Dividing the differential by $\eta$ gives its relative form.
+
+```sage
+d_eta = eta.diff(p)*dp + eta.diff(r)*dr
+relative_change = (d_eta/eta).simplify_full()
+show_step(r"Differential and relative change", d_eta, relative_change)
+```
+
+## Step 2: Substitute the nominal measurements
+
+Enter the nominal values and uncertainty sizes as exact rational numbers. This keeps the calculations exact until we display a decimal approximation.
+
+```sage
+p0 = QQ(4)*10^5
+r0 = QQ(7)/1000
+v0 = QQ(3)/8 * QQ(1)/10^9
+dp_tol = QQ(1750)
+dr_tol = QQ(2)/10000
+eta0 = eta.subs({p:p0, r:r0, v:v0})
+show_step(r"Nominal viscosity", eta0, eta0.n(digits=8))
+```
+
+Substitute the nominal measurements into the differential. The result gives the estimated change in viscosity in terms of the measurement changes.
+
+```sage
+d_eta_nominal = d_eta.subs({p:p0, r:r0, v:v0})
+show_step(r"Differential at the nominal measurements", d_eta_nominal)
+```
+
+## Step 3: Estimate the maximum error
+
+The coefficients of both $dp$ and $dr$ in the differential are positive at the nominal measurements. So the largest increase occurs when both measurements increase by their full uncertainty amounts. The largest absolute change is the absolute value of the differential at that corner.
+
+```sage
+positive_change = d_eta_nominal.subs({dp:dp_tol, dr:dr_tol})
+max_error = abs(positive_change)
+show_step(r"Estimated maximum increase and maximum error", positive_change, max_error, max_error.n(digits=8))
+```
+
+## Step 4: Visualize the uncertainty limits
+
+Look for the allowed uncertainty region and the corner where both measurement changes reach their positive limits. That corner gives the maximum increase in the differential estimate.
+
+```sage
+g = line([(-1,-1),(1,-1)], color="steelblue", thickness=3)
+g += line([(1,-1),(1,1)], color="steelblue", thickness=3) + line([(1,1),(-1,1)], color="steelblue", thickness=3)
+g += line([(-1,1),(-1,-1)], color="steelblue", thickness=3) + point((1,1), color="darkred", size=55)
+g += text(r"maximum increase", (0.42,1.18), color="darkred")
+g.axes_labels([r"$dp/(1750\ \mathrm{Pa})$", r"$dr/(0.0002\ \mathrm{m})$"])
+g.show(xmin=-1.5, xmax=1.5, ymin=-1.5, ymax=1.5)
+```
+
+The square represents all allowed combinations of measurement changes. Its marked upper-right corner is the combination that gives the maximum increase.
+
+## Summary
+
+The differential estimate adds the pressure and radius effects when both uncertainties act to increase the viscosity. The final code cell displays the estimated maximum error and records the maximizing uncertainty combination.
+
+### What you learned
+
+- You will be able to write a differential for a quantity that depends on measured inputs.
+- You will be able to use the relative differential to identify how each uncertainty contributes.
+- You will be able to estimate a maximum error from the allowed input uncertainties.
+- You will be able to use SageMath to calculate and visualize the maximizing uncertainty combination.
+
+### Watch out for
+
+For a maximum absolute error estimate, combine the contributions in the direction that makes them reinforce each other. Opposite-signed changes can cause partial cancellation.
+
+```sage
+ANSWERS = [max_error.n(digits=8)]
+FINAL_ANSWER = {'value': positive_change, 'points': [(dp_tol, dr_tol)]}
+show_step(r"Estimated maximum error", ANSWERS[0])
+```
+
+repair: rejected, verifier incorrect, answers ['119340.47'], error None

@@ -1,0 +1,128 @@
+# Maximizing the Area of a Rectangle
+
+## What you will learn
+
+- You will be able to turn a fixed-perimeter condition into a one-variable area function.
+- You will be able to use SageMath to find and check a maximum.
+- You will be able to interpret the maximizing dimensions in the original problem.
+
+This skill is useful whenever a quantity must be made as large or small as possible while some resource is fixed.
+
+## The big idea
+
+You have 44 meters of edging to divide between the two directions of a garden. Using 20 meters in one direction and 24 in the other makes a 480-square-meter garden; dividing it 22 and 22 makes a 484-square-meter garden.
+
+- The two side lengths share the perimeter: \(2L+2W=88\), so \(L+W=44\).
+- The garden’s covered area is \(LW\).
+
+This story captures how the two side lengths share a fixed total; it does not by itself specify which side is called \(L\) or \(W\).
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Write the perimeter condition and express one side using the other. | \(2L+2W=88\) |
+| 2 | Find the allowed widths and write area using width alone. | \(0\leq W\leq L\), \(A=LW\) |
+| 3 | Find the critical width and compare it with the endpoints. Balance the two side lengths. | \(A'(W)=0\), then compare candidate values |
+
+## Step 1: Express the length in terms of the width
+
+First declare the side-length symbols. Then use the perimeter condition to isolate \(L\).
+
+```sage
+var('L W')
+perimeter = 2*L + 2*W == 88
+length_lines = isolate(perimeter, L)
+show_step(r"Isolate $L$ in the perimeter condition", *length_lines)
+```
+
+The output gives the length as an expression involving the width. We will use that expression to write the area as a function of \(W\).
+
+## Step 2: Find the allowed widths and write the area function
+
+Because \(W\leq L\), substitute the expression for \(L\) into that condition and isolate \(W\). Side lengths must also be nonnegative. Then substitute \(L\) into the area formula \(A=LW\).
+
+```sage
+length_expr = length_lines[-1].rhs()
+lower_lines = isolate(W >= 0, W)
+upper_lines = isolate(W <= length_expr, W)
+show_step(r"Feasible width conditions", *lower_lines, *upper_lines)
+```
+
+```sage
+area_expr = (length_expr * W).expand()
+show_step(r"Area as a function of width", area_expr)
+```
+
+The width conditions give the interval on which we need to check the area. The area function lets us use calculus while keeping the perimeter condition built in.
+
+## Step 3: Find and check the maximum
+
+Differentiate the area function and find where its derivative is zero. A maximum can occur at a critical point or at an endpoint of the allowed interval, so we will compare the area at all three candidates.
+
+```sage
+area_derivative = diff(area_expr, W)
+show_step(r"Area function and its derivative", area_expr, area_derivative)
+```
+
+```sage
+critical_lines = isolate(area_derivative == 0, W)
+show_step(r"Set the derivative to zero", *critical_lines)
+```
+
+```sage
+candidate_widths = [lower_lines[-1].rhs(), critical_lines[-1].rhs(), upper_lines[-1].rhs()]
+candidate_areas = [area_expr.subs(W=w) for w in candidate_widths]
+candidate_pairs = [(w, a) for w, a in zip(candidate_widths, candidate_areas)]
+show_step(r"Candidate widths and their areas", candidate_pairs)
+```
+
+The list compares the areas at the lower endpoint, the critical width, and the upper endpoint. SageMath can select the largest area and the width where it occurs.
+
+```sage
+maximum_area = max(candidate_areas)
+best_index = candidate_areas.index(maximum_area)
+optimum_width = candidate_widths[best_index]
+optimum_length = length_expr.subs(W=optimum_width)
+show_step(r"Maximum area and dimensions", maximum_area, (optimum_length, optimum_width))
+```
+
+### Figure: area over the feasible widths
+
+Look for the peak of the area curve over the allowed width interval. The marked point identifies the width where that peak occurs.
+
+```sage
+g = plot(area_expr, (W, lower_lines[-1].rhs(), upper_lines[-1].rhs()), color='navy')
+g += point((optimum_width, maximum_area), color='red', size=55)
+g += text(r'$\mathrm{maximum}$', (optimum_width - 3, maximum_area - 35), color='red')
+g.axes_labels([r'$W$', r'$A$'])
+g.show()
+```
+
+The curve shows how the area changes as the width varies while the perimeter stays fixed. The marked point is the greatest area on the feasible interval.
+
+## Final answers
+
+```sage
+ANSWERS = [optimum_length, optimum_width, maximum_area]
+FINAL_ANSWER = {'value': maximum_area, 'points': [(optimum_length, optimum_width)]}
+show_step(r"Length $L$", ANSWERS[0])
+show_step(r"Width $W$", ANSWERS[1])
+show_step(r"Maximum area", ANSWERS[2])
+```
+
+## Summary
+
+The final code cell displays the three requested answers in order: the length, the width, and the maximum area. The maximizing dimensions are the point listed in `FINAL_ANSWER`.
+
+### What you learned
+
+- You can use the perimeter condition to express one side length in terms of the other.
+- You can turn area into a one-variable function and restrict it to feasible widths.
+- You can check the critical point and the interval endpoints to identify the maximum.
+
+### Watch out for
+
+A critical point alone does not prove that a maximum has been found; check the endpoints of the feasible interval too.
+
+baseline: accepted, verifier unverifiable, answers ['22', '22', '484'], error None

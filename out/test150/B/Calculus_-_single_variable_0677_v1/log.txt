@@ -1,0 +1,154 @@
+# Measuring an Enclosed Area with Slices
+
+## What you will learn
+
+- You will be able to find where two graphs intersect.
+- You will be able to set up area integrals using vertical and horizontal slices.
+- You will be able to use SageMath to evaluate the integrals and check that both methods agree.
+
+These skills are useful whenever a region has boundaries that are easier to describe in one direction than another.
+
+## The big idea
+
+At a buffet, you can picture a dish as a stack of very thin slices. A slice that is $4$ centimeters long, repeated across $3$ centimeters, gives $12$ square centimeters.  
+The length of a slice corresponds to the distance between the boundary graphs: $f(x)$ or $g(x)$ for vertical slices, and $h(y)$ for horizontal slices.  
+The stack of slices corresponds to adding those lengths over the relevant interval. This picture does not explain why the vertical-slice boundary changes at $x=b$.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the intersection points. | Solve $x+2y=28$ and $x+7=y^2$. |
+| 2 | Set up vertical slices. | Use $[a,b]$ with $f(x)$, then $[b,c]$ with $g(x)$. |
+| 3 | Add the vertical-slice areas. | $\int_a^b f(x)\,dx+\int_b^c g(x)\,dx$ |
+| 4 | Check with horizontal slices. | $\int_\alpha^\beta h(y)\,dy$ |
+
+## 1. Find the intersection points
+
+We first rewrite both graphs to express $x$ in terms of $y$. Substituting these expressions gives an equation for the intersection heights.
+
+```sage
+var("x y t")
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Setup", x, y, t)
+```
+
+```sage
+cross_poly = y^2 + 2*y - 35
+show_step(r"Intersection equation and its factorization", cross_poly, cross_poly.factor())
+```
+
+```sage
+y_roots = sorted([r[0] for r in cross_poly.roots(y, ring=QQ)])
+intersection_pts = [(28 - 2*q, q) for q in y_roots]
+show_step(r"Intersection heights and points", y_roots, intersection_pts)
+```
+
+## 2. See the region
+
+Before the figure, look for the two graphs and the shaded region between them. The marked points are where the boundary graphs meet.
+
+```sage
+pic = region_plot((x >= y^2 - 7) & (x <= 28 - 2*y), (x, -10, 45), (y, -9, 8))
+pic += parametric_plot((t^2 - 7, t), (t, -8, 6), color="blue")
+pic += parametric_plot((28 - 2*t, t), (t, -8, 6), color="red")
+pic += point(intersection_pts, color="black", size=35)
+pic += text("intersection", intersection_pts[0])
+pic += text("intersection", intersection_pts[1])
+pic.axes_labels([r"$x$", r"$y$"])
+pic.show()
+```
+
+The shading shows the enclosed region. The intersections divide the vertical slices into two intervals, while the horizontal slices span the full region in one interval.
+
+## 3. Set up vertical slices
+
+A vertical slice runs from the lower branch of the parabola to its upper branch until the line meets the upper branch. After that, it runs from the lower branch of the parabola up to the line.
+
+```sage
+a = (y^2 - 7).subs(y=0)
+b = 28 - 2*y_roots[1]
+c = 28 - 2*y_roots[0]
+f_expr = 2*sqrt(x + 7)
+g_expr = (28 - x)/2 + sqrt(x + 7)
+show_step(r"Vertical bounds $a,b,c$", a, b, c)
+show_step(r"Vertical slice heights $f(x),g(x)$", f_expr, g_expr)
+```
+
+## 4. Add the vertical-slice areas
+
+We integrate each slice height over its interval, then add the two results.
+
+```sage
+I1 = integral(f_expr, x, a, b)
+show_step(r"First vertical-slice integral: setup and value", integral(f_expr, x, a, b), I1)
+```
+
+```sage
+I2 = integral(g_expr, x, b, c)
+show_step(r"Second vertical-slice integral: setup and value", integral(g_expr, x, b, c), I2)
+```
+
+```sage
+area_vertical = I1 + I2
+show_step(r"Total area from vertical slices", I1 + I2, area_vertical)
+```
+
+## 5. Check with horizontal slices
+
+For a horizontal slice, the line gives the right-hand boundary and the parabola gives the left-hand boundary. Their horizontal distance is the right boundary minus the left boundary.
+
+```sage
+alpha = y_roots[0]
+beta = y_roots[1]
+h_expr = (28 - 2*y) - (y^2 - 7)
+show_step(r"Horizontal bounds and slice width", alpha, beta, h_expr)
+```
+
+```sage
+area_horizontal = integral(h_expr, y, alpha, beta)
+show_step(r"Horizontal-slice integral: setup and value", integral(h_expr, y, alpha, beta), area_horizontal)
+```
+
+```sage
+show_step(r"Check that both methods agree", area_vertical, area_horizontal)
+```
+
+The two calculations agree, as they must: both add up the area of the same region, just using slices in different directions.
+
+```sage
+ANSWERS = [a, b, c, f_expr, g_expr, alpha, beta, h_expr, area_vertical]
+FINAL_ANSWER = area_vertical
+show_step(r"Answers in blank order", *ANSWERS)
+show_step(r"Final area", FINAL_ANSWER)
+```
+
+## Summary
+
+The answers to the blanks, in order, are
+$$
+a=-7,\quad b=18,\quad c=42,\quad
+f(x)=2\sqrt{x+7},\quad
+g(x)=\frac{28-x}{2}+\sqrt{x+7},
+$$
+$$
+\alpha=-7,\quad \beta=5,\quad
+h(y)=35-2y-y^2,\quad
+\text{area}=288.
+$$
+
+### What you learned
+
+- You will be able to find the intersection points by rewriting the graphs in terms of $y$.
+- You will be able to set up vertical slices, including where the slice boundary changes.
+- You will be able to describe the same region using horizontal slices.
+- You will be able to use SageMath to evaluate and compare the two area calculations.
+
+### Watch out for
+
+For each slice, subtract the boundary that comes first from the boundary that comes second. For horizontal slices, the width is the right-hand boundary minus the left-hand boundary.
+
+baseline: rejected, verifier execution_error, answers None, error the notebook did not run to the end: TypeError: unsupported operand type(s) for &: 'sage.symbolic.expression.Expression' and 'sage.symbolic.expression.Expression'

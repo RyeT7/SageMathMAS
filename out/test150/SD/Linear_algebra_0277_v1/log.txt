@@ -1,0 +1,95 @@
+# Testing Column Independence with Row Reduction
+
+## What you will learn
+
+- You will be able to choose a row-operation multiplier that makes an entry zero.
+- You will be able to use row reduction and column relationships to test linear independence.
+- You will be able to use SageMath to check the calculations exactly.
+
+These skills help you recognize when a system has redundant directions or constraints.
+
+## The big idea
+
+On a city map, a walk can go east and south. A longer walk may follow exactly the same route. For example, walking two blocks east and one south, or eight blocks east and four south, follows the same route, with the second walk four times as long.
+
+- Same route = one column is a scalar multiple of the other:
+  $\begin{pmatrix}16\\-8\end{pmatrix}=4\begin{pmatrix}4\\-2\end{pmatrix}$.
+- The story does not explain how to choose a row-operation multiplier.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Choose a multiplier that cancels the lower-left entry, then apply the row operation. | $-2+4k=0$; $R_2\leftarrow R_2+kR_1$ |
+| 2 | Same route? Check whether one column is a multiple of the other. | $\begin{pmatrix}16\\-8\end{pmatrix}=q\begin{pmatrix}4\\-2\end{pmatrix}$ |
+| 3 | Use the resulting zero row and a nonzero column relation to decide. | $-q\begin{pmatrix}4\\-2\end{pmatrix}+\begin{pmatrix}16\\-8\end{pmatrix}=\begin{pmatrix}0\\0\end{pmatrix}$ |
+
+Look for the two column vectors on the same line. The graph also marks the conclusion suggested by that picture.
+
+```sage
+var('u')
+A = matrix(QQ, [[4, 16], [-2, -8]])
+c1 = A.column(0)
+c2 = A.column(1)
+g = plot(-u/2, (u, -1, 18), color="gray") + arrow((0, 0), tuple(c1), color="blue") + arrow((0, 0), tuple(c2), color="red") + text(r"$\mathbf{a}_1$", (4, -1), color="blue") + text(r"$\mathbf{a}_2$", (14, -6), color="red") + text(r"$\mathrm{dependent}$", (8, -8), color="purple")
+g.axes_labels([r"$x_1$", r"$x_2$"])
+g.show()
+```
+
+The arrows lie on the same line, and the graph marks the columns as dependent. Next, we verify that conclusion using row reduction.
+
+## Step 1: Choose and apply the row-operation multiplier
+
+The lower-left entry becomes zero when $-2+4k=0$. Sage computes this multiplier exactly, then uses it to perform the row operation.
+
+```sage
+k = -A[1, 0] / A[0, 0]
+R = matrix(QQ, [[1, 0], [k, 1]])
+B = R * A
+show_step(r"Apply $R_2\leftarrow R_2+kR_1$", A, k, B)
+```
+
+The reduced matrix has a zero row. That suggests the columns may be dependent; we can check the column relationship directly.
+
+## Step 2: Check whether one column is a multiple of the other
+
+We find the multiplier by comparing the first entries, then subtract that multiple of the first column from the second. A zero result confirms the columns lie on the same line.
+
+```sage
+q = c2[0] / c1[0]
+residual = c2 - q * c1
+show_step(r"Check the column multiple", q, residual)
+```
+
+The residual is the zero vector. We now write this as a nontrivial relation between the columns.
+
+## Step 3: Use the relation to conclude
+
+The coefficients in the relation are not both zero, while their combination of the columns is the zero vector. That is a certificate that the columns are linearly dependent.
+
+```sage
+relation = vector(QQ, [-q, 1])
+check = A * relation
+show_step(r"Build a nonzero column relation", relation, check)
+```
+
+```sage
+ANSWERS = [k, "B"]
+show_step(r"Answers", ANSWERS[0], ANSWERS[1])
+```
+
+## Summary
+
+The row-operation multiplier is $\frac{1}{2}$, and the columns are linearly dependent, so the correct choice is $\mathrm{B}$.
+
+### What you learned
+
+- Choose the row-operation multiplier by making the target entry equal to zero.
+- Use row reduction to reveal a zero row.
+- Check column dependence by finding a scalar multiple or a nontrivial column relation.
+
+### Watch out for
+
+The multiplier is $\frac{1}{2}$, not $2$: it must satisfy $-2+4k=0$ because the first entry of the first row is $4$.
+
+repair: accepted, verifier unverifiable, answers ['1/2', 'B'], error None

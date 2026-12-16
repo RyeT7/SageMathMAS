@@ -1,0 +1,111 @@
+# Polynomial Long Division and Slant Asymptotes
+
+## What you will learn
+
+- You will be able to use polynomial long division to find a quotient and remainder.
+- You will be able to use the remainder term to identify a slant asymptote.
+- You will be able to check the results with SageMath and a graph.
+
+These skills are useful when a complicated rational function can be understood as a simpler line plus a small leftover term.
+
+## The big idea
+
+A delivery rider packs $17$ bottles into crates that hold $5$ bottles each. That makes $3$ full crates, with $2$ bottles left: $3$ crates and $\frac{2}{5}$ of a crate.
+
+- Total bottles packed = $2x^3-14x^2+7x-30$; bottles per crate = $2x^2+5$.
+- Full crates plus the leftover share = $Q(x)+\frac{R(x)}{2x^2+5}$.
+
+The crate story explains quotient and remainder; it does not explain why the leftover term tends to zero or how that gives an asymptote.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Full groups plus leftover: divide the leading terms to get the first quotient term. | $\frac{2x^3}{2x^2}=x$ |
+| 2 | Subtract that term’s product and continue until the remainder has lower degree than the divisor. | $\left(2x^3-14x^2+7x-30\right)-x(2x^2+5)$ |
+| 3 | Write the division identity and identify the candidate slant asymptote. | $f(x)=Q(x)+\frac{R(x)}{2x^2+5}$ |
+| 4 | Check that the remainder fraction tends to zero at both ends. | $\displaystyle\lim_{x\to\pm\infty}\frac{R(x)}{2x^2+5}$ |
+
+## Step 1: Find the first quotient term
+
+We start by dividing the leading term of the numerator by the leading term of the denominator. Then we subtract the product of that quotient term and the denominator.
+
+```sage
+x = var('x')
+numerator = 2*x^3 - 14*x^2 + 7*x - 30
+denominator = 2*x^2 + 5
+first_term = numerator.coefficient(x, 3) / denominator.coefficient(x, 2) * x
+partial_remainder = expand(numerator - first_term*denominator)
+show_step(r"First long-division step", first_term, partial_remainder)
+```
+
+## Step 2: Finish the division
+
+The partial remainder still has a term of degree $2$, so we divide its leading term by the divisor’s leading term. Subtract that product to get the final remainder.
+
+```sage
+next_term = partial_remainder.coefficient(x, 2) / denominator.coefficient(x, 2)
+remainder = expand(partial_remainder - next_term*denominator)
+quotient = expand(first_term + next_term)
+show_step(r"Continue the long division", next_term, remainder, quotient)
+```
+
+Look for the original function and the candidate line in the figure. The marked point lies on the candidate line, which is labelled in the plot.
+
+```sage
+f_expr = numerator / denominator
+curve = plot(f_expr, (x, -12, 12), ymin=-20, ymax=10, legend_label=r"$f(x)$")
+candidate_line = plot(quotient, (x, -12, 12), color="red", linestyle="--",
+                      legend_label="$y=%s$" % latex(quotient))
+marked_point = point((0, quotient.subs(x=0)), color="black", size=35)
+label = text("$y=%s$" % latex(quotient), (2, quotient.subs(x=2) + 2),
+             color="red", fontsize=10)
+graph = curve + candidate_line + marked_point + label
+graph.axes_labels([r"$x$", r"$y$"])
+graph.show()
+```
+
+The graph shows the function tracking the labelled line as $x$ moves far to the left or right. The point marks a location on that line; the limit check below will confirm the asymptote.
+
+## Step 3: Write the division identity
+
+Polynomial division expresses the function as its quotient plus its remainder divided by the original denominator. The quotient gives the candidate slant asymptote.
+
+```sage
+decomposition = quotient + remainder/denominator
+show_step(r"Division identity: left side, then right side", f_expr, decomposition)
+```
+
+## Step 4: Check the remainder term at both ends
+
+For the candidate line to be a slant asymptote, the difference between the function and the line must tend to zero. That difference is the remainder fraction.
+
+```sage
+right_limit = limit(remainder/denominator, x=oo)
+left_limit = limit(remainder/denominator, x=-oo)
+show_step(r"Remainder fraction limits", right_limit, left_limit)
+```
+
+The remainder fraction tends to $0$ at both ends, so the quotient line is the slant asymptote.
+
+```sage
+ANSWERS = [quotient, remainder, quotient, right_limit]
+show_step(r"Answers in blank order", *ANSWERS)
+```
+
+## Summary
+
+The quotient is $x-7$, the remainder is $2x+5$, and the slant asymptote is $y=x-7$. The remainder fraction tends to $0$ as $x\to\pm\infty$.
+
+### What you learned
+
+- Polynomial long division separates a rational function into a quotient and a remainder fraction.
+- The quotient gives a candidate slant asymptote.
+- A remainder fraction that tends to zero confirms that candidate at both ends.
+- A graph can illustrate the function’s behavior, while the limit verifies it.
+
+### Watch out for
+
+The quotient alone is not the full result of long division: keep the remainder term when writing the division identity.
+
+repair: accepted, verifier unverifiable, answers ['x - 7', '2*x + 5', 'x - 7', '0'], error None

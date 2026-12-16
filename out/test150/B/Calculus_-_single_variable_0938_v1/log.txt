@@ -1,0 +1,137 @@
+# From an Integral to a Series Estimate for $\pi$
+
+## What you will learn
+
+- You will be able to evaluate a definite integral using an inverse tangent antiderivative.
+- You will be able to expand a function as a power series and integrate its terms.
+- You will be able to estimate $\pi$ and bound the error using an alternating series.
+
+These skills connect exact calculus results with numerical estimates and explain how to tell whether an estimate is reliable.
+
+## The big idea
+
+Imagine walking to meet a friend: you take $10$ steps forward, $4$ back, $2$ forward, then $1$ back. Each move changes direction and gets shorter; for example, the moves $10,4,2,1$ steps alternate direction. If you stop after a move, the distance still left is less than the next move.
+
+- A signed move = a term such as $\displaystyle \frac{20(-1)^n}{2n+1}$ in $S$.
+- A signed move toward the estimate = a term such as $\displaystyle \frac{4(-1)^n}{2n+1}$ in the series for $\pi$.
+
+The walking story does not explain why the integral equals $5\pi$ or how the function expands into a series.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the exact integral and identify $k$. | Evaluate $\displaystyle \int_0^2 \frac{40}{x^2+4}\,dx=k\pi$. |
+| 2 | Expand the function, then integrate its terms. | Find the series for $\displaystyle \frac{40}{x^2+4}$ and for $S$. |
+| 3 | Use five terms to estimate $\pi$. | Divide the first five terms of $S$ by $k$. |
+| 4 | Bound the error after ten terms. Next smaller move. | Use the first omitted term of the alternating series. |
+
+## Step 1: Evaluate the integral exactly
+
+The derivative of $\arctan(x/2)$ provides the antiderivative. SageMath will compute the antiderivative, the definite integral, and the coefficient $k$.
+
+```sage
+x = var('x')
+f = 40/(x^2 + 4)
+primitive = integral(f, x)
+exact = integral(f, x, 0, 2)
+k = exact/pi
+show_step(r"Antiderivative", primitive)
+show_step(r"Definite integral", exact)
+show_step(r"Coefficient $k$", k)
+```
+
+Look for the curve on $0\leq x\leq 2$, the shaded area beneath it, and the red label for the exact area.
+
+```sage
+y = var('y')
+shade = region_plot((y >= 0) & (y <= f), (x, 0, 2), (y, 0, 10), incol="lightblue", bordercol="lightblue")
+g = shade + plot(f, (x, 0, 2), color="blue") + point((2, 0), color="red", size=35)
+g += text("$" + latex(exact) + "$", (1.15, 5.7), color="red", fontsize=14)
+g.axes_labels([r"$x$", r"$f(x)$"])
+g.show()
+```
+
+The shaded region is the integral’s area, and the red label marks its exact value.
+
+## Step 2: Expand the function and integrate its terms
+
+For $0\leq x<2$, use the geometric-series expansion of $\displaystyle \frac{1}{1+u}$ with $u=\frac{x^2}{4}$. Integrating the general term gives $\displaystyle a_n=\frac{20(-1)^n}{2n+1}$ and hence $\displaystyle S=\sum_{n=0}^{\infty}\frac{20(-1)^n}{2n+1}$. The expansion is not valid at $x=2$ itself; the endpoint value of the integrated series follows by taking the limit from below (the standard endpoint limit for a power series).
+
+```sage
+n = var('n')
+series_f = f.series(x == 0, 12)
+a_n = 20*(-1)^n/(2*n + 1)
+a_terms = [a_n.subs(n=j) for j in range(5)]
+show_step(r"Power series for $f(x)$", series_f)
+show_step(r"General integrated term $a_n$", a_n)
+show_step(r"First five terms $a_0,\ldots,a_4$", a_terms)
+```
+
+The displayed list gives the requested values of $a_0$ through $a_4$ in order.
+
+## Step 3: Estimate $\pi$ using five terms
+
+The integral equals $k\pi$, so dividing its five-term series estimate by $k$ gives the five-term estimate for $\pi$. The partial sums alternate around their limiting value; the plot shows those successive estimates and the reference line $\pi$.
+
+```sage
+pi5 = sum(a_terms)/k
+show_step(r"Five-term estimate as an exact fraction", pi5)
+show_step(r"Five-term estimate as a decimal", pi5.n(digits=8))
+```
+
+```sage
+q = var('q')
+states = [sum(20*(-1)^j/(2*j + 1) for j in range(i))/k for i in range(1, 21)]
+g2 = list_plot([(i + 1, states[i]) for i in range(20)], plotjoined=True, marker='o')
+g2 += plot(pi, (q, 1, 20), color="red", linestyle="--")
+g2 += text(r"$\pi$", (17, pi + 0.04), color="red")
+g2.axes_labels([r"Number of terms", r"Partial estimate of $\pi$"])
+g2.show()
+```
+
+Each plotted point is a partial estimate. The estimates alternate above and below $\pi$ and move toward it.
+
+## Step 4: Bound the error after ten terms
+
+For an alternating series with decreasing term magnitudes, the error after a partial sum is no greater than the magnitude of the first omitted term. After ten terms, the first omitted term has index $n=10$.
+
+```sage
+err_bound = abs(a_n.subs(n=10)/k)
+show_step(r"Upper bound for the ten-term error", err_bound)
+show_step(r"Error bound as a decimal", err_bound.n(digits=6))
+```
+
+The exact bound is the magnitude of the next term in the series for $\pi$.
+
+```sage
+ANSWERS = [k] + a_terms + [pi5, err_bound]
+FINAL_ANSWER = pi5
+show_step(r"Answers in blank order", *ANSWERS)
+show_step(r"Five-term estimate for $\pi$", FINAL_ANSWER)
+```
+
+## Summary
+
+The integral is $5\pi$, so **(a)** $k=5$. The first five terms requested in **(b)** are
+$\displaystyle a_0=20,\quad a_1=-\frac{20}{3},\quad a_2=4,\quad a_3=-\frac{20}{7},\quad a_4=\frac{20}{9}$.
+
+For **(c)**, the five-term estimate is
+$\displaystyle \frac{1052}{315}\approx 3.33968$.
+For **(d)**, the error bound after ten terms is
+$\displaystyle \frac{4}{21}\approx 0.19048$.
+
+The series in **(b)** sums to the integral because the power-series expansion can be integrated up to a point below $2$, and then its endpoint limit gives the integral on $[0,2]$.
+
+### What you learned
+
+- You evaluated a definite integral using an inverse tangent antiderivative.
+- You expanded a function and integrated the resulting series term by term.
+- You used partial sums to estimate $\pi$.
+- You bounded an alternating-series error using the first omitted term.
+
+### Watch out for
+
+For an alternating-series error bound, use the **first omitted term**, not the last term you included.
+
+baseline: rejected, verifier execution_error, answers None, error the notebook did not run to the end: TypeError: unsupported operand type(s) for &: 'sage.symbolic.expression.Expression' and 'sage.symbolic.expression.Expression'

@@ -1,0 +1,253 @@
+# Applying Initial Conditions to a Differential Equation
+
+## What you will learn
+
+- You will be able to differentiate a proposed solution and evaluate it at an initial point.
+- You will be able to use initial conditions to determine arbitrary constants.
+- You will be able to check and plot the resulting specific solution.
+
+This skill is useful whenever a general solution describes many possible behaviors, but initial data picks out one particular behavior.
+
+## The big idea
+
+When you start a bike ride, a tracker records where you are and how quickly you are moving at that moment. If it reads 1 meter and a climb of 7 meters per second right at the start, those two readings help identify the ride we want. For example, two riders can start at the same height but have different starting speeds.
+
+- Starting height = \(y(0)=1\)
+- Starting climb rate = \(y'(0)=7\)
+
+The bike story does not explain how the differential equation determines the full curve.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Differentiate the proposed family. | Find \(y'\) from \(y=e^{-2x}(C_1\sin 3x+C_2\cos 3x)\). |
+| 2 | Use the two starting readings. | Apply \(y(0)=1\) and \(y'(0)=7\). |
+| 3 | Determine the constants. | Isolate \(C_2\), then \(C_1\). |
+| 4 | Build and check the specific solution. | Substitute the constants and verify the equation and initial data. |
+| 5 | Plot the specific solution. | Mark the point \((0,1)\) on its curve. |
+
+## Step 1: Differentiate the proposed family
+
+The product rule is important here: both the exponential factor and the trigonometric expression depend on \(x\).
+
+```sage
+x, C1, C2 = var('x C1 C2')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+def isolate(rel, symbol):
+    expr = rel.lhs() - rel.rhs()
+    return [rel, symbol == -expr.subs(symbol=0) / expr.coefficient(symbol)]
+show_step(r"Set up the symbols", x, C1, C2)
+```
+
+```sage
+family = exp(-2*x)*(C1*sin(3*x) + C2*cos(3*x))
+family_prime = diff(family, x)
+show_step(r"Differentiate the proposed family", family, family_prime)
+```
+
+## Step 2: Apply the initial conditions
+
+Evaluate the family and its derivative at \(x=0\). These give two equations for the two constants.
+
+```sage
+eq_height = family.subs(x=0) == 1
+eq_rate = family_prime.subs(x=0) == 7
+show_step(r"Evaluate at the initial point", family.subs(x=0), eq_height,
+          family_prime.subs(x=0), eq_rate)
+```
+
+## Step 3: Determine the constants
+
+First use the height condition to isolate \(C_2\). Substitute that value into the rate condition, then isolate \(C_1\).
+
+```sage
+lines_height = isolate(eq_height, C2)
+lines_rate = isolate(eq_rate.subs(C2=lines_height[-1].rhs()), C1)
+show_step(r"Isolate each constant", *lines_height, *lines_rate)
+C2_value = lines_height[-1].rhs()
+C1_value = lines_rate[-1].rhs()
+specific_y = family.subs({C1: C1_value, C2: C2_value}).simplify_full()
+show_step(r"Substitute the constants", specific_y)
+```
+
+## Step 4: Check the specific solution
+
+Check that the expression satisfies the differential equation and both initial conditions. A zero residual means the left side of the differential equation vanishes.
+
+```sage
+residual = (diff(specific_y, x, 2) + 4*diff(specific_y, x)
+            + 13*specific_y).simplify_full()
+show_step(r"Check the equation and initial data", specific_y.subs(x=0),
+          diff(specific_y, x).subs(x=0), residual)
+```
+
+## Step 5: Plot the solution
+
+Look for the curve passing through the marked starting point. The plot shows the specific solution and labels that initial point.
+
+```sage
+curve = plot(specific_y, (x, -0.5, 5), color='navy', thickness=2)
+start = point((0, specific_y.subs(x=0)), color='red', size=45)
+tag = text(r"$(0,1)$", (0.3, 1.35), color='red')
+figure = curve + start + tag
+figure.axes_labels([r"$x$", r"$y(x)$"])
+figure.show()
+```
+
+## Final answer
+
+```sage
+ANSWERS = [specific_y]
+FINAL_ANSWER = specific_y
+show_step(r"Specific solution", FINAL_ANSWER)
+```
+
+## Summary
+
+The specific solution is the rendered expression in the final code cell.
+
+### What you learned
+
+- Differentiate the proposed family, using the product rule.
+- Evaluate the function and its derivative at the initial point.
+- Use the resulting equations to determine the constants.
+- Check the differential equation and initial conditions, then plot the solution.
+
+### Watch out for
+
+When differentiating the exponential factor, keep the term that comes from its derivative. Leaving it out changes the equation for the constants.
+# Finding a Specific Solution from Initial Conditions
+
+## What you will learn
+
+- You will be able to differentiate a proposed family of solutions.
+- You will be able to use initial conditions to determine arbitrary constants.
+- You will be able to check and plot the resulting specific solution.
+
+This skill is useful when a general solution represents many possible curves, but initial data selects one particular curve.
+
+## The big idea
+
+A bike tracker can record where you are and how quickly you are moving at the start of a ride. For example, two riders might start at the same height but have different starting speeds. The starting readings help identify which ride is being described.
+
+- Starting height = \(y(0)=1\)
+- Starting climb rate = \(y'(0)=7\)
+
+The bike story does not explain how the differential equation determines the full curve.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Differentiate the proposed family. | Find \(y'\) from \(y=e^{-2x}(C_1\sin 3x+C_2\cos 3x)\). |
+| 2 | Apply the two starting readings. | Use \(y(0)=1\) and \(y'(0)=7\). |
+| 3 | Determine the constants. | Isolate \(C_2\), then \(C_1\). |
+| 4 | Substitute and check the solution. | Verify the differential equation and both initial conditions. |
+| 5 | Plot the specific solution. | Mark the point \((0,1)\) on the curve. |
+
+## Step 1: Differentiate the proposed family
+
+The product rule applies because both factors depend on \(x\). The setup also defines a helper to isolate a variable in a linear equation.
+
+```sage
+x, C1, C2 = var('x C1 C2')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+def isolate(rel, symbol):
+    expr = rel.lhs() - rel.rhs()
+    coeff = expr.coefficient(symbol)
+    rest = expr.subs({symbol: 0})
+    return [symbol == -rest/coeff]
+show_step(r"Set up the symbols", x, C1, C2)
+```
+
+```sage
+family = exp(-2*x)*(C1*sin(3*x) + C2*cos(3*x))
+family_prime = diff(family, x)
+show_step(r"Differentiate the proposed family", family, family_prime)
+```
+
+## Step 2: Apply the initial conditions
+
+Evaluating the family and its derivative at \(x=0\) gives two equations for the constants.
+
+```sage
+eq_height = family.subs(x=0) == 1
+eq_rate = family_prime.subs(x=0) == 7
+show_step(r"Evaluate at the initial point", family.subs(x=0), eq_height,
+          family_prime.subs(x=0), eq_rate)
+```
+
+## Step 3: Determine the constants
+
+Use the height condition to isolate \(C_2\). Substitute that value into the rate condition, then isolate \(C_1\).
+
+```sage
+lines_height = isolate(eq_height, C2)
+show_step(r"Use the height condition", *lines_height)
+C2_value = lines_height[-1].rhs()
+```
+
+```sage
+lines_rate = isolate(eq_rate.subs(C2=C2_value), C1)
+show_step(r"Use the rate condition", *lines_rate)
+C1_value = lines_rate[-1].rhs()
+```
+
+## Step 4: Substitute and check the solution
+
+Substitute the constants one at a time to form the specific solution. Then check its initial values and its residual in the differential equation.
+
+```sage
+specific_y = family.subs(C2=C2_value).subs(C1=C1_value).simplify_full()
+show_step(r"Substitute the constants", specific_y)
+```
+
+```sage
+residual = (diff(specific_y, x, 2) + 4*diff(specific_y, x)
+            + 13*specific_y).simplify_full()
+show_step(r"Check the initial values and equation", specific_y.subs(x=0),
+          diff(specific_y, x).subs(x=0), residual)
+```
+
+## Step 5: Plot the specific solution
+
+Look for the solution curve passing through the marked initial point. The figure shows the specific solution selected by the two initial readings.
+
+```sage
+curve = plot(specific_y, (x, -0.5, 5), color='navy', thickness=2)
+start = point((0, specific_y.subs(x=0)), color='red', size=45)
+tag = text(r"$(0,1)$", (0.3, 1.35), color='red')
+figure = curve + start + tag
+figure.axes_labels([r"$x$", r"$y(x)$"])
+figure.show()
+```
+
+## Summary
+
+The specific solution is shown in rendered form by the final code cell.
+
+### What you learned
+
+- Differentiate a proposed family using the product rule.
+- Apply initial conditions to create equations for the arbitrary constants.
+- Determine the constants and substitute them into the family.
+- Check the initial data and differential equation, then plot the result.
+
+### Watch out for
+
+Substitute the constants into the family one at a time. A substitution can fail if Sage is asked to replace a symbol that is no longer present in the expression.
+
+```sage
+ANSWERS = [specific_y]
+FINAL_ANSWER = specific_y
+show_step(r"Specific solution", FINAL_ANSWER)
+```
+
+repair: accepted, verifier verified, answers ['(4*cos(x)^3 + 3*(4*cos(x)^2 - 1)*sin(x) - 3*cos(x))*e^(-2*x)'], error None

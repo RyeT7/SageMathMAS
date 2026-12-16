@@ -1,0 +1,112 @@
+# Taylor Coefficients and Approximation Error in SageMath
+
+## What you will learn
+
+- You will be able to use SageMath to find Taylor coefficients from a polynomial expansion.
+- You will be able to evaluate a Taylor approximation at an exact input.
+- You will be able to calculate and interpret the approximation error.
+
+These skills are useful when a complicated function is replaced by a simpler polynomial and you need to know how accurate that approximation is.
+
+## The big idea
+
+At a café, you guess the bill before paying. If the receipt says \$12 and your guess was \$11, the gap is \$1.
+
+Actual value \(=\ln(\sec(0.2))\)  
+Estimate \(=\) the fourth-degree Taylor polynomial evaluated at \(0.2\)  
+Error \(=\) actual value minus estimate
+
+The café story explains the gap, but not how the Taylor coefficients are found.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Expand the function near \(0\). | Find the degree-\(4\) Taylor polynomial for \(f(x)=\ln(\sec(x))\). |
+| 2 | Read the coefficients from the expansion. | Identify \(c_0,c_1,c_2,c_3,c_4\). |
+| 3 | Compare the actual value and the estimate. | Calculate \(\ln(\sec(0.2))-T_4(0.2)\). |
+
+## Step 1: Expand the function
+
+We ask SageMath for the Taylor polynomial through degree \(4\). The expansion about \(0\) gives the terms needed for the five coefficients.
+
+```sage
+x = var('x')
+f = log(sec(x))
+show_step(r"Set up $f(x)=\ln(\sec(x))$", f)
+```
+
+```sage
+p = f.taylor(x, 0, 5)
+show_step(r"Form the degree-$4$ Taylor polynomial", p)
+```
+
+## Step 2: Read off the coefficients
+
+The coefficient of \(x^n\) in the Taylor polynomial is \(c_n\). SageMath extracts each coefficient directly.
+
+```sage
+coefficients = [p.coefficient(x, n) for n in range(5)]
+show_step(r"Read off $c_0$ through $c_4$", *coefficients)
+```
+
+## Step 3: Calculate the error
+
+Left or right of the estimate? Here the error is the actual function value minus the Taylor estimate. We use the exact input \(0.2=\frac{1}{5}\), so SageMath can keep the error in exact form.
+
+```sage
+x0 = QQ(1)/5
+p0 = p.subs(x=x0)
+f0 = f.subs(x=x0)
+error_value = (f0 - p0).simplify_full()
+show_step(r"Evaluate the input, approximation, actual value, and error", x0, p0, f0, error_value)
+show_step(r"Numerical size of the error", error_value.n(digits=12))
+```
+
+Look at the marked input and the small vertical gap between the curve and its Taylor polynomial. The graph is zoomed in near the input so the gap can be seen.
+
+```sage
+xmin = QQ(199)/1000
+xmax = QQ(201)/1000
+ymin = p0 - error_value/2
+ymax = f0 + error_value/2
+g = plot(f, (x, xmin, xmax), ymin=ymin, ymax=ymax, legend_label=r"$\ln(\sec(x))$")
+g += plot(p, (x, xmin, xmax), legend_label=r"$T_4(x)$")
+g += line([(x0, p0), (x0, f0)], color="red", thickness=3)
+g += point([(x0, p0), (x0, f0)], color="red", size=25)
+g += text(r"$E$", (x0, (p0 + f0)/2), color="red")
+g.axes_labels([r"$x$", r"$y$"])
+g.show()
+```
+
+The red segment marks the error at \(x=0.2\). The function value is slightly above the Taylor estimate, so the signed error is positive.
+
+## Summary
+
+The coefficients are
+\[
+c_0=0,\qquad c_1=0,\qquad c_2=\frac{1}{2},\qquad
+c_3=0,\qquad c_4=\frac{1}{12}.
+\]
+
+The exact error is
+\[
+\ln\!\left(\sec\!\left(\frac{1}{5}\right)\right)-\frac{151}{7500}.
+\]
+
+### What you learned
+
+- You used a Taylor expansion in SageMath to form a polynomial approximation.
+- You extracted coefficients from the polynomial.
+- You evaluated the approximation at an exact input and calculated its error.
+
+### Watch out for
+
+A Taylor polynomial of degree \(4\) needs terms through \(x^4\). In SageMath, requesting order \(5\) with `taylor` includes those terms.
+
+```sage
+ANSWERS = [coefficients[0], coefficients[1], coefficients[2], coefficients[3], coefficients[4], error_value]
+show_step(r"Collect the six requested answers", ANSWERS)
+```
+
+baseline: accepted, verifier unverifiable, answers ['0', '0', '1/2', '0', '1/12', '-log(cos(1/5)) - 151/7500'], error None

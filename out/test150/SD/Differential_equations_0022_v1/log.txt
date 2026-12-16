@@ -1,0 +1,307 @@
+# Classifying First-Order Linear Differential Equations
+
+## What you will learn
+
+- You will be able to recognize the standard form of a first-order linear differential equation.
+- You will be able to distinguish nonlinearity in the dependent variable or its derivative from a higher-order derivative.
+- You will be able to use SageMath to organize and check those features.
+
+This skill matters because classifying an equation tells you which methods are appropriate for solving it.
+
+## The big idea
+
+A phone battery can lose a fixed fraction of its current charge each hour, while a charger adds an amount set by the schedule. At $50\%$ charge, a $10\%$ drain is $5$ percentage points; at $80\%$, it is $8$.
+
+The current charge = the dependent quantity, such as $y$ or $P$.
+
+A term proportional to the current charge = terms such as $-4y$ or $(2t-1)P$.
+
+The scheduled contribution = terms such as $x^6e^x$ or $4t-2$.
+
+This story does not tell us whether an equation uses a first or a second derivative.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Put each equation on one side of zero. | Write each equation as a left-hand expression equal to $0$. |
+| 2 | Check the highest derivative present. | First order means $y'$ appears and $y''$ does not. |
+| 3 | Check whether the dependent quantity and its derivative enter proportionally. | Their combined degree must be at most $1$. |
+| 4 | Keep the equations that pass both checks. | Use the standard form $a(x)y' + b(x)y = g(x)$. |
+
+## Step 1: Put the equations on one side
+
+For the degree check, we will use SageMath symbols $u_0$, $u_1$, and $u_2$ to stand for the dependent quantity, its first derivative, and its second derivative. Each expression below is the left-hand side after moving all terms to one side.
+
+```sage
+var("x t A B C D E F")
+R = PolynomialRing(SR, names=("u0", "u1", "u2"))
+u0, u1, u2 = R.gens()
+eqs = [u1 - u0^2 + 3*u0, u1^2 + cos(x)*u0 - 5, x*u1 - 4*u0 - x^6*exp(x), sin(x)*u1 - 3*u0, u1 + (2*t - 1)*u0 - (4*t - 2), u2 + sin(x)*u1 - cos(x)]
+show_step(r"Normalized left-hand expressions", *eqs)
+```
+
+For the equation involving $P$, moving its right-hand side to the left gives the expression $P' + (2t-1)P - (4t-2)$. The equation involving $y''$ retains a second-derivative term after normalization.
+
+## Step 2: Record the powers that matter
+
+SageMath will record the largest powers of $u_0$, $u_1$, and $u_2$ in each expression. The last entry in each row is the largest combined power of $u_0$ and $u_1$; a value greater than $1$ signals nonlinearity in those quantities.
+
+```sage
+degree_data = [[max(k[i] for k in e.dict()) for i in range(3)] + [max(k[0] + k[1] for k in e.dict())] for e in eqs]
+show_step(r"Degrees in $(u_0,u_1,u_2)$, then combined degree in $(u_0,u_1)$", *[vector(ZZ, row) for row in degree_data])
+```
+
+## Step 3: Apply the two checks
+
+A first-order equation must contain $u_1$ and must not contain $u_2$. For linearity, the combined degree in $u_0$ and $u_1$ must be at most $1$. The coefficients in these expressions depend only on the independent variable, as required.
+
+```sage
+flags = [row[1] > 0 and row[2] == 0 and row[3] <= 1 for row in degree_data]
+choice_symbols = [A, B, C, D, E, F]
+selected = [symbol for symbol, ok in zip(choice_symbols, flags) if ok]
+show_step(r"Linear test in order $A$ through $F$: $1$ means yes and $0$ means no", vector(ZZ, [int(ok) for ok in flags]))
+```
+
+## Step 4: View the classification
+
+Look for the green points: they mark the choices that passed both checks. Red points mark choices that failed at least one check.
+
+```sage
+rejected = [(i, int(ok)) for i, ok in enumerate(flags, 1) if not ok]
+accepted = [(i, int(ok)) for i, ok in enumerate(flags, 1) if ok]
+g = list_plot(rejected, color="firebrick", marker="x", size=75)
+g += list_plot(accepted, color="darkgreen", marker="o", size=110)
+g += text("$A$", (1, -0.13)) + text("$B$", (2, -0.13)) + text("$C$", (3, -0.13)) + text("$D$", (4, -0.13)) + text("$E$", (5, -0.13)) + text("$F$", (6, -0.13))
+g += text("$\\mathrm{not\\ linear}$", (1.1, 0.16)) + text("$\\mathrm{first\\ order\\ linear}$", (3.7, 1.14))
+g.axes_labels(["Choice", "Classification"])
+g.set_ylim(-0.35, 1.35)
+g.show()
+```
+
+The green points are at the first-order linear level; the red points are at the other level. In particular, the second-derivative equation is rejected even though its terms are linear in the derivatives.
+
+## Answer
+
+```sage
+answer_letters = [str(symbol) for symbol in selected]
+ANSWERS = [", ".join(answer_letters)]
+show_step(r"Answer for blank $(1)$", *selected)
+```
+
+## Summary
+
+The first-order linear choices are $C$, $D$, and $E$.
+
+### What you learned
+
+- A first-order equation contains a first derivative and no higher derivative.
+- A linear equation has the dependent quantity and its first derivative only to the first power, with no products between them.
+- SageMath can help organize the powers and derivative order for a classification check.
+
+### Watch out for
+
+A first derivative appearing in an equation does not automatically make it linear: a squared derivative, as in choice $B$, makes the equation nonlinear.
+# Classifying First-Order Linear Differential Equations
+
+## What you will learn
+
+- You will be able to recognize the standard form of a first-order linear differential equation.
+- You will be able to check whether an equation is first order.
+- You will be able to tell whether the dependent quantity and its derivative enter linearly.
+
+This skill matters because classification helps you choose an appropriate method for solving a differential equation.
+
+## The big idea
+
+A phone battery loses charge in proportion to how much charge it has. At $50\%$ charge, a $10\%$ drain is $5$ percentage points; at $80\%$, it is $8$.
+
+Charge level = $y$ in the term $-4y$ in choice $C$, or $P$ in the term $(2t-1)P$ in choice $E$.
+
+A rate times the charge level = terms such as $-4y$ or $(2t-1)P$.
+
+This story does not cover whether an equation contains a second derivative.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Represent each equation using formal symbols for the quantity and its derivatives. | Let $u_0$, $u_1$, and $u_2$ stand for $y$, $y'$, and $y''$. |
+| 2 | Check derivative order and powers. | First order requires $u_1$ and no $u_2$; linearity requires combined degree at most $1$ in $u_0$ and $u_1$. |
+| 3 | Keep the choices that pass both checks. | Match the equations to $a(x)y' + b(x)y = g(x)$. |
+
+## Step 1: Represent the equations
+
+We use $u_0$, $u_1$, and $u_2$ as formal stand-ins for the dependent quantity, its first derivative, and its second derivative. The symbols $c_1,\ldots,c_8$ stand in for coefficient expressions or terms that do not affect the powers of $u_0$, $u_1$, and $u_2$.
+
+```sage
+var("x t y P")
+R = PolynomialRing(QQ, names=("u0", "u1", "u2", "c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8"))
+u0, u1, u2, c1, c2, c3, c4, c5, c6, c7, c8 = R.gens()
+eqs = [u1-u0^2+3*u0, u1^2+c1*u0-5, c2*u1-4*u0-c3, c4*u1-3*u0, u1+c5*u0-c6, u2+c7*u1-c8]
+show_step(r"Formal left-hand expressions for choices $A$ through $F$", *eqs)
+```
+
+Each expression represents an equation with all terms moved to the left. For example, choice $E$ becomes $P' +(2t-1)P-(4t-2)=0$; its coefficient and remaining term are represented by $c_5$ and $c_6$.
+
+## Step 2: Check derivative order and powers
+
+For each expression, SageMath records the largest powers of $u_0$, $u_1$, and $u_2$. The fourth entry is the largest combined power of $u_0$ and $u_1$; if it is greater than $1$, the equation is nonlinear in the quantity and its first derivative.
+
+```sage
+degree_data = [[max(k[i] for k in e.dict()) for i in range(3)] + [max(k[0]+k[1] for k in e.dict())] for e in eqs]
+show_step(r"Degrees in $(u_0,u_1,u_2)$, then combined degree in $(u_0,u_1)$", *[vector(ZZ, row) for row in degree_data])
+```
+
+A first-order equation must have a first derivative and no second derivative. It is linear when the combined degree in the dependent quantity and its first derivative is at most $1$.
+
+## Step 3: Apply both checks
+
+The following test marks a choice as linear only if it contains a first derivative, contains no second derivative, and has combined degree at most $1$ in $u_0$ and $u_1$.
+
+```sage
+flags = [row[1] > 0 and row[2] == 0 and row[3] <= 1 for row in degree_data]
+choice_symbols = [A, B, C, D, E, F]
+selected = [symbol for symbol, ok in zip(choice_symbols, flags) if ok]
+show_step(r"Test results in order $A$ through $F$: $1$ means yes and $0$ means no", vector(ZZ, [int(ok) for ok in flags]))
+```
+
+Look for the green equations in the figure: they are the choices that pass both tests. The red equations fail at least one test.
+
+```sage
+g = text("$A$", (0.1, 6)) + text("$y'=y^2-3y$", (0.8, 6), color="firebrick")
+g += text("$B$", (0.1, 5)) + text("$(y')^2+\\cos(x)y=5$", (0.8, 5), color="firebrick")
+g += text("$C$", (0.1, 4)) + text("$xy'-4y=x^6e^x$", (0.8, 4), color="darkgreen") + text("$\\mathrm{linear}$", (5.3, 4), color="darkgreen")
+g += text("$D$", (0.1, 3)) + text("$\\sin(x)y'-3y=0$", (0.8, 3), color="darkgreen") + text("$\\mathrm{linear}$", (5.3, 3), color="darkgreen")
+g += text("$E$", (0.1, 2)) + text("$P'+2tP=P+4t-2$", (0.8, 2), color="darkgreen") + text("$\\mathrm{linear}$", (5.3, 2), color="darkgreen")
+g += text("$F$", (0.1, 1)) + text("$y''+\\sin(x)y'=\\cos(x)$", (0.8, 1), color="firebrick")
+g.axes_labels(["Choice and equation", "Choice row"])
+g.show(xmin=0, xmax=7, ymin=0.5, ymax=6.5)
+```
+
+The figure shows all six equations, with the choices that pass both tests highlighted in green and labelled as linear.
+
+## Answer
+
+```sage
+ANSWERS = [", ".join(str(symbol) for symbol in selected)]
+show_step(r"Choices that are first-order linear", *selected)
+```
+
+## Summary
+
+The first-order linear choices are $C$, $D$, and $E$.
+
+### What you learned
+
+- A first-order equation contains a first derivative and no higher derivative.
+- Linearity requires the dependent quantity and its first derivative to occur only to the first power, without products between them.
+- SageMath can organize the powers in an equation to help check these conditions.
+
+### Watch out for
+
+Having a first derivative does not guarantee that an equation is linear. For example, choice $B$ has a squared first derivative, so it is nonlinear.
+# Classifying First-Order Linear Differential Equations
+
+## What you will learn
+
+- You will be able to recognize the standard form of a first-order linear differential equation.
+- You will be able to check the derivative order of an equation.
+- You will be able to distinguish linear dependence on a quantity and its derivative from nonlinear dependence.
+
+This skill matters because classifying an equation helps you choose an appropriate method for solving it.
+
+## The big idea
+
+A phone battery loses some charge in proportion to how much charge it has. At $50\%$ charge, a $10\%$ drain is $5$ percentage points; at $80\%$, it is $8$.
+
+The current charge = the dependent quantity, such as $y$ in $-4y$ or $P$ in $(2t-1)P$.
+
+A drain rate times the current charge = terms such as $-4y$ or $(2t-1)P$.
+
+This story does not tell us whether an equation contains a second derivative.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Represent the quantity and its derivatives with formal symbols. | Let $u_0$, $u_1$, and $u_2$ stand for $y$, $y'$, and $y''$. |
+| 2 | Check derivative order and powers. | First order requires $u_1$ and no $u_2$; linearity requires combined degree at most $1$ in $u_0$ and $u_1$. |
+| 3 | Keep the choices that pass both checks. | Compare with $a(x)y' + b(x)y = g(x)$. |
+
+## Step 1: Represent the equations
+
+We use formal symbols $u_0$, $u_1$, and $u_2$ for the dependent quantity, its first derivative, and its second derivative. The symbols $c_1,\ldots,c_8$ stand for coefficient expressions or terms that do not affect the powers of $u_0$, $u_1$, and $u_2$.
+
+```sage
+var("x t y P A B C D E F")
+R = PolynomialRing(QQ, names=("u0", "u1", "u2", "c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8"))
+u0, u1, u2, c1, c2, c3, c4, c5, c6, c7, c8 = R.gens()
+eqs = [u1-u0^2+3*u0, u1^2+c1*u0-5, c2*u1-4*u0-c3, c4*u1-3*u0, u1+c5*u0-c6, u2+c7*u1-c8]
+show_step(r"Formal left-hand expressions for choices $A$ through $F$", *eqs)
+```
+
+Each expression represents an equation with all terms moved to the left. For example, choice $E$ becomes $P' +(2t-1)P-(4t-2)=0$.
+
+## Step 2: Check derivative order and powers
+
+SageMath records the largest powers of $u_0$, $u_1$, and $u_2$ in each expression. The last entry is the largest combined power of $u_0$ and $u_1$; a value greater than $1$ means the expression is nonlinear in those quantities.
+
+```sage
+degree_data = [[max(k[i] for k in e.dict()) for i in range(3)] + [max(k[0]+k[1] for k in e.dict())] for e in eqs]
+show_step(r"Degrees in $(u_0,u_1,u_2)$, then combined degree in $(u_0,u_1)$", *[vector(ZZ, row) for row in degree_data])
+```
+
+A first-order equation must contain a first derivative and no second derivative. It is linear if the combined degree in the quantity and its first derivative is at most $1$.
+
+## Step 3: Apply both checks
+
+A choice passes only if it contains a first derivative, contains no second derivative, and has combined degree at most $1$ in $u_0$ and $u_1$.
+
+```sage
+flags = [row[1] > 0 and row[2] == 0 and row[3] <= 1 for row in degree_data]
+choice_symbols = [A, B, C, D, E, F]
+selected = [symbol for symbol, ok in zip(choice_symbols, flags) if ok]
+show_step(r"Test results in order $A$ through $F$: $1$ means yes and $0$ means no", vector(ZZ, [int(ok) for ok in flags]))
+```
+
+Look for the green markers in the figure: they indicate the choices that passed both checks. The equations are shown beside their markers.
+
+```sage
+g = list_plot([(0.75, i) for i, ok in enumerate(flags, 1) if ok], color="darkgreen", marker="o", size=100)
+g += list_plot([(0.75, i) for i, ok in enumerate(flags, 1) if not ok], color="firebrick", marker="x", size=80)
+g += text("$A$", (1.05, 6)) + text("$y'=y^2-3y$", (1.5, 6), color="firebrick")
+g += text("$B$", (1.05, 5)) + text("$(y')^2+\\cos(x)y=5$", (1.5, 5), color="firebrick")
+g += text("$C$", (1.05, 4)) + text("$xy'-4y=x^6e^x$", (1.5, 4), color="darkgreen")
+g += text("$D$", (1.05, 3)) + text("$\\sin(x)y'-3y=0$", (1.5, 3), color="darkgreen")
+g += text("$E$", (1.05, 2)) + text("$P'+2tP=P+4t-2$", (1.5, 2), color="darkgreen")
+g += text("$F$", (1.05, 1)) + text("$y''+\\sin(x)y'=\\cos(x)$", (1.5, 1), color="firebrick")
+g += text("$\\mathrm{green\\ marker: first\\ order\\ linear}$", (3.4, 0.65), color="darkgreen")
+g.axes_labels(["Answer marker and equation", "Choice"])
+g.show(xmin=0.5, xmax=7, ymin=0.5, ymax=6.5)
+```
+
+The green markers identify the first-order linear equations. The red markers identify choices that fail at least one of the two checks.
+
+## Answer
+
+```sage
+ANSWERS = [", ".join(str(symbol) for symbol in selected)]
+show_step(r"Choices that are first-order linear", *selected)
+```
+
+## Summary
+
+The first-order linear choices are $C$, $D$, and $E$.
+
+### What you learned
+
+- A first-order equation contains a first derivative and no higher derivative.
+- Linearity requires the dependent quantity and its first derivative to occur only to the first power, without products between them.
+- SageMath can organize the powers in an equation to help check these conditions.
+
+### Watch out for
+
+Having a first derivative does not guarantee that an equation is linear. For example, choice $B$ has a squared first derivative, so it is nonlinear.
+
+repair: accepted, verifier unverifiable, answers ['C, D, E'], error None

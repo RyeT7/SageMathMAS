@@ -1,0 +1,113 @@
+# Finding an Orthogonal Projection Matrix
+
+## What you will learn
+
+- You will be able to place spanning vectors into a matrix.
+- You will be able to use the Gram matrix to compute an orthogonal projection matrix.
+- You will be able to check that a matrix is an orthogonal projection.
+
+Projection matrices are useful when you want to replace a vector by the closest vector in a chosen subspace, such as when fitting data to a simpler model.
+
+## The big idea
+
+Imagine standing beside a straight sidewalk and looking for the nearest spot on it. If you are 3 steps east and 4 steps north of an east-west sidewalk, the nearest spot is 3 steps east of where you started.
+
+The sidewalk is the subspace $W=\operatorname{span}\left\{\begin{bmatrix}-1\\-1\\1\\1\end{bmatrix},\begin{bmatrix}-2\\-4\\4\\2\end{bmatrix}\right\}$.  
+The nearest spot to a vector $y$ is its projection $Ay$ onto $W$.
+
+This scene explains what projection means, but it does not show how to compute the matrix $A$.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Put the spanning vectors into the columns of a matrix. | $U=\begin{bmatrix}u_1&u_2\end{bmatrix}$ |
+| 2 | Compute how the columns of $U$ relate to each other. | $G=U^{T}U$ |
+| 3 | Find the nearest sidewalk point by forming the projection matrix. | $A=U(U^{T}U)^{-1}U^{T}$ |
+| 4 | Check the defining properties of a projection. | $A^{T}=A,\quad A^{2}=A,\quad AU=U$ |
+
+The formula in Step 3 works because it combines the spanning vectors in a way that gives the closest vector in their span. We will check the result using the properties in Step 4.
+
+## Step 1: Put the spanning vectors into a matrix
+
+Use the given vectors as the columns of $U$. This makes the subspace the set of all vectors of the form $Uc$.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Notebook display helper")
+```
+
+```sage
+U = matrix(QQ, [[-1, -2], [-1, -4], [1, 4], [1, 2]])
+show_step(r"Choose the spanning vectors as columns of $U$", U)
+```
+
+## Step 2: Compute the Gram matrix
+
+The matrix $G=U^{T}U$ records the dot products between the columns of $U$. Its inverse is needed in the projection formula.
+
+```sage
+G = U.transpose() * U
+G_inverse = G.inverse()
+show_step(r"Compute $G=U^{T}U$ and its inverse", G, G_inverse)
+```
+
+## Step 3: Form the projection matrix
+
+Use $A=U(U^{T}U)^{-1}U^{T}$. The resulting matrix sends each vector in $\mathbb{R}^{4}$ to its orthogonal projection onto $W$.
+
+```sage
+A = U * G_inverse * U.transpose()
+show_step(r"Projection matrix $A$", A)
+```
+
+The grid below displays the entries of the computed matrix. Look across each row and down each column to see how the answer is arranged.
+
+```sage
+fig = Graphics()
+for k in range(5):
+    fig += line([(0.5, k + 0.5), (4.5, k + 0.5)], color="gray")
+for k in range(5):
+    fig += line([(k + 0.5, 0.5), (k + 0.5, 4.5)], color="gray")
+fig += text("$" + latex(A[0,0]) + "$", (1,4)) + text("$" + latex(A[0,1]) + "$", (2,4)) + text("$" + latex(A[0,2]) + "$", (3,4)) + text("$" + latex(A[0,3]) + "$", (4,4))
+fig += text("$" + latex(A[1,0]) + "$", (1,3)) + text("$" + latex(A[1,1]) + "$", (2,3)) + text("$" + latex(A[1,2]) + "$", (3,3)) + text("$" + latex(A[1,3]) + "$", (4,3))
+fig += text("$" + latex(A[2,0]) + "$", (1,2)) + text("$" + latex(A[2,1]) + "$", (2,2)) + text("$" + latex(A[2,2]) + "$", (3,2)) + text("$" + latex(A[2,3]) + "$", (4,2))
+fig += text("$" + latex(A[3,0]) + "$", (1,1)) + text("$" + latex(A[3,1]) + "$", (2,1)) + text("$" + latex(A[3,2]) + "$", (3,1)) + text("$" + latex(A[3,3]) + "$", (4,1))
+fig.axes_labels([r"$j$", r"$i$"])
+fig.show()
+```
+
+Each grid entry is the corresponding entry of $A$: the vertical axis gives row index $i$, and the horizontal axis gives column index $j$.
+
+## Step 4: Check the projection properties
+
+An orthogonal projection matrix is symmetric and idempotent, meaning $A^{T}=A$ and $A^{2}=A$. It also leaves every vector in $W$ unchanged, so $AU=U$.
+
+```sage
+show_step(r"Check $A^{T}-A$, $A^{2}-A$, and $AU-U$", A.transpose() - A, A * A - A, A * U - U)
+```
+
+## Summary
+
+The computed matrix $A$ above is the orthogonal projection matrix onto $W$.
+
+### What you learned
+
+- Place the spanning vectors of a subspace into the columns of a matrix $U$.
+- Compute the Gram matrix $U^{T}U$ and its inverse.
+- Form the projection matrix $A=U(U^{T}U)^{-1}U^{T}$.
+- Check a projection using $A^{T}=A$, $A^{2}=A$, and $AU=U$.
+
+### Watch out for
+
+The order of the factors matters: use $U(U^{T}U)^{-1}U^{T}$, not a rearrangement of those factors.
+
+```sage
+ANSWERS = [A[0,0], A[0,1], A[0,2], A[0,3], A[1,0], A[1,1], A[1,2], A[1,3], A[2,0], A[2,1], A[2,2], A[2,3], A[3,0], A[3,1], A[3,2], A[3,3]]
+show_step(r"Answer entries for the sixteen blanks, in row order", ANSWERS)
+```
+
+baseline: accepted, verifier unverifiable, answers ['1/2', '0', '0', '-1/2', '0', '1/2', '-1/2', '0', '0', '-1/2', '1/2', '0', '-1/2', '0', '0', '1/2'], error None

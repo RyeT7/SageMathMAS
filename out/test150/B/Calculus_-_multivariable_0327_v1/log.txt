@@ -1,0 +1,121 @@
+# Minimizing Cost Under a Production Quota
+
+## What you will learn
+
+- You will be able to reduce a constrained cost problem to one variable.
+- You will be able to find and verify the least-cost production split.
+- You will be able to use a derivative to estimate how a minimum cost changes when a quota changes.
+
+These skills help companies compare production plans and estimate the cost of changing a target.
+
+## The big idea
+
+Imagine a bakery has a fixed order to fill using two ovens. For a 4-item order, sending 2 items through each oven is an even split. The cheapest split is found by comparing choices that still fill the same order.
+
+- Fixed order = $x+y=22$
+- Cheapest split = minimizing $C=6x^2+3xy+6y^2+900$ subject to $x+y=22$
+
+This story does not cover how to estimate the cost change when the order size changes.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Replace one production amount using the fixed quota. | $y=22-x$ |
+| 2 | Find the cheapest split. | Minimize $C(x,22-x)$ |
+| 3 | Evaluate the minimum for the quota of $22$ and view it on a graph. | $C_{\min}(22)$ |
+| 4 | Use the rate of change of minimum cost to estimate the effect of a quota change. | $C_{\min}'(22)\Delta n$ |
+
+## Step 1: Reduce the cost to one variable
+
+For a quota of $n$ items, the equation $x+y=n$ gives $y=n-x$. Substituting this into the cost function lets us study cost as a function of $x$ alone.
+
+```sage
+var("x y n")
+C = 6*x^2 + 3*x*y + 6*y^2 + 900
+show_step(r"Original cost function", C)
+```
+
+```sage
+g = expand(C.subs(y=n-x))
+show_step(r"Cost after using $y=n-x$", g)
+```
+
+## Step 2: Find the cheapest split
+
+Differentiate the reduced cost and set the derivative equal to zero. The quadratic coefficient is positive, so this stationary split gives the minimum.
+
+```sage
+d_eq = diff(g, x) == 0
+lines = isolate(d_eq, x)
+x_star = lines[-1].rhs()
+y_star = (n-x).subs(x=x_star)
+g_min = g.subs(x=x_star).factor()
+show_step(r"Differentiate and isolate $x$", d_eq, *lines)
+show_step(r"Cheapest split and quadratic coefficient", x_star, y_star, g.coefficient(x, 2))
+```
+
+The displayed split is for a general quota $n$. Next, substitute the given quota to find the minimum cost and the production amounts.
+
+## Step 3: Evaluate the minimum for a quota of $22$
+
+The graph shows the cost along the quota constraint, with the minimum marked. Look for the lowest point on the curve.
+
+```sage
+x22 = x_star.subs(n=22)
+y22 = y_star.subs(n=22)
+minimum_22 = g_min.subs(n=22)
+show_step(r"Production amounts and minimum cost for quota $22$", x22, y22, minimum_22)
+```
+
+```sage
+curve = plot(g.subs(n=22), (x, 0, 22), color="navy")
+mark = point((x22, minimum_22), color="red", size=45)
+label = text(r"$\mathrm{minimum}$", (x22, minimum_22 + 100), color="red")
+fig = curve + mark + label
+fig.axes_labels([r"$x$", r"$C(x,22-x)$"])
+fig.show()
+```
+
+The marked point is the least-cost split for the quota. Its coordinates correspond to the production amount $x$ and the cost.
+
+## Step 4: Estimate the cost change for a different quota
+
+Let $V(n)$ be the minimum cost for quota $n$. Near $n=22$, a small quota change has estimated cost change
+$$
+\Delta V \approx V'(22)\Delta n.
+$$
+Raising the quota by one has $\Delta n=1$; lowering it by one has $\Delta n=-1$. A negative cost change means a saving.
+
+```sage
+V = g_min
+Vprime = diff(V, n)
+marginal = Vprime.subs(n=22)
+raised_est = marginal*1
+lowered_change = marginal*(-1)
+savings_est = -lowered_change
+show_step(r"Minimum-cost function and its rate of change", V, Vprime)
+show_step(r"Estimated added cost and estimated savings", raised_est, savings_est)
+```
+
+## Summary
+
+For the quota of $22$, the minimum cost is $\frac{3615}{2}$ dollars, attained when $(x,y)=(11,11)$. The estimated additional cost for raising the quota to $23$ is $165$ dollars, and the estimated savings for lowering it to $21$ is $165$ dollars.
+
+### What you learned
+
+- Substituting the quota equation reduces a two-variable cost problem to one variable.
+- A positive quadratic coefficient confirms that the stationary point is a minimum.
+- The minimum-cost function’s derivative estimates the effect of a small quota change.
+
+### Watch out for
+
+A lowered quota produces a negative change in cost; report its positive magnitude as the savings.
+
+```sage
+ANSWERS = [minimum_22, (raised_est, savings_est)]
+FINAL_ANSWER = {'value': minimum_22, 'points': [(x22, y22)]}
+show_step(r"Final answers: minimum cost; estimates for raising and lowering the quota", ANSWERS[0], ANSWERS[1])
+```
+
+baseline: accepted, verifier unverifiable, answers ['2715', '(165, 165)'], error None

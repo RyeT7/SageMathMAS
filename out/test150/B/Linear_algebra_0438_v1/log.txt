@@ -1,0 +1,122 @@
+# Minimizing a Linear Expression on the Unit Sphere
+
+## What you will learn
+
+- You will be able to recognize a linear expression as a dot product.
+- You will be able to use the direction opposite a coefficient vector to find a minimum on the unit sphere.
+- You will be able to check exact vector and objective values in SageMath.
+
+This skill is useful when a quantity changes linearly with direction, but the direction is restricted to have a fixed length.
+
+## The big idea
+
+Think of a game map where moving in different directions changes your score. You can take only one step, and the biggest drop comes from stepping opposite the direction in which the score rises. If going east adds $3$ points and going north adds $4$, the best one-step drop is $5$ points.
+
+- The one-step direction = $\vec u=(x,y,z)$ with $x^2+y^2+z^2=1$.
+- The score change = $x+8y+6z$, with score-rise direction $(1,8,6)$.
+
+This story does not explain how to read the three coordinates of the chosen direction.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Write the expression as a dot product and find the coefficient vector's length. | $x+8y+6z=(1,8,6)\cdot(x,y,z)$ |
+| 2 | Left or right of the score-rise direction? Choose the opposite direction for the smallest value. | $(1,8,6)\cdot\vec u\geq-\sqrt{1^2+8^2+6^2}\,\lVert\vec u\rVert$ |
+| 3 | Normalize that opposite direction so it has length $1$. | $\displaystyle \vec u=-\frac{(1,8,6)}{\sqrt{1^2+8^2+6^2}}$ |
+| 4 | Check the length and evaluate the original expression. | $\vec u\cdot\vec u=1$ and $x+8y+6z=(1,8,6)\cdot\vec u$ |
+
+## Step 1: Find the coefficient vector and its length
+
+The coefficients of $x,y,z$ form the vector $(1,8,6)$. Its length will determine the smallest possible value of the expression.
+
+```sage
+var('x y z t')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+expression = x + 8*y + 6*z
+constraint = x^2 + y^2 + z^2 == 1
+show_step(r"Problem data", expression, constraint)
+```
+
+```sage
+a = vector(QQ, [1, 8, 6])
+norm_sq = a.dot_product(a)
+norm_a = sqrt(norm_sq)
+show_step(r"Compute the coefficient-vector length", a, norm_sq, norm_a)
+```
+
+## Step 2: Identify the direction that gives the minimum
+
+For a unit vector $\vec u$, the dot product $(1,8,6)\cdot\vec u$ is at least $-\lVert(1,8,6)\rVert\lVert\vec u\rVert$. Since $\lVert\vec u\rVert=1$, the lower bound is $-\lVert(1,8,6)\rVert$. It is reached when $\vec u$ points directly opposite to $(1,8,6)$.
+
+```sage
+lower_bound = -norm_a
+show_step(r"Find the lower bound", lower_bound)
+```
+
+## Step 3: Normalize the opposite direction
+
+The vector opposite to $(1,8,6)$ is $-(1,8,6)$. Dividing by its length makes it a unit vector, so it reaches the lower bound while meeting the constraint.
+
+```sage
+target = (-1/norm_a)*a
+show_step(r"Normalize the opposite direction", target, target[0], target[1], target[2])
+```
+
+We can see the optimization on a graph by plotting the expression against the alignment with $(1,8,6)$. The horizontal coordinate is that alignment, which ranges from $-1$ to $1$ for unit vectors. The marked point is the direction found above.
+
+```sage
+t_answer = (a.dot_product(target)/norm_a).simplify_full()
+value_answer = a.dot_product(target).simplify_full()
+g = plot(norm_a*t, (t, -1, 1), color="navy", thickness=3)
+g += point((t_answer, value_answer), color="red", size=60)
+g += text(r"$\mathrm{minimum}$", (t_answer + QQ(1)/5, value_answer + 1), color="red")
+g.axes_labels([r"$t$", r"$x+8y+6z$"])
+g.show()
+```
+
+The graph shows the smallest value at alignment $t=-1$, meaning the unit vector points exactly opposite to $(1,8,6)$.
+
+## Step 4: Verify the vector and the minimum
+
+Check that the chosen vector has length $1$, then evaluate the original expression using the dot product.
+
+```sage
+unit_check = target.dot_product(target).simplify_full()
+min_check = a.dot_product(target).simplify_full()
+show_step(r"Verify the length and evaluate the expression", unit_check, min_check)
+```
+
+## Summary
+
+The three entries are the coordinates of the unit vector pointing opposite to $(1,8,6)$:
+$$
+\vec u=
+\begin{bmatrix}
+-\dfrac{1}{\sqrt{101}}\\[4pt]
+-\dfrac{8}{\sqrt{101}}\\[4pt]
+-\dfrac{6}{\sqrt{101}}
+\end{bmatrix}.
+$$
+The minimum value of $x+8y+6z$ is $-\sqrt{101}$, attained at this vector.
+
+### What you learned
+
+- A linear expression in the coordinates can be written as a dot product.
+- The minimum dot product with a unit vector occurs in the direction opposite the coefficient vector.
+- Normalizing the opposite coefficient vector gives a unit vector, which SageMath can verify exactly.
+
+### Watch out for
+
+Do not stop at the opposite coefficient vector: it must also be normalized to have length $1$.
+
+```sage
+ANSWERS = [target[0], target[1], target[2]]
+FINAL_ANSWER = {'value': min_check, 'points': [tuple(target)]}
+show_step(r"Final outputs", ANSWERS[0], ANSWERS[1], ANSWERS[2], FINAL_ANSWER["value"], vector(FINAL_ANSWER["points"][0]))
+```
+
+baseline: accepted, verifier unverifiable, answers ['-1/101*sqrt(101)', '-8/101*sqrt(101)', '-6/101*sqrt(101)'], error None

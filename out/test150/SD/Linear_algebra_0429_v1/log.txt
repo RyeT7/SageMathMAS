@@ -1,0 +1,262 @@
+# Gram–Schmidt for a Pair of Matrices
+
+## What you will learn
+
+- You will be able to apply Gram–Schmidt to matrices using the trace inner product.
+- You will be able to normalize the resulting orthogonal matrices.
+- You will be able to check that the final matrices are an orthonormal basis.
+
+This skill matters whenever you need to turn a set of spanning vectors into perpendicular unit vectors, including when the vectors are matrices.
+
+## The big idea
+
+When you walk toward a shop, part of your route might be forward along the sidewalk, and part might be a side-step. If a route is $7$ steps east and $3$ steps north, removing the eastward part leaves the $3$-step northward side-step.
+
+The route’s forward part = $\dfrac{\langle M_2,M_1\rangle}{\langle M_1,M_1\rangle}M_1$.  
+The side-step after removing it = $M_2-\dfrac{\langle M_2,M_1\rangle}{\langle M_1,M_1\rangle}M_1$.
+
+This walking scene does not cover how the trace inner product computes the forward part, or how to rescale the matrices to have length $1$.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Make the first matrix have length $1$. | $Q_1=\dfrac{M_1}{\sqrt{\langle M_1,M_1\rangle}}$ |
+| 2 | Remove the part of $M_2$ pointing along $M_1$. | $U_2=M_2-\dfrac{\langle M_2,M_1\rangle}{\langle M_1,M_1\rangle}M_1$ |
+| 3 | Make the remaining matrix have length $1$ and check the result. | $Q_2=\dfrac{U_2}{\sqrt{\langle U_2,U_2\rangle}}$ |
+
+## Step 1: Set up the matrices and inner product
+
+The trace inner product is the sum of the products of corresponding entries. We define it once so SageMath can use it throughout the calculation.
+
+```sage
+def show_step(label, *values):
+    display(Math(label))
+    for value in values:
+        display(Math(latex(value)))
+def inner(A, B):
+    return (A.transpose() * B).trace()
+M1 = matrix(QQ, [[1, 1], [1, 1]])
+M2 = matrix(QQ, [[-4, 0], [0, -1]])
+show_step(r"\text{Input matrices } M_1 \text{ and } M_2", M1, M2)
+```
+
+## Step 2: Normalize the first matrix
+
+We compute the length of $M_1$ using the given inner product, then divide by that length.
+
+```sage
+norm1_sq = inner(M1, M1)
+Q1 = matrix(SR, M1) / sqrt(norm1_sq)
+show_step(r"\text{Length squared, length, and normalized first matrix}", norm1_sq, sqrt(norm1_sq), Q1)
+```
+
+## Step 3: Remove the part of $M_2$ along $M_1$
+
+This is the side-step in the walking story: subtract the component of $M_2$ that points along $M_1$. Then compute the length of what remains.
+
+```sage
+coefficient = inner(M2, M1) / norm1_sq
+U2 = matrix(SR, M2) - coefficient * matrix(SR, M1)
+norm2_residual_sq = inner(U2, U2).simplify_full()
+show_step(r"\text{Projection coefficient, orthogonal remainder, and its length squared}", coefficient, U2, norm2_residual_sq)
+```
+
+## Step 4: Normalize the remainder and check
+
+Divide the remainder by its length to get $Q_2$. The checks confirm that both matrices have length $1$ and are perpendicular.
+
+```sage
+Q2 = U2 / sqrt(norm2_residual_sq)
+check_Q1 = inner(Q1, Q1).simplify_full()
+check_Q2 = inner(Q2, Q2).simplify_full()
+check_orthogonal = inner(Q1, Q2).simplify_full()
+show_step(r"\text{Second normalized matrix}", Q2)
+show_step(r"\text{Checks: } \langle Q_1,Q_1\rangle,\ \langle Q_2,Q_2\rangle,\ \langle Q_1,Q_2\rangle", check_Q1, check_Q2, check_orthogonal)
+```
+
+## View the input and answer directions
+
+The figure represents the two original matrices by their coordinates along the orthonormal directions $Q_1$ and $Q_2$. Look for the original vectors $M_1$ and $M_2$, alongside the marked and labelled unit directions that form the answer basis.
+
+```sage
+m1x, m1y = inner(M1, Q1), inner(M1, Q2)
+m2x, m2y = inner(M2, Q1), inner(M2, Q2)
+q1x, q1y = inner(Q1, Q1), inner(Q1, Q2)
+q2x, q2y = inner(Q2, Q1), inner(Q2, Q2)
+g = arrow((0, 0), (m1x, m1y), color="blue") + arrow((0, 0), (m2x, m2y), color="red")
+g += arrow((0, 0), (q1x, q1y), color="green") + arrow((0, 0), (q2x, q2y), color="green")
+g += text(r"$M_1$", (m1x, m1y + QQ(1)/5), color="blue") + text(r"$M_2$", (m2x, m2y + QQ(1)/5), color="red")
+g += text(r"$Q_1$", (q1x + QQ(1)/10, q1y + QQ(1)/10), color="green") + text(r"$Q_2$", (q2x + QQ(1)/10, q2y + QQ(1)/10), color="green")
+g.axes_labels([r"$Q_1$ coordinate", r"$Q_2$ coordinate"])
+g.show(aspect_ratio=1)
+```
+
+The two green arrows mark the orthonormal basis directions. The red vector has a component along the blue direction; Gram–Schmidt removes that component to produce the second green direction.
+
+## Summary
+
+The orthonormal basis is
+$$
+\left\{
+\begin{bmatrix}
+\frac{1}{2} & \frac{1}{2}\\
+\frac{1}{2} & \frac{1}{2}
+\end{bmatrix},
+\begin{bmatrix}
+-\frac{11}{2\sqrt{43}} & \frac{5}{2\sqrt{43}}\\
+\frac{5}{2\sqrt{43}} & \frac{1}{2\sqrt{43}}
+\end{bmatrix}
+\right\}.
+$$
+
+### What you learned
+
+- You will be able to apply Gram–Schmidt using the trace inner product.
+- You will be able to subtract the projection onto the first matrix.
+- You will be able to normalize the orthogonal remainder.
+- You will be able to check the unit-length and perpendicularity conditions.
+
+### Watch out for
+
+Do not normalize $M_2$ before removing its component along $M_1$. First make the matrices orthogonal; then normalize the remainder.
+
+```sage
+ANSWERS = [Q1[0, 0], Q1[0, 1], Q1[1, 0], Q1[1, 1], Q2[0, 0], Q2[0, 1], Q2[1, 0], Q2[1, 1]]
+FINAL_ANSWER = [Q1, Q2]
+show_step(r"\text{Final orthonormal basis}", *FINAL_ANSWER)
+show_step(r"\text{Entries for the eight blanks, in order}", *ANSWERS)
+```
+# Gram–Schmidt for a Pair of Matrices
+
+## What you will learn
+
+- You will be able to apply Gram–Schmidt to matrices using the trace inner product.
+- You will be able to normalize the resulting orthogonal matrices.
+- You will be able to check that the final matrices are an orthonormal basis.
+
+This skill matters whenever you need to turn a set of spanning vectors into perpendicular unit vectors, including when the vectors are matrices.
+
+## The big idea
+
+When you walk toward a shop, part of your route might be forward along the sidewalk, and part might be a side-step. If a route is $7$ steps east and $3$ steps north, removing the eastward part leaves the $3$-step northward side-step.
+
+The route’s forward part = $\dfrac{\langle M_2,M_1\rangle}{\langle M_1,M_1\rangle}M_1$.  
+The side-step after removing it = $M_2-\dfrac{\langle M_2,M_1\rangle}{\langle M_1,M_1\rangle}M_1$.
+
+This walking scene does not cover how the trace inner product computes the forward part, or how to rescale the matrices to have length $1$.
+
+## Approach
+
+| Step | What we do (plain words) | In math (LaTeX) |
+|---|---|---|
+| 1 | Make the first matrix have length $1$. | $Q_1=\dfrac{M_1}{\sqrt{\langle M_1,M_1\rangle}}$ |
+| 2 | Remove the part of $M_2$ pointing along $M_1$. | $U_2=M_2-\dfrac{\langle M_2,M_1\rangle}{\langle M_1,M_1\rangle}M_1$ |
+| 3 | Make the remaining matrix have length $1$ and check the result. | $Q_2=\dfrac{U_2}{\sqrt{\langle U_2,U_2\rangle}}$ |
+
+## Step 1: Set up the matrices and inner product
+
+The trace inner product is the sum of the products of corresponding entries. We define it once so SageMath can use it throughout the calculation.
+
+```sage
+def show_step(label, *values):
+    display(Math(label))
+    for value in values:
+        display(Math(latex(value)))
+def inner(A, B):
+    return (A.transpose() * B).trace()
+M1 = matrix(QQ, [[1, 1], [1, 1]])
+M2 = matrix(QQ, [[-4, 0], [0, -1]])
+show_step(r"\text{Input matrices } M_1 \text{ and } M_2", M1, M2)
+```
+
+## Step 2: Normalize the first matrix
+
+We compute the length of $M_1$ using the given inner product, then divide by that length.
+
+```sage
+norm1_sq = inner(M1, M1)
+Q1 = matrix(SR, M1) / sqrt(norm1_sq)
+show_step(r"\text{Length squared, length, and normalized first matrix}", norm1_sq, sqrt(norm1_sq), Q1)
+```
+
+## Step 3: Remove the part of $M_2$ along $M_1$
+
+This is the side-step in the walking story: subtract the component of $M_2$ that points along $M_1$. Then compute the length of what remains.
+
+```sage
+coefficient = inner(M2, M1) / norm1_sq
+U2 = matrix(SR, M2) - coefficient * matrix(SR, M1)
+norm2_residual_sq = inner(U2, U2).simplify_full()
+show_step(r"\text{Projection coefficient, orthogonal remainder, and its length squared}", coefficient, U2, norm2_residual_sq)
+```
+
+## Step 4: Normalize the remainder and check
+
+Divide the remainder by its length to get $Q_2$. The checks confirm that both matrices have length $1$ and are perpendicular.
+
+```sage
+Q2 = U2 / sqrt(norm2_residual_sq)
+check_Q1 = inner(Q1, Q1).simplify_full()
+check_Q2 = inner(Q2, Q2).simplify_full()
+check_orthogonal = inner(Q1, Q2).simplify_full()
+show_step(r"\text{Second normalized matrix}", Q2)
+show_step(r"\text{Checks: } \langle Q_1,Q_1\rangle,\ \langle Q_2,Q_2\rangle,\ \langle Q_1,Q_2\rangle", check_Q1, check_Q2, check_orthogonal)
+```
+
+## View the input and answer directions
+
+The figure represents each matrix by its coordinates along the orthonormal directions $Q_1$ and $Q_2$. Look for the original matrices and the labelled unit directions that form the answer basis.
+
+```sage
+m1x, m1y = inner(M1, Q1), inner(M1, Q2)
+m2x, m2y = inner(M2, Q1), inner(M2, Q2)
+q1x, q1y = inner(Q1, Q1), inner(Q1, Q2)
+q2x, q2y = inner(Q2, Q1), inner(Q2, Q2)
+g = arrow((0, 0), (m1x, m1y), color="blue") + arrow((0, 0), (m2x, m2y), color="red")
+g += arrow((0, 0), (q1x, q1y), color="green") + arrow((0, 0), (q2x, q2y), color="green")
+g += text(r"$M_1$", (m1x, m1y + QQ(1)/5), color="blue") + text(r"$M_2$", (m2x, m2y + QQ(1)/5), color="red")
+g += text(r"$Q_1$", (q1x + QQ(1)/10, q1y + QQ(1)/10), color="green") + text(r"$Q_2$", (q2x + QQ(1)/10, q2y + QQ(1)/10), color="green")
+g.axes_labels([r"$Q_1$ coordinate", r"$Q_2$ coordinate"])
+g.show(aspect_ratio=1)
+```
+
+The two green arrows mark the orthonormal basis directions. The original matrices lie in the same subspace, and Gram–Schmidt produces the perpendicular green directions.
+
+## Summary
+
+The orthonormal basis is
+$$
+\left\{
+\begin{bmatrix}
+\frac{1}{2} & \frac{1}{2}\\
+\frac{1}{2} & \frac{1}{2}
+\end{bmatrix},
+\begin{bmatrix}
+-\frac{11}{2\sqrt{43}} & \frac{5}{2\sqrt{43}}\\
+\frac{5}{2\sqrt{43}} & \frac{1}{2\sqrt{43}}
+\end{bmatrix}
+\right\}.
+$$
+
+For the final check, each matrix is represented as a vector in $\mathbb{R}^4$ by listing its entries row by row. This representation preserves the trace inner product.
+
+### What you learned
+
+- You will be able to apply Gram–Schmidt using the trace inner product.
+- You will be able to subtract the projection onto the first matrix.
+- You will be able to normalize the orthogonal remainder.
+- You will be able to check the unit-length and perpendicularity conditions.
+
+### Watch out for
+
+Do not normalize $M_2$ before removing its component along $M_1$. First make the matrices orthogonal; then normalize the remainder.
+
+```sage
+ANSWERS = [Q1[0, 0], Q1[0, 1], Q1[1, 0], Q1[1, 1], Q2[0, 0], Q2[0, 1], Q2[1, 0], Q2[1, 1]]
+FINAL_ANSWER = [vector(SR, [Q1[i, j] for i in range(2) for j in range(2)]), vector(SR, [Q2[i, j] for i in range(2) for j in range(2)])]
+show_step(r"\text{Final orthonormal basis, written as vectors in } \mathbb{R}^4", *FINAL_ANSWER)
+show_step(r"\text{Entries for the eight blanks, in order}", *ANSWERS)
+```
+
+repair: accepted, verifier verified, answers ['1/2', '1/2', '1/2', '1/2', '-11/86*sqrt(43)', '5/86*sqrt(43)', '5/86*sqrt(43)', '1/86*sqrt(43)'], error None

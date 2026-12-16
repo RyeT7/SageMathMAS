@@ -1,0 +1,106 @@
+# Measuring the Length of a Parametric Curve
+
+## What you will learn
+
+- You will be able to find the velocity of a parametrized curve.
+- You will be able to turn velocity into speed and use it to calculate curve length.
+- You will be able to use SageMath to check and display each step.
+
+This skill matters when a path bends through space: its length depends on the route taken, not just the gap between its endpoints.
+
+## The big idea
+
+When you walk through a busy food court, the distance you travel is the route you actually take, not a shortcut between the ends. If you walk at $3$ meters per second for $2$ seconds, you cover $6$ meters.
+
+- Route distance traveled $=$ $$L=\int_0^3 \left\|\frac{d}{dt}\left\langle e^{t/9}\cos(t/9),e^{t/9}\sin(t/9),e^{t/9}\right\rangle\right\|\,dt$$
+- Walking pace at time $t$ $=$ $$\|\vec r'(t)\|$$
+
+The walking picture does not explain how to differentiate the three coordinate formulas.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Differentiate each coordinate to get the velocity vector. | $$\vec r'(t)$$ |
+| 2 | Walking pace: combine the coordinate rates into one speed. | $$\|\vec r'(t)\|$$ |
+| 3 | Total route distance: add the speed over the parameter interval. | $$L=\int_0^3 \|\vec r'(t)\|\,dt$$ |
+
+## Step 1: Differentiate the curve
+
+Differentiate each coordinate with respect to $t$. Together, the derivatives form the velocity vector.
+
+```sage
+var('t')
+assume(t, 'real')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Parameter", t)
+```
+
+```sage
+r = vector([exp(t/9)*cos(t/9), exp(t/9)*sin(t/9), exp(t/9)])
+rprime = vector([diff(component, t) for component in r])
+show_step(r"Differentiate each coordinate", r, rprime)
+```
+
+## Step 2: Find the speed
+
+The speed is the length of the velocity vector. Square its three components, add them, and take the square root.
+
+```sage
+speed_sq = sum(component^2 for component in rprime).trig_reduce().simplify_full()
+speed = sqrt(speed_sq).simplify_full()
+show_step(r"Combine the coordinate rates and take the square root", speed_sq, speed)
+```
+
+## Step 3: Accumulate speed over the interval
+
+Integrating speed from $t=0$ to $t=3$ gives the total length of the curve.
+
+```sage
+length = integral(speed, t, 0, 3).simplify_full()
+show_step(r"Integrate the speed from $0$ to $3$", speed, length)
+```
+
+## View the curve
+
+The figure shows the curve projected onto the $xy$-plane, so it shows the turning shape but not the height coordinate. Look for the marked endpoints and the total length label.
+
+```sage
+start_xy = (r[0].subs(t=0), r[1].subs(t=0))
+end_xy = (r[0].subs(t=3), r[1].subs(t=3))
+curve_plot = parametric_plot((r[0], r[1]), (t, 0, 3), color="navy")
+curve_plot += point(start_xy, color="red", size=35)
+curve_plot += point(end_xy, color="red", size=35)
+curve_plot += text(r"$t=0$", start_xy, color="red")
+curve_plot += text(r"$t=3$", end_xy, color="red")
+curve_plot += text(r"$L = " + latex(length) + r"$", (0.65, 0.65), color="darkgreen")
+curve_plot.axes_labels([r"$x(t)$", r"$y(t)$"])
+curve_plot.show()
+```
+
+The projection shows the curve’s motion in the first two coordinates. The length label comes from the full three-dimensional speed, including the third coordinate.
+
+## Summary
+
+The curve’s length is $$L=\sqrt{3}\left(e^{1/3}-1\right).$$
+
+### What you learned
+
+- You can differentiate the coordinate functions to find the velocity vector.
+- You can find speed by taking the length of that vector.
+- You can integrate speed over the parameter interval to get curve length.
+
+### Watch out for
+
+Do not leave out the third coordinate when finding the speed, even if you are viewing a two-dimensional projection.
+
+```sage
+ANSWERS = [length]
+FINAL_ANSWER = length
+show_step(r"Final answer", FINAL_ANSWER)
+```
+
+baseline: accepted, verifier verified, answers ['sqrt(3)*e^(1/3) - sqrt(3)'], error None

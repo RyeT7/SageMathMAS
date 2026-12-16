@@ -1,0 +1,105 @@
+# Mixed Partial Derivatives in SageMath
+
+## What you will learn
+
+- You will be able to differentiate a function of two variables in a specified order.
+- You will be able to track how the inside expression affects each derivative.
+- You will be able to use SageMath to check mixed partial derivatives.
+
+This skill matters whenever a quantity depends on multiple inputs: changing the order of the inputs can change the result.
+
+## The big idea
+
+In a game, one kind of move adds 3 points, while another kind takes away 1 point. Two moves of the first kind add 6 points, and one move of the second kind takes away 1 point.
+
+When a power depends on a changing quantity, differentiating with respect to an input brings along the rate at which that quantity changes.
+
+- The score change for an $x$-move corresponds to $\frac{\partial}{\partial x}(3x-y)=3$.
+- The score change for a $y$-move corresponds to $\frac{\partial}{\partial y}(3x-y)=-1$.
+
+The game story accounts for how $3x-y$ changes, but not for differentiating its seventh power or for keeping track of derivative order.
+
+## Approach
+
+Read a mixed derivative from right to left: the rightmost variable is the first one you differentiate with respect to.
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Carry along the inner-expression rate as we differentiate in the order $x$, then $y$. | $\frac{\partial}{\partial y}\left(\frac{\partial}{\partial x}(3x-y)^7\right)$ |
+| 2 | Differentiate in the order $x$, then $y$, then $x$. | $\frac{\partial}{\partial x}\left(\frac{\partial}{\partial y}\left(\frac{\partial}{\partial x}(3x-y)^7\right)\right)$ |
+| 3 | Differentiate in the order $y$, then $x$, then $x$. | $\frac{\partial}{\partial x}\left(\frac{\partial}{\partial x}\left(\frac{\partial}{\partial y}(3x-y)^7\right)\right)$ |
+
+## Step 1: Differentiate with respect to $x$, then $y$
+
+The inner expression changes at rate $3$ with respect to $x$ and at rate $-1$ with respect to $y$. Apply those rates as you differentiate.
+
+```sage
+var('x y')
+f = (3*x - y)^7
+fx = diff(f, x)
+fxy = diff(fx, y)
+show_step(r"Differentiate first with respect to $x$, then $y$", f, fx, fxy)
+```
+
+The final displayed expression is the answer to blank (1).
+
+## Step 2: Differentiate with respect to $x$, then $y$, then $x$
+
+The derivative notation is read from right to left, so differentiate the result from Step 1 once more with respect to $x$.
+
+```sage
+fxyx = diff(fxy, x)
+show_step(r"Differentiate once more with respect to $x$", fxy, fxyx)
+```
+
+The final displayed expression is the answer to blank (2).
+
+## Step 3: Differentiate with respect to $y$, then $x$, then $x$
+
+This order starts with a $y$-derivative instead. The factor from differentiating the inside expression with respect to $y$ is negative.
+
+```sage
+fy = diff(f, y)
+fyx = diff(fy, x)
+fyxx = diff(fyx, x)
+show_step(r"Differentiate first with respect to $y$, then twice with respect to $x$", fy, fyx, fyxx)
+```
+
+The final displayed expression is the answer to blank (3). Its sign differs from the answer in Step 2 because the first derivative is with respect to $y$.
+
+## See the derivatives on a slice
+
+The figure shows the original function and the three requested derivatives along the slice $y=0$. Look near the marked origin to check that all four plotted values are zero there.
+
+```sage
+g = plot(f.subs(y=0), (x, -QQ(1)/10, QQ(1)/10), color="gray", legend_label=r"$f(x,0)$")
+g += plot(fxy.subs(y=0), (x, -QQ(1)/10, QQ(1)/10), color="blue", legend_label=r"$f_{xy}(x,0)$")
+g += plot(fxyx.subs(y=0), (x, -QQ(1)/10, QQ(1)/10), color="green", legend_label=r"$f_{xyx}(x,0)$")
+g += plot(fyxx.subs(y=0), (x, -QQ(1)/10, QQ(1)/10), color="red", legend_label=r"$f_{yxx}(x,0)$")
+g += point((0, 0), color="black", size=35, legend_label=r"check $(0,0)$")
+g.axes_labels([r"$x$", r"Value when $y=0$"])
+g.show()
+```
+
+The curves show how the requested derivatives vary along this slice. The two third-derivative curves have opposite signs, reflecting the different orders of differentiation.
+
+## Summary
+
+The final SageMath list below gives the three answers in blank order: entry 1 answers blank (1), entry 2 answers blank (2), and entry 3 answers blank (3).
+
+### What you learned
+
+- A derivative of a power of an inner expression carries along the rate of change of that inner expression.
+- Mixed derivative notation is applied from right to left.
+- SageMath can show each intermediate derivative as well as the final results.
+
+### Watch out for
+
+The most common mistake is to differentiate in the order the variables are written from left to right. Start with the rightmost variable instead.
+
+```sage
+ANSWERS = [fxy, fxyx, fyxx]
+show_step(r"Answers for blanks $(1)$, $(2)$, and $(3)$", *ANSWERS)
+```
+
+baseline: accepted, verifier unverifiable, answers ['-126*(3*x - y)^5', '-1890*(3*x - y)^4', '-1890*(3*x - y)^4'], error None

@@ -1,0 +1,154 @@
+# Solving a Nonhomogeneous Linear Differential Equation
+
+## What you will learn
+
+- You will be able to split a forcing term into simpler parts and build a particular solution.
+- You will be able to find the homogeneous solution using the characteristic equation.
+- You will be able to combine and check the particular and homogeneous solutions.
+
+These methods matter because many differential equations become manageable when you separate their different contributions and then combine the results.
+
+## The big idea
+
+Imagine two taps filling the same bucket. If one gives $5$ liters and the other gives $2$ liters, the bucket gets $7$ liters. When contributions add, their combined effect is the sum of the separate effects.
+
+- The two contributions together = $10x+3e^{-x}$.
+- The responses to those contributions add = $L[y_1+y_2]=L[y_1]+L[y_2]$, where $L[y]=y^{\,\prime\prime}+4y^{\,\prime}+5y$.
+
+This story explains why we can add particular solutions; it does not explain how to find the homogeneous solution.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Separate the forcing into simpler contributions. | $10x+3e^{-x}$ |
+| 2 | Find a particular solution for each contribution and add them. | $L[y_p]=10x+3e^{-x}$ |
+| 3 | Find the homogeneous solution from the characteristic roots. | $r^2+4r+5=0$ |
+| 4 | Combine the solutions and check the equation. | $y=y_p+y_h$ |
+
+## Step 1: Set up a particular-solution trial
+
+The forcing has a polynomial part and an exponential part. Try a linear polynomial plus an exponential with the same exponent, using unknown coefficients.
+
+```sage
+var('x a b c r c1 c2')
+show_step(r"Symbols for the independent variable, coefficients, roots, and constants", x, a, b, c, r, c1, c2)
+```
+
+Apply the differential operator to the trial expression. We will match its polynomial and exponential contributions with the forcing.
+
+```sage
+trial = a*x + b + c*exp(-x)
+L_trial = (diff(trial, x, 2) + 4*diff(trial, x) + 5*trial).simplify_full()
+show_step(r"Trial and its image under $L$", trial, L_trial, 10*x + 3*exp(-x))
+```
+
+The polynomial part must match $10x$, and the exponential part must match $3e^{-x}$. This gives three simple coefficient equations.
+
+```sage
+poly_part = L_trial - 2*c*exp(-x)
+show_step(r"Match the polynomial and exponential contributions", poly_part.coefficient(x, 1) == 10, poly_part.subs(x=0) == 0, 2*c == 3)
+```
+
+## Step 2: Find the particular solution
+
+First match the coefficient of $x$, then use it to find the constant term of the polynomial.
+
+```sage
+lines_a = isolate(5*a == 10, a)
+a_val = lines_a[-1].rhs()
+lines_b = isolate((4*a + 5*b == 0).subs(a=a_val), b)
+b_val = lines_b[-1].rhs()
+show_step(r"Match the coefficient of $x$", *lines_a)
+show_step(r"Find the polynomial constant", *lines_b)
+```
+
+Now match the exponential coefficient and substitute all three values into the trial.
+
+```sage
+lines_c = isolate(2*c == 3, c)
+c_val = lines_c[-1].rhs()
+yp = trial.subs({a: a_val, b: b_val, c: c_val})
+show_step(r"Match the exponential coefficient", *lines_c)
+show_step(r"Particular solution", yp)
+```
+
+## Check the particular solution
+
+Before plotting, we have the two sides of the differential equation evaluated using the particular solution. In the figure, look for the two curves lying on top of each other; the marked point shows one specific check.
+
+```sage
+lhs_verified = (diff(yp, x, 2) + 4*diff(yp, x) + 5*yp).simplify_full()
+rhs = 10*x + 3*exp(-x)
+show_step(r"Left and right sides after substitution", lhs_verified, rhs)
+```
+
+```sage
+check_y = rhs.subs(x=0)
+g = plot(lhs_verified, (x, -1, 2), color='blue', legend_label=r"$y_p''+4y_p'+5y_p$") + plot(rhs, (x, -1, 2), color='orange', linestyle='--', legend_label=r"$10x+3e^{-x}$") + point((0, check_y), color='red', size=35) + text(r"$\mathrm{check}$", (0, check_y + 1), color='red')
+g.axes_labels([r"$x$", r"$\mathrm{value}$"])
+g.show()
+```
+
+The curves coincide, as they should when the particular solution is substituted into the equation. The marked point is the shared value when $x=0$.
+
+## Step 3: Find the homogeneous solution
+
+For the homogeneous equation, the characteristic polynomial is formed by replacing each derivative with a power of $r$. Its roots determine the exponential and trigonometric parts of the solution.
+
+```sage
+char_poly = r^2 + 4*r + 5
+char_roots = char_poly.roots(r, ring=QQbar)
+show_step(r"Characteristic polynomial and its roots", char_poly, char_roots)
+```
+
+The roots have real part $-2$ and imaginary parts $1$ and $-1$. Therefore the homogeneous solution uses $e^{-2x}$ multiplied by a linear combination of $\cos(x)$ and $\sin(x)$.
+
+```sage
+yh = exp(-2*x)*(c1*cos(x) + c2*sin(x))
+show_step(r"Homogeneous solution", yh)
+```
+
+## Step 4: Combine the solutions
+
+The general solution to the original equation is the sum of the particular solution and the homogeneous solution.
+
+```sage
+y_general = yp + yh
+show_step(r"Add the particular and homogeneous solutions", yp, yh, y_general)
+```
+
+## Answers for the three blanks
+
+```sage
+ANSWERS = [yp, yh, y_general]
+show_step(r"Answers in blank order", *ANSWERS)
+```
+
+## Summary
+
+The three answers, in order, are
+
+$$
+y_p=2x-\frac{8}{5}+\frac{3}{2}e^{-x},
+\qquad
+y_h=e^{-2x}\bigl(c_1\cos(x)+c_2\sin(x)\bigr),
+$$
+
+$$
+y=2x-\frac{8}{5}+\frac{3}{2}e^{-x}
++e^{-2x}\bigl(c_1\cos(x)+c_2\sin(x)\bigr).
+$$
+
+### What you learned
+
+- You can split the forcing $10x+3e^{-x}$ into parts and match their coefficients.
+- You can find the homogeneous solution from the roots of $r^2+4r+5$.
+- You can form the general solution by adding $y_p$ and $y_h$.
+- You can verify a particular solution by substituting it into both sides of the equation.
+
+### Watch out for
+
+Do not confuse the particular solution with the general solution: the general solution must also include the homogeneous solution and its arbitrary constants.
+
+repair: accepted, verifier unverifiable, answers ['2*x + 3/2*e^(-x) - 8/5', '(c1*cos(x) + c2*sin(x))*e^(-2*x)', '(c1*cos(x) + c2*sin(x))*e^(-2*x) + 2*x + 3/2*e^(-x) - 8/5'], error None

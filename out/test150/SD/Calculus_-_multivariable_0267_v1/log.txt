@@ -1,0 +1,116 @@
+# Gradients and Directional Derivatives in SageMath
+
+## What you will learn
+
+- You will be able to compute a gradient from partial derivatives.
+- You will be able to evaluate a gradient at a point.
+- You will be able to normalize a direction vector and use it to find a directional derivative.
+
+These skills help describe how a function changes at a point and how that change depends on the direction you move.
+
+## The big idea
+
+On a walking trail, a sign points one way, and doubling the numbers on the sign still points the same way. The longer numbers do not mean it is a different direction. For example, walking 3 steps east and 4 steps north covers 5 steps; the unit direction is $\frac{3}{5}$ east and $\frac{4}{5}$ north.
+
+- The walking direction corresponds to $\left\langle 1,2\right\rangle$; its unit direction is $\frac{\left\langle 1,2\right\rangle}{\sqrt{5}}$.
+- The change along that direction corresponds to $D_{\boldsymbol{u}}f(1,-1)=\nabla f(1,-1)\cdot\frac{\left\langle 1,2\right\rangle}{\sqrt{5}}$.
+
+The walking story does not show how to calculate $\nabla f$ from $f$.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find both partial derivatives and form the gradient. | $\nabla f(x,y)=\left\langle \frac{\partial f}{\partial x},\frac{\partial f}{\partial y}\right\rangle$ |
+| 2 | Evaluate the gradient at the given point. | $\nabla f(1,-1)$ |
+| 3 | Which way along the trail? Normalize the given direction and take a dot product. | $\boldsymbol{u}=\frac{\left\langle 1,2\right\rangle}{\sqrt{5}}$, $\quad D_{\boldsymbol{u}}f(1,-1)=\nabla f(1,-1)\cdot\boldsymbol{u}$ |
+
+We first set up the symbols and the function in SageMath.
+
+```sage
+x, y = var('x y')
+def show_step(label, *values):
+    display(Math(label))
+    for value in values:
+        display(Math(latex(value)))
+f = x*exp(4*y) - y*exp(3*x)
+show_step(r"\text{Declare symbols}", x, y)
+```
+
+### Step 1: Find the gradient
+
+Differentiate with respect to each variable, then place the results in a vector. The first component measures change with respect to $x$, and the second measures change with respect to $y$.
+
+```sage
+fx = diff(f, x)
+fy = diff(f, y)
+grad = vector([fx, fy])
+show_step(r"\text{Partial derivatives and gradient}", fx, fy, grad)
+```
+
+### Step 2: Evaluate the gradient at the point
+
+Substitute the given coordinates into both components. This gives the gradient at the point where the directional derivative is requested.
+
+```sage
+grad_at = vector([fx.subs({x: 1, y: -1}), fy.subs({x: 1, y: -1})])
+show_step(r"\text{Gradient at }(1,-1)", grad_at)
+```
+
+### Step 3: Normalize the direction and compute the directional derivative
+
+A directional derivative uses a unit direction, so divide the given vector by its length. Then take the dot product with the gradient at the point.
+
+```sage
+direction = vector([1, 2])
+unit_direction = direction / sqrt(direction.dot_product(direction))
+rate = grad_at.dot_product(unit_direction).simplify_full()
+show_step(r"\text{Unit direction and directional derivative}", unit_direction, rate)
+```
+
+Before the figure, look for the marked point and the arrow showing the direction of travel. The contour curves show levels of the function; the arrow starts at $(1,-1)$ and points along the unit direction.
+
+```sage
+g = contour_plot(f, (x, 0.3, 1.7), (y, -1.7, 0.2), contours=12, fill=False)
+g += point((1, -1), color="red", size=35)
+g += arrow((1, -1), (1 + unit_direction[0], -1 + unit_direction[1]), color="green")
+g += text(r"$(1,-1)$", (0.83, -1.2), color="red")
+g += text(r"$\mathbf{u}$", (1.42, -0.35), color="green")
+g.axes_labels([r"$x$", r"$y$"])
+g.show()
+```
+
+## Summary
+
+The gradient is
+$$
+\nabla f(x,y)=\left\langle e^{4y}-3ye^{3x},\;4xe^{4y}-e^{3x}\right\rangle.
+$$
+
+At the specified point, the gradient is
+$$
+\nabla f(1,-1)=\left\langle e^{-4}+3e^3,\;4e^{-4}-e^3\right\rangle.
+$$
+
+The directional derivative in the direction of $\left\langle 1,2\right\rangle$ is
+$$
+D_{\boldsymbol{u}}f(1,-1)=\frac{9e^{-4}+e^3}{\sqrt{5}}.
+$$
+
+### What you learned
+
+- You can find the gradient by calculating the partial derivatives.
+- You can evaluate a vector-valued expression at a point by substituting into each component.
+- You can turn a direction vector into a unit vector by dividing by its length.
+- You can find a directional derivative using a dot product.
+
+### Watch out for
+
+The directional derivative uses a **unit** direction vector. Using $\left\langle 1,2\right\rangle$ directly instead of $\frac{\left\langle 1,2\right\rangle}{\sqrt{5}}$ would give the wrong rate.
+
+```sage
+ANSWERS = [grad, rate]
+show_step(r"\text{Answers}", *ANSWERS)
+```
+
+repair: accepted, verifier unverifiable, answers ['(-3*y*e^(3*x) + e^(4*y), 4*x*e^(4*y) - e^(3*x))', '1/5*(sqrt(5)*e^7 + 9*sqrt(5))*e^(-4)'], error None

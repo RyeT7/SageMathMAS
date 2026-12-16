@@ -1,0 +1,262 @@
+# Finding a Plane and Its $z$-Axis Crossing
+
+## What you will learn
+
+- You will be able to represent points on a plane as a system of linear constraints.
+- You will be able to use a matrix kernel to find a plane equation.
+- You will be able to find and visualize where a plane meets the $z$-axis.
+
+These techniques are useful in geometry, computer graphics, and working with measured data.
+
+## The big idea
+
+When a carpenter sets a flat shelf through three marked spots, each spot must sit exactly on the same shelf. For example, the shelf might need to pass through spots at heights $3$, $14$, and $4$. All three measurements have to fit together.
+
+Each given point imposes a condition on the coefficients of the plane equation. Together, the conditions form a matrix equation, and its kernel gives the coefficients:
+$$
+(-2,-1,3),\;(-1,-2,14),\;(3,-3,4)
+\quad\longrightarrow\quad
+\begin{bmatrix}
+-2&-1&3&1\\
+-1&-2&14&1\\
+3&-3&4&1
+\end{bmatrix}
+\begin{bmatrix}a\\b\\c\\d\end{bmatrix}
+=\begin{bmatrix}0\\0\\0\end{bmatrix}.
+$$
+The shelf story explains how the plane is determined; it does not explain how to find the separate $z$-axis crossing.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Encode the three points as constraints for one plane. | $M(a,b,c,d)^{T}=0$ |
+| 2 | Find a nonzero vector in the matrix kernel. | $(a,b,c,d)^{T}\in\ker(M)$ |
+| 3 | Read the plane equation from that vector. | $ax+by+cz+d=0$ |
+| 4 | Set $x=y=0$ to find and plot the $z$-axis crossing. | $(0,0,z)$ on the plane |
+
+## Step 1: Build the coordinate matrix
+
+For an equation of the form $ax+by+cz+d=0$, each point contributes a row containing its coordinates followed by $1$.
+
+```sage
+var('x y z')
+show_step(r"Plane variables", x, y, z)
+```
+
+```sage
+M = matrix(QQ, [[-2, -1, 3, 1], [-1, -2, 14, 1], [3, -3, 4, 1]])
+show_step(r"Coordinate matrix, rank, and kernel dimension", M, M.rank(), M.right_kernel().dimension())
+```
+
+The matrix has rank $3$ and a one-dimensional kernel. So its nonzero kernel vectors give the coefficients of the unique plane, up to an overall scale.
+
+## Step 2: Find the plane coefficients
+
+Find a kernel vector, then clear its denominators and common factor so the coefficients are easy to read.
+
+```sage
+raw = M.right_kernel().basis()[0]
+den = lcm([q.denominator() for q in raw])
+coef = vector(ZZ, [ZZ(den*q) for q in raw])
+g = gcd(list(coef))
+coef = vector(ZZ, [v//g for v in coef])
+if coef[0] < 0: coef = -coef
+show_step(r"Kernel coefficients and check", coef, M*coef)
+```
+
+The check gives the zero vector, confirming that these coefficients satisfy all three point constraints.
+
+## Step 3: Write the plane equation
+
+The kernel vector lists the coefficients of $x$, $y$, $z$, and the constant term, in that order.
+
+```sage
+plane_lhs = coef[0]*x + coef[1]*y + coef[2]*z
+plane_relation = plane_lhs == -coef[3]
+show_step(r"Plane equation", plane_relation)
+```
+
+## Step 4: Find the crossing and view it
+
+On the $z$-axis, $x=0$ and $y=0$. Substitute those values into the plane equation to find the remaining coordinate.
+
+```sage
+axis_z = -coef[3]/coef[2]
+axis_point = (ZZ(0), ZZ(0), axis_z)
+show_step(r"$z$-axis crossing", axis_point)
+```
+
+Before the figure, look for the plane’s cross-section where $y=0$ and the vertical $z$-axis. The marked point is where that cross-section meets the axis; its plotted coordinates are $(x,z)$.
+
+```sage
+cross = -coef[3]/coef[2] - coef[0]/coef[2]*x
+g = plot(cross, (x, -6, 3), color="navy")
+g += line([(0, -80), (0, 30)], color="gray", linestyle="--")
+g += point((0, axis_z), color="red", size=55)
+g += text("$" + latex((axis_point[0], axis_point[2])) + "$", (0, axis_z), color="red")
+g.axes_labels([r"$x$", r"$z$"])
+g.show()
+```
+
+The blue line is the plane’s cross-section at $y=0$, and the dashed line is the $z$-axis. Their red intersection marks the crossing.
+
+## Summary
+
+The plane equation is
+$$
+7x+18y+z=-29.
+$$
+It crosses the $z$-axis at
+$$
+(0,0,-29).
+$$
+
+### What you learned
+
+- You represented the condition that points lie on a plane as a matrix equation.
+- You used a matrix kernel to find the plane coefficients.
+- You found the $z$-axis crossing by setting $x=y=0$.
+- You plotted a cross-section of the plane to check the crossing visually.
+
+### Watch out for
+
+The kernel vector gives coefficients for an equation equal to zero, such as $7x+18y+z+29=0$. When writing the equation with the variable terms on the left, move the constant term to the right, giving $7x+18y+z=-29$.
+
+```sage
+ANSWERS = [plane_relation, axis_point[0], axis_point[1], axis_point[2]]
+FINAL_ANSWER = [plane_relation, axis_point]
+show_step(r"Final answers", ANSWERS, FINAL_ANSWER)
+```
+# Finding a Plane and Its $z$-Axis Crossing
+
+## What you will learn
+
+- You will be able to turn points on a plane into a linear system.
+- You will be able to use a matrix kernel to find a plane’s coefficients.
+- You will be able to find and visualize where the plane meets the $z$-axis.
+
+These are useful skills in geometry and in applications such as computer graphics, where planes are described by equations.
+
+## The big idea
+
+Imagine setting a flat shelf so that it passes through three marked spots. Each spot has to fit the same shelf. For example, if the shelf passes through spots at heights $3$, $14$, and $4$, all three measurements must fit together.
+
+For this problem, each point imposes a condition on the plane’s coefficients. The conditions form a matrix equation, and a nonzero vector in the matrix kernel gives those coefficients:
+$$
+(-2,-1,3),\;(-1,-2,14),\;(3,-3,4)
+\quad\longrightarrow\quad
+\begin{bmatrix}
+-2&-1&3&1\\
+-1&-2&14&1\\
+3&-3&4&1
+\end{bmatrix}
+\begin{bmatrix}a\\b\\c\\d\end{bmatrix}
+=\begin{bmatrix}0\\0\\0\end{bmatrix}.
+$$
+The shelf story explains how the points determine a plane; it does not explain how to find the plane’s crossing with the $z$-axis.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Turn the three points into constraints. | $M(a,b,c,d)^{T}=0$ |
+| 2 | Find a nonzero vector in the matrix kernel. | $(a,b,c,d)^{T}\in\ker(M)$ |
+| 3 | Read the plane equation from that vector. | $ax+by+cz+d=0$ |
+| 4 | Set $x=y=0$ and find the crossing. | $(0,0,z)$ on the plane |
+
+## Step 1: Build the coordinate matrix
+
+For a plane written as $ax+by+cz+d=0$, each point contributes a row containing its coordinates followed by $1$.
+
+```sage
+var('x y z')
+show_step(r"Plane variables", x, y, z)
+```
+
+```sage
+M = matrix(QQ, [[-2, -1, 3, 1], [-1, -2, 14, 1], [3, -3, 4, 1]])
+show_step(r"Coordinate matrix, rank, and kernel dimension", M, M.rank(), M.right_kernel().dimension())
+```
+
+The matrix has rank $3$ and a one-dimensional kernel. Thus its nonzero kernel vectors give the plane coefficients, up to an overall scale.
+
+## Step 2: Find the plane coefficients
+
+Find a kernel vector, then clear its denominators and common factor. Choosing a positive first coefficient fixes the overall sign.
+
+```sage
+raw = M.right_kernel().basis()[0]
+den = lcm([q.denominator() for q in raw])
+coef = vector(ZZ, [ZZ(den*q) for q in raw])
+g = gcd(list(coef))
+coef = vector(ZZ, [v//g for v in coef])
+if coef[0] < 0: coef = -coef
+show_step(r"Normalized coefficients $(a,b,c,d)$ and constraint check", coef, M*coef)
+```
+
+The check is the zero vector, confirming that the coefficients satisfy all three point constraints.
+
+## Step 3: Write the plane equation
+
+The coefficients are listed in the order for $x$, $y$, $z$, and the constant term.
+
+```sage
+plane_lhs = coef[0]*x + coef[1]*y + coef[2]*z
+plane_relation = plane_lhs == -coef[3]
+show_step(r"Plane equation", plane_relation)
+```
+
+## Step 4: Find and plot the $z$-axis crossing
+
+On the $z$-axis, $x=0$ and $y=0$. Substitute these values into the plane equation to find the $z$-coordinate.
+
+```sage
+axis_z = -coef[3]/coef[2]
+axis_point = (ZZ(0), ZZ(0), axis_z)
+show_step(r"$z$-axis crossing", axis_point)
+```
+
+Before the figure, look for the plane’s cross-section where $y=0$ and the vertical $z$-axis. The red point marks their intersection; the plot uses $(x,z)$ coordinates.
+
+```sage
+cross = -coef[3]/coef[2] - coef[0]/coef[2]*x
+g = plot(cross, (x, -6, 3), color="navy")
+g += line([(0, -80), (0, 30)], color="gray", linestyle="--")
+g += point((0, axis_z), color="red", size=55)
+g += text("$" + latex((axis_point[0], axis_point[2])) + "$", (0, axis_z), color="red")
+g.axes_labels([r"$x$", r"$z$"])
+g.show()
+```
+
+The blue line is the plane’s cross-section at $y=0$, and the dashed line is the $z$-axis. Their marked intersection is the crossing.
+
+## Summary
+
+The plane equation is
+$$
+7x+18y+z=-29.
+$$
+It crosses the $z$-axis at
+$$
+(0,0,-29).
+$$
+
+### What you learned
+
+- You turned the condition that points lie on a plane into a matrix equation.
+- You used a matrix kernel to find the plane’s coefficients.
+- You found the $z$-axis crossing by setting $x=y=0$.
+- You plotted a cross-section to check the crossing visually.
+
+### Watch out for
+
+The kernel vector gives coefficients for an equation equal to zero, such as $7x+18y+z+29=0$. Moving the constant term to the right gives $7x+18y+z=-29$.
+
+```sage
+ANSWERS = [plane_relation, axis_point[0], axis_point[1], axis_point[2]]
+FINAL_ANSWER = [(coef[0], coef[1], coef[2], coef[3], axis_z)]
+show_step(r"Final answers", ANSWERS, FINAL_ANSWER)
+```
+
+repair: accepted, verifier unverifiable, answers ['7*x + 18*y + z == -29', '0', '0', '-29'], error None

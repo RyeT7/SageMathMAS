@@ -1,0 +1,127 @@
+# Using the Chain Rule with Two Changing Inputs
+
+## What you will learn
+
+- You will be able to find how an output changes when two inputs depend on time.
+- You will be able to apply the multivariable chain rule in SageMath.
+- You will be able to check a derivative by plotting the function and a tangent line.
+
+This skill is useful whenever a quantity depends on several things that are changing, such as in motion, science, or economics.
+
+## The big idea
+
+A shopping basket total can change as two prices change. If one price goes up by $2 in an hour and each dollar raises the basket total by $3, that price adds $6 to the basket total in that hour.
+
+Basket total changing over time $= \frac{dz}{dt}$; the two changing inputs $= \frac{dx}{dt}$ and $\frac{dy}{dt}$.
+
+Here, the basket total is $z=(x+y)e^y$, with $x=5t$ and $y=4-t^2$.
+
+The story captures how changes in inputs combine; it does not explain the specific formula $(x+y)e^y$.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find how $z$ changes with each input. | $z_x,\ z_y$ |
+| 2 | Find how each input changes with time. | $\frac{dx}{dt},\ \frac{dy}{dt}$ |
+| 3 | Combine both contributions. Both inputs are changing. | $\frac{dz}{dt}=z_x\frac{dx}{dt}+z_y\frac{dy}{dt}$ |
+| 4 | Substitute the given paths and simplify. | $x=5t,\ y=4-t^2$ |
+
+## Step 1: Differentiate with respect to each input
+
+Treat $x$ and $y$ as separate inputs. Find the partial derivatives of $z$ with respect to each one.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+```
+
+```sage
+var('x y t')
+z = (x + y)*exp(y)
+show_step(r"Model", z)
+```
+
+```sage
+z_x = z.diff(x)
+z_y = z.diff(y)
+show_step(r"Partial derivatives", z_x, z_y)
+```
+
+## Step 2: Find how the inputs change with time
+
+Differentiate each given path with respect to $t$. These are the input changes used in the chain rule.
+
+```sage
+x_path = 5*t
+y_path = 4 - t^2
+dxdt = x_path.diff(t)
+dydt = y_path.diff(t)
+show_step(r"Input changes", dxdt, dydt)
+```
+
+## Step 3: Combine the contributions
+
+Apply the chain rule: the change in $z$ comes from its dependence on both $x$ and $y$. Then substitute the paths from the problem.
+
+```sage
+rate_xy = z_x*dxdt + z_y*dydt
+rate_t = rate_xy.subs({x: x_path, y: y_path})
+show_step(r"Chain rule and substitution", rate_xy, rate_t)
+```
+
+## Step 4: Simplify the derivative
+
+Simplify the substituted expression to obtain $\frac{dz}{dt}$.
+
+```sage
+answer = rate_t.simplify_full().factor()
+show_step(r"Simplified derivative", answer)
+```
+
+## Check the result with a plot
+
+The first plot shows $z$ along the given paths, together with its tangent at $t=0$. Look for the marked point and the tangent there; its slope is the derivative at that time.
+
+```sage
+z_t = z.subs({x: x_path, y: y_path})
+z0 = z_t.subs(t=0)
+slope0 = answer.subs(t=0)
+show_step(r"Function value and slope at $t=0$", z0, slope0)
+curve = plot(z_t, (t, -QQ(3)/20, QQ(3)/20), color="navy")
+tangent_curve = plot(z0 + slope0*t, (t, -QQ(3)/20, QQ(3)/20), color="orange")
+graph = curve + tangent_curve + point((0, z0), color="red", size=35) + text("$\\frac{dz}{dt}=" + latex(slope0) + "$", (QQ(1)/100, z0 + 8), color="black")
+graph.axes_labels([r"$t$", r"$z(t)$"])
+graph.show()
+```
+
+The red point is where $t=0$. The orange line is tangent to the curve there, and the slope label shows the derivative at that point.
+
+## Summary
+
+The answer is
+
+$$
+\frac{dz}{dt}=(2t^3-10t^2-10t+5)e^{4-t^2}.
+$$
+
+### What you learned
+
+- You can find the separate partial derivatives of an output with respect to its inputs.
+- You can differentiate each time-dependent input.
+- You can combine the input contributions using the chain rule.
+- You can use a tangent line to check a derivative at a chosen time.
+
+### Watch out for
+
+Do not omit the contribution from $y$: it appears both in $x+y$ and in $e^y$.
+
+```sage
+ANSWERS = [answer]
+FINAL_ANSWER = answer
+show_step(r"Final answer", FINAL_ANSWER)
+```
+
+repair: accepted, verifier verified, answers ['(2*t^3 - 10*t^2 - 10*t + 5)*e^(-t^2 + 4)'], error None

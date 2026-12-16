@@ -1,0 +1,114 @@
+# Estimating the Error in an Infinite Series
+
+## What you will learn
+
+- You will be able to use the Integral Test remainder estimate to bound the error in a partial sum.
+- You will be able to turn an error tolerance into a threshold for the partial-sum index.
+- You will be able to check which integer index first meets a strict error requirement.
+
+This skill matters when an infinite sum must be approximated with a finite number of terms and you need to know how accurate the approximation is.
+
+## The big idea
+
+Imagine a row of daily snack portions that get smaller each day. You want to estimate all the portions you have not collected yet, and a smooth daily allowance stays above each portion. For example, a 5-cent allowance caps a 4-cent portion.
+
+- The uncollected portions correspond to the tail of \(\displaystyle \sum_{n=2}^{\infty}\frac{1}{n(\ln n)^6}\).
+- The smooth allowance total corresponds to \(\displaystyle \int_n^\infty \frac{1}{x(\ln x)^6}\,dx\).
+
+This story explains how an integral can bound the omitted tail; it does not determine the smallest integer \(n\) for a given tolerance.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the total smooth allowance beyond the partial sum. | \(\displaystyle \int_n^\infty \frac{1}{x(\ln x)^6}\,dx\) |
+| 2 | Left or right of the shop? Use the integral to bound the omitted tail. | \(\displaystyle \lvert s-s_n\rvert\leq \int_n^\infty \frac{1}{x(\ln x)^6}\,dx\) |
+| 3 | Apply the strict tolerance and check the first qualifying integer. | \(\displaystyle \frac{1}{5(\ln n)^5}<0.006\) |
+
+## Step 1: Evaluate the tail integral
+
+The terms come from the decreasing function \(\displaystyle f(x)=\frac{1}{x(\ln x)^6}\). We evaluate its integral from \(n\) to infinity.
+
+```sage
+var('x n s s_n')
+assume(n > 1)
+f = 1/(x*log(x)^6)
+tail_integral = integral(f, x, n, infinity)
+show_step(r"Evaluate the tail integral", f, tail_integral)
+```
+
+The integral gives the bound we will use in the next step.
+
+## Step 2: Bound the approximation error
+
+For a positive, decreasing function, the Integral Test remainder estimate says the omitted tail is no larger than this integral.
+
+```sage
+R_bound = tail_integral
+show_step(r"Integral-test remainder estimate", abs(s - s_n) <= R_bound)
+```
+
+Thus the error bound for part (A) is \(\displaystyle \frac{1}{5(\ln n)^5}\).
+
+## Step 3: Apply the tolerance and find the first integer
+
+We need the bound to be strictly less than \(\displaystyle 0.006=\frac{3}{500}\). Since \(n>1\), the logarithm is positive; rearranging the inequality gives a threshold for \(n\). We then check the integer immediately below the candidate and the candidate itself.
+
+```sage
+target = QQ(6)/100
+threshold = exp((QQ(100)/3)^(QQ(1)/5))
+n_min = floor(N(threshold)) + 1
+show_step(r"Convert the tolerance to a threshold", R_bound < target, log(n)^5 > QQ(100)/3, n > threshold, threshold, N(threshold), n_min)
+```
+
+The threshold is approximately \(\displaystyle 7.51\), so the first integer strictly above it is the candidate \(\displaystyle n=8\).
+
+```sage
+bound_before = R_bound.subs(n=n_min - 1)
+bound_at = R_bound.subs(n=n_min)
+show_step(r"Check the neighboring integers", bound_before, target, bound_at)
+```
+
+The displayed values are in order: the bound at the integer before the candidate, the tolerance, and the bound at the candidate. This comparison verifies that the previous integer fails while the candidate meets the strict requirement.
+
+## Visual check
+
+Look for where the decreasing bound curve falls below the horizontal tolerance line. The marked point shows the first qualifying integer.
+
+```sage
+g = plot(1/(5*log(x)^5), (x, 2, 14), color='blue', legend_label=r"$1/(5(\ln n)^5)$")
+g += plot(target, (x, 2, 14), color='red', legend_label=r"$3/500$")
+g += point((n_min, N(bound_at)), color='black', size=35, legend_label=r"$n_{\min}$")
+g += text(r"$n_{\min}$", (n_min, N(bound_at)), color='black', vertical_alignment='top')
+g.axes_labels([r"$n$", r"$B_n$"])
+g.show()
+```
+
+The marked point is just below the tolerance line. The curve is still above it at the preceding integer, confirming the smallest suitable index.
+
+## Summary
+
+The Integral Test remainder estimate turns the omitted tail into an explicit upper bound. Comparing that bound with the tolerance gives the required index.
+
+### Answers
+
+- Part (A): \(\displaystyle \frac{1}{5(\ln n)^5}\)
+- Part (B): \(\displaystyle 8\)
+
+### What you learned
+
+- You will be able to evaluate the improper integral that bounds a series remainder.
+- You will be able to translate an error tolerance into a threshold for \(n\).
+- You will be able to check the neighboring integers to verify the smallest valid index.
+
+### Watch out for
+
+The requirement is a strict inequality. If the threshold itself were an integer, that integer would not qualify; you would need the next integer.
+
+```sage
+ANSWERS = [R_bound, n_min]
+FINAL_ANSWER = {'value': n_min, 'points': [n_min]}
+show_step(r"Final answers for (A) and (B)", *ANSWERS)
+```
+
+baseline: accepted, verifier unverifiable, answers ['1/5/log(n)^5', '8'], error None

@@ -1,0 +1,149 @@
+# Maximizing Utility with a Time and Spending Budget
+
+## What you will learn
+
+- You will be able to turn the spending rule and the 24-hour day into constraints.
+- You will be able to reduce a constrained optimization problem to a function of one variable.
+- You will be able to use SageMath to differentiate and isolate an optimal work time.
+- You will be able to check the answer for a particular wage.
+
+This skill is useful whenever a choice has to satisfy a budget or time limit as well as a goal.
+
+## The big idea
+
+Imagine using a day's paycheck at a game arcade: working fills your wallet, and each hour at the arcade costs the same amount. At a wage of $16 per hour, one hour of work pays for one hour of play. A higher wage means fewer work hours are needed to pay for the same amount of play.
+
+- Pay earned = play cost: $wx_3=16x_1$.
+- The arcade scene captures the spending rule, not how the utility function ranks sleeping and playing.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Turn pay into play time and use up the day. | $16x_1=wx_3,\quad x_1+x_2+x_3=24$ |
+| 2 | Make the objective easier to differentiate. | Maximize $U^3=x_1^2x_2$ |
+| 3 | Differentiate and isolate the work time. | $f'(x_3)=0$ |
+| 4 | Check that it is a maximum and substitute the given wage. | $x_3^*(w),\quad x_3^*(16)$ |
+
+## Step 1: Use the spending rule and the 24-hour day
+
+Assume the wage is positive. The spending rule tells us how many play hours the work hours can pay for. The rest of the day is spent sleeping.
+
+```sage
+var('x1 x2 x3 w U')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Symbols", x1, x2, x3, w, U)
+```
+
+Use the spending rule to express playing time in terms of working time. Then use the day constraint to express sleeping time.
+
+```sage
+budget = 16*x1 == w*x3
+day = x1 + x2 + x3 == 24
+x1_expr = w*x3/16
+x2_expr = (24 - x3 - x1_expr).simplify_full()
+show_step(r"Constraints and substitutions", budget, day, x1 == x1_expr, x2 == x2_expr)
+```
+
+## Step 2: Write the one-variable objective
+
+For positive utility, maximizing $U$ is equivalent to maximizing $U^3$. The cube removes the fractional exponents, and the constraints let us write the resulting objective using only $x_3$.
+
+```sage
+utility_cube = (x1_expr^2*x2_expr).simplify_full()
+f = utility_cube
+show_step(r"One-variable objective", U^3 == utility_cube, f)
+```
+
+The feasible work times satisfy $0\leq x_3\leq \dfrac{24}{1+w/16}$. At either endpoint, either playing or sleeping is zero, so the utility is zero. For positive $w$, an interior work time gives positive utility.
+
+## Step 3: Differentiate and find the critical work time
+
+Differentiate the one-variable objective. For an interior choice, $w>0$ and $x_3>0$, so we can remove the positive factor from the derivative and solve the remaining linear equation.
+
+```sage
+derivative_f = diff(f, x3).factor()
+show_step(r"Objective and derivative", f, derivative_f)
+```
+
+```sage
+common_factor = (w^2/256)*x3
+reduced_derivative = (derivative_f/common_factor).simplify_full()
+critical_relation = reduced_derivative == 0
+show_step(r"Remove the positive factor", reduced_derivative, critical_relation)
+```
+
+Use `isolate` to solve the linear equation for $x_3$.
+
+```sage
+lines = isolate(critical_relation, x3)
+show_step(r"Isolate the work time", *lines)
+```
+
+```sage
+x3_star = lines[-1].rhs().simplify_full()
+show_step(r"Optimal work time as a function of the wage", x3_star)
+```
+
+The removed factor is positive for interior work times, so the derivative has the sign of the reduced derivative. That reduced derivative is positive before its root and negative after it, confirming that the critical point is a maximum.
+
+Check that the resulting choice is interior: both playing time and sleeping time are positive when $w>0$.
+
+```sage
+x1_star = x1_expr.subs(x3=x3_star).simplify_full()
+x2_star = x2_expr.subs(x3=x3_star).simplify_full()
+show_step(r"Playing and sleeping at the optimum", x1_star, x2_star)
+```
+
+## Step 4: Check the case $w=16$
+
+Substitute the given wage into the general work-time formula.
+
+```sage
+x3_at_16 = x3_star.subs(w=16).simplify_full()
+show_step(r"Optimal work time when the wage is $16$", x3_at_16)
+```
+
+Look for the peak of the utility curve and the marked maximum. The horizontal axis is work hours, and the vertical axis is utility, for a wage of $16$.
+
+```sage
+x1_line = w*x3/16
+x2_line = 24 - x3 - x1_line
+utility_line = x1_line^(QQ(2)/3)*x2_line^(QQ(1)/3)
+utility16 = utility_line.subs(w=16)
+end16 = 24/(1 + 16/16)
+g = plot(utility16, (x3, 0, end16), color="navy")
+g += point((x3_at_16, utility16.subs(x3=x3_at_16)), color="red", size=45)
+g += text(r"$\mathrm{maximum}$", (x3_at_16, utility16.subs(x3=x3_at_16) + 1), color="red")
+g.axes_labels([r"$x_3$", r"$U$"])
+g.show()
+```
+
+The curve reaches its maximum at the work time calculated above. The marked point is the best choice for this wage.
+
+## Summary
+
+For a positive wage, the optimal work time is $x_3^*(w)=\dfrac{256}{w+16}$. When $w=16$, the optimal work time is $x_3^*=8$.
+
+The following list stores the answers in the order of the two blanks.
+
+```sage
+ANSWERS = [x3_star, x3_at_16]
+show_step(r"Answers", *ANSWERS)
+```
+
+### What you learned
+
+- You used the spending rule and time limit to express the choices with one variable.
+- You replaced the utility objective with an equivalent one that was easier to differentiate.
+- You used SageMath to isolate the critical work time and checked that it was a maximum.
+- You substituted a specific wage to obtain a numerical answer.
+
+### Watch out for
+
+Do not forget the 24-hour constraint: sleeping time is the part of the day left over after playing and working.
+
+baseline: accepted, verifier unverifiable, answers ['256/(w + 16)', '8'], error None

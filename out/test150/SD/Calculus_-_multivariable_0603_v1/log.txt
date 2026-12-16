@@ -1,0 +1,95 @@
+# Finding Flux Through an Upper Hemisphere
+
+## What you will learn
+
+- You will be able to use the divergence theorem to find flux through a surface.
+- You will be able to check whether an added flat face contributes any flux.
+- You will be able to use SageMath to compute and display the result.
+
+This skill is useful when a surface is part of a closed shape: a volume calculation can be simpler than adding up flow across the curved surface directly.
+
+## The big idea
+
+Imagine water flowing out through the walls of a sealed tub while a small source adds water inside. The amount flowing out matches the amount added inside. If a source adds $3$ liters per minute in each of $2$ cubic meters, then $6$ liters per minute flow out.
+
+Water flowing out of a closed boundary = $\displaystyle \iint_{\partial V}\vec{F}\cdot\vec{n}\,dS = \iiint_V \nabla\cdot\vec{F}\,dV$  
+The curved hemisphere and its flat base together form the closed boundary; on the base, $4z\vec{k}=\vec{0}$ because $z=0$.  
+The story explains the total flow across a closed boundary, not how to calculate the hemisphere’s volume.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Complete the closed shape and check the base. | $\Phi_{\text{hemisphere}}=\Phi_{\text{closed}}-\Phi_{\text{base}}$ |
+| 2 | Find the flow added per unit volume. | $\nabla\cdot(4z\vec{k})$ |
+| 3 | Multiply that rate by the half-ball volume. | $\Phi_{\text{closed}}=(\nabla\cdot\vec{F})\operatorname{Vol}(V)$ |
+
+## Step 1: Check the flat base
+
+Add the disk at $z=0$ to close the hemisphere. The field is zero there, so the base contributes no flux.
+
+```sage
+var('x y z')
+field = vector([0, 0, 4*z])
+base_field = vector([entry.subs(z=0) for entry in field])
+base_normal = vector([0, 0, -1])
+base_flux = base_field.dot_product(base_normal)
+show_step(r"Field on the base and its flux", field, base_field, base_flux)
+```
+
+## Step 2: Find the divergence
+
+The divergence measures the field’s outward flow per unit volume. Here it is constant throughout the half-ball.
+
+```sage
+divergence = diff(field[0], x) + diff(field[1], y) + diff(field[2], z)
+show_step(r"Divergence of the field", divergence)
+```
+
+## Step 3: Use the half-ball volume
+
+The closed shape is half of a ball of radius $6$. Multiply its volume by the divergence, then subtract the base flux found in Step 1.
+
+```sage
+ball_volume = QQ(4)/3*pi*6^3
+hemisphere_volume = ball_volume/2
+closed_flux = divergence*hemisphere_volume
+hemisphere_flux = closed_flux - base_flux
+show_step(r"Ball volume, half-ball volume, and hemisphere flux", ball_volume, hemisphere_volume, hemisphere_flux)
+```
+
+The figure shows a cross-section through the hemisphere, with the field’s direction and the computed flux marked. Look for the curved upper boundary and the arrows pointing upward.
+
+```sage
+var('u')
+cross_section = region_plot([x^2 + z^2 <= 36, z >= 0], (x, -6, 6), (z, 0, 6), incol='lightblue', alpha=0.3)
+curved_edge = parametric_plot((6*cos(u), 6*sin(u)), (u, 0, pi), color='navy', thickness=3)
+arrows = plot_vector_field((0, 4*z), (x, -6, 6), (z, 0, 6), plot_points=7, color='darkgreen')
+g = cross_section + curved_edge + arrows + text(r"$\Phi="+latex(hemisphere_flux)+r"$", (0, 5.1), fontsize=14)
+g.axes_labels([r"$x$", r"$z$"])
+g.show()
+```
+
+The marked value is the outward flux through the curved hemisphere. The flat base adds nothing because the field vanishes there.
+
+## Summary
+
+The outward flux through the upper hemisphere is $\boxed{576\pi}$.
+
+### What you learned
+
+- You can close an open surface with an extra face and account for that face’s flux.
+- The divergence theorem turns total flux across a closed boundary into a volume integral.
+- A constant divergence makes the volume calculation especially direct.
+
+### Watch out for
+
+The divergence theorem gives flux across the **entire closed boundary**. Check the added face’s flux before treating that total as the flux through the original surface.
+
+```sage
+ANSWERS = [hemisphere_flux]
+FINAL_ANSWER = hemisphere_flux
+show_step(r"Final answer", FINAL_ANSWER)
+```
+
+repair: accepted, verifier verified, answers ['576*pi'], error None

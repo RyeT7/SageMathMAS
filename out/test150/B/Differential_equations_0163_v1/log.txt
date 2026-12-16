@@ -1,0 +1,122 @@
+# Solving a First-Order Linear Differential Equation
+
+## What you will learn
+
+- You will be able to choose an integrating factor for a first-order linear differential equation.
+- You will be able to rewrite the equation’s left side as the derivative of a product.
+- You will be able to use an initial condition to determine the constant in the solution.
+
+This technique is useful whenever a differential equation has a term involving the unknown function multiplied by a known coefficient. It turns the equation into one that can be integrated directly.
+
+## The big idea
+
+Imagine a shop account whose displayed balance is continually rescaled by a changing loyalty multiplier. If the multiplier is chosen just right, the adjusted balance changes only because of new credits. For example, a balance of $10$ with a multiplier of $3$ gives an adjusted balance of $30$.
+
+- Adjusted balance $= e^{-t^2}y(t)$
+- Rate of change of the adjusted balance $= 9t^2$
+
+This story illustrates the product-rule step; it does not explain how to choose the multiplier or use the starting value.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the multiplier that matches the coefficient of $y(t)$. | $\mu(t)=\exp\left(\int -2t\,\mathrm{d}t\right)$ |
+| 2 | Rescale the balance so the left side becomes one product derivative. | $\dfrac{\mathrm{d}}{\mathrm{d}t}\left(e^{-t^2}y(t)\right)=9t^2$ |
+| 3 | Integrate both sides and include a constant. | $e^{-t^2}y(t)=3t^3+C$ |
+| 4 | Use the starting value to determine $C$, then isolate $y(t)$. | $y(0)=1$ |
+
+### Set up the notebook
+
+The helper below displays each mathematical result in rendered form.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Notebook display helper ready")
+```
+
+### Step 1: Find the integrating factor
+
+For an equation with a term $-2t\,y(t)$, the integrating factor is the exponential of the integral of $-2t$. Sage computes that integral and the resulting factor.
+
+```sage
+var('t')
+y = function('y')
+mu = exp(integral(-2*t, t))
+show_step(r"Find the integrating factor", integral(-2*t, t), mu)
+```
+
+### Step 2: Rewrite the left side as a product derivative
+
+Multiplying the equation by the integrating factor makes its left side match the product rule. The right side simplifies because the exponential factors cancel.
+
+```sage
+weighted_left = mu*(diff(y(t), t) - 2*t*y(t))
+weighted_right = mu*9*t^2*exp(t^2)
+product_rate = diff(mu*y(t), t)
+show_step(r"Use the product rule", weighted_left == weighted_right, product_rate == weighted_right)
+```
+
+### Step 3: Integrate
+
+Now integrate the simplified right side and add an arbitrary constant $C$. This gives the general relationship before applying the initial condition.
+
+```sage
+C = var('C')
+integrated_rhs = integral(weighted_right, t) + C
+show_step(r"Integrate both sides", mu*y(t) == integrated_rhs)
+```
+
+### Step 4: Apply the initial condition
+
+Substitute $t=0$ and $y(0)=1$ to determine $C$. Then multiply by the reciprocal of the integrating factor to express $y(t)$.
+
+```sage
+constant = mu.subs(t=0) - integral(weighted_right, t).subs(t=0)
+solution = exp(t^2)*integrated_rhs.subs(C=constant)
+show_step(r"Use the initial condition", C == constant, y(t) == solution)
+```
+
+Before the figure, look for the solution curve and the marked point showing the initial condition. The figure shows how the curve passes through that point.
+
+```sage
+curve = plot(solution, (t, -1/2, 1/2), color='navy', legend_label=r"$y(t)=e^{t^2}(3t^3+1)$")
+mark = point((0, solution.subs(t=0)), color='red', size=35, legend_label=r"$y(0)=1$")
+label = text(r"$(0,1)$", (1/20, 11/10))
+g = curve + mark + label
+g.axes_labels([r"$t$", r"$y(t)$"])
+g.show()
+```
+
+### Record the answer
+
+The answer is stored both in `ANSWERS`, which has one entry for the answer blank, and in `FINAL_ANSWER`.
+
+```sage
+ANSWERS = [solution]
+FINAL_ANSWER = solution
+show_step(r"Answer", y(t) == FINAL_ANSWER)
+```
+
+## Summary
+
+The solution satisfying the initial condition is
+$$
+y(t)=e^{t^2}(3t^3+1).
+$$
+
+### What you learned
+
+- You identified the integrating factor from the coefficient of the unknown function.
+- You used that factor to rewrite the left side as a product derivative.
+- You integrated the resulting equation and used the initial condition to find the constant.
+- You interpreted the solution curve together with its initial point.
+
+### Watch out for
+
+When multiplying the equation by the integrating factor, apply it to **every** term. The right side simplifies here because $e^{-t^2}e^{t^2}=1$.
+
+baseline: accepted, verifier verified, answers ['(3*t^3 + 1)*e^(t^2)'], error None

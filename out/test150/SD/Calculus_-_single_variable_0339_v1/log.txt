@@ -1,0 +1,119 @@
+# Finding the Minimum and Maximum of a Trigonometric Function
+
+## What you will learn
+
+- You will be able to find interior candidates for a minimum or maximum using derivatives.
+- You will be able to compare interior candidates with endpoint values.
+- You will be able to use SageMath to calculate and display exact answers.
+
+These are useful skills whenever a quantity changes over a closed interval and you need to know its highest or lowest value.
+
+## The big idea
+
+Imagine checking your phone’s battery level during a walk. The lowest or highest reading might occur at the start, at the end, or where the reading changes direction. For example, a reading of 5 at the start or 5 at the end is the same level.
+
+Reading during the walk $= f(\theta)$  
+Start and end of the walk $= \theta=0$ and $\theta=\frac{\pi}{3}$
+
+The story does not explain how to find where the reading changes direction.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find how the function changes, and locate any interior point where its direction can change. | $f'(\theta)$ and $f'(\theta)=0$ |
+| 2 | Check the endpoints and the interior candidate. | $f(0)$, $f\left(\frac{\pi}{3}\right)$, and $f\left(\frac{\pi}{4}\right)$ |
+| 3 | Compare the candidate values to identify the minimum and maximum. | $\min f(\theta)$ and $\max f(\theta)$ on $\left[0,\frac{\pi}{3}\right]$ |
+
+## Step 1: Differentiate and check how the derivative changes
+
+The derivative tells us whether the function is increasing or decreasing. We will also check that the expression controlling the derivative increases throughout the interval, so there is only one interior point where the derivative can be zero.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Notebook setup", 1)
+```
+
+```sage
+var("theta")
+f = sqrt(12)*theta - sqrt(6)/cos(theta)
+show_step(r"Function used", f)
+```
+
+Write the derivative using $\frac{\sin(\theta)}{\cos^2(\theta)}$. Its derivative is positive on the interval because $\cos(\theta)>0$ there.
+
+```sage
+df = f.diff(theta).simplify_full()
+q = sin(theta)/cos(theta)^2
+dq = q.diff(theta).simplify_full()
+show_step(r"Derivative of the function; derivative of the changing factor", df, dq)
+```
+
+## Step 2: Locate the interior candidate and evaluate the candidates
+
+Since the changing factor increases, the derivative can cross zero at most once. We check that it is zero at $\frac{\pi}{4}$ and has opposite signs at the two endpoints.
+
+```sage
+q_at_quarter = q.subs(theta=pi/4).simplify_full()
+df_at_start = df.subs(theta=0).simplify_full()
+df_at_end = df.subs(theta=pi/3).simplify_full()
+show_step(r"Changing factor at $\frac{\pi}{4}$; derivative at the endpoints", q_at_quarter, df_at_start, df_at_end)
+```
+
+The derivative is positive at the start and negative at the end. Together with the increasing changing factor, this shows that the function increases up to $\frac{\pi}{4}$ and decreases after it. Now calculate the function values at the two endpoints and at that interior point.
+
+```sage
+f_start = f.subs(theta=0).simplify_full()
+f_end = f.subs(theta=pi/3).simplify_full()
+f_quarter = f.subs(theta=pi/4).simplify_full()
+endpoint_difference = (f_end - f_start).simplify_full()
+show_step(r"Values at the start, end, and interior candidate; end minus start", f_start, f_end, f_quarter, endpoint_difference)
+```
+
+The endpoint difference is $\frac{2\sqrt{3}\pi}{3}-\sqrt{6}$, which is positive: since $\pi>3$, its first term is greater than $2\sqrt{3}$, and $2\sqrt{3}>\sqrt{6}$. Thus the start value is smaller than the end value. The interior candidate is the maximum because the function increases before it and decreases after it.
+
+## Step 3: View the function and its extrema
+
+Look for the marked points at the minimum and maximum. The graph shows the function rising from the left endpoint to the interior maximum, then falling to the right endpoint.
+
+```sage
+g = plot(f, (theta, 0, pi/3), color="navy")
+g += point((0, f_start), color="red", size=45)
+g += point((pi/4, f_quarter), color="green", size=45)
+g += text(r"$f_{\min}$", (QQ(1)/12, f_start - QQ(1)/8), color="red")
+g += text(r"$f_{\max}$", (pi/4, f_quarter + QQ(1)/8), color="green")
+g.axes_labels([r"$\theta$", r"$f(\theta)$"])
+g.show()
+```
+
+## Summary
+
+The minimum occurs at the left endpoint, and the maximum occurs at the interior candidate:
+$$
+f_{\min}=-\sqrt{6},
+\qquad
+f_{\max}=\frac{\sqrt{3}\pi}{2}-2\sqrt{3}.
+$$
+
+### What you learned
+
+- You will be able to use a derivative to find where a function changes direction.
+- You will be able to check endpoints as well as interior candidates.
+- You will be able to use SageMath to calculate exact function values and display a graph.
+
+### Watch out for
+
+Do not check only the interior point: on a closed interval, an endpoint can be where the minimum or maximum occurs.
+
+```sage
+ANSWERS = [f_start, f_quarter]
+FINAL_ANSWER = {'value': f_start, 'points': [0]}
+show_step(r"Minimum", ANSWERS[0])
+show_step(r"Maximum", ANSWERS[1])
+show_step(r"Minimum value and point", FINAL_ANSWER["value"], FINAL_ANSWER["points"][0])
+```
+
+repair: accepted, verifier unverifiable, answers ['-sqrt(6)', '1/2*sqrt(3)*pi - sqrt(6)*sqrt(2)'], error None

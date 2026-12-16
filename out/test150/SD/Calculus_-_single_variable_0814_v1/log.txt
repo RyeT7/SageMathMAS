@@ -1,0 +1,122 @@
+# Finding Probabilities from an Exponential Density
+
+## What you will learn
+
+- You will be able to interpret probability as area under a density curve.
+- You will be able to use SageMath to calculate interval, lower-tail, and upper-tail probabilities.
+- You will be able to build a cumulative distribution function from a density.
+
+These skills help turn a density model into answers about how often events occur.
+
+## The big idea
+
+When you check your phone’s call log, some calls are short and some are long. You might want to know how many calls fell within a particular stretch of time. If 18 out of 100 calls fell in that stretch, that is 18 calls out of every 100.
+
+A stretch from 2 to 3 minutes = the area under \(p(x)=0.7e^{-0.7x}\) from \(x=2\) to \(x=3\).  
+Calls lasting up to \(t\) minutes = the accumulated area \(P(t)\).
+
+This story does not explain why the company’s data is well-approximated by this particular density.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Calls in one stretch: find the probability between 2 and 3 minutes. | \(\displaystyle \int_2^3 p(x)\,\mathrm{d}x\) |
+| 2 | Find the probability of a call lasting 2 minutes or less. | \(\displaystyle \int_0^2 p(x)\,\mathrm{d}x\) |
+| 3 | Find the probability of a call lasting at least 5 minutes. | \(\displaystyle \int_5^\infty p(x)\,\mathrm{d}x\) |
+| 4 | Accumulate the density to get the cumulative distribution function. | \(\displaystyle P(t)=\int_0^t p(x)\,\mathrm{d}x\) for \(t\geq 0\) |
+
+## Step 1: Set up the density
+
+We define the duration variable and the density in SageMath. The density describes how probability is distributed across call durations.
+
+```sage
+var('x t')
+p = QQ(7)/10 * exp(-QQ(7)/10*x)
+show_step(r"Call-duration density", p)
+```
+
+## Step 2: Find the percentage from 2 to 3 minutes
+
+The probability is the area under the density between the two durations. Multiplying by \(100\) converts that probability to a percentage.
+
+```sage
+prob_23 = integral(p, x, 2, 3)
+pct_23 = 100 * prob_23
+show_step(r"Exact percentage, then decimal percentage", pct_23, n(pct_23, digits=6))
+```
+
+The first figure shows the density curve and highlights the region for calls lasting from 2 to 3 minutes. The highlighted area is the probability used in part (a).
+
+```sage
+g = plot(p, (x, 0, 10), color='black', legend_label=r"$p(x)$")
+g += plot(p, (x, 2, 3), fill='axis', fillcolor='orange', fillalpha=0.45, legend_label=r"$2\leq x\leq3$")
+g.axes_labels([r"$x$ (minutes)", r"$p(x)$"])
+g.show()
+```
+
+## Step 3: Find the percentage lasting 2 minutes or less
+
+A call duration cannot be negative, so add the density from 0 to 2 minutes. Convert the resulting probability to a percentage.
+
+```sage
+prob_2 = integral(p, x, 0, 2)
+pct_2 = 100 * prob_2
+show_step(r"Exact percentage, then decimal percentage", pct_2, n(pct_2, digits=6))
+```
+
+## Step 4: Find the percentage lasting 5 minutes or more
+
+For this upper tail, add the density from 5 minutes onward. The upper limit is infinity because the model allows arbitrarily long calls.
+
+```sage
+prob_5 = integral(p, x, 5, oo)
+pct_5 = 100 * prob_5
+show_step(r"Exact percentage, then decimal percentage", pct_5, n(pct_5, digits=6))
+```
+
+## Step 5: Build the cumulative distribution function
+
+For \(t\geq 0\), the cumulative distribution is the area from 0 to \(t\). For \(t<0\), a call cannot have that duration, so the cumulative probability is 0.
+
+```sage
+cdf_integral = integral(p, x, 0, t)
+cdf_nonnegative = cdf_integral.simplify_full()
+show_step(r"Integral for $t\geq0$, then simplified formula", cdf_integral, cdf_nonnegative)
+```
+
+The expression below combines the two cases into one SageMath expression: it is zero for negative \(t\), and equals the accumulated density for nonnegative \(t\).
+
+```sage
+P = max(0, cdf_nonnegative)
+show_step(r"Cumulative distribution function", P)
+```
+
+## Summary
+
+The percentages are shown exactly and as decimal percentages. For the cumulative distribution, the piecewise form makes the duration restriction explicit.
+
+- **(a)** \(\displaystyle 100\bigl(e^{-1.4}-e^{-2.1}\bigr)\approx 11.9213\%\)
+- **(b)** \(\displaystyle 100\bigl(1-e^{-1.4}\bigr)\approx 75.3422\%\)
+- **(c)** \(\displaystyle 100e^{-3.5}\approx 3.01974\%\)
+- **(d)** \(\displaystyle P(t)=\begin{cases}0,&t<0,\\1-e^{-0.7t},&t\geq0.\end{cases}\)
+
+### What you learned
+
+- You will be able to interpret an area under a density as a probability.
+- You will be able to calculate interval probabilities with definite integrals in SageMath.
+- You will be able to convert probabilities to percentages.
+- You will be able to construct a cumulative distribution function.
+
+### Watch out for
+
+The upper-tail probability is the area **after** 5 minutes, not the area from 0 to 5 minutes. Also, include the \(t<0\) case when writing the full cumulative distribution function.
+
+```sage
+cdf_answer = piecewise([((-oo, 0), 0), ((0, oo), cdf_nonnegative)])
+ANSWERS = [pct_23, pct_2, pct_5, cdf_answer]
+FINAL_ANSWER = cdf_nonnegative
+show_step(r"Collected answers", pct_23, pct_2, pct_5, cdf_answer)
+```
+
+repair: accepted, verifier unverifiable, answers ['100*e^(-7/5) - 100*e^(-21/10)', '-100*e^(-7/5) + 100', '100*e^(-7/2)', 'piecewise(t|-->0 on (-oo, 0), t|-->(e^(7/10*t) - 1)*e^(-7/10*t) on (0, +oo); t)'], error None

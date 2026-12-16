@@ -1,0 +1,224 @@
+# Finding Area Between Two Curves
+
+## What you will learn
+
+- You will be able to find where two curves cross.
+- You will be able to decide which curve is above the other on each interval.
+- You will be able to add the areas between the curves using SageMath.
+
+Area between curves is useful for measuring regions such as land between boundaries or space between changing quantities.
+
+## The big idea
+
+Imagine a garden bed between two winding fences. If the fences are $9$ feet and $6$ feet high at one spot, the gap there is $3$ feet.  
+At each horizontal position, the distance between the fences gives the height of a thin strip of garden.
+
+- Vertical gap = $\left\lvert (11x^{2}-x^{3}+x)-(x^{2}+25x)\right\rvert$.
+- Total garden area = the area accumulated between the two curves.
+
+This picture does not tell us where the fences meet; we will find those crossings separately.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the points where the curves cross. | $(11x^{2}-x^{3}+x)-(x^{2}+25x)=0$ |
+| 2 | Left or right of each crossing? Check which curve is higher on each interval. | Check the sign of $(11x^{2}-x^{3}+x)-(x^{2}+25x)$ |
+| 3 | Find each area using upper curve minus lower curve. | $\displaystyle\int_a^b (\text{upper}-\text{lower})\,dx$ |
+| 4 | Add the separate areas. | $A_1+A_2$ |
+
+First, we will draw both curves and shade the enclosed regions. Look for the crossing points and the two differently shaded regions; the figure shows the pieces whose areas we will add.
+
+```sage
+var('x y')
+f = 11*x^2 - x^3 + x
+g = x^2 + 25*x
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Curves in the problem", f, g)
+```
+
+```sage
+gap = (f - g).factor()
+roots = gap.roots(x)
+cuts = sorted([r for r, m in roots])
+show_step(r"Factor the difference and find the crossings", gap, roots)
+```
+
+```sage
+shade_left = region_plot((y >= f) & (y <= g), (x, 0, 4), (y, -5, 220), incol="lightblue", alpha=0.5)
+shade_right = region_plot((y >= g) & (y <= f), (x, 4, 6), (y, -5, 220), incol="mistyrose", alpha=0.6)
+curve_f = plot(f, (x, 0, 6), color="navy", legend_label=r"$11x^2-x^3+x$")
+curve_g = plot(g, (x, 0, 6), color="darkgreen", legend_label=r"$x^2+25x$")
+fig = shade_left + shade_right + curve_f + curve_g + point([(r, f.subs(x=r)) for r in cuts], color="black", size=30) + text(r"$\mathcal{R}_1$", (2, 46)) + text(r"$\mathcal{R}_2$", (5, 153))
+fig.axes_labels([r"$x$", r"$y$"])
+fig.show()
+```
+
+The shaded regions meet at the curve crossings. To choose the correct upper curve on each interval, we will check the signed difference at one point inside each interval.
+
+```sage
+show_step(r"Signed gaps at $x=2$ and $x=5$, in that order", gap.subs(x=2), gap.subs(x=5))
+```
+
+The first value is negative, so $f$ is below $g$ between the first two crossings. The second value is positive, so $f$ is above $g$ between the next two crossings.
+
+Now we integrate upper curve minus lower curve on each interval. The values shown are, in order, the first positive gap, its antiderivative, the second positive gap, and its antiderivative.
+
+```sage
+gap1 = g - f
+gap2 = f - g
+F1 = integral(gap1, x)
+F2 = integral(gap2, x)
+show_step(r"Positive gaps and their antiderivatives", gap1, F1, gap2, F2)
+```
+
+Evaluate the antiderivatives at the endpoints of their respective intervals. The two displayed values are the areas of the left and right shaded regions, in that order.
+
+```sage
+area1 = F1.subs(x=cuts[1]) - F1.subs(x=cuts[0])
+area2 = F2.subs(x=cuts[2]) - F2.subs(x=cuts[1])
+show_step(r"Areas of the two regions", area1, area2)
+```
+
+Add the two region areas to get the total enclosed area.
+
+```sage
+total_area = area1 + area2
+show_step(r"Total enclosed area", total_area)
+```
+
+## Summary
+
+The enclosed area is $\frac{148}{3}$ square units.
+
+### What you learned
+
+- You can find curve crossings by factoring the difference between the curves.
+- You can use a test point to determine which curve is higher on an interval.
+- You can calculate area by integrating upper curve minus lower curve on each interval.
+- You can add the separate region areas to find the total.
+
+### Watch out for
+
+Do not subtract the curves in the same order on every interval without checking which one is above. The area integrand must be upper curve minus lower curve so each piece contributes a positive area.
+
+```sage
+ANSWERS = [total_area]
+FINAL_ANSWER = total_area
+show_step(r"Final answer", FINAL_ANSWER)
+```
+# Finding Area Between Two Curves
+
+## What you will learn
+
+- You will be able to find where two curves cross.
+- You will be able to determine which curve is higher between crossings.
+- You will be able to add the areas between curves using SageMath.
+
+This skill is useful for measuring the space between boundaries, such as two paths or the edges of a plot of changing quantities.
+
+## The big idea
+
+Imagine a garden bed between two winding fences. At one spot, one fence is $9$ feet high and the other is $6$ feet high, so the gap is $3$ feet.  
+At each horizontal position, the distance between the fences gives the height of a thin strip of garden.
+
+- Gap between the curves = $\left\lvert (11x^{2}-x^{3}+x)-(x^{2}+25x)\right\rvert$.
+- Area comes from accumulating those gaps between the crossing points.
+
+This story explains the gap between the curves, but not where the curves cross.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find where the curves cross. | $(11x^{2}-x^{3}+x)-(x^{2}+25x)=0$ |
+| 2 | Left or right of each crossing? Check which curve is higher on each interval. | Check the sign of $(11x^{2}-x^{3}+x)-(x^{2}+25x)$ |
+| 3 | Integrate higher curve minus lower curve on each interval. | $\displaystyle\int_0^4\bigl((x^2+25x)-(11x^2-x^3+x)\bigr)\,dx$ and $\displaystyle\int_4^6\bigl((11x^2-x^3+x)-(x^2+25x)\bigr)\,dx$ |
+| 4 | Add the two areas. | $A_1+A_2$ |
+
+We will first draw the curves and shade the enclosed regions. Look for the crossing points and the two labeled shaded regions; each shaded region contributes one area to the total.
+
+```sage
+var('x y')
+f = 11*x^2 - x^3 + x
+g = x^2 + 25*x
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Curves in the problem", f, g)
+```
+
+```sage
+gap = (f - g).factor()
+roots = gap.roots(x)
+cuts = sorted([r for r, m in roots])
+show_step(r"Factor the difference and find the crossings", gap, roots)
+```
+
+```sage
+shade_left = region_plot(lambda xx, yy: (yy >= 11*xx^2-xx^3+xx) and (yy <= xx^2+25*xx), (x, 0, 4), (y, -5, 220), incol="lightblue", alpha=0.5)
+shade_right = region_plot(lambda xx, yy: (yy >= xx^2+25*xx) and (yy <= 11*xx^2-xx^3+xx), (x, 4, 6), (y, -5, 220), incol="mistyrose", alpha=0.6)
+curve_f = plot(f, (x, 0, 6), color="navy", legend_label=r"$11x^2-x^3+x$")
+curve_g = plot(g, (x, 0, 6), color="darkgreen", legend_label=r"$x^2+25x$")
+fig = shade_left + shade_right + curve_f + curve_g + point([(r, f.subs(x=r)) for r in cuts], color="black", size=30) + text(r"$\mathcal{R}_1$", (2, 46)) + text(r"$\mathcal{R}_2$", (5, 153))
+fig.axes_labels([r"$x$", r"$y$"])
+fig.show()
+```
+
+To choose the correct order for subtracting the curves, we will check the signed difference at one point in each interval. The first value is negative and the second is positive, so the higher curve changes between the two regions.
+
+```sage
+show_step(r"Signed gaps at $x=2$ and $x=5$, in that order", gap.subs(x=2), gap.subs(x=5))
+```
+
+Now we form the positive gap on each interval and find its antiderivative. The displayed values are, in order, the gap on the first interval, its antiderivative, the gap on the second interval, and its antiderivative.
+
+```sage
+gap1 = g - f
+gap2 = f - g
+F1 = integral(gap1, x)
+F2 = integral(gap2, x)
+show_step(r"Positive gaps and their antiderivatives", gap1, F1, gap2, F2)
+```
+
+Evaluate each antiderivative at the endpoints of its interval. The displayed results are the areas of the first and second regions, in that order.
+
+```sage
+area1 = F1.subs(x=cuts[1]) - F1.subs(x=cuts[0])
+area2 = F2.subs(x=cuts[2]) - F2.subs(x=cuts[1])
+show_step(r"Areas of the two regions", area1, area2)
+```
+
+Add the two region areas to obtain the total enclosed area.
+
+```sage
+total_area = area1 + area2
+show_step(r"Total enclosed area", total_area)
+```
+
+## Summary
+
+The area of the enclosed region is $\frac{148}{3}$ square units.
+
+### What you learned
+
+- You can find curve crossings by factoring the difference between the curves.
+- You can use a test point to determine which curve is higher on each interval.
+- You can integrate higher curve minus lower curve to find each area.
+- You can add the separate areas to get the total enclosed area.
+
+### Watch out for
+
+Check which curve is higher on each interval. Subtracting in the wrong order can give a negative value instead of a positive area.
+
+```sage
+ANSWERS = [total_area]
+FINAL_ANSWER = total_area
+show_step(r"Final answer", FINAL_ANSWER)
+```
+
+repair: accepted, verifier verified, answers ['148/3'], error None

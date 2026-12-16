@@ -1,0 +1,112 @@
+# Using the Chain Rule for Mixed Partial Derivatives
+
+## What you will learn
+
+- You will be able to use the chain rule when differentiating a function of an expression.
+- You will be able to apply partial derivatives in the order requested.
+- You will be able to use SageMath to check and visualize derivative results.
+
+This skill matters when a function depends on several variables through a shared expression: each derivative must account for how that inner expression changes.
+
+## The big idea
+
+Imagine a game meter that rises by 3 for every extra blue token and falls by 1 for every red token returned. The game uses the meter reading seven times in a multiplication to make a score. If the meter reads 2, one blue token takes it to 5 before the score is updated.
+
+- The meter reading is $3x-y$.
+- The game score is $(3x-y)^7$.
+
+This story illustrates how a change in the meter affects the score; it does not explain the order in which partial derivatives are taken.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Meter first, score second: find the first requested mixed derivative. | Differentiate with respect to $y$, then $x$: $\frac{\partial}{\partial x}\left(\frac{\partial f}{\partial y}\right)$ |
+| 2 | Follow the specified order for the second requested derivative. | Differentiate with respect to $x$, then $y$, then $x$: $\frac{\partial}{\partial x}\left(\frac{\partial}{\partial y}\left(\frac{\partial f}{\partial x}\right)\right)$ |
+| 3 | Follow the specified order for the final derivative. | Differentiate with respect to $y$, then $x$, then $x$: $\frac{\partial}{\partial x}\left(\frac{\partial}{\partial x}\left(\frac{\partial f}{\partial y}\right)\right)$ |
+
+In derivative notation, the rightmost variable in the denominator is applied first. We will use the chain rule at each stage and let SageMath display the intermediate results.
+
+```sage
+var('x y')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+f = (3*x-y)^7
+show_step(r"Starting function", f)
+```
+
+### Step 1: Find the first requested mixed derivative
+
+Differentiate first with respect to $y$, then with respect to $x$. The chain rule accounts for the change in $3x-y$ at each differentiation.
+
+```sage
+fy = diff(f, y)
+fxy = diff(fy, x)
+show_step(r"Differentiate with respect to $y$, then $x$", fy, fxy)
+```
+
+The first figure shows the original function and the first requested derivative along the slice $y=0$. Look for the marked point on the derivative curve, which corresponds to $x=1$.
+
+```sage
+f0 = f.subs(y==0)
+dxy0 = fxy.subs(y==0)
+g = plot(f0, (x,-1,1), color="navy", legend_label=r"$f(x,0)$")
+g += plot(dxy0, (x,-1,1), color="darkorange", legend_label=r"$f_{xy}(x,0)$")
+g += point((1, dxy0.subs(x==1)), color="red", size=35, legend_label=r"$f_{xy}(1,0)$")
+g.axes_labels([r"$x$", r"$\mathrm{value}$"])
+g.show()
+```
+
+The two curves show the function and its mixed derivative on that slice. The marked point identifies the derivative’s value at $x=1$.
+
+### Step 2: Find the second requested derivative
+
+Apply the derivatives in the order indicated by the denominator: $x$, then $y$, then $x$. Keep each intermediate derivative so SageMath can display the full chain.
+
+```sage
+fx = diff(f, x)
+fxy_from_x = diff(fx, y)
+fxyx = diff(fxy_from_x, x)
+show_step(r"Differentiate with respect to $x$, then $y$, then $x$", fx, fxy_from_x, fxyx)
+```
+
+### Step 3: Find the final requested derivative
+
+Here the order is $y$, then $x$, then $x$. This reaches the same third derivative as in Step 2, as the displayed results confirm.
+
+```sage
+fyx = diff(fy, x)
+fyxx = diff(fyx, x)
+show_step(r"Differentiate with respect to $y$, then $x$, then $x$", fy, fyx, fyxx)
+```
+
+## Summary
+
+The answers, in blank order, are
+
+$$
+\frac{\partial^2 f}{\partial x\partial y}=-126(3x-y)^5,
+\qquad
+\frac{\partial^3 f}{\partial x\partial y\partial x}=-1890(3x-y)^4,
+\qquad
+\frac{\partial^3 f}{\partial x^2\partial y}=-1890(3x-y)^4.
+$$
+
+### What you learned
+
+- You used the chain rule for a function built from the inner expression $3x-y$.
+- You applied partial derivatives in the order specified by the notation.
+- You used SageMath to check intermediate derivatives and visualize a derivative.
+
+### Watch out for
+
+The rightmost variable in a denominator such as $\partial x\partial y$ is applied first, so differentiate with respect to $y$ before differentiating with respect to $x$.
+
+```sage
+ANSWERS = [fxy, fxyx, fyxx]
+show_step(r"Final answers in blank order", *ANSWERS)
+```
+
+repair: accepted, verifier unverifiable, answers ['-126*(3*x - y)^5', '-1890*(3*x - y)^4', '-1890*(3*x - y)^4'], error None

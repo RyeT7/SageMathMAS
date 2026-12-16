@@ -1,0 +1,122 @@
+# Geometric Series, Definite Integrals, and an Estimate of $\pi$
+
+## What you will learn
+
+- You will be able to evaluate a definite integral using an antiderivative.
+- You will be able to expand a function as a power series and integrate its terms.
+- You will be able to use an alternating series to estimate a value and bound the error.
+
+These skills are useful when an integral is difficult to evaluate directly but has a series whose terms are easier to calculate.
+
+## The big idea
+
+Imagine walking toward a bench by taking a step forward, then a smaller step back, then a still smaller step forward. You get closer by making corrections in alternating directions. For example, walk $10$ steps forward, $2$ back, then $1$ forward: each new correction is shorter.
+
+- Forward and backward directions correspond to the alternating signs in $\frac{20(-1)^n}{2n+1}$.
+- The shrinking step lengths correspond to the decreasing magnitudes $\frac{20}{2n+1}$; for the estimate of $\pi$, the next omitted term bounds the error.
+- The walking story does not explain how the integral becomes a series or why its value is related to $\pi$.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Evaluate the definite integral using an antiderivative. | $\displaystyle \int_0^2 \frac{40}{x^2+4}\,dx$ |
+| 2 | Expand the function using a geometric series. | $\displaystyle \frac{40}{x^2+4}=10\sum_{n=0}^{\infty}(-1)^n\frac{x^{2n}}{4^n}$ for $\lvert x\rvert<2$ |
+| 3 | Integrate the series terms and find the first five coefficients. | $\displaystyle a_n=\frac{20(-1)^n}{2n+1}$ |
+| 4 | Use the first five terms to estimate $\pi$; use the next term to bound the error after ten terms. | $\displaystyle \pi\approx \frac{S}{k}$ |
+
+## Step 1: Evaluate the integral
+
+The antiderivative is $20\arctan(x/2)$. The figure marks the region whose area is the definite integral.
+
+```sage
+var('x n')
+f = 40/(x^2 + 4)
+g = plot(f, (x, 0, 2), fill=0, fillcolor="lightblue", fillalpha=0.4, color="navy")
+g += text(r"$\int_0^2 \frac{40}{x^2+4}\,\mathrm{d}x$", (1, 3.5), fontsize=12)
+g.axes_labels([r"$x$", r"$40/(x^2+4)$"])
+g.show()
+```
+
+Now evaluate the antiderivative at the endpoints. The coefficient of $\pi$ is the value needed for the first blank.
+
+```sage
+antiderivative = 20*arctan(x/2)
+area = (antiderivative.subs(x=2) - antiderivative.subs(x=0)).simplify_full()
+k = (area/pi).simplify_full()
+show_step(r"Definite integral value", area)
+show_step(r"Coefficient of $\pi$", k)
+```
+
+## Step 2: Expand the function as a power series
+
+Rewrite the function so that the geometric-series pattern is visible:
+$\frac{40}{x^2+4}=\frac{10}{1+x^2/4}$.
+The geometric series applies when $\lvert x\rvert<2$.
+
+```sage
+show_step(r"Power series about $x=0$", f.series(x == 0, 10))
+```
+
+## Step 3: Integrate the series
+
+Integrating the general term from $0$ to $2$ gives
+$\displaystyle a_n=\int_0^2 10(-1)^n\frac{x^{2n}}{4^n}\,dx
+=\frac{20(-1)^n}{2n+1}$.
+At the endpoint $x=2$, the original geometric series does not converge. The integrated series does converge: one can integrate first up to a point less than $2$, then take the limit as that point approaches $2$.
+
+Use Sage to form the general term and calculate the first five terms.
+
+```sage
+term = 20*(-1)^n/(2*n + 1)
+terms = [QQ(20)*(-1)^j/(2*j + 1) for j in range(5)]
+show_step(r"General term of $S$", term)
+show_step(r"First five coefficients, in order $a_0,\ldots,a_4$", *terms)
+```
+
+The resulting series is alternating, with terms that decrease in magnitude. That means the first omitted term gives an upper bound for the error in a partial sum.
+
+## Step 4: Estimate $\pi$ and bound the error
+
+The integral equals $k\pi$, while its series sum is $S$, so $\pi=S/k$. Use the first five terms for the estimate. For the error after ten terms, use the magnitude of the eleventh term of the $\pi$ series.
+
+```sage
+estimate = sum(terms)/k
+show_step(r"Five-term estimate for $\pi$", estimate)
+show_step(r"Decimal form of the estimate", estimate.n(digits=10))
+```
+
+```sage
+error_bound = abs(20*(-1)^10/(2*10 + 1)/k)
+show_step(r"Error bound after ten terms", error_bound)
+```
+
+## Final answer values
+
+The entries below are listed in the same order as the blanks: the coefficient $k$, the five terms $a_0$ through $a_4$, the five-term estimate of $\pi$, and the ten-term error bound.
+
+```sage
+ANSWERS = [k] + terms + [estimate, error_bound]
+FINAL_ANSWER = area
+show_step(r"Exact integral value", FINAL_ANSWER)
+```
+
+## Summary
+
+- **(a)** The coefficient is $\boxed{k=5}$.
+- **(b)** The first five terms are $\boxed{a_0=20,\ a_1=-\frac{20}{3},\ a_2=4,\ a_3=-\frac{20}{7},\ a_4=\frac{20}{9}}$.
+- **(c)** The five-term estimate is $\boxed{\pi\approx\frac{1052}{315}\approx 3.339682540}$.
+- **(d)** The error after ten terms is at most $\boxed{\frac{4}{21}}$.
+
+### What you learned
+
+- You will be able to evaluate the integral using an antiderivative.
+- You will be able to expand the integrand as a geometric power series.
+- You will be able to integrate the terms and identify the first coefficients.
+- You will be able to use an alternating series to estimate a value and bound its error.
+
+### Watch out for
+
+The geometric power series for the integrand does not converge at $x=2$. Do not assume it converges at the endpoint just because it works for $0\leq x<2$; take the endpoint as a limit when forming the integrated series.
+
+repair: accepted, verifier verified, answers ['5', '20', '-20/3', '4', '-20/7', '20/9', '1052/315', '4/21'], error None

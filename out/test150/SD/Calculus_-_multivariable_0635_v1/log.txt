@@ -1,0 +1,108 @@
+# Computing a Rose Petal’s Area with Green’s Theorem
+
+## What you will learn
+
+- You will be able to choose the angle interval that traces one petal of a polar curve.
+- You will be able to turn Green’s theorem into an integral using a parametrized boundary.
+- You will be able to use SageMath to evaluate an exact area and visualize the region.
+
+These skills are useful when a region is easier to describe by its boundary than by slicing it into simpler shapes.
+
+## The big idea
+
+Imagine walking once around a fenced garden, beginning at a gate. Each tiny fence move adds a small slice from the gate; walking the same piece backward cancels that slice. For example, moving upward 3 units along a fence 2 units from the gate adds 3 square units, while the reverse move removes 3.
+
+- One tiny move’s signed slice \(=\frac{1}{2}(x\,dy-y\,dx)\).
+- Adding those slices around the petal boundary \(C\) gives \(A=\frac{1}{2}\int_C (x\,dy-y\,dx)\).
+
+The story explains how a boundary walk measures area; it does not determine the angle interval for one petal or evaluate the integral.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Choose the angle interval for one petal. | Consecutive zeros at \(\theta=0\) and \(\theta=\frac{\pi}{12}\) |
+| 2 | Write the boundary using polar coordinates. | \(x=r\cos\theta,\quad y=r\sin\theta\) |
+| 3 | Add signed slices around one loop. | \(A=\frac{1}{2}\int_C (x\,dy-y\,dx)\) |
+| 4 | Evaluate the resulting integral. | \(\frac{1}{2}\int_0^{\pi/12}r^2\,d\theta\) |
+
+Before the figure, look for the single red petal that we will measure. The full rose is shown in gray, and \(D_1\) labels the selected petal.
+
+```sage
+def show_step(label, *values):
+    display(Math(label))
+    for value in values:
+        display(Math(latex(value)))
+var('theta')
+show_step(r"\text{Notebook setup}")
+```
+
+```sage
+full_rose = parametric_plot((16*sin(12*theta)*cos(theta), 16*sin(12*theta)*sin(theta)), (theta, 0, 2*pi), color="lightgray", plot_points=1200)
+selected_petal = parametric_plot((16*sin(12*theta)*cos(theta), 16*sin(12*theta)*sin(theta)), (theta, 0, pi/12), color="red", thickness=4)
+g = full_rose + selected_petal + text(r"$D_1$", (10, 1), color="red", fontsize=14)
+g.axes_labels([r"$x$", r"$y$"])
+g.show(aspect_ratio=1, figsize=6)
+```
+
+## Step 1: Choose one petal
+
+The radius is zero at consecutive angles \(0\) and \(\frac{\pi}{12}\), so that interval traces one petal, starting and ending at the origin.
+
+```sage
+petal_start = 0
+petal_end = pi/12
+petal_interval = (petal_start, petal_end)
+show_step(r"\text{One-petal angle interval}", petal_interval)
+```
+
+## Step 2: Parametrize the boundary
+
+Use the polar-to-Cartesian formulas with the given radius. This describes the petal boundary as \(\theta\) runs through the interval above.
+
+```sage
+rad = 16*sin(12*theta)
+xx = rad*cos(theta)
+yy = rad*sin(theta)
+show_step(r"\text{Polar parametrization}", xx, yy)
+```
+
+## Step 3: Form the Green’s theorem integrand
+
+For this parametrization, differentiating \(x=r\cos\theta\) and \(y=r\sin\theta\) gives \(x\,dy-y\,dx=r^2\,d\theta\). The mixed terms cancel, leaving the simpler integrand \(\frac{1}{2}r^2\).
+
+```sage
+boundary_integrand = (xx*diff(yy, theta) - yy*diff(xx, theta))/2
+simple_integrand = (rad^2/2).simplify_full()
+show_step(r"\text{Green integrand before and after using }x\,dy-y\,dx=r^2\,d\theta", boundary_integrand, simple_integrand)
+```
+
+## Step 4: Evaluate the area integral
+
+Integrate over the one-petal interval. Sage keeps the calculation exact.
+
+```sage
+raw_area = integral(simple_integrand, theta, petal_start, petal_end)
+area = raw_area.simplify_full()
+ANSWERS = [area]
+FINAL_ANSWER = area
+show_step(r"\text{Evaluate the Green area integral}", raw_area, area)
+```
+
+## Summary
+
+### Answer
+
+The area of one petal is the exact value displayed in the Sage output above.
+
+### What you learned
+
+- You can select one petal by locating consecutive zeros of its radius.
+- You can parametrize a polar boundary and use \(x\,dy-y\,dx=r^2\,d\theta\).
+- You can use SageMath to evaluate and display an exact area.
+
+### Watch out for
+
+Do not integrate over a full turn when the question asks for one petal. Use the angle interval between consecutive zeros that traces that petal.
+
+repair: accepted, verifier verified, answers ['16/3*pi'], error None

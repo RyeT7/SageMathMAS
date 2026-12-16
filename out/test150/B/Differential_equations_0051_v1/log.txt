@@ -1,0 +1,125 @@
+# Solving a Separable Initial Value Problem
+
+## What you will learn
+
+- You will be able to find where an ODE’s coefficient prevents a solution from continuing.
+- You will be able to separate variables and use SageMath to check an antiderivative.
+- You will be able to apply an initial condition and find one-sided endpoint limits.
+
+These skills help you find not only a formula for a solution, but also the interval on which that formula is valid.
+
+## The big idea
+
+When walking along a path, a locked gate can stop you from continuing along the same stretch. A gate at step $6$ and another at step $16$ leave a stretch between them; starting at step $11$ keeps you on that stretch.
+
+A locked gate = a zero of $t^2-22t+96$. The starting spot = $t=11$.
+
+This story helps identify the interval, but it does not explain the formula for $y$.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the closed gates. | Factor $t^2-22t+96$ and locate its zeros. |
+| 2 | Separate variables and integrate. | $\frac{dy}{y}=\frac{dt}{t^2-22t+96}$ |
+| 3 | Use the initial condition. | $y(11)=1$ |
+| 4 | Find the valid interval and endpoint limits. | Choose the interval containing $11$; evaluate the one-sided limits. |
+
+## Step 1: Find where the coefficient is zero
+
+The coefficient of $\frac{dy}{dt}$ is $t^2-22t+96$. Its zeros are the points where the differential equation’s coefficient vanishes, so they determine the interval boundaries to check.
+
+```sage
+var('t')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Declare the independent variable", t)
+```
+
+```sage
+q = t^2 - 22*t + 96
+root_list = sorted([entry[0] for entry in q.roots(t)])
+left, right = root_list
+show_step(r"Factor the coefficient and find its zeros", q.factor(), root_list)
+```
+
+## Step 2: Separate variables and integrate
+
+Since the initial value is nonzero, separate the variables by dividing by $y$. On the interval between the two zeros, the ratio inside the logarithm below is positive.
+
+```sage
+pf = (1/q).partial_fraction(t)
+F = log((right - t)/(t - left))/(right - left)
+show_step(r"Find partial fractions and check an antiderivative", pf, F, F.diff(t).simplify_full())
+```
+
+The derivative check confirms that $F$ is an antiderivative of $\frac{1}{t^2-22t+96}$. Thus the separated equation gives $y=C e^{F(t)}$ for a constant $C$.
+
+## Step 3: Apply the initial condition
+
+Substitute $t=11$ and $y=1$ to determine the constant. Sage then checks that the resulting solution takes the required initial value.
+
+```sage
+C0 = (1/exp(F.subs(t=11))).simplify_full()
+Y = (C0*exp(F)).simplify_full()
+show_step(r"Use the initial condition", C0, Y, Y.subs(t=11).simplify_full())
+```
+
+## Step 4: Identify the interval and inspect the solution
+
+The valid interval must contain the initial time and avoid both coefficient zeros. The graph below shows the solution on that interval, its endpoint boundaries, and the initial point. Look for the curve rising near the left boundary and approaching zero near the right boundary.
+
+```sage
+curve = plot(Y, (t, left + QQ(1)/20, right - QQ(1)/20), color="navy")
+curve += line([(left, 0), (left, 2)], color="gray", linestyle="--")
+curve += line([(right, 0), (right, 2)], color="gray", linestyle="--")
+curve += point((11, 1), color="red", size=35)
+curve += text(latex(left), (left, -0.12))
+curve += text(latex(right), (right, -0.12))
+curve += text(r"$(11,1)$", (11, 1.25))
+curve.axes_labels([r"$t$", r"$y(t)$"])
+curve.show(ymin=-0.25, ymax=2.2)
+```
+
+The plotted branch is the solution that starts at $(11,1)$. The dashed boundaries mark the endpoints of the interval containing the initial time.
+
+## Step 5: Find the endpoint limits
+
+Take the limit from inside the valid interval at each endpoint. Sage displays the left limit as positive infinity; the answer blank asks for the word “infinite.”
+
+```sage
+left_limit = limit(Y, t=left, dir='+')
+right_limit = limit(Y, t=right, dir='-')
+show_step(r"Take the one-sided endpoint limits", left_limit, right_limit)
+```
+
+## Summary
+
+The solution is
+$$
+y(t)=\left(\frac{16-t}{t-6}\right)^{1/10},
+\qquad 6<t<16.
+$$
+As $t$ approaches the left endpoint from within the interval, the solution is infinite. As $t$ approaches the right endpoint from within the interval, the solution approaches $0$.
+
+### What you learned
+
+- You found the zeros of the coefficient to locate the interval boundaries.
+- You separated variables and checked an antiderivative with SageMath.
+- You used the initial value to determine the solution.
+- You evaluated the solution’s one-sided endpoint limits.
+
+### Watch out for
+
+The interval must contain the initial time and must not include a point where the coefficient of $\frac{dy}{dt}$ is zero.
+
+```sage
+ANSWERS = [Y, left, right, "infinite", right_limit]
+FINAL_ANSWER = Y
+show_step(r"Collect the final expression and interval endpoints", FINAL_ANSWER, left, right)
+show_step(r"Collect the endpoint limits", left_limit, right_limit)
+```
+
+baseline: accepted, verifier verified, answers ['(-(t - 16)/(t - 6))^(1/10)', '6', '16', 'infinite', '0'], error None

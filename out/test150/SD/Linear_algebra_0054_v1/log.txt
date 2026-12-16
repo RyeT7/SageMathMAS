@@ -1,0 +1,110 @@
+# Solving a Linear System with Free Variables in SageMath
+
+## What you will learn
+
+- You will be able to read pivot and free variables from an augmented matrix.
+- You will be able to use back-substitution to express dependent variables in terms of free variables.
+- You will be able to build and verify a solution vector in SageMath.
+
+This skill is useful whenever a system has more variables than independent equations: instead of expecting one answer, you can describe every solution.
+
+## The big idea
+
+At a food counter, you can choose some ingredients first, while the recipe rules determine the rest. For example, you might choose 2 spoonfuls of one topping and 1 of another; the recipe then fixes the remaining amounts.
+
+Chosen amounts = $x_2,x_3,x_4,x_7$  
+Recipe-determined amounts = $x_1,x_5,x_6,x_8$
+
+The food-counter scene does not represent the particular coefficients in the matrix.
+
+## Approach
+
+| Step | What we do (plain words) | In math (LaTeX) |
+|---|---|---|
+| 1 | Read the augmented matrix and identify its pivot columns. | Convert $[A\mid b]$ to echelon form. |
+| 2 | Work upward from the last row to find the bottom variables. | Find $x_8$, then $x_6$ in terms of $x_7$. |
+| 3 | Choose freely; let the rules determine the rest. | Find $x_5$ and $x_1$; the free variables are $x_2,x_3,x_4,x_7$. |
+| 4 | Assemble the solution vector and check it in the original system. | Verify $A\mathbf{x}=b$. |
+
+## Step 1: Enter the system and inspect its echelon form
+
+We store the coefficient matrix and right-hand side separately, then join them to make the augmented matrix. Its echelon form makes the pivot and free-variable columns visible.
+
+```sage
+var('x1 x2 x3 x4 x5 x6 x7 x8')
+A = matrix(QQ, [[1,4,-4,-3,1,1,-2,0], [0,0,0,0,1,3,-4,0], [0,0,0,0,0,1,-1,-2], [0,0,0,0,0,0,0,1]])
+b = vector(QQ, [-1,0,-7,-6])
+aug = A.augment(matrix(QQ, 4, 1, list(b)))
+R = aug.echelon_form()
+show_step(r"\text{Augmented matrix and echelon form}", aug, R)
+```
+
+The pivot columns correspond to $x_1,x_5,x_6,x_8$. The variables $x_2,x_3,x_4,x_7$ do not have pivots, so they are free.
+
+## Step 2: Back-substitute for $x_8$ and $x_6$
+
+Start with the last row to find $x_8$. Then use the row above it to express $x_6$ in terms of the free variable $x_7$.
+
+```sage
+x8_value = R[3,8] / R[3,7]
+x6_expr = ((R[2,8] - R[2,6]*x7 - R[2,7]*x8_value) / R[2,5]).simplify_full()
+show_step(r"\text{Back-substitute for }x_8\text{ and }x_6", R[3,7]*x8 == R[3,8], x8 == x8_value, R[2,5]*x6 + R[2,6]*x7 + R[2,7]*x8_value == R[2,8], x6 == x6_expr)
+```
+
+## Step 3: Find $x_5$ and $x_1$
+
+Use the second row to find $x_5$. Then substitute the expressions already found into the first row to find $x_1$.
+
+```sage
+x5_expr = ((R[1,8] - R[1,5]*x6_expr - R[1,6]*x7) / R[1,4]).simplify_full()
+variables = [x1, x2, x3, x4, x5, x6, x7, x8]
+free_subs = {x5: x5_expr, x6: x6_expr, x8: x8_value}
+x1_expr = ((R[0,8] - sum(R[0,j]*variables[j].subs(free_subs) for j in range(1,8))) / R[0,0]).simplify_full()
+show_step(r"\text{Back-substitute for }x_5\text{ and }x_1", x5 == x5_expr, x1 == x1_expr)
+```
+
+## Step 4: Assemble, verify, and view the solution
+
+The four free variables can take any real values. The figure shows a two-coordinate projection of the full solution family: every point on the line extends to a solution of the original system. The marked point is one sample from that projection.
+
+```sage
+FINAL_ANSWER = vector([x1_expr, x2, x3, x4, x5_expr, x6_expr, x7, x8_value])
+residual = A*FINAL_ANSWER - b
+show_step(r"\text{Solution vector and verification}", FINAL_ANSWER, residual)
+```
+
+```sage
+line_graph = plot(x6_expr, (x7, -30, 30), color="navy", legend_label=r"$x_6=x_7-19$")
+sample = point((0, x6_expr.subs(x7=0)), color="red", size=40, legend_label=r"$x_7=0$")
+g = line_graph + sample
+g.axes_labels([r"$x_7$", r"$x_6$"])
+g.show()
+```
+
+Look for the line showing the possible $(x_7,x_6)$ pairs and the marked sample. The other free variables can vary independently, so this projection represents a family of full solutions, not just one solution.
+
+## Summary
+
+The solution set is
+$$
+\left(-39-4x_2+4x_3+3x_4,\ x_2,\ x_3,\ x_4,\ x_7+57,\ x_7-19,\ x_7,\ -6\right),
+\qquad x_2,x_3,x_4,x_7\in\mathbb{R}.
+$$
+
+### What you learned
+
+- Pivot columns identify variables that are determined by the system.
+- Variables without pivots are free and may take any real values.
+- Back-substitution expresses the pivot variables in terms of the free variables.
+- Multiplying the original coefficient matrix by the solution vector checks the result.
+
+### Watch out for
+
+Do not set free variables to zero unless you only want one particular solution. Keeping them as parameters describes every solution.
+
+```sage
+ANSWERS = list(FINAL_ANSWER)
+show_step(r"\text{All eight coordinates}", ANSWERS)
+```
+
+repair: accepted, verifier verified, answers ['-4*x2 + 4*x3 + 3*x4 - 39', 'x2', 'x3', 'x4', 'x7 + 57', 'x7 - 19', 'x7', '-6'], error None

@@ -1,0 +1,112 @@
+# Evaluating a Triple Integral by Iterated Integration
+
+## What you will learn
+
+- You will be able to write a triple integral as a sequence of single-variable integrals.
+- You will be able to separate a factor that depends on only one variable.
+- You will be able to use a plot to inspect where an integrand is positive or negative.
+
+This skill is useful when a quantity accumulates throughout a three-dimensional region, such as total mass or net charge.
+
+## The big idea
+
+At a bank, you can track a balance by adding each transaction, then total the changes over several days. If three days each bring in 2 dollars, the balance has changed by 6 dollars.
+
+- Adding signed contributions throughout the cube one coordinate at a time = $\displaystyle \int_5^7\int_0^\pi\int_0^\pi x^3\cos(y+z)\,dy\,dz\,dx$.
+- The bank story does not explain why $\cos(y+z)$ changes sign.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Add one coordinate at a time and separate the factor that depends only on $x$. | $\displaystyle \int_5^7 x^3\,dx \;\cdot\; \int_0^\pi\int_0^\pi \cos(y+z)\,dy\,dz$ |
+| 2 | Evaluate the $x$ integral. | $\displaystyle \int_5^7 x^3\,dx$ |
+| 3 | Integrate in $y$, then in $z$. | $\displaystyle \int_0^\pi\left(\int_0^\pi \cos(y+z)\,dy\right)dz$ |
+| 4 | Multiply the two contributions to get the triple integral. | $\displaystyle \left(\int_5^7 x^3\,dx\right)\left(\int_0^\pi\int_0^\pi\cos(y+z)\,dy\,dz\right)$ |
+
+## Step 1: Set up the integral
+
+The integration bounds form a rectangular box, and the integrand is continuous there, so we can evaluate the triple integral one variable at a time. The factor $x^3$ depends only on $x$, which lets us evaluate its contribution separately from the part involving $y$ and $z$.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+```
+
+```sage
+x, y, z = var('x y z')
+f = x^3*cos(y + z)
+show_step(r"The integrand", f)
+```
+
+## Step 2: Evaluate the $x$ contribution
+
+First find an antiderivative of $x^3$, then evaluate it at the two endpoints. This gives the contribution from the $x$ direction.
+
+```sage
+x_antiderivative = integral(x^3, x)
+x_contribution = x_antiderivative.subs(x=7) - x_antiderivative.subs(x=5)
+show_step(r"$x$-integrand, antiderivative, and definite integral", x^3, x_antiderivative, x_contribution)
+```
+
+## Step 3: Integrate over $y$ and $z$
+
+Treat $z$ as fixed while integrating with respect to $y$. Then integrate the resulting expression with respect to $z$.
+
+```sage
+y_antiderivative = integral(cos(y + z), y)
+y_contribution = (y_antiderivative.subs(y=pi) - y_antiderivative.subs(y=0)).simplify_trig()
+show_step(r"$y$-integrand, antiderivative, and result after integrating in $y$", cos(y + z), y_antiderivative, y_contribution)
+```
+
+```sage
+z_antiderivative = integral(y_contribution, z)
+yz_contribution = (z_antiderivative.subs(z=pi) - z_antiderivative.subs(z=0)).simplify_full()
+show_step(r"$z$-integrand, antiderivative, and definite integral", y_contribution, z_antiderivative, yz_contribution)
+```
+
+## Step 4: Combine the contributions
+
+The $x$ contribution is positive, while the combined $y,z$ contribution is negative. Their product is the value of the triple integral.
+
+```sage
+total_value = (x_contribution * yz_contribution).simplify_full()
+show_step(r"Triple integral", total_value)
+```
+
+Look at how the integrand’s sign varies across the $y,z$ square. Since $x^3$ is positive throughout the given $x$ interval, the colors show the sign of the full integrand over the corresponding parts of the cube.
+
+```sage
+shade = region_plot(cos(y + z) > 0, (y, 0, pi), (z, 0, pi), incol='lightblue', outcol='mistyrose')
+zeros = implicit_plot(cos(y + z) == 0, (y, 0, pi), (z, 0, pi), color='black')
+note = text("$I=" + latex(total_value) + "$", (pi/2, pi/4), fontsize=12)
+g = shade + zeros + note
+g.axes_labels([r"$y$", r"$z$"])
+g.show()
+```
+
+The diagonal curves mark where the integrand changes sign. The shaded square is the projection of the integration region onto the $y,z$ plane, and the label gives the triple integral’s value.
+
+```sage
+ANSWERS = [total_value]
+show_step(r"Answer", *ANSWERS)
+```
+
+## Summary
+
+The value of the triple integral is $\boxed{-1776}$.
+
+### What you learned
+
+- You can evaluate a triple integral by integrating one variable at a time.
+- A factor that depends on only one variable can be integrated separately over a rectangular region.
+- Integrating $\cos(y+z)$ first with respect to $y$ leaves an expression in $z$ that can be integrated next.
+- A sign plot can help show why a combined contribution is negative.
+
+### Watch out for
+
+When integrating with respect to $y$, treat $z$ as fixed; after that integration, the result can still depend on $z$.
+
+repair: accepted, verifier unverifiable, answers ['-1776'], error None

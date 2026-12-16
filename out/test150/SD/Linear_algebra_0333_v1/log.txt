@@ -1,0 +1,229 @@
+# Finding a Basis for a Constrained Polynomial Space
+
+## What you will learn
+
+- You will be able to turn a condition on a polynomial into a relation among its coefficients.
+- You will be able to use free coefficients to construct a basis.
+- You will be able to check that the proposed basis vectors are independent.
+
+These skills help when a vector space is described by a condition rather than by a list of basis vectors.
+
+## The big idea
+
+A recipe can have three amounts that vary, but a rule may link one amount to the others. If two amounts are chosen, the rule can determine the third. For example, if one amount must be $9$ times another, choosing $2$ for the second forces $18$ for the first.
+
+Three recipe amounts = the coefficients $a,b,c$.  
+The rule linking them = $f'(5)=f(1)$, which will relate $a$ and $c$.  
+This story explains why a rule reduces the number of independent choices; it does not explain derivatives or polynomial arithmetic.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Write a general polynomial and apply the condition. | $f(x)=a+bx+cx^2,\quad f'(5)=f(1)$ |
+| 2 | Isolate one coefficient. | $a=9c$ |
+| 3 | Rewrite the polynomial using the free coefficients. | $f(x)=b x+c(x^2+9)$ |
+| 4 | Check that the resulting polynomials are independent. | $\operatorname{rank}\begin{bmatrix}0&9\\1&0\\0&1\end{bmatrix}=2$ |
+
+## Step 1: Apply the condition to a general polynomial
+
+We represent every polynomial of degree less than $3$ using coefficients $a,b,c$. Then we evaluate its derivative at $5$ and the polynomial itself at $1$.
+
+```sage
+var("x a b c")
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+def isolate(rel, z):
+    expr = rel.lhs() - rel.rhs()
+    return [z == -expr.subs(z=0) / expr.coefficient(z)]
+show_step(r"Coefficients", x, a, b, c)
+```
+
+```sage
+f = a + b*x + c*x^2
+f_prime = f.derivative(x)
+lhs = f_prime.subs(x=5)
+rhs = f.subs(x=1)
+condition = lhs == rhs
+show_step(r"Apply the condition", f, lhs, rhs, condition)
+```
+
+## Step 2: Isolate one coefficient
+
+The condition links the coefficients. We isolate $a$ so the other coefficients can serve as free choices.
+
+```sage
+lines = isolate(condition, a)
+show_step(r"Isolate $a$", condition, *lines)
+```
+
+The plot shows the coefficient pairs $(c,a)$ that satisfy the condition. Look for the highlighted line: every point on it is allowed, while $b$ can vary freely.
+
+```sage
+g = plot(lines[-1].rhs(), (c, -2, 2), color="navy", thickness=3)
+g += text(r"$a=9c$", (1, 8), color="red", fontsize=13)
+g.axes_labels([r"$c$", r"$a$"])
+g.show()
+```
+
+The highlighted line represents all coefficient pairs satisfying $a=9c$. The coefficient $b$ is unrestricted, so it does not appear in this two-dimensional picture.
+
+## Step 3: Rewrite the polynomial using the free coefficients
+
+Substitute the coefficient relation into the general polynomial. The coefficients of $b$ and $c$ then give the candidate basis polynomials.
+
+```sage
+f_rewritten = f.subs(a=lines[-1].rhs()).expand()
+basis_polys = [f_rewritten.coefficient(b), f_rewritten.coefficient(c)]
+show_step(r"Rewrite using the free coefficients", f_rewritten, basis_polys)
+```
+
+## Step 4: Check independence
+
+The rewrite shows that every polynomial in the space is a combination of the two candidate polynomials. We check independence by writing their coefficients in the coordinate order $1,x,x^2$ and finding the matrix rank.
+
+```sage
+p, q = basis_polys
+M = matrix(QQ, [[p.subs(x=0), q.subs(x=0)],
+                [p.derivative(x).subs(x=0), q.derivative(x).subs(x=0)],
+                [p.derivative(x, 2).subs(x=0)/2, q.derivative(x, 2).subs(x=0)/2]])
+show_step(r"Coordinate matrix and rank", M, M.rank())
+```
+
+The rank is $2$, so the two polynomials are linearly independent. Together with the expression of every polynomial as a combination of them, this confirms that they form a basis.
+
+```sage
+ANSWERS = [p, q]
+```
+
+## Summary
+
+A basis for the given vector space is $\{x,\ x^2+9\}$, so the answers are $p(x)=x$ and $q(x)=x^2+9$.
+
+### What you learned
+
+- You can represent a polynomial of degree less than $3$ by its coefficients.
+- You can apply a condition on a polynomial to get a relation among those coefficients.
+- You can use the free coefficients to identify candidate basis polynomials.
+- You can check independence using a coordinate matrix and its rank.
+
+### Watch out for
+
+Do not treat every coefficient as free: the condition links $a$ and $c$, so only two coefficients can be chosen independently.
+# Finding a Basis for a Constrained Polynomial Space
+
+## What you will learn
+
+- You will be able to turn a condition on a polynomial into a relation among its coefficients.
+- You will be able to use free coefficients to construct a basis.
+- You will be able to check that the proposed basis vectors are independent.
+
+These skills help when a vector space is described by a condition rather than by a list of basis vectors.
+
+## The big idea
+
+A recipe can have three amounts that vary, but a rule may link one amount to another. For example, if one amount must be $9$ times another, choosing $2$ for the second forces $18$ for the first.  
+Recipe amounts = polynomial coefficients such as $a,b,c$.  
+The rule linking amounts = $f'(5)=f(1)$, which will relate $a$ and $c$.  
+This story illustrates a rule reducing the number of independent choices; it does not explain derivatives or polynomial arithmetic.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Write a general polynomial and apply the condition. | $f(x)=a+bx+cx^2,\quad f'(5)=f(1)$ |
+| 2 | Isolate one coefficient. | $a=9c$ |
+| 3 | Rewrite the polynomial using the free coefficients. | $f(x)=bx+c(x^2+9)$ |
+| 4 | Check that the resulting polynomials are independent. | $\operatorname{rank}\begin{bmatrix}0&9\\1&0\\0&1\end{bmatrix}=2$ |
+
+## Step 1: Apply the condition to a general polynomial
+
+Represent every polynomial of degree less than $3$ using coefficients $a,b,c$. Then evaluate its derivative at $5$ and the polynomial itself at $1$.
+
+```sage
+var("x a b c")
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+def isolate(rel, z):
+    expr = rel.lhs() - rel.rhs()
+    return [z == -expr.subs({z: 0}) / expr.coefficient(z)]
+show_step(r"Polynomial variables", x, a, b, c)
+```
+
+```sage
+f = a + b*x + c*x^2
+f_prime = f.derivative(x)
+lhs = f_prime.subs(x=5)
+rhs = f.subs(x=1)
+condition = lhs == rhs
+show_step(r"Apply the condition", f, lhs, rhs, condition)
+```
+
+## Step 2: Isolate one coefficient
+
+The condition links the coefficients. Isolate $a$ so the other coefficients can serve as free choices.
+
+```sage
+lines = isolate(condition, a)
+show_step(r"Isolate $a$", condition, *lines)
+```
+
+The plot shows the coefficient pairs $(c,a)$ that satisfy the condition. Look for the highlighted line: every point on it is allowed, while $b$ can vary freely.
+
+```sage
+g = plot(lines[-1].rhs(), (c, -2, 2), color="navy", thickness=3)
+g += text("$" + latex(lines[-1]) + "$", (1, 12), color="red", fontsize=13)
+g.axes_labels([r"$c$", r"$a$"])
+g.show()
+```
+
+The highlighted line represents all coefficient pairs satisfying the condition. The coefficient $b$ is unrestricted, so it does not appear in this two-dimensional picture.
+
+## Step 3: Rewrite the polynomial using the free coefficients
+
+Substitute the coefficient relation into the general polynomial. The coefficients of $b$ and $c$ then give the candidate basis polynomials.
+
+```sage
+f_rewritten = f.subs(a=lines[-1].rhs()).expand()
+basis_polys = [f_rewritten.coefficient(b), f_rewritten.coefficient(c)]
+show_step(r"Rewrite using the free coefficients", f_rewritten, basis_polys)
+```
+
+## Step 4: Check independence
+
+The rewrite shows that every polynomial in the space is a combination of the two candidate polynomials. Check independence by writing their coefficients in the coordinate order $1,x,x^2$ and finding the matrix rank.
+
+```sage
+p, q = basis_polys
+M = matrix(QQ, [[p.subs(x=0), q.subs(x=0)],
+                [p.derivative(x).subs(x=0), q.derivative(x).subs(x=0)],
+                [p.derivative(x, 2).subs(x=0)/2, q.derivative(x, 2).subs(x=0)/2]])
+show_step(r"Coordinate matrix and rank", M, M.rank())
+```
+
+The rank is $2$, so the two polynomials are linearly independent. Since every polynomial in the space is also a combination of them, they form a basis.
+
+```sage
+ANSWERS = [p, q]
+```
+
+## Summary
+
+A basis is $\{x,\ x^2+9\}$, so $p(x)=x$ and $q(x)=x^2+9$.
+
+### What you learned
+
+- You can represent a polynomial of degree less than $3$ by its coefficients.
+- You can apply a condition on a polynomial to get a relation among its coefficients.
+- You can use free coefficients to identify candidate basis polynomials.
+- You can check independence using a coordinate matrix and its rank.
+
+### Watch out for
+
+Do not treat every coefficient as free: the condition links $a$ and $c$, so only two coefficients can be chosen independently.
+
+repair: accepted, verifier unverifiable, answers ['x', 'x^2 + 9'], error None

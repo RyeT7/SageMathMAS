@@ -1,0 +1,110 @@
+# Linear and Cyclic Discrete Convolution in SageMath
+
+## What you will learn
+
+- You will be able to compute a linear discrete convolution by grouping products with the same output index.
+- You will be able to compute a cyclic convolution by wrapping indices around a fixed-length list.
+- You will be able to use SageMath to check and display both results.
+
+These skills are useful when working with finite signals, where the choice between extending a sequence with zeros and wrapping its indices changes the result.
+
+## The big idea
+
+Think of a four-stop shuttle that loops back to its first stop. If you move forward \(3\) stops from stop \(3\), you arrive at stop \(2\). On a regular one-way route, you would not loop back.
+
+- Passing the end of the four-entry list corresponds to reducing indices modulo \(4\) in \((3,1,1,2)\circledast(-2,-2,1,1)\).
+- The shuttle story explains cyclic wraparound; it does not explain how to group and add the products in a convolution.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Set the entries’ indices, starting at \(0\). | \(f[0],\ldots,f[3]\) and \(g[0],\ldots,g[3]\) |
+| 2 | Group products by output index for the linear convolution. | \((f*g)[k]=\sum_{j=0}^{3} f[j]g[k-j]\), with out-of-range entries treated as \(0\) |
+| 3 | Wrap indices around the list for the cyclic convolution. | \((f\circledast g)[k]=\sum_{j=0}^{3}f[j]g[(k-j)\bmod 4]\) |
+| 4 | Compare and report the two output sequences. | Linear output has \(7\) entries; cyclic output has \(4\) entries. |
+
+## Set up the sequences
+
+We will number the first entry of each sequence with index \(0\). The entries are stored as SageMath lists.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+a = [3, 1, 1, 2]
+b = [-2, -2, 1, 1]
+show_step(r"Input sequences", a, b)
+```
+
+## Step 1: Compute the linear convolution
+
+For the linear convolution, entries outside the original lists contribute nothing. For each output index \(k\), SageMath collects the products \(a[j]b[k-j]\) that are in range, then adds them.
+
+```sage
+linear_products = [[a[j] * b[k-j] for j in range(4) if 0 <= k-j < 4] for k in range(7)]
+linear = [sum(row) for row in linear_products]
+show_step(r"Linear convolution: products grouped by output index", linear_products, linear)
+```
+
+The rows show the products contributing at each output index, followed by their sums. The computed linear convolution is
+\[
+(-6,-8,-1,-2,-2,3,2).
+\]
+
+## Step 2: Compute the cyclic convolution
+
+For the cyclic convolution, an index that passes the end of the list wraps back to the beginning. Here, each index of \(b\) is reduced modulo \(4\).
+
+```sage
+cyclic_products = [[a[j] * b[(k-j) % 4] for j in range(4)] for k in range(4)]
+cyclic = [sum(row) for row in cyclic_products]
+show_step(r"Cyclic convolution: products grouped by output index", cyclic_products, cyclic)
+```
+
+Each row now has four products because every index wraps into the range \(0\) through \(3\). The computed cyclic convolution is
+\[
+(-8,-5,1,-2).
+\]
+
+## Step 3: Compare the sequences in a figure
+
+The figure shows both input sequences and both outputs. The vertical offsets separate the sequences for readability, so compare the values within each labelled sequence rather than comparing heights across different sequences.
+
+```sage
+g = list_plot([(i, v+30) for i, v in enumerate(a)], plotjoined=True, marker='o', legend_label=r"$f$")
+g += list_plot([(i, v+20) for i, v in enumerate(b)], plotjoined=True, marker='o', legend_label=r"$g$")
+g += list_plot([(i, v+5) for i, v in enumerate(linear)], plotjoined=True, marker='o', legend_label=r"$f*g$")
+g += list_plot([(i, v-10) for i, v in enumerate(cyclic)], plotjoined=True, marker='o', legend_label=r"$f\circledast g$")
+g.axes_labels([r"$\mathrm{index}$", r"$\mathrm{shifted\ value}$"])
+g.show()
+```
+
+Look for the different output lengths as well as the plotted values: the linear convolution has seven entries, while the cyclic convolution has four.
+
+## Record the answers
+
+SageMath packages the two computed sequences as tuples in the order of the answer blanks.
+
+```sage
+ANSWERS = [tuple(linear), tuple(cyclic)]
+show_step(r"Answers for (A) and (B)", ANSWERS[0], ANSWERS[1])
+```
+
+## Summary
+
+- For (A), the linear convolution is \(\boxed{(-6,-8,-1,-2,-2,3,2)}\).
+- For (B), the cyclic convolution is \(\boxed{(-8,-5,1,-2)}\).
+
+### What you learned
+
+- You can group products by output index to compute a linear convolution.
+- You can reduce indices modulo the sequence length to compute a cyclic convolution.
+- You can use SageMath to calculate and visualize the results.
+
+### Watch out for
+
+The most common mistake is to wrap indices in the linear convolution. Linear convolution treats out-of-range entries as zero; only cyclic convolution wraps them around.
+
+repair: accepted, verifier unverifiable, answers ['(-6, -8, -1, -2, -2, 3, 2)', '(-8, -5, 1, -2)'], error None

@@ -1,0 +1,113 @@
+# Balance a Chemical Equation with a Matrix
+
+## What you will learn
+
+- You will be able to translate atom counts into balance equations.
+- You will be able to use a matrix nullspace to find coefficients that balance a reaction.
+- You will be able to scale fractional coefficients to the lowest whole-number ratio.
+
+Balancing equations is useful because it checks that a chemical reaction accounts for the atoms present before and after the reaction.
+
+## The big idea
+
+When you move groceries from one bag to another, the number of apples stays the same. If a bag starts with $3$ apples, the repacked bag still has $3$ apples.
+
+Potassium atoms from $a\,\mathrm{KO}_4$ = potassium atoms in $c\,\mathrm{K}_2\mathrm{C}_4\mathrm{O}_2$, so $a=2c$.  
+Carbon atoms from $b\,\mathrm{CO}_4$ = carbon atoms in $c\,\mathrm{K}_2\mathrm{C}_4\mathrm{O}_2$, so $b=4c$.
+
+The grocery scene captures keeping atom counts unchanged; it does not tell us which whole-number coefficients are smallest.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Same inventory after repacking: write one balance equation for each element. | $a=2c,\quad b=4c,\quad 4a+4b=2c+4d$ |
+| 2 | Put the balances into a matrix and find its nullspace. | $M\begin{bmatrix}a\\b\\c\\d\end{bmatrix}=\begin{bmatrix}0\\0\\0\end{bmatrix}$ |
+| 3 | Clear fractions and reduce to the smallest whole-number ratio. | Scale a nullspace vector and divide by its common factor. |
+| 4 | Check the atom counts on both sides and read off the coefficients. | Compare potassium, carbon, and oxygen counts. |
+
+## Step 1: Write the atom balances
+
+Let $a,b,c,d$ be the coefficients, in order. Count each element on both sides to make one equation per element.
+
+```sage
+var('a b c d')
+potassium = a == 2*c
+carbon = b == 4*c
+oxygen = 4*a + 4*b == 2*c + 4*d
+show_step(r"Atom balances", potassium, carbon, oxygen)
+```
+
+## Step 2: Find coefficient ratios with a matrix
+
+The columns represent the coefficients of $\mathrm{KO}_4$, $\mathrm{CO}_4$, $\mathrm{K}_2\mathrm{C}_4\mathrm{O}_2$, and $\mathrm{O}_4$. Product-side counts are entered with negative signs, so a balanced coefficient vector is in the matrix nullspace.
+
+```sage
+M = matrix(QQ, [[1, 0, -2, 0], [0, 1, -4, 0], [4, 4, -2, -4]])
+basis = M.right_kernel().basis()
+show_step(r"Atom-balance matrix and its rational nullspace", M, basis)
+```
+
+## Step 3: Convert the ratio to lowest whole numbers
+
+A nullspace vector gives a ratio, but it may contain fractions. Clear its denominators, then divide out any common factor.
+
+```sage
+basis_vector = basis[0]
+denominator_scale = lcm([entry.denominator() for entry in basis_vector])
+whole_vector = vector(ZZ, [denominator_scale*entry for entry in basis_vector])
+common_factor = gcd(list(whole_vector))
+primitive = vector(ZZ, [entry // common_factor for entry in whole_vector])
+show_step(r"Clear denominators, then remove the common factor", basis_vector, whole_vector, primitive)
+```
+
+## Step 4: Check the atom counts
+
+Compute the counts of potassium, carbon, and oxygen on each side. Matching counts confirm that the coefficients balance the equation.
+
+```sage
+left_counts = vector(ZZ, [primitive[0], primitive[1], 4*primitive[0] + 4*primitive[1]])
+right_counts = vector(ZZ, [2*primitive[2], 4*primitive[2], 2*primitive[2] + 4*primitive[3]])
+balance_check = M*primitive
+show_step(r"Atom counts on the left, on the right, and their balance check", left_counts, right_counts, balance_check)
+```
+
+In the figure, look for the left-side and right-side points at each element to have the same height. The plotted pairs coincide in atom count, and the equation label shows the resulting balanced coefficients.
+
+```sage
+left_x = [QQ(85)/100, QQ(185)/100, QQ(285)/100]
+right_x = [QQ(115)/100, QQ(215)/100, QQ(315)/100]
+top = max(list(left_counts) + list(right_counts)) + 5
+equation_label = r"$" + latex(primitive[0]) + r"\,\mathrm{KO}_4+" + latex(primitive[1]) + r"\,\mathrm{CO}_4\to" + latex(primitive[2]) + r"\,\mathrm{K}_2\mathrm{C}_4\mathrm{O}_2+" + latex(primitive[3]) + r"\,\mathrm{O}_4$"
+g = list_plot(list(zip(left_x, left_counts)), color="navy", marker="o", legend_label="Left side")
+g += list_plot(list(zip(right_x, right_counts)), color="darkorange", marker="s", legend_label="Right side")
+g += text(equation_label, (2, top), fontsize=9)
+g += text(r"$\mathrm{K}$", (1, -1)) + text(r"$\mathrm{C}$", (2, -1)) + text(r"$\mathrm{O}$", (3, -1))
+g.axes_labels(["Element", "Atom count"])
+g.set_axes_range(0.4, 3.6, -2, top + 1)
+g.show()
+```
+
+The matching heights show that each element has the same count on both sides. The coefficient vector is in the same order as the four substances in the equation.
+
+```sage
+ANSWERS = [primitive[i] for i in range(4)]
+show_step(r"Coefficients for the four blanks, in order", *ANSWERS)
+```
+
+## Summary
+
+The coefficients for the four blanks are $4$, $8$, $2$, and $11$, in that order.
+
+### What you learned
+
+- Translate atom counts into one balance equation per element.
+- Use a matrix nullspace to find coefficient ratios.
+- Clear fractions and remove common factors to get the lowest whole-number ratio.
+- Verify a balanced equation by comparing atom counts on both sides.
+
+### Watch out for
+
+A valid ratio is not necessarily in lowest terms. After clearing fractions, divide all coefficients by their greatest common factor.
+
+repair: accepted, verifier unverifiable, answers ['4', '8', '2', '11'], error None

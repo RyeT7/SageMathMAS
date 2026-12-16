@@ -1,0 +1,113 @@
+# Finding the Area Between Two Curves
+
+## What you will learn
+
+- You will be able to find where two curves meet by changing variables.
+- You will be able to determine which curve lies above the other.
+- You will be able to use SageMath to calculate the area between the curves.
+
+Finding area between curves is useful whenever you need to measure the space between two boundaries, such as a path and a fence or two plotted quantities.
+
+## The big idea
+
+Imagine a painter filling the strip between two winding garden fences. At one spot, the higher fence is $8$ centimeters up and the lower one is $5$ centimeters up, so the strip is $3$ centimeters tall.
+
+- The strip's height at $x$ = $f(x)-g(x)$ when $f(x)$ is higher.
+- Adding those heights across the enclosed region gives its area.
+
+The fence picture explains the gap, but it does not tell us where the curves meet; we find those points separately.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find where the curves meet. | Set $\sqrt{x+41}=\frac{x+139}{21}$ and use $t=\sqrt{x+41}$. |
+| 2 | Which fence is higher? Check a point between the meeting points. | Evaluate $f(x)-g(x)$ at an interior point. |
+| 3 | Add the vertical gaps across the enclosed interval. | $\displaystyle\int_{x_0}^{x_1}\left(f(x)-g(x)\right)\,dx$ |
+
+```sage
+var('x t y')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Coordinate symbols", x, t, y)
+```
+
+## Step 1: Find the meeting points
+
+Because the first curve contains a square root, set $t=\sqrt{x+41}$. Then $x=t^2-41$, so the intersection equation becomes an equation in $t$. Sage can find the roots of that polynomial.
+
+```sage
+f = sqrt(x+41)
+g = (x+139)/21
+intersection_t = t == g.subs(x=t^2-41)
+polynomial = (21*intersection_t.lhs() - 21*intersection_t.rhs()).factor()
+root_list = polynomial.roots(t)
+show_step(r"Rewrite the intersection equation using $t=\sqrt{x+41}$", intersection_t, polynomial == 0, root_list)
+```
+
+Convert the nonnegative $t$-values back to $x$-values using $x=t^2-41$. These are the endpoints of the enclosed interval.
+
+```sage
+t_values = [entry[0] for entry in root_list]
+x_bounds = [value^2-41 for value in t_values]
+show_step(r"Convert the roots back to $x$-coordinates", t_values, x_bounds)
+```
+
+## Step 2: Determine which curve is higher
+
+Check the difference between the curves at a point between the endpoints. A positive difference means $f(x)$ is higher there. Since the curves have no other intersections inside the interval, their order cannot switch within it.
+
+```sage
+x0, x1 = x_bounds
+sample_x = (x0+x1)/2
+gap = (f-g).simplify_full()
+sample_gap = gap.subs(x=sample_x).simplify_full()
+show_step(r"Check the gap at an interior point", sample_x, sample_gap)
+```
+
+The next figure shows both curves and shades the enclosed region. Look for the shaded strip between the graphs and the marked meeting points.
+
+```sage
+shade = region_plot(lambda u, v: (v >= (u+139)/21) and (v <= sqrt(u+41)), (x, x0, x1), (y, 0, 15), incol='lightblue')
+curves = plot(f, (x, x0, x1), color='blue', legend_label=r"$f(x)=\sqrt{x+41}$") + plot(g, (x, x0, x1), color='red', legend_label=r"$g(x)=\frac{x+139}{21}$")
+picture = shade + curves + point([(x0, f.subs(x=x0)), (x1, f.subs(x=x1))], color='black', size=30) + text(r"$R$", ((x0+x1)/2, 10), fontsize=14)
+picture.axes_labels([r"$x$", r"$y$"])
+picture.show(figsize=8)
+```
+
+The shaded region $R$ lies between $f(x)$ and $g(x)$, with $f(x)$ above $g(x)$ on the interval.
+
+## Step 3: Integrate the vertical gap
+
+Area is found by integrating the higher curve minus the lower curve from the left meeting point to the right meeting point. Sage displays the integral, an antiderivative, and the evaluated area.
+
+```sage
+integrand = (f-g).simplify_full()
+anti = integral(integrand, x)
+area = (anti.subs(x=x1)-anti.subs(x=x0)).simplify_full()
+show_step(r"Integrate the vertical gap and evaluate at the endpoints", integral(integrand, x, x0, x1, hold=True), anti, area)
+```
+
+```sage
+FINAL_ANSWER = area
+ANSWERS = [FINAL_ANSWER]
+show_step(r"Enclosed area", FINAL_ANSWER)
+```
+
+## Summary
+
+The enclosed area is $\frac{343}{6}$ square units.
+
+### What you learned
+
+- You can change variables to simplify an intersection equation involving a square root.
+- You can test an interior point to identify the higher curve.
+- You can find area between curves by integrating their vertical gap.
+
+### Watch out for
+
+- Subtract the lower curve from the higher one. Reversing the order makes the integral negative.
+
+repair: accepted, verifier verified, answers ['343/6'], error None

@@ -1,0 +1,110 @@
+# Estimating Divergence from Flux Through a Small Sphere
+
+## What you will learn
+
+- You will be able to connect outward flux through a small sphere to divergence at its center.
+- You will be able to use sphere volume to estimate divergence.
+- You will be able to scale a flux estimate when the sphere’s radius changes.
+
+These skills help turn measurements over a small region into information about what is happening locally at a point.
+
+## The big idea
+
+Imagine an evenly bubbling bath with a round mesh around part of it: the amount passing out through the mesh depends on how much bath is enclosed. If the mesh radius grows from $1$ to $2$, it encloses $8$ times as much bath, so $8$ times as much passes through.
+
+- Outward flux through the sphere of radius $0.005$ = the local rate $\operatorname{div}\vec F(3,4,4)$ multiplied by its volume, $\frac{4}{3}\pi(0.005)^3$.
+- Changing the radius from $0.005$ to $0.01$ multiplies the estimated flux by $\left(\frac{0.01}{0.005}\right)^3$.
+
+This story does not account for how $\vec F$ changes away from $(3,4,4)$; the small-sphere estimate is local.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the volume of the given sphere. | $V=\frac{4}{3}\pi(0.005)^3$ |
+| 2 | Estimate divergence as flux per unit volume. | $\operatorname{div}\vec F(3,4,4)\approx\frac{0.01}{V}$ |
+| 3 | Scale the flux using the cube of the radius ratio. | $\Phi(0.01)\approx0.01\left(\frac{0.01}{0.005}\right)^3$ |
+
+We will keep the calculations exact in SageMath, then display a decimal estimate as well.
+
+```sage
+var("r")
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Set up the radius variable", r)
+```
+
+### Step 1: Find the given sphere’s volume
+
+The volume of a sphere of radius $r$ is $\frac{4}{3}\pi r^3$. We record the given radius and flux, then calculate the sphere’s volume.
+
+```sage
+r0 = QQ(5)/1000
+flux0 = QQ(1)/100
+volume0 = (QQ(4)/3)*pi*r0^3
+show_step(r"Record the given sphere and its volume", r0, flux0, volume0)
+```
+
+### Step 2: Estimate divergence
+
+For a sufficiently small sphere, the flux is approximately the divergence at its center multiplied by the sphere’s volume. So we divide the measured flux by the volume.
+
+```sage
+div_est = flux0/volume0
+show_step(r"Estimate divergence as flux divided by volume", div_est, div_est.n(digits=7))
+```
+
+### Step 3: Estimate the flux for the larger sphere
+
+The new radius is twice the original radius, so the sphere’s volume—and thus the estimated flux—is multiplied by the cube of that ratio.
+
+```sage
+r1 = QQ(1)/100
+scale_factor = (r1/r0)^3
+flux_est = flux0*scale_factor
+show_step(r"Scale flux by the cube of the radius", scale_factor, flux_est)
+```
+
+The figure shows the cubic flux-versus-radius estimate. Look for the given measurement and the marked estimate at the larger radius.
+
+```sage
+var("s")
+model = div_est*(QQ(4)/3)*pi*s^3
+g = plot(model, (s, 0, QQ(12)/1000), color="navy", legend_label=r"$\Phi(r)$")
+g += point((r0, flux0), color="darkgreen", size=45)
+g += point((r1, flux_est), color="red", size=45)
+g += text(r"$r=0.005$ given", (float(r0), float(flux0)), color="darkgreen")
+g += text(r"$r=0.01$ estimate", (float(r1), float(flux_est)), color="red")
+g.axes_labels([r"radius $r$", r"outward flux $\Phi(r)$"])
+g.show()
+```
+
+The curve shows the cubic scaling: the estimated flux at radius $0.01$ is $8$ times the flux at radius $0.005$.
+
+```sage
+ANSWERS = [div_est, flux_est]
+FINAL_ANSWER = vector(ANSWERS)
+show_step(r"Final answers in blank order", ANSWERS[0], ANSWERS[1], FINAL_ANSWER)
+```
+
+## Summary
+
+(a) The estimated divergence is
+$\displaystyle \operatorname{div}\vec F(3,4,4)\approx\frac{60000}{\pi}\approx19098.59$.
+
+(b) The estimated flux through the sphere of radius $0.01$ is
+$\displaystyle 0.08$.
+
+### What you learned
+
+- A small sphere’s outward flux is approximately its volume times the divergence at its center.
+- The volume of a sphere scales with the cube of its radius.
+- SageMath can keep these estimates exact and also provide decimal approximations.
+
+### Watch out for
+
+When the radius changes, flux scales with the **cube** of the radius ratio, not just with the radius ratio itself.
+
+baseline: rejected, verifier format_error, answers ['60000/pi', '2/25'], error None

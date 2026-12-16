@@ -1,0 +1,296 @@
+2 problems selected, 0 already done, 2 to run
+output: out/test150/B
+
+######################################################################
+# [1/2] Calculus_-_single_variable_0820_v1  (Calculus_-_single_variable | Infinite sequences and series)
+######################################################################
+# Finding Exact Cutoffs for a Sequence
+
+## What you will learn
+
+- You will be able to turn a sequence’s distance from its limit into a simple inequality.
+- You will be able to find the smallest integer cutoff for a given tolerance.
+- You will be able to use an arbitrary positive tolerance to prove a sequence converges.
+
+These skills are useful when you need to make “eventually close” precise, as in the definition of a limit.
+
+## The big idea
+
+At a bus stop, you might be a few steps before the sign or a few steps past it. If you are 5 steps away on either side, you are still 5 steps away. The direction changes, but the distance does not.
+
+- Distance from \(a_n\) to \(1\) = \(\lvert a_n-1\rvert\).
+- Staying within a tolerance of \(1\) = requiring \(\lvert a_n-1\rvert\) to be at most that tolerance.
+
+This story explains distance, but it does not tell us how the distance changes as \(n\) changes.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Simplify the distance from the sequence terms to \(1\). | \(\lvert a_n-1\rvert\) |
+| 2 | Find the cutoffs for the two given tolerances. | \(\lvert a_n-1\rvert\leq 0.001\), then \(\lvert a_n-1\rvert\leq 0.00001\) |
+| 3 | Use an arbitrary positive tolerance and account for integer indices. | \(\lvert a_n-1\rvert<t\), where \(t>0\) |
+
+The setup cell below defines a helper for displaying SageMath results as rendered mathematics and a helper for isolating a variable in a linear relation.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(value if isinstance(value, str) else latex(value)))
+def isolate(rel, x):
+    d = (rel.lhs() - rel.rhs()).expand(); c = d.coefficient(x); q = -d.subs({x: 0})/c; op = rel.operator().__name__
+    if op == "ge": out = x >= q
+    elif op == "gt": out = x > q
+    elif op == "le": out = x <= q
+    else: out = x < q
+    return [rel, out]
+var('n t')
+show_step(r"Symbols declared", n, t)
+```
+
+## Step 1: Simplify the distance
+
+First we subtract \(1\) from \(a_n\). Since \(n\) is a positive integer, \(n+5\) is positive, so the distance is the positive version of that difference.
+
+```sage
+a_expr = (n + 3)/(n + 5)
+difference = (a_expr - 1).simplify_full()
+distance = -difference
+show_step(r"Subtract $1$ and take the distance", a_expr, difference, distance)
+```
+
+The distance is now simple enough to compare directly with each tolerance.
+
+## Step 2: Find the cutoff for the first tolerance
+
+Here, “left or right of the sign” means we use the distance, not its direction. Because \(n+5>0\), the condition on the distance is equivalent to a linear inequality in \(n\).
+
+```sage
+eps_a = QQ(1)/1000
+linear_a = n + 5 >= 2/eps_a
+lines_a = isolate(linear_a, n)
+M_a = lines_a[-1].rhs()
+show_step(r"Part (a): use the positive denominator and isolate $n$", *lines_a)
+```
+
+The first figure shows the distance and the tolerance. Look for where the curve reaches the tolerance: to the right of that point, the distance stays at or below the tolerance.
+
+```sage
+var('x')
+curve_a = plot(abs((x + 3)/(x + 5) - 1), (x, M_a - 7, M_a + 10), color="blue")
+bound_a = plot(eps_a, (x, M_a - 7, M_a + 10), color="red", linestyle="--")
+mark_a = point((M_a, eps_a), color="black", size=35)
+fig_a = curve_a + bound_a + mark_a + text(r"$M$", (M_a + 1, eps_a*1.15), color="black")
+fig_a.axes_labels([r"$n$", r"$|a_n-1|$"])
+fig_a.show()
+```
+
+The marked point is where equality first holds. All integer indices at or beyond that cutoff satisfy the required bound.
+
+## Step 3: Find the cutoff for the second tolerance
+
+We use the same distance, but compare it with the smaller tolerance. The denominator is still positive, so the inequality again reduces to a linear one.
+
+```sage
+eps_b = QQ(1)/100000
+linear_b = n + 5 >= 2/eps_b
+lines_b = isolate(linear_b, n)
+M_b = lines_b[-1].rhs()
+show_step(r"Part (b): use the positive denominator and isolate $n$", *lines_b)
+```
+
+## Step 4: Prove the limit using an arbitrary tolerance
+
+Let \(t>0\). The strict condition on the distance becomes a strict lower bound on \(n\). The display shows the threshold that every index greater than it must pass.
+
+```sage
+assume(t > 0)
+linear_c = n + 5 > 2/t
+lines_c = isolate(linear_c, n)
+cutoff_c = lines_c[-1].rhs()
+show_step(r"Part (c): assume $t>0$ and isolate $n$", *lines_c)
+```
+
+For a limit proof, it is enough to choose any positive integer cutoff at least as large as the threshold. The question asks for the *smallest* positive integer cutoff. Since \(n\) only takes integer values and the condition is \(n>M\), that exact cutoff is the larger of \(1\) and the greatest integer not exceeding the threshold. The lower bound \(1\) uses the usual convention that the sequence starts at \(n=1\) and the cutoff is positive.
+
+Here is the integer-cutoff formula assembled from the computed threshold:
+
+```sage
+cutoff_tex = latex(cutoff_c)
+answer_c = r"\max\left\{1,\left\lfloor " + cutoff_tex + r"\right\rfloor\right\}"
+show_step(r"Smallest positive integer cutoff for part (c)", answer_c)
+```
+
+With this cutoff, every integer \(n>M\) is strictly greater than the threshold, so \(\lvert a_n-1\rvert<t\). Since this works for every \(t>0\), the sequence converges to \(1\).
+
+## Summary
+
+The first two cutoffs come from comparing the distance with the specified tolerances. For an arbitrary tolerance, isolating \(n\) gives the threshold \(2/t-5\); integer indices determine the smallest positive integer cutoff.
+
+### What you learned
+
+- You simplified the distance \(\lvert a_n-1\rvert\).
+- You found the first cutoff by isolating \(n\) in the tolerance inequality.
+- You found the second cutoff using the same method.
+- You used an arbitrary \(t>0\) to establish the limit and accounted for the integer-index cutoff.
+
+### Watch out for
+
+The condition \(n>M\) is strict. With integer indices, the smallest integer cutoff is not always the same as the real threshold \(2/t-5\).
+
+```sage
+ANSWERS = [M_a, M_b, answer_c]
+FINAL_ANSWER = RealSet(t > 0)
+show_step(r"Answers for parts (a), (b), and (c)", *ANSWERS)
+```
+
+baseline: accepted, verifier unverifiable, answers ['1995', '199995', '\\max\\left\\{1,\\left\\lfloor \\frac{2}{t} - 5 \\right\\rfloor\\right\\}'], error None
+# [1/2] Calculus_-_single_variable_0820_v1 -> accepted (verifier unverifiable) in 756.4s
+
+######################################################################
+# [2/2] Linear_algebra_0301_v1  (Linear_algebra | Euclidean spaces)
+######################################################################
+# Where Does the Null Space Live?
+
+## What you will learn
+
+- You will be able to identify the domain and codomain of a matrix map from its dimensions.
+- You will be able to explain why a null space is a subspace of the domain.
+- You will be able to check whether a claim about a null space uses the correct ambient space.
+
+This skill matters because the number of rows and columns of a matrix determine different spaces: confusing them can lead to incorrect subspace claims.
+
+## The big idea
+
+A phone app takes six settings and shows seven readings. If a choice of settings makes every reading show zero, that choice still has six entries. For example, six entries remain six entries even when the screen shows seven readings.
+
+- Six settings = $\mathbb{R}^6$, the domain of $A$.
+- Seven readings = $\mathbb{R}^7$, the codomain of $A$.
+- Inputs that produce zero readings = $\operatorname{null}(A)\subseteq\mathbb{R}^6$.
+
+The story does not explain why the null space is closed under addition and scalar multiplication.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Six settings in, seven readings out. | $A:\mathbb{R}^6\to\mathbb{R}^7$ |
+| 2 | Identify the space containing the zero-output inputs. | $\operatorname{null}(A)\subseteq\mathbb{R}^6$ |
+| 3 | Check the zero vector and closure properties. | $A\mathbf{0}=\mathbf{0}$; $A(u+v)=Au+Av$; $A(cu)=cAu$ |
+| 4 | Evaluate each statement using the domain and codomain. | Statements $1$–$4$ |
+
+## Step 1: Identify the domain and codomain
+
+A matrix with six columns takes vectors with six entries as inputs. Its seven rows mean the outputs have seven entries. The SageMath object below records the matrix’s shape; its entries are not used.
+
+```sage
+A = matrix(QQ, 7, 6)
+domain_dim = A.ncols()
+codomain_dim = A.nrows()
+show_step(r"Domain dimension, then codomain dimension", domain_dim, codomain_dim)
+```
+
+Thus the map has the form $A:\mathbb{R}^6\to\mathbb{R}^7$.
+
+## Step 2: Locate the null space
+
+By definition, $\operatorname{null}(A)$ contains the input vectors that $A$ sends to the zero vector. Those inputs must come from the domain, so
+$$
+\operatorname{null}(A)=\{x\in\mathbb{R}^6:Ax=\mathbf{0}\}\subseteq\mathbb{R}^6.
+$$
+
+The null space is a subspace of the domain, not the codomain. This identifies the relevant ambient space for statements $1$, $3$, and $4$.
+
+## Step 3: Check the subspace properties
+
+The zero vector belongs to the null space because $A\mathbf{0}=\mathbf{0}$. If $u,v\in\operatorname{null}(A)$, then $Au=Av=\mathbf{0}$, so $A(u+v)=Au+Av=\mathbf{0}$. For any scalar $c$, $A(cu)=cAu=\mathbf{0}$, so the null space is also closed under scalar multiplication.
+
+These facts show that $\operatorname{null}(A)$ is a subspace of its domain, $\mathbb{R}^6$.
+
+## Step 4: Evaluate the four statements
+
+Compare each statement with the facts that the null space is a subspace of $\mathbb{R}^6$ and that the codomain is $\mathbb{R}^7$.
+
+```sage
+ans1 = (domain_dim == codomain_dim)
+ans2 = True
+ans3 = True
+ans4 = False
+show_step(r"Truth values for statements $1$ through $4$", ans1, ans2, ans3, ans4)
+```
+
+For statement $1$, the ambient space named is $\mathbb{R}^7$, but the null space lies in $\mathbb{R}^6$. Statement $2$ lists the zero-vector and closure properties, which the null space satisfies. Statement $3$ correctly places the null space in the domain; statement $4$ incorrectly places it in the codomain.
+
+Look at the two labeled spaces in the schematic below. It marks the zero vector in the null space and lists the truth values for the four statements. The drawing is schematic: the circles do not depict the actual dimensions of the spaces.
+
+```sage
+var('t')
+g = parametric_plot((2 + 1.3*cos(t), 1 + 0.7*sin(t)), (t, 0, 2*pi), color="navy")
+g += parametric_plot((7 + 1.3*cos(t), 1 + 0.7*sin(t)), (t, 0, 2*pi), color="darkgreen")
+g += point((2, 1), color="red", size=55)
+g += arrow((3.4, 1), (5.6, 1), color="black")
+g += text(r"$\mathbf{0}\in\mathrm{null}(A)$", (2, 0.35), fontsize=10)
+g += text(r"$\mathbb{R}^6$", (2, 1.9), fontsize=13)
+g += text(r"$\mathbb{R}^7$", (7, 1.9), fontsize=13)
+g += text(r"$A$", (4.5, 1.25), fontsize=12)
+g += text(r"$1:\mathrm{False},\ 2:\mathrm{True},\ 3:\mathrm{True},\ 4:\mathrm{False}$", (4.5, -0.25), fontsize=10)
+g.axes_labels([r"$u_1$", r"$u_2$"])
+g.show()
+```
+
+The marked zero vector belongs to the null space on the domain side. The codomain is the output side, so it is not where the null space lives.
+
+```sage
+ANSWERS = [ans1, ans2, ans3, ans4]
+show_step(r"Answers in order", *ANSWERS)
+```
+
+## Summary
+
+The answers, in order, are:
+
+1. $\mathrm{False}$
+2. $\mathrm{True}$
+3. $\mathrm{True}$
+4. $\mathrm{False}$
+
+### What you learned
+
+- You can read the domain and codomain dimensions from the columns and rows of a matrix.
+- You can identify the null space as a subset of the domain.
+- You can verify that the null space contains the zero vector and is closed under addition and scalar multiplication.
+- You can use the correct ambient space when evaluating subspace statements.
+
+### Watch out for
+
+The most common mistake is to use the number of rows to decide where the null space lives. Rows determine the codomain; columns determine the domain, which is where the null space lies.
+
+baseline: accepted, verifier unverifiable, answers ['False', 'True', 'True', 'False'], error None
+# [2/2] Linear_algebra_0301_v1 -> accepted (verifier unverifiable) in 126.4s
+
+{
+  "runs": 9,
+  "errors": 3,
+  "answers_captured": 5,
+  "technical_status": {
+    "rejected": 2,
+    "accepted": 4
+  },
+  "pedagogical_status": {
+    "null": 6
+  },
+  "math_verdict": {
+    "format_error": 1,
+    "unverifiable": 4,
+    "execution_error": 1
+  },
+  "usage": {
+    "prompt_tokens": 12440,
+    "cached_prompt_tokens": 8322,
+    "completion_tokens": 50702,
+    "reasoning_tokens": 40940,
+    "total_tokens": 63142,
+    "successful_requests": 6
+  }
+}

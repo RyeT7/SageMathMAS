@@ -1,0 +1,108 @@
+# Evaluating a Triple Integral over a Cylinder
+
+## What you will learn
+
+- You will be able to recognize when cylindrical coordinates fit a circular region.
+- You will be able to rewrite an integrand and volume element in cylindrical coordinates.
+- You will be able to evaluate the resulting integral with SageMath.
+
+These skills are useful when a region has circular symmetry: a suitable coordinate system can make a multiple integral much simpler.
+
+## The big idea
+
+A person walking around a fountain can be at any angle while staying the same distance from it. For example, someone 5 steps from the fountain is still 5 steps away whether they stand north or east of it.  
+Distance from the $z$-axis $= r = \sqrt{x^2+y^2}$; the integrand $\sin(x^2+y^2) = \sin(r^2)$.  
+This story explains the circular symmetry, but not the cylinder’s height.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Set the cylinder’s radius and vertical bounds. | $0 \leq r \leq 2$, $-2 \leq z \leq -2+7$ |
+| 2 | Use cylindrical coordinates and include the volume factor. | $\sin(x^2+y^2)\,dV = \sin(r^2)\,r\,dz\,dr\,d\theta$ |
+| 3 | Integrate over the radius. | $\displaystyle \int_0^2 \sin(r^2)\,r\,dr$ |
+| 4 | Include the full angle and height, then combine the results. | $\displaystyle \int_0^{2\pi} d\theta \int_{-2}^{-2+7} dz$ |
+
+First set up the cylinder’s bounds. The vertical top is its bottom plus its height.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+var('x y z r theta')
+show_step(r"Setup", x, y, z, r, theta)
+```
+
+```sage
+z0 = -2
+height = 7
+ztop = z0 + height
+R = 2
+show_step(r"Set the cylinder bounds", z0, ztop, R)
+```
+
+Look for the cylinder’s cross-section in the radius–height plane: the shaded rectangle represents the integration region.
+
+```sage
+g = region_plot(lambda u,v: (u >= 0) and (v >= z0) and (v <= ztop), (r,0,R), (z,z0,ztop), incol="lightblue", bordercol="navy")
+g += text(r"$D$", (R/2, (z0+ztop)/2), fontsize=16)
+g.axes_labels([r"$r$", r"$z$"])
+g.show()
+```
+
+The shaded region $D$ runs from radius $0$ to radius $2$ and from height $-2$ to height $5$.
+
+### Step 2: Rewrite the integrand and volume element
+
+The integrand depends on $x^2+y^2$, which becomes $r^2$. In cylindrical coordinates, the volume element contributes an extra factor of $r$.
+
+```sage
+polar_integrand = sin(r^2)*r
+show_step(r"Rewrite the integrand and include the factor $r$", sin(x^2+y^2), sin(r^2), polar_integrand)
+```
+
+### Step 3: Integrate over the radius
+
+Now integrate the radial part from $0$ to the cylinder’s radius, $2$.
+
+```sage
+radial_form = integral(polar_integrand, r, 0, R, hold=True)
+radial_value = integral(polar_integrand, r, 0, R)
+show_step(r"Integrate over the radius", radial_form, radial_value)
+```
+
+### Step 4: Include the angle and height
+
+The integrand does not depend on the angle or vertical coordinate, so those contributions are their full ranges. Multiply those results by the radial integral.
+
+```sage
+angular_value = integral(1, theta, 0, 2*pi)
+vertical_value = integral(1, z, z0, ztop)
+total = (angular_value*vertical_value*radial_value).simplify_full()
+show_step(r"Combine the height, angle, and radial contributions", vertical_value, angular_value, radial_value, total)
+```
+
+The resulting value is the exact value of the triple integral.
+
+```sage
+ANSWERS = [total]
+show_step(r"Answer for the blank", *ANSWERS)
+```
+
+## Summary
+
+The integral evaluates to $\boxed{7\pi(1-\cos 4)}$.
+
+### What you learned
+
+- You identified the cylinder’s bounds from its radius, height, and vertical position.
+- You used cylindrical coordinates because the integrand and region have circular symmetry.
+- You included the factor $r$ in the cylindrical volume element.
+- You combined the radial, angular, and vertical contributions.
+
+### Watch out for
+
+When changing to cylindrical coordinates, do not forget the factor $r$ in the volume element.
+
+repair: accepted, verifier unverifiable, answers ['7*pi - 7*pi*cos(4)'], error None

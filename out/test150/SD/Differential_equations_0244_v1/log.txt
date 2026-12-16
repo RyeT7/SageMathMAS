@@ -1,0 +1,119 @@
+# Splitting a Rational Function and Finding Its Inverse Laplace Transform
+
+## What you will learn
+
+- You will be able to recognize a repeated factor in a denominator.
+- You will be able to split a rational function into simpler fractions.
+- You will be able to use standard Laplace transform pairs to find an inverse transform.
+
+These skills are useful because a complicated expression can often be rewritten as simpler pieces that are easier to work with.
+
+## The big idea
+
+A café receipt can list separate charges that add up to one total. If a drink costs $4 and a snack costs $7, the total is $11. Splitting the total into line items does not change the amount owed.
+
+The whole receipt total = \(F(s)\).  
+The separate line items = \(\dfrac{4}{(s-1)^2}\) and \(\dfrac{7}{(s-1)^3}\).
+
+This story is about splitting a total; it does not explain how to take an inverse Laplace transform.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Factor the denominator. | \(s^3-3s^2+3s-1=(s-1)^3\) |
+| 2 | Rewrite the numerator using powers of the repeated factor, then form the simpler fractions. | \(4s+3=a(s-1)^2+b(s-1)+c\) |
+| 3 | Compare the original function and the split expression. | \(F(s)=\dfrac{4}{(s-1)^2}+\dfrac{7}{(s-1)^3}\) |
+| 4 | Apply inverse Laplace transform pairs to each fraction. | \(\dfrac{1}{(s-a)^n}\longmapsto \dfrac{t^{n-1}}{(n-1)!}e^{at}\) |
+
+## Step 1: Factor the denominator
+
+The denominator has a repeated factor. Factoring it tells us which powers belong in the simpler fractions.
+
+```sage
+var('s t u')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Symbols for the calculation", s, t, u)
+```
+
+```sage
+denominator = s^3 - 3*s^2 + 3*s - 1
+numerator = 4*s + 3
+show_step(r"Factor the denominator", denominator, denominator.factor())
+```
+
+## Step 2: Match the numerator to powers of the repeated factor
+
+Let \(u=s-1\). Write the numerator in powers of \(u\), then read off the coefficients. These coefficients determine the numerators of the simpler fractions.
+
+```sage
+target = numerator.subs(s=u+1)
+a_value = target.coefficient(u, 2)
+b_value = target.coefficient(u, 1)
+c_value = target.subs(u=0)
+decomposition = b_value/(s-1)^2 + c_value/(s-1)^3
+show_step(r"Match powers of $u$", target, a_value, b_value, c_value, decomposition)
+```
+
+## Step 3: Check the decomposition
+
+The two curves should agree wherever the function is defined. Look for their overlap on both sides of the vertical break, and for the marked value at \(s=0\).
+
+```sage
+F = numerator/denominator
+left_curve = plot(F, (s, -3, QQ(9)/10), color="blue", legend_label=r"$F(s)$", ymin=-20, ymax=20) + plot(F, (s, QQ(11)/10, 4), color="blue", ymin=-20, ymax=20)
+right_curve = plot(decomposition, (s, -3, QQ(9)/10), color="orange", linestyle="--", legend_label=r"Split expression", ymin=-20, ymax=20) + plot(decomposition, (s, QQ(11)/10, 4), color="orange", linestyle="--", ymin=-20, ymax=20)
+sample = F.subs(s=0)
+g = left_curve + right_curve + point((0, sample), color="red", size=40) + text(r"$F(0)={}$".format(latex(sample)), (QQ(1)/3, sample), color="red")
+g.axes_labels([r"$s$", r"$F(s)$"])
+g.show()
+```
+
+The solid and dashed curves overlap, confirming that the split expression matches the original function on the plotted intervals. The marked point gives the value at \(s=0\).
+
+## Step 4: Find the inverse Laplace transform
+
+Use the standard pair
+\[
+\mathcal{L}^{-1}\left\{\frac{1}{(s-a)^n}\right\}
+=\frac{t^{n-1}}{(n-1)!}e^{at}.
+\]
+Apply it to each fraction and add the results.
+
+```sage
+first_term = b_value*t*exp(t)
+second_term = c_value*t^2/factorial(2)*exp(t)
+f = first_term + second_term
+show_step(r"Apply the inverse Laplace transform pairs", first_term, second_term, f)
+```
+
+## Summary
+
+The two partial-fraction terms and the inverse Laplace transform are
+\[
+\boxed{\frac{4}{(s-1)^2}+\frac{7}{(s-1)^3}}
+\qquad\text{and}\qquad
+\boxed{e^t\left(4t+\frac{7}{2}t^2\right)}.
+\]
+
+### What you learned
+
+- You can factor the denominator to identify its repeated factor.
+- You can rewrite the numerator in powers of that factor to form the partial fractions.
+- You can check the decomposition by comparing the two expressions.
+- You can invert each fraction using a standard Laplace transform pair.
+
+### Watch out for
+
+For a term with a third power in the denominator, the inverse transform includes a factorial: \((3-1)!=2\). Missing that factor would give the wrong coefficient of \(t^2e^t\).
+
+```sage
+ANSWERS = [b_value/(s-1)^2, c_value/(s-1)^3, f]
+FINAL_ANSWER = decomposition
+show_step(r"Final answers", *ANSWERS, FINAL_ANSWER)
+```
+
+repair: accepted, verifier verified, answers ['4/(s - 1)^2', '7/(s - 1)^3', '7/2*t^2*e^t + 4*t*e^t'], error None

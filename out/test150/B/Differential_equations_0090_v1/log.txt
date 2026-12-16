@@ -1,0 +1,100 @@
+# Finding the Deposit for an Indefinite Payout
+
+## What you will learn
+
+- You will be able to model an annual payout using the interest earned on a deposit.
+- You will be able to solve a linear equation in SageMath and interpret its answer.
+- You will be able to check why the deposit you find is the minimum.
+
+This skill is useful when estimating how much money a fund needs to support regular payments without spending down its original balance.
+
+## The big idea
+
+Imagine a savings account that adds money each year. You take out just the new money, leaving the original balance untouched. For example, a $\$100$ balance that adds $\$4$ can pay out $\$4$ each year.
+
+- Yearly money added to the account = $4\%$ of the initial deposit $D$.
+- The annual payout = $\$1{,}700$, so the interest must cover $\$1{,}700$.
+- This story does not account for taxes, fees, or changing interest rates.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Only the new money pays out: set yearly interest equal to the payout. | $0.04D = 1700$ |
+| 2 | Solve the equation for the initial deposit. | $D = \dfrac{1700}{0.04}$ |
+| 3 | Check that this deposit is the minimum. | $0.04D \ge 1700$ |
+
+First, we will write the annual interest rate as an exact fraction and set up the equation.
+
+```sage
+D = var('D')
+def show_step(label, *values):
+    display(Math(label), *[Math(latex(value)) for value in values])
+def isolate(rel, x):
+    expr = rel.lhs() - rel.rhs()
+    a = expr.coefficient(x)
+    b = expr.subs(x=0)
+    return [rel, x == -b/a]
+```
+
+The deposit earns interest equal to the rate multiplied by the deposit. We set that yearly interest equal to the annual payout.
+
+```sage
+rate = QQ(4)/100
+payout = 1700
+model = rate*D == payout
+show_step(r"Interest equals the payout", model)
+```
+
+Now isolate $D$. Sage will display the original equation and the equation with the deposit isolated.
+
+```sage
+lines = isolate(model, D)
+deposit_value = lines[-1].rhs()
+show_step(r"Solve the equation for $D$", *lines)
+show_step(r"Initial deposit", deposit_value)
+```
+
+Look for the point where the annual-interest curve meets the payout line. The marked point shows the deposit at which the interest just covers the payout.
+
+```sage
+graph = plot(rate*D, (D, 0, 2*deposit_value), color="blue", legend_label=r"$\frac{1}{25}D$") + plot(payout + 0*D, (D, 0, 2*deposit_value), color="green", legend_label=r"$1700$")
+graph += point((deposit_value, payout), color="red", size=35) + text(r"$D_{\min}$", (deposit_value, payout), color="red")
+graph.axes_labels([r"Deposit $D$ (dollars)", r"Annual amount (dollars)"])
+graph.show()
+```
+
+The intersection is where the interest earned equals the payout. Since a smaller deposit earns less interest at the same positive rate, it cannot cover the full payout.
+
+We can check the interest at the deposit we found against the required payout.
+
+```sage
+earned = (rate*D).subs(D=deposit_value)
+show_step(r"Interest at the deposit", earned)
+show_step(r"Required annual payout", payout)
+```
+
+Here is the answer in the format required for the answer blank. The minimum-value record identifies the deposit where that minimum is attained.
+
+```sage
+ANSWERS = [deposit_value]
+FINAL_ANSWER = {'value': deposit_value, 'points': [deposit_value]}
+show_step(r"Minimum initial deposit", ANSWERS[0])
+```
+
+## Summary
+
+The minimum initial deposit is $\$\!42{,}500$.
+
+### What you learned
+
+- You can model annual interest as the rate multiplied by the deposit.
+- You can set that interest equal to the required annual payout.
+- You can use SageMath to isolate the deposit and check the result.
+- At a fixed positive interest rate, a smaller deposit earns less interest.
+
+### Watch out for
+
+Convert a percentage to a decimal or exact fraction before using it: $4\%=\dfrac{4}{100}$, not $4$.
+
+baseline: rejected, verifier execution_error, answers None, error the notebook did not run to the end: TypeError: unable to simplify to float approximation

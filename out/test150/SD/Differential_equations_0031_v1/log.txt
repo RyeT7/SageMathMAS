@@ -1,0 +1,122 @@
+# Solving an Exact Differential Initial Value Problem
+
+## What you will learn
+
+- You will be able to check whether a differential equation is exact.
+- You will be able to construct a potential function from its differential form.
+- You will be able to use an initial condition to find the solution curve.
+- You will be able to represent and plot an implicit solution with SageMath.
+
+Exact differential equations are useful because they turn a two-variable differential form into a single function whose value stays constant along a solution.
+
+## The big idea
+
+When you walk between two places, the change in elevation depends only on the elevations at the start and finish, not on the route. If one place is $5$ meters higher, the elevation change is $5$ meters whether you take a short path or a long one.
+
+- The two coefficients of $dx$ and $dy$ = the changes in one potential function as $x$ and $y$ change.
+- Here, that means $F_x=y^{2}\cos(x)-3x^{2}y-2x$ and $F_y=2y\sin(x)-x^{3}+\ln(y)$.
+
+The story explains why a potential function is useful; it does not determine the constant selected by the initial condition.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Check whether both directions fit one potential. | $M_y=N_x$ |
+| 2 | Construct the potential function. | $F_x=M,\quad F_y=N$ |
+| 3 | Use the initial value to find the constant. | $F(0,e^4)=C$ |
+| 4 | State and plot the implicit solution. | $F(x,y)-C=0$ |
+
+## Step 1: Check exactness
+
+For the two coefficients to come from one potential function, their cross-partial derivatives must match. Compute those derivatives and compare them.
+
+```sage
+var("x y")
+def show_step(label, *values):
+    display(Math(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"\text{Setup ready}")
+```
+
+```sage
+M = y^2*cos(x) - 3*x^2*y - 2*x
+N = 2*y*sin(x) - x^3 + log(y)
+M_y = diff(M, y)
+N_x = diff(N, x)
+show_step(r"\text{Check exactness}", M_y, N_x)
+```
+
+The derivatives match, so we can construct a potential function $F$ with $F_x=M$ and $F_y=N$.
+
+## Step 2: Construct a potential function
+
+Integrate the coefficient of $dx$ with respect to $x$. Then compare its $y$-derivative with the coefficient of $dy$; the leftover part supplies the missing function of $y$.
+
+```sage
+P = integral(M, x)
+R = N - diff(P, y)
+G = integral(R, y)
+F = P + G
+show_step(r"\text{Build the potential}", P, R, G, F)
+```
+
+Thus the solution curves lie on level sets of $F$. The initial condition selects which level set to use.
+
+## Step 3: Apply the initial value
+
+Substitute $x=0$ and $y=e^4$ into the potential. This gives the constant value for the level set containing the initial point.
+
+```sage
+raw_C = F.subs({x: 0, y: exp(4)})
+C = raw_C.simplify_full()
+show_step(r"\text{Apply the initial value}", raw_C, C)
+```
+
+## Step 4: State and plot the implicit solution
+
+Subtract the initial level value from the potential. The resulting equation gives the solution implicitly; because it contains $y\ln(y)$, it need not have an elementary explicit formula for $y$.
+
+```sage
+solution_residual = (F - C).simplify_full()
+show_step(r"\text{Implicit solution}", solution_residual)
+```
+
+Before the figure, look for the level curve through the marked initial point. The figure shows that curve and the point $(0,e^4)$.
+
+```sage
+g = implicit_plot(solution_residual, (x, -0.5, 0.5), (y, 40, 70), plot_points=200)
+g += point((0, exp(4)), color="red", size=45)
+g += text(r"$(0,e^4)$", (0.08, exp(4) + 2), color="red")
+g.axes_labels([r"$x$", r"$y$"])
+g.show()
+```
+
+The curve is the local solution described by the implicit equation, and the red point marks the prescribed initial value.
+
+```sage
+ANSWERS = [solution_residual]
+FINAL_ANSWER = (solution_residual == 0)
+show_step(r"\text{Answer}", FINAL_ANSWER)
+```
+
+## Summary
+
+The solution is the level curve through the initial point:
+$$
+y^{2}\sin(x)-x^{3}y-x^{2}+y\ln(y)-y-3e^{4}=0.
+$$
+
+### What you learned
+
+- You can check exactness by comparing $M_y$ and $N_x$.
+- You can construct a potential function by integrating one coefficient and matching the other.
+- You can use the initial condition to select the correct constant level.
+- You can represent a solution implicitly and plot its curve.
+
+### Watch out for
+
+Do not stop after integrating $M$ with respect to $x$: the resulting expression may still be missing a function of $y$. Check its $y$-derivative against $N$.
+
+repair: accepted, verifier unverifiable, answers ['y^2*sin(x) - x^2 - (x^3 + 1)*y + y*log(y) - 3*e^4'], error None

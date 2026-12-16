@@ -1,0 +1,126 @@
+# Modeling Cooling with SageMath
+
+## What you will learn
+
+- You will be able to use Newton’s cooling model to compare two cooling times.
+- You will be able to reduce the comparison to a linear equation and isolate an unknown temperature.
+- You will be able to check and visualize a computed result in SageMath.
+
+This skill is useful when a process changes at a rate that depends on how far it is from its surroundings.
+
+## The big idea
+
+A warm drink cools toward the temperature of the room around it. A drink at $35^\circ\mathrm{C}$ in a $25^\circ\mathrm{C}$ room is $10^\circ\mathrm{C}$ warmer than its surroundings. If the drink is instead at $30^\circ\mathrm{C}$ in a $20^\circ\mathrm{C}$ room, it has the same temperature gap.
+
+The drink’s temperature gap above the first bath after cooling = $50-25$; its starting gap = $100-25$.  
+The corresponding gaps for the second bath are $50-T_{\mathrm{bath},2}$ and $100-T_{\mathrm{bath},2}$.  
+This picture does not tell us the cooling speed; the measured times provide that information.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | How much warmth gap remains? Find the fraction left after the first cooling period. | $\dfrac{50-25}{100-25}$ |
+| 2 | Use the same object’s cooling pace to find the fraction left after $170\,\mathrm{s}$. | $\left(\dfrac{50-25}{100-25}\right)^{170/190}$ |
+| 3 | Set up the second bath’s temperature gaps and isolate the bath temperature. | $\dfrac{50-T_{\mathrm{bath},2}}{100-T_{\mathrm{bath},2}}=\left(\dfrac{50-25}{100-25}\right)^{170/190}$ |
+| 4 | Check the endpoint temperatures and plot both cooling curves. | $T_1(190)=50,\quad T_2(170)=50$ |
+
+## Step 1: Find the first cooling rate
+
+For Newton’s cooling model, the fraction of the temperature gap remaining after time $t$ is $e^{-kt}$, where $k$ is the cooling rate. The first bath gives us the fraction after $190\,\mathrm{s}$, which determines $k$.
+
+```sage
+var('t x k T_b')
+def show_step(label, *values):
+    display(Markdown(label), *[Math(latex(v)) for v in values])
+def isolate(rel, x):
+    f = rel.lhs() - rel.rhs()
+    a = f.coefficient(x)
+    b = f.subs({x: 0})
+    return [x == -b/a]
+show_step(r"Setup", x)
+```
+
+```sage
+q = (QQ(50) - 25) / (100 - 25)
+kval = -log(q) / 190
+show_step(r"First bath: fraction remaining and cooling rate", q, exp(-k*190) == q, kval)
+```
+
+## Step 2: Find the fraction remaining after $170\,\mathrm{s}$
+
+The object is the same, so its cooling rate is unchanged. The fraction remaining after $170\,\mathrm{s}$ is therefore the first bath’s fraction raised to the time ratio $170/190$.
+
+```sage
+r = q^(QQ(17)/19)
+show_step(r"Fraction remaining after $170\,\mathrm{s}$", q, r)
+```
+
+## Step 3: Solve for the second bath temperature
+
+Set the second bath’s fraction of the temperature gap remaining equal to the fraction from Step 2. Cross-multiplying gives a linear equation in $T_{\mathrm{bath},2}$, which Sage can isolate directly.
+
+```sage
+relation = (50 - T_b) / (100 - T_b) == r
+cross = (50 - T_b) == r * (100 - T_b)
+lines = isolate(cross, T_b)
+bath = lines[-1].rhs()
+show_step(r"Cross-multiply, then isolate $T_{\mathrm{bath},2}$", relation, cross, *lines)
+```
+
+The bath temperature is the value Sage found. The decimal below makes its size easier to interpret.
+
+```sage
+show_step(r"Second bath temperature in degrees Celsius", bath.n(digits=8))
+```
+
+## Step 4: Check and visualize the result
+
+First, check that the model returns $50^\circ\mathrm{C}$ at both measured times. In the figure, look for the two curves reaching $50^\circ\mathrm{C}$ at their respective times and for the marked second-bath temperature. The second bath level is below $25^\circ\mathrm{C}$, consistent with the object cooling to $50^\circ\mathrm{C}$ sooner.
+
+```sage
+check1 = (25 + 75*exp(-kval*190)).n(digits=8)
+check2 = (bath + (100 - bath)*exp(-kval*170)).n(digits=8)
+show_step(r"Model temperatures at the measured times", check1, check2)
+```
+
+```sage
+bath_plot = RDF(bath.n())
+graph = plot(25 + 75*exp(-kval*t), (t, 0, 230), color="blue", legend_label=r"$T_1(t)$")
+graph += plot(bath + (100 - bath)*exp(-kval*t), (t, 0, 230), color="red", legend_label=r"$T_2(t)$")
+graph += point([(190, 50), (170, 50)], color="black", size=35, legend_label=r"$T=50$")
+graph += point((230, bath_plot), color="green", size=35)
+graph += line([(0, bath_plot), (230, bath_plot)], color="green", linestyle=":")
+graph += text(r"$T_{\mathrm{bath},2}$", (185, bath_plot + 3), color="green")
+graph.axes_labels([r"$t\;(\mathrm{s})$", r"$T\;({}^\circ\mathrm{C})$"])
+graph.show(xmin=0, xmax=230, ymin=15, ymax=105)
+```
+
+## Final answer
+
+```sage
+ANSWERS = [bath]
+FINAL_ANSWER = [bath]
+show_step(r"Second bath temperature", bath.n(digits=8))
+```
+
+## Summary
+
+The second bath temperature is the value displayed above, in degrees Celsius. Equivalently, it is
+$$
+\frac{50-100\left(\frac{1}{3}\right)^{17/19}}
+{1-\left(\frac{1}{3}\right)^{17/19}}\,^\circ\mathrm{C}.
+$$
+
+### What you learned
+
+- You used temperature gaps to express how far an object is from its surroundings.
+- You used the time ratio to relate the remaining temperature gaps for the two cooling periods.
+- You isolated the unknown bath temperature and checked it with the cooling model.
+- You plotted both cooling curves and marked the measured temperatures.
+
+### Watch out for
+
+Do not compare just the temperature drops. The cooling model compares the fractions of the original temperature gaps that remain, and those gaps depend on the bath temperature.
+
+baseline: accepted, verifier verified, answers ['50*(2*(1/3)^(17/19) - 1)/((1/3)^(17/19) - 1)'], error None

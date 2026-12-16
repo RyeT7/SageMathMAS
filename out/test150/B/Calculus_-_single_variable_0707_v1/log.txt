@@ -1,0 +1,106 @@
+# Finding the Length of a Curve in SageMath
+
+## What you will learn
+
+- You will be able to identify the distance measured along a curve.
+- You will be able to turn a curve’s derivative into an arc-length integrand.
+- You will be able to evaluate an exact arc-length formula in SageMath.
+
+Arc length is useful whenever you need the distance along a curved route rather than the straight-line distance between its endpoints.
+
+## The big idea
+
+On a winding sidewalk, the distance you walk follows the sidewalk rather than the straight line between its ends. If one block is 3 meters east and the next is 4 meters north, you walk 7 meters, although the ends are 5 meters apart.
+
+The sidewalk = the graph of $y=\ln(\sec x)$.
+The distance along it from $x=0$ to $x=1.3$ = the requested curve length.
+
+The story does not show how calculus computes the distance along a curve.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Distance along the sidewalk: mark the curve segment. | $y=\ln(\sec x)$, $0\le x\le 1.3$ |
+| 2 | Find the curve’s slope and its speed factor. | $y'=\dfrac{d}{dx}\ln(\sec x)$, $\sqrt{1+(y')^2}$ |
+| 3 | Integrate the speed factor across the interval. | $\ell=\displaystyle\int_0^{1.3}\sqrt{1+(y')^2}\,dx$ |
+| 4 | Evaluate the integral and report the length. | $\ell=\displaystyle\int_0^{1.3}\sec x\,dx$ |
+
+## Step 1: Mark the curve segment
+
+The highlighted part of the graph is the segment whose length we want. The endpoint marker shows where the interval ends.
+
+```sage
+var('x')
+f = ln(sec(x))
+end_x = QQ(13)/10
+end_y = f.subs(x=end_x)
+g = plot(f, (x, 0, end_x), color="darkorange", thickness=4)
+g += point((end_x, end_y), color="darkred", size=35)
+g += text("target arc", (0.45, 0.35), color="darkred")
+g += text("endpoint", (end_x - 0.2, end_y + 0.12), color="darkred")
+g.axes_labels(["$x$", "$y=\\ln(\\sec x)$"])
+show_step(r"Marked endpoint", end_x, end_y)
+g.show()
+```
+
+The curve rises over the interval, and its endpoint is marked. The length we seek follows the curved segment, not the horizontal interval alone.
+
+## Step 2: Find the slope
+
+Differentiate the curve to find its slope at each $x$. This gives the ingredient needed to measure how quickly the curve changes as we move along it.
+
+```sage
+slope = diff(f, x)
+show_step(r"Curve and its derivative", f, slope)
+```
+
+## Step 3: Form the arc-length integrand
+
+For a graph, the length factor is $\sqrt{1+(y')^2}$. Here, $y'=\tan x$, and since $0\le x\le 1.3<\pi/2$, $\sec x$ is positive; the identity $1+\tan^2 x=\sec^2 x$ therefore gives the simpler integrand $\sec x$.
+
+```sage
+raw_speed = sqrt(1 + slope^2)
+speed = sec(x)
+show_step(r"Arc-length factor and its simplification", raw_speed, speed)
+```
+
+## Step 4: Integrate and evaluate
+
+An antiderivative of $\sec x$ is $\ln(\sec x+\tan x)$. Evaluate it at the two endpoints and subtract to obtain the curve length.
+
+```sage
+F = integral(speed, x)
+show_step(r"Integrand and antiderivative", speed, F)
+```
+
+```sage
+length = F.subs(x=end_x) - F.subs(x=0)
+show_step(r"Exact length and decimal approximation", length, length.n(digits=12))
+```
+
+## Summary
+
+The curve’s length from $x=0$ to $x=1.3$ is
+$$
+\ell=\ln\left(\sec\left(\frac{13}{10}\right)+\tan\left(\frac{13}{10}\right)\right).
+$$
+
+### What you learned
+
+- The length along a curve is different from the straight-line distance between its endpoints.
+- For a graph $y=f(x)$, the arc-length factor is $\sqrt{1+(f'(x))^2}$.
+- On this interval, the factor simplifies to $\sec x$.
+- Evaluating the integral at the endpoints gives the exact length.
+
+### Watch out for
+
+Do not use the horizontal interval length by itself: it measures only the change in $x$, not the distance along the curve.
+
+```sage
+ANSWERS = [length]
+FINAL_ANSWER = length
+show_step(r"Final arc length", FINAL_ANSWER, FINAL_ANSWER.n(digits=12))
+```
+
+baseline: accepted, verifier unverifiable, answers ['log(sec(13/10) + tan(13/10))'], error None

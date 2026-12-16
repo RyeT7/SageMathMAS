@@ -1,0 +1,149 @@
+# Recovering Elementary Matrices from Row Reduction
+
+## What you will learn
+
+- You will be able to connect each row operation to an elementary matrix.
+- You will be able to check a sequence of row operations with SageMath.
+- You will be able to reverse the row operations and write the original matrix as a product.
+
+This skill matters because it turns a row-reduction process into a matrix factorization that can be checked and reused.
+
+## The big idea
+
+Imagine organizing three trays: you can swap two trays, change the amount in one tray, or move some items from one tray to another. To undo a move, reverse that move; for example, if you move \(2\) apples from one tray to another, move those same \(2\) apples back.  
+A row operation = left multiplication by its elementary matrix: \(E_1A\) swaps rows \(2\) and \(3\), and \(E_2E_1A\) scales row \(2\) by \(\frac{1}{5}\).  
+The remaining row changes are \(E_3E_2E_1A\), where row \(2\) becomes row \(2-2\cdot\text{row }1\), and \(E_4E_3E_2E_1A\), where row \(1\) becomes row \(1-2\cdot\text{row }3\).  
+The tray story does not explain why the order of matrix multiplication matters, so we will check the order directly.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Identify the first row change and its elementary matrix. | \(E_1A\) swaps rows \(2\) and \(3\). |
+| 2 | Identify the next row change and update the matrix. | \(E_2E_1A\) scales row \(2\) by \(\frac{1}{5}\). |
+| 3 | Identify the third row change and update the matrix. | \(E_3E_2E_1A\) replaces row \(2\) by row \(2-2\cdot\text{row }1\). |
+| 4 | Identify the final row change, then reverse the operations. | \(E_4E_3E_2E_1A=I\), so \(A=E_1^{-1}E_2^{-1}E_3^{-1}E_4^{-1}\). |
+
+## Step 1: Swap rows \(2\) and \(3\)
+
+The first transition swaps the second and third rows. The elementary matrix is the identity matrix with those same rows swapped.
+
+```sage
+A = matrix(QQ, [[1, 0, 2], [0, 0, 1], [10, 5, 20]])
+E1 = matrix(QQ, [[1, 0, 0], [0, 0, 1], [0, 1, 0]])
+A1 = E1*A
+show_step(r"First row swap", E1, A1)
+```
+
+The displayed product \(E_1A\) matches the first matrix after \(A\) in the reduction.
+
+## Step 2: Scale row \(2\) by \(\frac{1}{5}\)
+
+The second transition changes \([10,5,20]\) into \([2,1,4]\). Scaling row \(2\) by \(\frac{1}{5}\) is represented by placing \(\frac{1}{5}\) in position \((2,2)\) of the identity matrix.
+
+```sage
+E2 = diagonal_matrix(QQ, [1, QQ(1)/5, 1])
+A2 = E2*A1
+show_step(r"Scale row $2$ by $\frac{1}{5}$", E2, A2)
+```
+
+The displayed product \(E_2E_1A\) matches the second reduced matrix.
+
+## Step 3: Replace row \(2\) by row \(2-2\cdot\text{row }1\)
+
+The third transition removes the \(2\) in the first entry of row \(2\). The corresponding elementary matrix has \(-2\) in position \((2,1)\).
+
+```sage
+E3 = matrix(QQ, [[1, 0, 0], [-2, 1, 0], [0, 0, 1]])
+A3 = E3*A2
+show_step(r"Replace row $2$ by row $2-2\cdot\text{row }1$", E3, A3)
+```
+
+The displayed product \(E_3E_2E_1A\) matches the third reduced matrix.
+
+## Step 4: Replace row \(1\) by row \(1-2\cdot\text{row }3\)
+
+The last transition removes the \(2\) in position \((1,3)\). The corresponding elementary matrix has \(-2\) in position \((1,3)\).
+
+```sage
+E4 = matrix(QQ, [[1, 0, -2], [0, 1, 0], [0, 0, 1]])
+A4 = E4*A3
+show_step(r"Replace row $1$ by row $1-2\cdot\text{row }3$", E4, A4)
+```
+
+The result is the identity matrix, so the four elementary matrices reproduce the given reduction.
+
+Look for the matrix stages in order and the row-operation labels on the arrows. The diagram shows the reduction from \(A\) to \(I\), with each arrow labelled by its elementary matrix.
+
+```sage
+g = Graphics()
+g += line([(0, 0), (1, 0)], color="gray")
+g += line([(1, 0), (2, 0)], color="gray")
+g += line([(2, 0), (3, 0)], color="gray")
+g += line([(3, 0), (4, 0)], color="gray")
+g += point([(0, 0), (1, 0), (2, 0), (3, 0), (4, 0)], size=45, color="navy")
+g += text(r"$A$", (0, 0.22)) + text(r"$E_1A$", (1, 0.22)) + text(r"$E_2E_1A$", (2, 0.22))
+g += text(r"$E_3E_2E_1A$", (3, 0.22)) + text(r"$I$", (4, 0.22))
+g += text(r"$E_1$", (0.5, -0.22)) + text(r"$E_2$", (1.5, -0.22))
+g += text(r"$E_3$", (2.5, -0.22)) + text(r"$E_4$", (3.5, -0.22))
+g.axes_labels(["Reduction stage", "Matrix stage"])
+g.show()
+```
+
+## Reverse the operations
+
+To express \(A\) as a product, undo the row operations in reverse order. Sage computes each inverse, and multiplying those inverses in the required order should reconstruct \(A\).
+
+```sage
+F1 = E1.inverse()
+F2 = E2.inverse()
+F3 = E3.inverse()
+F4 = E4.inverse()
+show_step(r"Reverse each row operation", F1, F2, F3, F4)
+```
+
+Check the reconstruction and the completed reduction by multiplication.
+
+```sage
+A_rebuilt = F1*F2*F3*F4
+A_reduced = E4*E3*E2*E1*A
+show_step(r"Check the product and the reduction", A_rebuilt, A_reduced)
+```
+
+## Record all 72 entries
+
+The list stores the entries row by row: first \(E_1,E_2,E_3,E_4\), then \(E_1^{-1},E_2^{-1},E_3^{-1},E_4^{-1}\).
+
+```sage
+ANSWERS = [
+    1, 0, 0, 0, 0, 1, 0, 1, 0,
+    1, 0, 0, 0, QQ(1)/5, 0, 0, 0, 1,
+    1, 0, 0, -2, 1, 0, 0, 0, 1,
+    1, 0, -2, 0, 1, 0, 0, 0, 1,
+    1, 0, 0, 0, 0, 1, 0, 1, 0,
+    1, 0, 0, 0, 5, 0, 0, 0, 1,
+    1, 0, 0, 2, 1, 0, 0, 0, 1,
+    1, 0, 2, 0, 1, 0, 0, 0, 1
+]
+show_step(r"Recorded matrix entries", ANSWERS)
+```
+
+## Summary
+
+The displayed Sage results give the four requested elementary matrices \(E_1,E_2,E_3,E_4\) and their inverses. The reconstruction check confirms
+\[
+A=E_1^{-1}E_2^{-1}E_3^{-1}E_4^{-1}.
+\]
+
+### What you learned
+
+- An elementary matrix represents a single row operation by left multiplication.
+- Applying the matrices in order reproduces the row-reduction steps.
+- Reversing each operation gives its inverse.
+- The inverse matrices reconstruct \(A\) in the order \(E_1^{-1}E_2^{-1}E_3^{-1}E_4^{-1}\).
+
+### Watch out for
+
+When undoing a sequence of row operations, reverse the order as well as inverting each operation.
+
+baseline: accepted, verifier unverifiable, answers ['1', '0', '0', '0', '0', '1', '0', '1', '0', '1', '0', '0', '0', '1/5', '0', '0', '0', '1', '1', '0', '0', '-2', '1', '0', '0', '0', '1', '1', '0', '-2', '0', '1', '0', '0', '0', '1', '1', '0', '0', '0', '0', '1', '0', '1', '0', '1', '0', '0', '0', '5', '0', '0', '0', '1', '1', '0', '0', '2', '1', '0', '0', '0', '1', '1', '0', '2', '0', '1', '0', '0', '0', '1'], error None

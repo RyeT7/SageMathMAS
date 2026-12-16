@@ -1,0 +1,105 @@
+# Eigenvalues, Eigenspaces, and Diagonalization
+
+## What you will learn
+
+- You will be able to use SageMath to find eigenvalues and their algebraic multiplicities.
+- You will be able to find eigenspace dimensions using matrix kernels.
+- You will be able to decide whether a matrix is diagonalizable by counting independent eigenvectors.
+
+These skills help you understand how a matrix transforms space and whether its action can be described using simpler coordinate directions.
+
+## The big idea
+
+Imagine a phone filter that stretches a picture. Some directions in the picture stay pointed along the same line after the filter. For example, a 2-step arrow might become a 4-step arrow along that same line. If three independent directions stay on their own lines, they can serve as the picture's coordinate directions.
+
+- A direction that stays on its line = an eigenvector $\mathbf{v}$ satisfying $C\mathbf{v}=\lambda\mathbf{v}$.
+- The number of independent directions for an eigenvalue = the dimension of its eigenspace, $\dim\ker(C-\lambda I)$.
+
+The picture analogy does not tell us how to calculate eigenvalues or their multiplicities.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Form and factor the characteristic polynomial. | $\det(\lambda I-C)$ |
+| 2 | Order the roots and read their algebraic multiplicities. | $\lambda_1<\lambda_2$; multiplicity from each factor |
+| 3 | Same-line directions? Find each eigenspace dimension. | $\dim\ker(C-\lambda_i I)$ |
+| 4 | Count independent directions and decide diagonalizability. | $\sum_i \dim\ker(C-\lambda_i I)=3$ |
+
+## 1. Form the characteristic polynomial
+
+We start by entering the matrix and asking SageMath for its characteristic polynomial. Factoring this polynomial will reveal the eigenvalues and their algebraic multiplicities.
+
+```sage
+var('lam')
+C = matrix(QQ, [[7, 4, 4], [-4, -1, -4], [-4, -4, -1]])
+cp = C.charpoly('lam')
+show_step(r"Matrix and characteristic polynomial", C, cp, cp.factor())
+```
+
+The next figure shows the characteristic polynomial as a curve. Its intersections with the horizontal axis mark the eigenvalues.
+
+```sage
+roots_data = sorted(cp.roots(), key=lambda pair: pair[0])
+vals = [root for root, mult in roots_data]
+mults = [mult for root, mult in roots_data]
+g = plot(cp(lam), (lam, vals[0] - 1, vals[1] + 1), color="navy")
+g += point([(vals[0], 0), (vals[1], 0)], color="darkred", size=45)
+g += text(r"$\lambda_1$", (vals[0], 2), color="darkred")
+g += text(r"$\lambda_2$", (vals[1], 2), color="darkred")
+g.axes_labels([r"$\lambda$", r"$\det(\lambda I-C)$"])
+g.show()
+```
+
+Look for where the curve meets the horizontal axis. The two marked locations are the two distinct eigenvalues; the factorization tells us how often each root occurs.
+
+## 2. Read the eigenvalues and their multiplicities
+
+SageMath has collected the roots in increasing order. The corresponding multiplicities are the exponents of the associated factors in the characteristic polynomial.
+
+```sage
+show_step(r"Ordered eigenvalues and algebraic multiplicities",
+          vals[0], mults[0], vals[1], mults[1])
+```
+
+## 3. Find the eigenspace dimensions
+
+For each eigenvalue, the eigenspace is the kernel of $C-\lambda I$. Its dimension counts the independent directions that stay on their own lines.
+
+```sage
+dims = [(C - root * identity_matrix(QQ, 3)).right_kernel().dimension()
+        for root in vals]
+show_step(r"Eigenspace dimensions in eigenvalue order", dims[0], dims[1])
+```
+
+## 4. Decide whether the matrix is diagonalizable
+
+A $3\times 3$ matrix is diagonalizable if its eigenspaces together provide three independent directions. SageMath can also produce matrices $P$ and $D$ with $C=PDP^{-1}$.
+
+```sage
+Dmat, Pmat = C.diagonalization()
+show_step(r"Diagonalization matrices $P$ and $D$", Pmat, Dmat)
+```
+
+## Summary
+
+The smaller eigenvalue is $-1$, with algebraic multiplicity $1$ and eigenspace dimension $1$. The larger eigenvalue is $3$, with algebraic multiplicity $2$ and eigenspace dimension $2$. Since the eigenspace dimensions add to $3$, the matrix is diagonalizable.
+
+### What you learned
+
+- You can obtain eigenvalues and their algebraic multiplicities from the characteristic polynomial.
+- You can find an eigenspace dimension by taking the dimension of a kernel.
+- You can test diagonalizability by checking whether the eigenspace dimensions add up to the size of the matrix.
+- For this matrix, the diagonalization has the form $C=PDP^{-1}$.
+
+### Watch out for
+
+An eigenvalue's algebraic multiplicity is not automatically the dimension of its eigenspace. Check the kernel dimension rather than assuming the two values are equal.
+
+```sage
+ANSWERS = [vals[0], mults[0], dims[0], vals[1], mults[1], dims[1], "diagonalizable"]
+FINAL_ANSWER = (Pmat, Dmat)
+show_step(r"Final answer entries", *ANSWERS[:6], Math(r"\text{diagonalizable}"))
+```
+
+repair: accepted, verifier verified, answers ['-1', '1', '1', '3', '2', '2', 'diagonalizable'], error None

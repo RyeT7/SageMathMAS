@@ -1,0 +1,101 @@
+# Estimating a Derivative Numerically in SageMath
+
+## What you will learn
+
+- You will be able to estimate a derivative with a centered difference quotient.
+- You will be able to use SageMath to check whether an estimate meets a requested accuracy.
+- You will be able to visualize a function and its estimated tangent.
+
+A numerical derivative estimate is useful when a function is complicated or when you only have nearby function values available.
+
+## The big idea
+
+On a short walk, your pace over a small stretch is close to your pace at one exact spot. If you walk $2$ meters in $1$ second, your pace over that stretch is $2$ meters per second.
+
+A short-stretch pace = $\dfrac{4^{4+h}-4^{4-h}}{2h}$  
+Pace at the exact spot = $f'(4)$
+
+This story explains how nearby values help estimate the derivative; it does not explain why the function has the form $4^x$.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Use nearby function values to estimate the slope at $x=4$. | $\dfrac{4^{4+h}-4^{4-h}}{2h}$, with a small $h$ |
+| 2 | Draw the function and the estimated tangent at $x=4$. | $f(x)=4^x$ and an estimated tangent with slope $f'(4)$ |
+| 3 | Compare the estimate with SageMath’s derivative value and check the allowed error. | $\lvert \text{estimate}-f'(4)\rvert < 0.1$ |
+
+### Step 1: Estimate the slope from nearby values
+
+We use a centered difference: the change in function values on either side of $4$, divided by the distance between those inputs. A small nonzero step size makes this a useful estimate of the slope right at $4$.
+
+```sage
+var('x h')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Symbols for the calculation", x, h)
+```
+
+```sage
+f = 4^x
+h = QQ(1)/1000
+D = (f.subs(x=4+h) - f.subs(x=4-h))/(2*h)
+estimate = D.n(digits=12)
+show_step(r"Step 1: centered-difference step size and slope estimate", h, estimate)
+```
+
+### Step 2: View the function and the estimated tangent
+
+Look for the marked point where $x=4$ and the dashed line that follows the curve locally. The dashed line’s slope represents our estimate of $f'(4)$.
+
+```sage
+f4 = f.subs(x=4)
+tangent = f4 + estimate*(x-4)
+g = plot(f, (x, QQ(19)/5, QQ(21)/5), color='navy')
+g += plot(tangent, (x, QQ(19)/5, QQ(21)/5), color='darkorange', linestyle='--')
+g += point((4, f4), color='black', size=35)
+g += text(r'$(4,f(4))$', (QQ(201)/50, f4+10), fontsize=10)
+g += text("estimated tangent", (QQ(41)/10, f4+estimate*QQ(1)/10), fontsize=9)
+g.axes_labels([r"$x$", r"$f(x)=4^x$"])
+g.show()
+```
+
+The point marks where the derivative is being estimated. Near that point, the curve and the estimated tangent should be close together.
+
+### Step 3: Check the accuracy
+
+SageMath can also differentiate the function symbolically. We compare that derivative’s value at $4$ with our estimate; an error smaller than $0.1$ meets the requested accuracy.
+
+```sage
+derivative = diff(f, x)
+actual = derivative.subs(x=4).n(digits=15)
+error = abs(estimate - actual)
+tolerance = QQ(1)/10
+show_step(r"Step 3: derivative expression, actual value, error, and tolerance", derivative, actual, error, tolerance)
+```
+
+The displayed error is below the displayed tolerance, so the estimate meets the accuracy requirement.
+
+## Summary
+
+The centered-difference estimate for $f'(4)$ is the value displayed below. The error check above confirms that it is accurate to within $0.1$.
+
+### What you learned
+
+- A centered difference uses function values on both sides of the input to estimate a slope.
+- SageMath can compute and display a numerical derivative estimate.
+- Comparing the estimate with a derivative value checks its accuracy.
+- A graph helps connect the estimated derivative to the tangent’s slope.
+
+### Watch out for
+
+The function value $f(4)$ is the height of the curve at $x=4$; the derivative $f'(4)$ is the slope there. They are different quantities.
+
+```sage
+ANSWERS = [estimate]
+show_step(r"Answer: estimated value of $f'(4)$", ANSWERS[0])
+```
+
+baseline: accepted, verifier unverifiable, answers ['354.891470112'], error None

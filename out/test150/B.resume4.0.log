@@ -1,0 +1,1208 @@
+50 problems selected, 40 already done, 10 to run
+output: out/test150/B
+
+######################################################################
+# [1/10] Differential_equations_0256_v1  (Differential_equations | Laplace transforms)
+######################################################################
+# Laplace Transforms of Periodic Functions
+
+## What you will learn
+
+- You will be able to sketch a function that repeats at regular intervals.
+- You will be able to set up the Laplace transform of a periodic function using one period.
+- You will be able to use SageMath to evaluate the integral and assemble the transform.
+
+This skill is useful when a signal or process repeats over time, such as a cycle in a machine or a repeating phone alert.
+
+## The big idea
+
+A store gives the same coupon every three days, but for today's budget you count later coupons at a smaller weight. If the first coupon is worth 10 points and each later one is worth half as much, the total is 10, then 5, then 2.5, and so on.
+
+- One repeating round = \(f(t+3)=f(t)\).
+- The weight for each later round = \(e^{-3s}\).
+
+The coupon story explains the repeated-round weighting, but it does not describe the shape of the function within one round.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Sketch several periods and mark where each repeat begins. | \(f(t+3)=f(t)\) |
+| 2 | Repeated rounds: combine the contributions from all periods. | \(\displaystyle \frac{1}{1-e^{-3s}}\int_0^3 e^{-st}f(t)\,dt\) |
+| 3 | Use the given formula over one period and set its bounds. | \(e^{-st}(5-4e^{-3t}),\quad 0\leq t\leq 3\) |
+| 4 | Evaluate the integral and form the transform. | \(\displaystyle F(s)=\frac{1}{1-e^{-3s}}\int_0^3e^{-st}(5-4e^{-3t})\,dt\) |
+
+### Step 1: Sketch several periods
+
+Look for a rising piece in each period and a reset to the starting value at the next period. The marked points show where the repeated pieces begin.
+
+```sage
+var('t s')
+g = Graphics()
+for k in range(4):
+    g += plot(5 - 4*exp(-3*(t - 3*k)), (t, 3*k, 3*k + QQ(299)/100), plot_points=120, color="navy")
+starts = [(3*k, 1) for k in range(4)]
+g += list_plot(starts, size=35, color="red")
+g += text(r"$f(0)=f(3)=f(6)=f(9)=1$", (0.3, 1.5), color="red")
+g.axes_labels([r"$t$", r"$f(t)$"])
+g.show(xmin=0, xmax=12, ymin=0, ymax=5.5)
+```
+
+Each piece rises during its period, then the function resets to its starting value and repeats.
+
+### Step 2: Account for all repeated periods
+
+Each period after the first is shifted three time units later, so its Laplace contribution is multiplied by \(e^{-3s}\). Adding the contributions gives a geometric series, whose multiplier is \(\frac{1}{1-e^{-3s}}\) for \(s>0\).
+
+```sage
+q = exp(-3*s)
+period_factor = 1/(1 - q)
+show_step(r"Period discount and total multiplier", q, period_factor)
+```
+
+### Step 3: Set up the one-period integral
+
+Over the first period, use the given formula for the function and multiply it by the Laplace weight \(e^{-st}\). The interval for this integral runs from \(0\) to \(3\).
+
+```sage
+period_kernel = exp(-s*t)*(5 - 4*exp(-3*t))
+lower = 0
+upper = 3
+show_step(r"One-period integrand and bounds", period_kernel, lower, upper)
+```
+
+### Step 4: Evaluate the integral and assemble the transform
+
+Sage evaluates the integral over one period. Multiplying that result by the repeated-period factor gives the Laplace transform.
+
+```sage
+period_integral = integral(period_kernel, t, lower, upper)
+F = (period_factor*period_integral).simplify_full()
+show_step(r"One-period integral and transform", period_integral, F)
+```
+
+```sage
+ANSWERS = [period_factor, period_kernel, lower, upper, F]
+show_step(r"Answer list in blank order", ANSWERS)
+```
+
+## Summary
+
+For \(s>0\), the graph repeats every \(3\) time units. The transform is
+
+\[
+F(s)=\frac{1}{1-e^{-3s}}\int_0^3 e^{-st}(5-4e^{-3t})\,dt
+=\frac{1}{1-e^{-3s}}
+\left(
+\frac{5(1-e^{-3s})}{s}
+-\frac{4(1-e^{-3(s+3)})}{s+3}
+\right).
+\]
+
+### What you learned
+
+- A periodic graph can be sketched by repeating one period and marking the reset points.
+- The contributions from later periods combine through the factor \(\frac{1}{1-e^{-3s}}\).
+- The integral for the transform uses just one period, from \(0\) to \(3\).
+- SageMath can evaluate that integral and assemble the final transform.
+
+### Watch out for
+
+Do not stop after integrating over one period: the factor \(\frac{1}{1-e^{-3s}}\) accounts for all the later repeats.
+
+baseline: rejected, verifier unverifiable, answers None, error the notebook did not run to the end: ValueError: Computation failed since Maxima requested additional constraints; using the 'assume' command before evaluation *may* help (example of legal syntax is 'assume(s/3-1>0)', see `assume?` for more details)
+# [1/10] Differential_equations_0256_v1 -> rejected (verifier unverifiable) in 669.5s
+
+######################################################################
+# [2/10] Linear_algebra_0068_v1  (Linear_algebra | Systems of linear equations)
+######################################################################
+# Solving Vector Equations by Coordinates
+
+## What you will learn
+
+- You will be able to expand scalar multiples of vectors in SageMath.
+- You will be able to turn a vector equation into equations for its individual coordinates.
+- You will be able to solve the resulting equations and check the answer visually.
+
+This skill matters because a compact vector equation can often be handled by comparing its coordinates one at a time.
+
+## The big idea
+
+A food order can list apples and yogurts separately. If two orders match, the apple counts match and the yogurt counts match. For example, an order with 5 apples and 2 yogurts matches another order with 5 apples and 2 yogurts.
+
+- Each position in the vectors in $6\left[\begin{matrix}a\\2\end{matrix}\right]+3\left[\begin{matrix}4\\b\end{matrix}\right]$ and $\left[\begin{matrix}6\\-2\end{matrix}\right]$ corresponds to one entry to compare.
+- Matching the two sides of the vector equation means matching corresponding entries.
+
+This story explains why corresponding entries must match; it does not do the scalar multiplication for us.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Expand the scaled vectors. | $6\left[\begin{matrix}a\\2\end{matrix}\right]+3\left[\begin{matrix}4\\b\end{matrix}\right]$ |
+| 2 | Do the lists match? Compare entries in the same position. | $6a+12=6,\quad 6+3b=-2$ |
+| 3 | Solve each equation for its unknown. | Solve the first equation for $a$ and the second for $b$. |
+
+## Step 1: Expand the scaled vectors
+
+Multiply each entry of a vector by its scalar, then add the vectors. This puts the left side into a form where its two entries can be compared with the right side.
+
+```sage
+var('a b')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Name the unknowns", a, b)
+```
+
+```sage
+lhs = 6*vector([a, 2]) + 3*vector([4, b])
+rhs = vector([6, -2])
+show_step(r"Expand the scaled vectors", lhs, rhs)
+```
+
+## Step 2: Match corresponding entries
+
+The first entries must be equal, and the second entries must be equal. Sage forms these two scalar equations from the vector entries.
+
+```sage
+eqs = [lhs[0] == rhs[0], lhs[1] == rhs[1]]
+show_step(r"Match corresponding entries", *eqs)
+```
+
+## Step 3: Solve for each unknown
+
+Isolate the unknown in each equation. Sage returns the rearranged equation, so we can read each value from its right-hand side.
+
+```sage
+lines_a = isolate(eqs[0], a)
+lines_b = isolate(eqs[1], b)
+show_step(r"Isolate each unknown", *lines_a, *lines_b)
+```
+
+## Check the solution on a graph
+
+Look for the two coordinate conditions as lines in the $(a,b)$ plane. Their intersection is marked and labelled as the solution to the vector equation.
+
+```sage
+a_value = lines_a[-1].rhs()
+b_value = lines_b[-1].rhs()
+g = implicit_plot(lhs[0] - rhs[0], (a, -3, 1), (b, -4, 0), color="blue")
+g += implicit_plot(lhs[1] - rhs[1], (a, -3, 1), (b, -4, 0), color="green")
+g += point((a_value, b_value), color="red", size=60)
+g += text(r"$(a,b)=(" + latex(a_value) + r"," + latex(b_value) + r")$", (a_value + QQ(1)/5, b_value + QQ(1)/5), color="red")
+g.axes_labels([r"$a$", r"$b$"])
+g.show()
+```
+
+The marked intersection satisfies both coordinate conditions at once, so it satisfies the original vector equation.
+
+```sage
+ANSWERS = [a_value, b_value]
+FINAL_ANSWER = [(a_value, b_value)]
+show_step(r"Read off each requested value", a == a_value, b == b_value, FINAL_ANSWER)
+```
+
+## Summary
+
+The displayed values of $a$ and $b$ give the answers to the two blanks, in that order. Together, they form the solution pair displayed above.
+
+### What you learned
+
+- A vector can be expanded by multiplying each of its entries by the scalar.
+- Equality of vectors means equality of corresponding entries.
+- The resulting scalar equations can be solved separately.
+- A graph can show where both coordinate conditions hold at once.
+
+### Watch out for
+
+Do not compare entries in different positions: the first entry on one side must match the first entry on the other, and the same is true for the second entry.
+
+baseline: accepted, verifier verified, answers ['-1', '-14/3'], error None
+# [2/10] Linear_algebra_0068_v1 -> accepted (verifier verified) in 1272.4s
+
+######################################################################
+# [3/10] Linear_algebra_0084_v1  (Linear_algebra | Systems of linear equations)
+######################################################################
+# Finding Cereal Servings with a Linear System
+
+## What you will learn
+
+- You will be able to translate nutrient contributions into equations.
+- You will be able to use a matrix to find serving amounts.
+- You will be able to check a solution against an additional nutrient target.
+
+This skill is useful whenever several choices contribute different amounts toward several goals, such as planning a recipe or tracking a budget.
+
+## The big idea
+
+At a snack table, one bowl gives $3$ grams of a nutrient and another gives $2$ grams. Together, the bowls give $5$ grams.
+
+A Lucky Charms serving's $10\%$ calcium and a Raisin Bran serving's $2\%$ calcium combine as $10x+2y=44$. The same adding idea gives $25x+25y=150$ for iron and $25x+10y=120$ for zinc.
+
+This scene explains how contributions add; it does not tell us which serving amounts meet all three nutrient targets.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Add each serving's contributions. Define the serving amounts and write one equation for each nutrient. | $10x+2y=44,\quad 25x+25y=150,\quad 25x+10y=120$ |
+| 2 | Use the calcium and iron equations as a matrix system to find the two serving amounts. | $\begin{bmatrix}10&2\\25&25\end{bmatrix}\begin{bmatrix}x\\y\end{bmatrix}=\begin{bmatrix}44\\150\end{bmatrix}$ |
+| 3 | Check the zinc target and visualize the equations. | $25x+10y=120$ |
+
+The first two nutrient equations determine the two serving amounts. The zinc equation then checks whether those amounts meet the remaining target.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"\text{Notebook setup}")
+```
+
+## Step 1: Write the nutrient equations
+
+Let $x$ be the number of Lucky Charms servings and $y$ the number of Raisin Bran servings. For each nutrient, multiply each cereal's contribution per serving by its serving amount, then add the contributions.
+
+```sage
+var('x y')
+eq_ca = 10*x + 2*y == 44
+eq_fe = 25*x + 25*y == 150
+eq_zn = 25*x + 10*y == 120
+show_step(r"\text{Calcium, iron, and zinc equations}", eq_ca, eq_fe, eq_zn)
+```
+
+## Step 2: Find the serving amounts
+
+Use the calcium and iron equations to form a matrix system. Sage can multiply the inverse coefficient matrix by the target vector to calculate the two amounts.
+
+```sage
+M = matrix(QQ, [[10, 2], [25, 25]])
+b = vector(QQ, [44, 150])
+sol = M.inverse()*b
+x_sol = sol[0]
+y_sol = sol[1]
+show_step(r"\text{Servings from calcium and iron}", x_sol, y_sol)
+```
+
+## Step 3: Check zinc and view the equations
+
+Substitute the calculated serving amounts into the zinc contribution. The total should match the zinc target.
+
+```sage
+zinc_total = 25*x_sol + 10*y_sol
+show_step(r"\text{Zinc contribution and target}", zinc_total, 120)
+```
+
+The graph shows the three nutrient equations as lines, with their common solution marked. Look for the labeled point where all three lines meet.
+
+```sage
+g = plot((44-10*x)/2, (x, 0, 6), ymin=0, ymax=8, color="blue", legend_label=r"$10x+2y=44$")
+g += plot((150-25*x)/25, (x, 0, 6), ymin=0, ymax=8, color="red", legend_label=r"$25x+25y=150$")
+g += plot((120-25*x)/10, (x, 0, 6), ymin=0, ymax=8, color="green", legend_label=r"$25x+10y=120$")
+g += point((x_sol, y_sol), color="black", size=45)
+answer_label = r"$(" + latex(x_sol) + r"," + latex(y_sol) + r")$"
+g += text(answer_label, (x_sol + QQ(1)/2, y_sol + QQ(1)/3), fontsize=10)
+g.axes_labels([r"$x$", r"$y$"])
+g.show()
+```
+
+The labeled intersection is the pair that satisfies all three equations. The axes represent Lucky Charms servings, $x$, and Raisin Bran servings, $y$.
+
+```sage
+ANSWERS = [x_sol, y_sol]
+FINAL_ANSWER = [(x_sol, y_sol)]
+show_step(r"\text{Final servings: Lucky Charms, Raisin Bran}", *ANSWERS)
+```
+
+## Summary
+
+The required amounts are $4$ servings of Lucky Charms and $2$ servings of Raisin Bran.
+
+### What you learned
+
+- Translate each serving's nutrient contribution into an equation.
+- Use a matrix system to find serving amounts from two nutrient targets.
+- Check the calculated amounts against another nutrient target.
+- Use a graph to visualize the common solution.
+
+### Watch out for
+
+Multiply each cereal's nutrient percentage by its number of servings before adding the contributions. The percentages are contributions **per serving**, not the contributions from any number of servings.
+
+baseline: accepted, verifier verified, answers ['4', '2'], error None
+# [3/10] Linear_algebra_0084_v1 -> accepted (verifier verified) in 663.3s
+
+######################################################################
+# [4/10] Linear_algebra_0109_v1  (Linear_algebra | Systems of linear equations)
+######################################################################
+# Finding When Two Phone Plans Cost the Same
+
+## What you will learn
+
+- You will be able to represent a fixed monthly fee plus a per-minute charge.
+- You will be able to write an equation for when two monthly bills are equal.
+- You will be able to use SageMath to solve and check the equation.
+
+This skill is useful whenever two pricing plans charge different starting fees and different rates.
+
+## The big idea
+
+On a phone bill, one plan may start higher but add less for each minute. Another may start lower but add more. If one snack shop charges $10 to join and $2 per snack, while another charges $16 and $1 per snack, five snacks cost $20 either way.
+
+- Company A’s monthly bill, $49.00 plus $0.04 per minute, is $49.00 + $0.04m$.
+- Company B’s monthly bill, $35.00 plus $0.09 per minute, is $35.00 + $0.09m$.
+- The same bill means $49.00 + $0.04m = 35.00 + 0.09m$.
+
+The snack-shop scene captures only the idea of equal totals; it does not tell us how many minutes make these phone bills equal.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Write a monthly-cost expression for each company. | $C_A(m)=49+0.04m,\quad C_B(m)=35+0.09m$ |
+| 2 | Same bill? Set the two costs equal. | $49+0.04m=35+0.09m$ |
+| 3 | Solve the equation for the talk time. | $m=\text{the value that makes the costs equal}$ |
+| 4 | Check the costs and mark the meeting point on a graph. | $C_A(m)=C_B(m)$ |
+
+## Step 1: Write the monthly costs
+
+Let $m$ be the number of talk-time minutes. We use exact fractions for the per-minute charges so SageMath can keep the calculations exact.
+
+```sage
+var('m')
+cost_a = QQ(49) + QQ(4)/100*m
+cost_b = QQ(35) + QQ(9)/100*m
+show_step(r"Monthly costs", cost_a, cost_b)
+```
+
+## Step 2: Set the costs equal
+
+The plans cost the same when their monthly-cost expressions are equal. This gives the equation SageMath will solve.
+
+```sage
+eq = cost_a == cost_b
+show_step(r"Equal-cost equation", eq)
+```
+
+## Step 3: Solve for the talk time
+
+We isolate $m$ in the equation. SageMath displays the steps and returns the solved equation in the last line.
+
+```sage
+lines = isolate(eq, m)
+show_step(r"Isolate $m$", *lines)
+```
+
+The talk time is the right-hand side of the final solved line. We also calculate the common bill from Company A’s cost expression.
+
+```sage
+m_eq = lines[-1].rhs()
+bill_eq = cost_a.subs(m=m_eq)
+show_step(r"Talk time in minutes", m_eq)
+```
+
+```sage
+show_step(r"Common monthly bill in dollars", bill_eq)
+```
+
+## Step 4: Check the result on a graph
+
+Look for the point where the two cost lines meet. The marked point is the equal-bill point, and its horizontal coordinate gives the matching talk time.
+
+```sage
+graph = plot(cost_a, (m, 0, 400), color="blue") + plot(cost_b, (m, 0, 400), color="green") + point((m_eq, bill_eq), color="red", size=50) + text(r"equal bill", (m_eq + 20, bill_eq + 5), color="red")
+graph.axes_labels([r"$m$ (minutes)", r"$C(m)$ (dollars)"])
+graph.show()
+```
+
+The two lines meet at the marked point. We can also substitute the talk time into both cost expressions to confirm that they give the same monthly bill.
+
+```sage
+show_step(r"Company A and Company B costs at the matching time", cost_a.subs(m=m_eq), cost_b.subs(m=m_eq))
+```
+
+The matching talk time is displayed as a rendered value in the final SageMath result below.
+
+```sage
+ANSWERS = [m_eq]
+FINAL_ANSWER = [m_eq]
+show_step(r"Answer: talk time in minutes", m_eq)
+```
+
+## Summary
+
+The two plans match at the talk time shown in the final SageMath result above.
+
+### What you learned
+
+- You represented each plan with a fixed fee and a per-minute charge.
+- You translated “the bills are the same” into an equation.
+- You used SageMath to isolate the talk time and check both costs.
+- You interpreted the intersection of the cost lines on a graph.
+
+### Watch out for
+
+Keep the fixed monthly fee separate from the per-minute rate: the rate is multiplied by the number of minutes.
+
+baseline: rejected, verifier incorrect, answers ['280'], error None
+# [4/10] Linear_algebra_0109_v1 -> rejected (verifier incorrect) in 73.7s
+
+######################################################################
+# [5/10] Linear_algebra_0211_v1  (Linear_algebra | Matrices)
+######################################################################
+# Recovering Elementary Matrices from Row Reduction
+
+## What you will learn
+
+- You will be able to connect each row operation to an elementary matrix.
+- You will be able to check a sequence of row operations with SageMath.
+- You will be able to reverse the row operations and write the original matrix as a product.
+
+This skill matters because it turns a row-reduction process into a matrix factorization that can be checked and reused.
+
+## The big idea
+
+Imagine organizing three trays: you can swap two trays, change the amount in one tray, or move some items from one tray to another. To undo a move, reverse that move; for example, if you move \(2\) apples from one tray to another, move those same \(2\) apples back.  
+A row operation = left multiplication by its elementary matrix: \(E_1A\) swaps rows \(2\) and \(3\), and \(E_2E_1A\) scales row \(2\) by \(\frac{1}{5}\).  
+The remaining row changes are \(E_3E_2E_1A\), where row \(2\) becomes row \(2-2\cdot\text{row }1\), and \(E_4E_3E_2E_1A\), where row \(1\) becomes row \(1-2\cdot\text{row }3\).  
+The tray story does not explain why the order of matrix multiplication matters, so we will check the order directly.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Identify the first row change and its elementary matrix. | \(E_1A\) swaps rows \(2\) and \(3\). |
+| 2 | Identify the next row change and update the matrix. | \(E_2E_1A\) scales row \(2\) by \(\frac{1}{5}\). |
+| 3 | Identify the third row change and update the matrix. | \(E_3E_2E_1A\) replaces row \(2\) by row \(2-2\cdot\text{row }1\). |
+| 4 | Identify the final row change, then reverse the operations. | \(E_4E_3E_2E_1A=I\), so \(A=E_1^{-1}E_2^{-1}E_3^{-1}E_4^{-1}\). |
+
+## Step 1: Swap rows \(2\) and \(3\)
+
+The first transition swaps the second and third rows. The elementary matrix is the identity matrix with those same rows swapped.
+
+```sage
+A = matrix(QQ, [[1, 0, 2], [0, 0, 1], [10, 5, 20]])
+E1 = matrix(QQ, [[1, 0, 0], [0, 0, 1], [0, 1, 0]])
+A1 = E1*A
+show_step(r"First row swap", E1, A1)
+```
+
+The displayed product \(E_1A\) matches the first matrix after \(A\) in the reduction.
+
+## Step 2: Scale row \(2\) by \(\frac{1}{5}\)
+
+The second transition changes \([10,5,20]\) into \([2,1,4]\). Scaling row \(2\) by \(\frac{1}{5}\) is represented by placing \(\frac{1}{5}\) in position \((2,2)\) of the identity matrix.
+
+```sage
+E2 = diagonal_matrix(QQ, [1, QQ(1)/5, 1])
+A2 = E2*A1
+show_step(r"Scale row $2$ by $\frac{1}{5}$", E2, A2)
+```
+
+The displayed product \(E_2E_1A\) matches the second reduced matrix.
+
+## Step 3: Replace row \(2\) by row \(2-2\cdot\text{row }1\)
+
+The third transition removes the \(2\) in the first entry of row \(2\). The corresponding elementary matrix has \(-2\) in position \((2,1)\).
+
+```sage
+E3 = matrix(QQ, [[1, 0, 0], [-2, 1, 0], [0, 0, 1]])
+A3 = E3*A2
+show_step(r"Replace row $2$ by row $2-2\cdot\text{row }1$", E3, A3)
+```
+
+The displayed product \(E_3E_2E_1A\) matches the third reduced matrix.
+
+## Step 4: Replace row \(1\) by row \(1-2\cdot\text{row }3\)
+
+The last transition removes the \(2\) in position \((1,3)\). The corresponding elementary matrix has \(-2\) in position \((1,3)\).
+
+```sage
+E4 = matrix(QQ, [[1, 0, -2], [0, 1, 0], [0, 0, 1]])
+A4 = E4*A3
+show_step(r"Replace row $1$ by row $1-2\cdot\text{row }3$", E4, A4)
+```
+
+The result is the identity matrix, so the four elementary matrices reproduce the given reduction.
+
+Look for the matrix stages in order and the row-operation labels on the arrows. The diagram shows the reduction from \(A\) to \(I\), with each arrow labelled by its elementary matrix.
+
+```sage
+g = Graphics()
+g += line([(0, 0), (1, 0)], color="gray")
+g += line([(1, 0), (2, 0)], color="gray")
+g += line([(2, 0), (3, 0)], color="gray")
+g += line([(3, 0), (4, 0)], color="gray")
+g += point([(0, 0), (1, 0), (2, 0), (3, 0), (4, 0)], size=45, color="navy")
+g += text(r"$A$", (0, 0.22)) + text(r"$E_1A$", (1, 0.22)) + text(r"$E_2E_1A$", (2, 0.22))
+g += text(r"$E_3E_2E_1A$", (3, 0.22)) + text(r"$I$", (4, 0.22))
+g += text(r"$E_1$", (0.5, -0.22)) + text(r"$E_2$", (1.5, -0.22))
+g += text(r"$E_3$", (2.5, -0.22)) + text(r"$E_4$", (3.5, -0.22))
+g.axes_labels(["Reduction stage", "Matrix stage"])
+g.show()
+```
+
+## Reverse the operations
+
+To express \(A\) as a product, undo the row operations in reverse order. Sage computes each inverse, and multiplying those inverses in the required order should reconstruct \(A\).
+
+```sage
+F1 = E1.inverse()
+F2 = E2.inverse()
+F3 = E3.inverse()
+F4 = E4.inverse()
+show_step(r"Reverse each row operation", F1, F2, F3, F4)
+```
+
+Check the reconstruction and the completed reduction by multiplication.
+
+```sage
+A_rebuilt = F1*F2*F3*F4
+A_reduced = E4*E3*E2*E1*A
+show_step(r"Check the product and the reduction", A_rebuilt, A_reduced)
+```
+
+## Record all 72 entries
+
+The list stores the entries row by row: first \(E_1,E_2,E_3,E_4\), then \(E_1^{-1},E_2^{-1},E_3^{-1},E_4^{-1}\).
+
+```sage
+ANSWERS = [
+    1, 0, 0, 0, 0, 1, 0, 1, 0,
+    1, 0, 0, 0, QQ(1)/5, 0, 0, 0, 1,
+    1, 0, 0, -2, 1, 0, 0, 0, 1,
+    1, 0, -2, 0, 1, 0, 0, 0, 1,
+    1, 0, 0, 0, 0, 1, 0, 1, 0,
+    1, 0, 0, 0, 5, 0, 0, 0, 1,
+    1, 0, 0, 2, 1, 0, 0, 0, 1,
+    1, 0, 2, 0, 1, 0, 0, 0, 1
+]
+show_step(r"Recorded matrix entries", ANSWERS)
+```
+
+## Summary
+
+The displayed Sage results give the four requested elementary matrices \(E_1,E_2,E_3,E_4\) and their inverses. The reconstruction check confirms
+\[
+A=E_1^{-1}E_2^{-1}E_3^{-1}E_4^{-1}.
+\]
+
+### What you learned
+
+- An elementary matrix represents a single row operation by left multiplication.
+- Applying the matrices in order reproduces the row-reduction steps.
+- Reversing each operation gives its inverse.
+- The inverse matrices reconstruct \(A\) in the order \(E_1^{-1}E_2^{-1}E_3^{-1}E_4^{-1}\).
+
+### Watch out for
+
+When undoing a sequence of row operations, reverse the order as well as inverting each operation.
+
+baseline: accepted, verifier unverifiable, answers ['1', '0', '0', '0', '0', '1', '0', '1', '0', '1', '0', '0', '0', '1/5', '0', '0', '0', '1', '1', '0', '0', '-2', '1', '0', '0', '0', '1', '1', '0', '-2', '0', '1', '0', '0', '0', '1', '1', '0', '0', '0', '0', '1', '0', '1', '0', '1', '0', '0', '0', '5', '0', '0', '0', '1', '1', '0', '0', '2', '1', '0', '0', '0', '1', '1', '0', '2', '0', '1', '0', '0', '0', '1'], error None
+# [5/10] Linear_algebra_0211_v1 -> accepted (verifier unverifiable) in 7308.5s
+
+######################################################################
+# [6/10] Linear_algebra_0286_v1  (Linear_algebra | Euclidean spaces)
+######################################################################
+# Testing Whether a Set Is a Subspace
+
+## What you will learn
+
+- You will be able to use the zero-product rule to understand membership in a set.
+- You will be able to test closure under addition and scalar multiplication using examples and algebra.
+- You will be able to use the subspace test to reach a conclusion.
+
+These skills help you tell whether a set has the structure needed to be treated as a vector space.
+
+## The big idea
+
+A box needs three side lengths to have space inside. If one side has length zero, there is no room inside. For example, lengths $2$, $3$, and $0$ leave no space.
+
+The box's three side lengths correspond to the coordinates $a$, $b$, and $c$; having no space inside corresponds to $abc=0$, which means at least one of $a$, $b$, or $c$ is zero. This picture captures the zero-factor idea, but it does not represent negative coordinates or test closure.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Identify which vectors belong to the set. | $abc=0 \iff a=0$ or $b=0$ or $c=0$ |
+| 2 | Test addition with two members. | Find $u,v$ in the set and check whether $u+v$ is in it. |
+| 3 | Test scalar multiplication for an arbitrary member. | Check whether $(\lambda a)(\lambda b)(\lambda c)=0$ when $abc=0$. |
+| 4 | Check the zero vector and apply the subspace test. | A subspace must contain $\mathbf{0}$ and be closed under both operations. |
+
+## Step 1: Read the membership condition
+
+A vector belongs to the set exactly when the product of its three coordinates is zero. The zero-product rule tells us this happens when at least one coordinate is zero.
+
+We will first look at a two-dimensional slice of the set, fixing $c=1$. The green lines show all the points in this slice that satisfy the membership condition.
+
+```sage
+var('a b c')
+show_step(r"Coordinate product", a*b*c)
+```
+
+```sage
+g = implicit_plot(a*b == 0, (a, -3, 3), (b, -3, 3), color="darkgreen", plot_points=150)
+g.axes_labels([r"$a$", r"$b$"])
+g += text(r"$abc=0$ on the slice $c=1$", (1.15, 2.3), color="darkgreen")
+g.show()
+```
+
+The green lines are the points in the slice where $a=0$ or $b=0$. The full set in $\mathbb{R}^3$ also includes every point with $c=0$.
+
+## Step 2: Test closure under addition
+
+Choose two vectors that are each in the set, with their zero coordinates in different positions. Then add them and check the product of the resulting coordinates.
+
+```sage
+u = vector(QQ, [1, 0, 1])
+v = vector(QQ, [0, 1, 1])
+show_step(r"Chosen members and their coordinate products", (u, u[0]*u[1]*u[2]), (v, v[0]*v[1]*v[2]))
+show_step(r"Sum and its coordinate product", u + v, (u + v)[0]*(u + v)[1]*(u + v)[2])
+```
+
+Each chosen vector has coordinate product $0$, so both are in the set. Their sum has coordinate product $2$, so it is not in the set. Therefore, the set is **not closed under vector addition**.
+
+## Step 3: Test closure under scalar multiplication
+
+Take an arbitrary vector in the set and multiply it by a scalar $\lambda$. The product of the new coordinates is the original coordinate product multiplied by $\lambda^3$.
+
+```sage
+lmbda = var('lambda')
+scaled_product = (lmbda*a)*(lmbda*b)*(lmbda*c)
+show_step(r"Coordinate product before and after factoring", scaled_product, scaled_product.factor())
+```
+
+If the original vector is in the set, then $abc=0$. Consequently, $\lambda^3abc=0$ for every scalar $\lambda$, including $\lambda=0$. Thus, the set **is closed under scalar multiplication**.
+
+## Step 4: Check the zero vector and decide
+
+The zero vector belongs to the set because its coordinate product is zero. However, a subspace must be closed under both addition and scalar multiplication, and the addition test failed.
+
+```sage
+zero_vector = vector(QQ, [0, 0, 0])
+zero_product = zero_vector[0]*zero_vector[1]*zero_vector[2]
+show_step(r"Zero vector and its coordinate product", zero_vector, zero_product)
+```
+
+```sage
+ANSWERS = ["False", "True", "False", "True"]
+show_step(r"Truth values for blanks (1)--(4)", *ANSWERS)
+```
+
+## Summary
+
+The answers are: (1) $\mathrm{False}$, (2) $\mathrm{True}$, (3) $\mathrm{False}$, and (4) $\mathrm{True}$.
+
+### What you learned
+
+- The condition $abc=0$ means that at least one coordinate is zero.
+- Testing carefully chosen members can disprove closure under addition.
+- Scalar multiplication preserves the zero-product condition.
+- A set that is not closed under addition cannot be a subspace.
+
+### Watch out for
+
+Do not assume that adding two members preserves the condition just because each member has a zero coordinate. Those zero coordinates may occur in different positions.
+
+baseline: rejected, verifier unverifiable, answers None, error the notebook did not run to the end: ValueError: The name "lambda" is not a valid Python identifier.
+# [6/10] Linear_algebra_0286_v1 -> rejected (verifier unverifiable) in 66.9s
+
+######################################################################
+# [7/10] Linear_algebra_0333_v1  (Linear_algebra | Abstract vector spaces)
+######################################################################
+# Finding a Basis from a Linear Constraint
+
+## What you will learn
+
+- You will be able to translate a condition on a polynomial into a condition on its coefficients.
+- You will be able to use the remaining free coefficients to build a basis.
+- You will be able to check that the proposed basis spans the space and is linearly independent.
+
+This skill is useful whenever a vector space is described by a rule: translating the rule into coefficient conditions makes its structure easier to see.
+
+## The big idea
+
+Imagine choosing quantities for a shopping basket, with a store rule tying one quantity to another. If the rule says the first quantity must be nine times the third, choosing a third quantity of $1$ forces the first to be $9$.  
+The adjustable quantities correspond to the coefficients $a,b,c$; the store rule corresponds to $f'(5)=f(1)$, which will tie some of those coefficients together.  
+This story explains how a constraint reduces the number of free choices; it does not explain how to calculate $f'(5)$.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Write a general polynomial and evaluate both sides of the condition. | $f(x)=a+bx+cx^2$; calculate $f'(5)$ and $f(1)$. |
+| 2 | One store rule ties the coefficients together. | Set $f'(5)=f(1)$ and isolate one coefficient. |
+| 3 | Use the coefficients that remain free to form the basis. | Write $f(x)$ as a linear combination of two polynomials. |
+| 4 | Check that the polynomials satisfy the condition and are independent. | Verify the constraint and check that the coefficient matrix has rank $2$. |
+
+## Step 1: Write a general polynomial and evaluate the condition
+
+Since the problem defines ${\mathbb P}_3[x]$ to contain polynomials of degree less than $3$, a general element has constant, linear, and quadratic terms. We will calculate each side of the condition using its coefficients.
+
+```sage
+x = var('x')
+a, b, c = var('a b c')
+def show_step(label, *values):
+    display(Markdown(label))
+    display(Math(r"\begin{aligned}" + r"\\ ".join(latex(v) for v in values) + r"\end{aligned}"))
+def isolate(rel, z):
+    d = (rel.lhs() - rel.rhs()).expand()
+    return [z == -d.subs(z=0) / d.coefficient(z)]
+show_step(r"Setup", x, a, b, c)
+```
+
+```sage
+f = a + b*x + c*x^2
+left = diff(f, x).subs(x=5)
+right = f.subs(x=1)
+show_step(r"General polynomial and condition values", f, left, right)
+```
+
+## Step 2: Translate the condition into a coefficient rule
+
+Set the two evaluated expressions equal, then isolate $a$. This is the coefficient rule that limits which polynomials belong to the space.
+
+```sage
+constraint = left == right
+lines = isolate(constraint, a)
+show_step(r"Set the condition equal and isolate $a$", constraint, *lines)
+```
+
+The figure shows the resulting allowable relation between $c$ and $a$. The coefficient $b$ is unrestricted, so it is not shown on these axes; the marked point is one allowable choice with $c=1$.
+
+```sage
+a_expr = lines[-1].rhs()
+sample_c = QQ(1)
+sample_a = a_expr.subs(c=sample_c)
+g = plot(a_expr, (c, -2, 2), color="navy")
+g += point((sample_c, sample_a), color="red", size=35)
+g += text(r"$a=9c$", (QQ(3)/2, a_expr.subs(c=QQ(3)/2) + QQ(1)/2))
+g += text(r"$(1,9)$", (sample_c + QQ(1)/4, sample_a))
+g.axes_labels([r"$c$", r"$a$"])
+g.show()
+```
+
+The line shows the coefficient choices allowed by the condition, and the marked point is one example on that line. The unrestricted coefficient $b$ gives an additional free choice.
+
+## Step 3: Build the basis from the free coefficients
+
+Substitute the coefficient rule into the general polynomial. The coefficients $b$ and $c$ can vary freely, so the polynomials multiplying them give a basis candidate.
+
+```sage
+reduced_f = f.subs(a=a_expr)
+p = reduced_f.coefficient(b, 1)
+q = reduced_f.coefficient(c, 1)
+show_step(r"Rewrite $f(x)$ using the free coefficients", reduced_f, p, q)
+```
+
+## Step 4: Verify the basis
+
+First check that each polynomial satisfies the original condition. Then use their coefficient columns to check linear independence. The expression for a general polynomial from the previous step also shows that these polynomials span the space.
+
+```sage
+check_p = diff(p, x).subs(x=5) - p.subs(x=1)
+check_q = diff(q, x).subs(x=5) - q.subs(x=1)
+M = matrix([[p.coefficient(x, 0), q.coefficient(x, 0)],
+            [p.coefficient(x, 1), q.coefficient(x, 1)],
+            [p.coefficient(x, 2), q.coefficient(x, 2)]])
+show_step(r"Check the condition and independence", check_p, check_q, M, M.rank())
+```
+
+A zero difference verifies the condition for each polynomial. Since the coefficient matrix has rank $2$, the two polynomials are linearly independent; together with the expression for a general polynomial, this confirms they form a basis.
+
+```sage
+ANSWERS = [p, q]
+show_step(r"Basis answers", *ANSWERS)
+```
+
+## Summary
+
+The coefficient condition leaves two free choices, and each free coefficient supplies one basis polynomial. Thus the answers are $p(x)=x$ and $q(x)=x^2+9$.
+
+### What you learned
+
+- You will be able to translate a polynomial condition into a coefficient equation.
+- You will be able to identify free coefficients after applying a constraint.
+- You will be able to build basis polynomials from those free coefficients.
+- You will be able to check spanning and linear independence.
+
+### Watch out for
+
+Do not confuse “degree less than $3$” with allowing a cubic term: here the general polynomial has only constant, linear, and quadratic terms.
+
+baseline: rejected, verifier unverifiable, answers None, error the notebook did not run to the end: ValueError: Variable 'c' not found in ['a']
+# [7/10] Linear_algebra_0333_v1 -> rejected (verifier unverifiable) in 64.0s
+
+######################################################################
+# [8/10] Linear_algebra_0380_v1  (Linear_algebra | Inner products)
+######################################################################
+# Finding the Angle Between Two Vectors
+
+## What you will learn
+
+- You will be able to use the dot product and vector lengths to find the angle between two vectors.
+- You will be able to use SageMath to calculate the exact angle and an approximate angle in degrees.
+- You will be able to draw the vectors and their angle in a two-dimensional view of their span.
+
+This skill is useful whenever you need to compare the directions of vectors, such as in geometry, physics, or computer graphics.
+
+## The big idea
+
+On a map, two walking routes can leave the same corner in different directions. Two routes of three blocks east and five blocks east point the same way, so the turn between them is zero degrees.
+
+- Directional match between the given routes = \(\dfrac{\begin{bmatrix}3\\1\\-2\end{bmatrix}\cdot\begin{bmatrix}1\\2\\-2\end{bmatrix}}{\left\lVert\begin{bmatrix}3\\1\\-2\end{bmatrix}\right\rVert\left\lVert\begin{bmatrix}1\\2\\-2\end{bmatrix}\right\rVert}=\cos\alpha\)
+- Turn between the given routes = \(\alpha\)
+
+The walking scene does not explain how to calculate the lengths of the given vectors.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the dot product and the length of each vector. | \(\mathbf{u}\cdot\mathbf{v}\), \(\lVert\mathbf{u}\rVert\), \(\lVert\mathbf{v}\rVert\) |
+| 2 | Left or right of the same direction? Compare the vectors using their normalized dot product. | \(\cos\alpha=\dfrac{\mathbf{u}\cdot\mathbf{v}}{\lVert\mathbf{u}\rVert\lVert\mathbf{v}\rVert}\) |
+| 3 | Find the angle from its cosine. | \(\alpha=\arccos(\cos\alpha)\) |
+| 4 | Draw the vectors in a two-dimensional view of their span and mark the angle. | \(\alpha\) |
+
+## Step 1: Find the dot product and lengths
+
+The dot product measures how much the vectors point in common. We also need both lengths to turn that measure into an angle.
+
+```sage
+var('t')
+u = vector(SR, [3, 1, -2])
+v = vector(SR, [1, 2, -2])
+dot_uv = u.dot_product(v)
+length_u = sqrt(u.dot_product(u))
+length_v = sqrt(v.dot_product(v))
+show_step(r"Find the dot product and vector lengths", u, v, dot_uv, length_u, length_v)
+```
+
+## Step 2: Find the cosine of the angle
+
+Divide the dot product by the product of the lengths. This gives the directional match, which is the cosine of the angle.
+
+```sage
+cos_alpha = (dot_uv / (length_u * length_v)).simplify_full()
+show_step(r"Normalize the dot product", cos_alpha)
+```
+
+## Step 3: Find the angle
+
+Use the inverse cosine to get the angle. SageMath gives the exact answer in radians; converting to degrees gives a familiar approximation.
+
+```sage
+alpha = arccos(cos_alpha)
+alpha_degrees = (alpha * 180 / pi).n(digits=6)
+show_step(r"Evaluate the inverse cosine", alpha, alpha_degrees)
+```
+
+## Step 4: See the angle in a figure
+
+The figure uses a two-dimensional coordinate view of the vectors’ span, so it preserves the angle between the original three-dimensional vectors. Look for the two arrows and the marked arc labeled \(\alpha\): the arc shows the angle we calculated.
+
+```sage
+u_len_plot = length_u.n()
+vx = (dot_uv / length_u).n()
+vy = sqrt(length_v^2 - (dot_uv / length_u)^2).n()
+arc_r = u_len_plot / 4
+g = arrow((0, 0), (u_len_plot, 0), color="blue") + arrow((0, 0), (vx, vy), color="red")
+g += parametric_plot((arc_r*cos(t), arc_r*sin(t)), (t, 0, alpha.n()), color="black")
+g += text(r"$\mathbf{u}$", (u_len_plot * 0.82, -arc_r / 2), color="blue")
+g += text(r"$\mathbf{v}$", (vx * 0.78, vy * 0.85), color="red")
+g += text(r"$\alpha$", (arc_r*cos(alpha.n()/2), arc_r*sin(alpha.n()/2)), color="black")
+g.axes_labels(["along u", "perpendicular to u"])
+g.show(aspect_ratio=1)
+```
+
+The arc marks the angle between the vectors. The exact angle is \(\arccos\left(\frac{3}{\sqrt{14}}\right)\), approximately \(36.6992^\circ\).
+
+## Summary
+
+The answer is \(\alpha=\arccos\left(\frac{3}{\sqrt{14}}\right)\), approximately \(36.6992^\circ\).
+
+### What you learned
+
+- Find the dot product and lengths of two vectors.
+- Divide the dot product by the product of the lengths to obtain the cosine of the angle.
+- Use the inverse cosine to find the angle, and convert radians to degrees when helpful.
+- View the vectors in their span to illustrate their angle.
+
+### Watch out for
+
+The dot product alone is not the cosine of the angle. You must divide it by the product of the vector lengths.
+
+```sage
+ANSWERS = [alpha]
+FINAL_ANSWER = [alpha]
+show_step(r"Record the angle", ANSWERS[0])
+```
+
+baseline: accepted, verifier verified, answers ['arccos(3/14*sqrt(14))'], error None
+# [8/10] Linear_algebra_0380_v1 -> accepted (verifier verified) in 62.6s
+
+######################################################################
+# [9/10] Linear_algebra_0438_v1  (Linear_algebra | Inner products)
+######################################################################
+# Minimizing a Linear Expression on the Unit Sphere
+
+## What you will learn
+
+- You will be able to recognize a linear expression as a dot product.
+- You will be able to use the direction opposite a coefficient vector to find a minimum on the unit sphere.
+- You will be able to check exact vector and objective values in SageMath.
+
+This skill is useful when a quantity changes linearly with direction, but the direction is restricted to have a fixed length.
+
+## The big idea
+
+Think of a game map where moving in different directions changes your score. You can take only one step, and the biggest drop comes from stepping opposite the direction in which the score rises. If going east adds $3$ points and going north adds $4$, the best one-step drop is $5$ points.
+
+- The one-step direction = $\vec u=(x,y,z)$ with $x^2+y^2+z^2=1$.
+- The score change = $x+8y+6z$, with score-rise direction $(1,8,6)$.
+
+This story does not explain how to read the three coordinates of the chosen direction.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Write the expression as a dot product and find the coefficient vector's length. | $x+8y+6z=(1,8,6)\cdot(x,y,z)$ |
+| 2 | Left or right of the score-rise direction? Choose the opposite direction for the smallest value. | $(1,8,6)\cdot\vec u\geq-\sqrt{1^2+8^2+6^2}\,\lVert\vec u\rVert$ |
+| 3 | Normalize that opposite direction so it has length $1$. | $\displaystyle \vec u=-\frac{(1,8,6)}{\sqrt{1^2+8^2+6^2}}$ |
+| 4 | Check the length and evaluate the original expression. | $\vec u\cdot\vec u=1$ and $x+8y+6z=(1,8,6)\cdot\vec u$ |
+
+## Step 1: Find the coefficient vector and its length
+
+The coefficients of $x,y,z$ form the vector $(1,8,6)$. Its length will determine the smallest possible value of the expression.
+
+```sage
+var('x y z t')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+expression = x + 8*y + 6*z
+constraint = x^2 + y^2 + z^2 == 1
+show_step(r"Problem data", expression, constraint)
+```
+
+```sage
+a = vector(QQ, [1, 8, 6])
+norm_sq = a.dot_product(a)
+norm_a = sqrt(norm_sq)
+show_step(r"Compute the coefficient-vector length", a, norm_sq, norm_a)
+```
+
+## Step 2: Identify the direction that gives the minimum
+
+For a unit vector $\vec u$, the dot product $(1,8,6)\cdot\vec u$ is at least $-\lVert(1,8,6)\rVert\lVert\vec u\rVert$. Since $\lVert\vec u\rVert=1$, the lower bound is $-\lVert(1,8,6)\rVert$. It is reached when $\vec u$ points directly opposite to $(1,8,6)$.
+
+```sage
+lower_bound = -norm_a
+show_step(r"Find the lower bound", lower_bound)
+```
+
+## Step 3: Normalize the opposite direction
+
+The vector opposite to $(1,8,6)$ is $-(1,8,6)$. Dividing by its length makes it a unit vector, so it reaches the lower bound while meeting the constraint.
+
+```sage
+target = (-1/norm_a)*a
+show_step(r"Normalize the opposite direction", target, target[0], target[1], target[2])
+```
+
+We can see the optimization on a graph by plotting the expression against the alignment with $(1,8,6)$. The horizontal coordinate is that alignment, which ranges from $-1$ to $1$ for unit vectors. The marked point is the direction found above.
+
+```sage
+t_answer = (a.dot_product(target)/norm_a).simplify_full()
+value_answer = a.dot_product(target).simplify_full()
+g = plot(norm_a*t, (t, -1, 1), color="navy", thickness=3)
+g += point((t_answer, value_answer), color="red", size=60)
+g += text(r"$\mathrm{minimum}$", (t_answer + QQ(1)/5, value_answer + 1), color="red")
+g.axes_labels([r"$t$", r"$x+8y+6z$"])
+g.show()
+```
+
+The graph shows the smallest value at alignment $t=-1$, meaning the unit vector points exactly opposite to $(1,8,6)$.
+
+## Step 4: Verify the vector and the minimum
+
+Check that the chosen vector has length $1$, then evaluate the original expression using the dot product.
+
+```sage
+unit_check = target.dot_product(target).simplify_full()
+min_check = a.dot_product(target).simplify_full()
+show_step(r"Verify the length and evaluate the expression", unit_check, min_check)
+```
+
+## Summary
+
+The three entries are the coordinates of the unit vector pointing opposite to $(1,8,6)$:
+$$
+\vec u=
+\begin{bmatrix}
+-\dfrac{1}{\sqrt{101}}\\[4pt]
+-\dfrac{8}{\sqrt{101}}\\[4pt]
+-\dfrac{6}{\sqrt{101}}
+\end{bmatrix}.
+$$
+The minimum value of $x+8y+6z$ is $-\sqrt{101}$, attained at this vector.
+
+### What you learned
+
+- A linear expression in the coordinates can be written as a dot product.
+- The minimum dot product with a unit vector occurs in the direction opposite the coefficient vector.
+- Normalizing the opposite coefficient vector gives a unit vector, which SageMath can verify exactly.
+
+### Watch out for
+
+Do not stop at the opposite coefficient vector: it must also be normalized to have length $1$.
+
+```sage
+ANSWERS = [target[0], target[1], target[2]]
+FINAL_ANSWER = {'value': min_check, 'points': [tuple(target)]}
+show_step(r"Final outputs", ANSWERS[0], ANSWERS[1], ANSWERS[2], FINAL_ANSWER["value"], vector(FINAL_ANSWER["points"][0]))
+```
+
+baseline: accepted, verifier unverifiable, answers ['-1/101*sqrt(101)', '-8/101*sqrt(101)', '-6/101*sqrt(101)'], error None
+# [9/10] Linear_algebra_0438_v1 -> accepted (verifier unverifiable) in 77.5s
+
+######################################################################
+# [10/10] Linear_algebra_0471_v1  (Linear_algebra | Linear transformations)
+######################################################################
+# Finding a Matrix from a Linear Transformation
+
+## What you will learn
+
+- You will be able to apply a linear transformation to each basis function.
+- You will be able to read the coordinates of each output in the given basis.
+- You will be able to assemble those coordinate columns into a matrix.
+
+This skill matters because a matrix gives a compact way to describe how a linear transformation acts on every vector in a space.
+
+## The big idea
+
+At a game booth, you can push one control at a time and watch how the marker moves. If the first control moves it 5 squares right and 8 down, those two amounts are recorded together.
+
+- First control = input $\cos(t)$; its output is $T(\cos(t))$.
+- Second control = input $\sin(t)$; its output is $T(\sin(t))$.
+
+The booth story explains how the two outputs are recorded; it does not explain how to differentiate the functions.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | One input at a time: apply the transformation to each basis function. | Find $T(\cos(t))$ and $T(\sin(t))$. |
+| 2 | Write each output using the given basis. | Read the coefficients of $\cos(t)$ and $\sin(t)$. |
+| 3 | Put each output’s coordinates into a column. | The columns are the matrix of $T$. |
+
+## Step 1: Apply the transformation to each basis function
+
+We apply $T$ separately to $\cos(t)$ and $\sin(t)$. This gives the two outputs whose coordinates we will need.
+
+```sage
+var('t')
+basis_cos = cos(t)
+basis_sin = sin(t)
+T = lambda f: diff(f, t, 2) + 8*diff(f, t) + 6*f
+T_cos = T(basis_cos)
+T_sin = T(basis_sin)
+show_step(r"Apply $T$ to each basis function", T_cos, T_sin)
+```
+
+## Step 2: Read the coordinates in the basis
+
+Because the basis is ordered as $\left\lbrace \cos(t), \sin(t) \right\rbrace$, the coefficient of $\cos(t)$ is the first coordinate and the coefficient of $\sin(t)$ is the second. Each output’s two coordinates will become one column.
+
+```sage
+col_cos = vector([T_cos.coefficient(cos(t), 1), T_cos.coefficient(sin(t), 1)])
+col_sin = vector([T_sin.coefficient(cos(t), 1), T_sin.coefficient(sin(t), 1)])
+show_step(r"Coordinates in the ordered basis", col_cos, col_sin)
+```
+
+## Step 3: Assemble the matrix
+
+The coordinate vector for $T(\cos(t))$ is the first column, and the coordinate vector for $T(\sin(t))$ is the second. We place them in that order to form the matrix.
+
+```sage
+A = matrix([[col_cos[0], col_sin[0]], [col_cos[1], col_sin[1]]])
+show_step(r"Matrix of $T$ in the given basis", A)
+```
+
+The figure marks the two output coordinates in the basis-coordinate plane. Look for the arrow endpoints: their coordinates are the columns of the matrix shown above.
+
+```sage
+g = arrow((0, 0), (col_cos[0], col_cos[1]), color="navy") + arrow((0, 0), (col_sin[0], col_sin[1]), color="darkred")
+g += point([(col_cos[0], col_cos[1]), (col_sin[0], col_sin[1])], color="black", size=35)
+g += text(r"$T(\cos(t))$", (col_cos[0] + 1, col_cos[1]))
+g += text(r"$T(\sin(t))$", (col_sin[0] + 1, col_sin[1]))
+g.axes_labels([r"coefficient of $\cos(t)$", r"coefficient of $\sin(t)$"])
+g.set_axes_range(-10, 10, -10, 10)
+g.set_aspect_ratio(1)
+g.show()
+```
+
+## Record the four entries
+
+The blanks are filled from the matrix in row-by-row order.
+
+```sage
+ANSWERS = [A[0, 0], A[0, 1], A[1, 0], A[1, 1]]
+show_step(r"Entries in blank order", matrix(2, 2, ANSWERS))
+```
+
+## Summary
+
+The matrix of $T$ with respect to the ordered basis $\left\lbrace \cos(t), \sin(t) \right\rbrace$ is
+$$
+A=\begin{pmatrix}
+5 & 8\\
+-8 & 5
+\end{pmatrix}.
+$$
+Thus the four blanks, in order, are $5$, $8$, $-8$, and $5$.
+
+### What you learned
+
+- Apply the transformation to each basis function separately.
+- Express each output in the given basis.
+- Use those coordinate vectors as the matrix columns.
+
+### Watch out for
+
+The coordinate vectors go in the **columns**, and their order must match the order of the basis.
+
+baseline: accepted, verifier unverifiable, answers ['5', '8', '-8', '5'], error None
+# [10/10] Linear_algebra_0471_v1 -> accepted (verifier unverifiable) in 54.1s
+
+{
+  "runs": 141,
+  "errors": 8,
+  "answers_captured": 117,
+  "technical_status": {
+    "rejected": 42,
+    "accepted": 91
+  },
+  "pedagogical_status": {
+    "null": 133
+  },
+  "math_verdict": {
+    "format_error": 17,
+    "unverifiable": 57,
+    "verified": 40,
+    "incorrect": 10,
+    "execution_error": 9
+  },
+  "usage": {
+    "prompt_tokens": 263856,
+    "cached_prompt_tokens": 107637,
+    "completion_tokens": 757709,
+    "reasoning_tokens": 586636,
+    "total_tokens": 1021565,
+    "successful_requests": 133
+  }
+}

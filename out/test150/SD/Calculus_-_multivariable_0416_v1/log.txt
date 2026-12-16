@@ -1,0 +1,96 @@
+# Computing a Jacobian in SageMath
+
+## What you will learn
+
+- You will be able to build a Jacobian matrix from coordinate functions.
+- You will be able to compute its determinant and simplify it using a trigonometric identity.
+- You will be able to use SageMath to check and visualize the result.
+
+Jacobians are useful for understanding how a transformation changes small areas, which matters in topics such as multivariable calculus and change of variables.
+
+## The big idea
+
+Imagine laying a small square of sticky paper on a floor, then stretching the floor in two crossing directions. If it stretches twice as much one way and three times the other, the square covers six times as much floor.
+
+The local floor-area multiplier is $\lvert\mathrm{Jac}(\Phi)\rvert$. For this map, the Jacobian is the determinant of the matrix of partial derivatives. The floor story does not describe the sign of the Jacobian, which can record orientation.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | List the coordinate functions and differentiate them with respect to both inputs. | $D\Phi=\begin{pmatrix}\frac{\partial \Phi_1}{\partial r}&\frac{\partial \Phi_1}{\partial\theta}\\\frac{\partial \Phi_2}{\partial r}&\frac{\partial \Phi_2}{\partial\theta}\end{pmatrix}$ |
+| 2 | Take the determinant; this gives the local patch-size factor. | $\lvert\det(D\Phi)\rvert$ |
+| 3 | Simplify the trigonometric expression and state the Jacobian. | $\mathrm{Jac}(\Phi)=\det(D\Phi)$ |
+
+First, set up the symbols and a helper for displaying SageMath results as rendered mathematics.
+
+```sage
+var("r theta t")
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Symbols", r, theta, t)
+```
+
+## Step 1: Build the derivative matrix
+
+Differentiate each coordinate function with respect to $r$ and $\theta$. The resulting matrix records how each output changes as each input changes.
+
+```sage
+outputs = [8*r*cos(theta), 6*r*sin(theta)]
+D = matrix([[diff(f, r), diff(f, theta)] for f in outputs])
+show_step(r"Coordinate functions", outputs[0], outputs[1])
+show_step(r"Jacobian matrix", D)
+```
+
+## Step 2: Take the determinant
+
+The Jacobian is the determinant of the derivative matrix. We expand that determinant, then use a trigonometric identity to simplify it.
+
+```sage
+det_raw = D[0,0]*D[1,1] - D[0,1]*D[1,0]
+detJ = det_raw.trig_reduce()
+show_step(r"Determinant before and after trigonometric simplification", det_raw, detJ)
+```
+
+## Step 3: Visualize the map and check a sample point
+
+The curve below is the image of the circle with $r=1$ under $\Phi$. Look for the marked point, which is the image of $(1,0)$, and its Jacobian value. The plot shows this ellipse and gives a visual check at that sample input.
+
+```sage
+image_sample = vector([f.subs({r:1, theta:0}) for f in outputs])
+sample = detJ.subs({r:1, theta:0})
+g = parametric_plot((outputs[0].subs({r:1, theta:t}), outputs[1].subs({r:1, theta:t})), (t, 0, 2*pi), color="navy")
+g += point((image_sample[0], image_sample[1]), size=40, color="darkred")
+g += text(r"$\Phi(1,0)=%s,\ J(1,0)=%s$" % (latex(image_sample), latex(sample)), (3, 1), color="darkred")
+g.axes_labels([r"$x$", r"$y$"])
+g.show()
+```
+
+The ellipse is the image of the unit circle. The marked sample illustrates the Jacobian at one input; the symbolic determinant above gives the Jacobian for general $r$ and $\theta$.
+
+## Record the answer
+
+For the usual convention that $\mathrm{Jac}(\Phi)$ denotes the determinant of the derivative matrix, save the simplified expression as the answer.
+
+```sage
+ANSWERS = [detJ]
+show_step(r"Answer for the blank", ANSWERS[0])
+```
+
+## Summary
+
+The answer is $\mathrm{Jac}(\Phi)=48r$.
+
+### What you learned
+
+- You can form a Jacobian matrix by taking partial derivatives of each coordinate function.
+- The Jacobian determinant is computed from that matrix.
+- A trigonometric identity can simplify the determinant.
+
+### Watch out for
+
+Do not stop at the derivative matrix if the question asks for the Jacobian as a scalar: take its determinant.
+
+repair: accepted, verifier unverifiable, answers ['48*r'], error None

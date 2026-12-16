@@ -1,0 +1,116 @@
+# Finding Probabilities from a Joint Density
+
+## What you will learn
+
+- You will be able to interpret a joint density as probability accumulated over a region.
+- You will be able to turn event inequalities into integration limits.
+- You will be able to use SageMath to compute exact probabilities and check that a density is normalized.
+
+This skill matters whenever you want the probability of a condition involving two continuous measurements.
+
+## The big idea
+
+A phone heat map gets darker where more visits tend to happen. To find the chance that a visit lands in a marked part, add the shading over just that part. For example, a patch half a step wide and one step tall, shaded at level \(2/3\), contributes \(1/3\).
+
+- Map shading = \(p(x,y)=\frac{2}{3}(x+2y)\) on the unit square.
+- Marked part = \(x>\frac{1}{6}\) for part (a), or \(x<\frac{1}{6}+y\) for part (b).
+
+The map story explains accumulating probability over a region; it does not determine the event boundaries or evaluate the integrals.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Check that the density totals one over its support. | \(\displaystyle \int_0^1\int_0^1 p(x,y)\,dx\,dy=1\) |
+| 2 | Add the map shading over the strip for part (a). | \(\displaystyle \int_0^1\int_{1/6}^1 p(x,y)\,dx\,dy\) |
+| 3 | Add the map shading over the region for part (b), splitting at \(x=\frac{1}{6}\). | \(\displaystyle \int_0^{1/6}\int_0^1 p(x,y)\,dy\,dx+\int_{1/6}^1\int_{x-1/6}^1 p(x,y)\,dy\,dx\) |
+
+We will first check the density, then compute each probability using the corresponding region.
+
+```sage
+var('x y t')
+def show_step(label, *values):
+    display(Math(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Symbols", x, y)
+```
+
+Before calculating, look at the two marked regions. The left panel shades the strip for part (a); the right panel shades the region for part (b).
+
+```sage
+a = QQ(1)/6
+g1 = region_plot(x > a, (x, 0, 1), (y, 0, 1), incol='lightblue', bordercol='blue')
+g1 += line([(a, 0), (a, 1)], color='navy')
+g1 += text(r"$x>\frac{1}{6}$", (0.68, 0.15), color='navy')
+g1.axes_labels([r"$x$", r"$y$"])
+g2 = region_plot(x < y + a, (x, 0, 1), (y, 0, 1), incol='mistyrose', bordercol='red')
+g2 += parametric_plot((t + a, t), (t, 0, 1 - a), color='darkred')
+g2 += text(r"$x<y+\frac{1}{6}$", (0.16, 0.72), color='darkred')
+g2.axes_labels([r"$x$", r"$y$"])
+graphics_array([[g1, g2]]).show()
+```
+
+The shaded parts are the regions whose probabilities we need. In part (b), the boundary meets the right edge of the square at \(y=\frac{5}{6}\); integrating with respect to \(x\) lets us split the region at \(x=\frac{1}{6}\).
+
+## Step 1: Check the density
+
+A joint density should integrate to \(1\) across its support. Sage can evaluate this total directly.
+
+```sage
+p = QQ(2)/3 * (x + 2*y)
+mass_formula = integral(integral(p, x, 0, 1, hold=True), y, 0, 1, hold=True)
+mass = integral(integral(p, x, 0, 1), y, 0, 1)
+show_step(r"Integrate across the support", mass_formula, mass)
+```
+
+The total is \(1\), so the density is normalized.
+
+## Step 2: Find the probability for part (a)
+
+For part (a), \(x\) ranges from \(\frac{1}{6}\) to \(1\), while \(y\) ranges across the whole support, from \(0\) to \(1\). Integrate the density over that strip.
+
+```sage
+formula_a = integral(integral(p, x, a, 1, hold=True), y, 0, 1, hold=True)
+prob_a = integral(integral(p, x, a, 1), y, 0, 1)
+show_step(r"Integrate over the strip", formula_a, prob_a)
+```
+
+The exact probability for part (a) is the value Sage displays above.
+
+## Step 3: Find the probability for part (b)
+
+When \(x\leq\frac{1}{6}\), every \(y\) in the support satisfies the condition. When \(x>\frac{1}{6}\), the condition requires \(y>x-\frac{1}{6}\). The strict boundary does not affect the probability, since a line contributes zero area.
+
+```sage
+formula_left = integral(integral(p, y, 0, 1, hold=True), x, 0, a, hold=True)
+formula_right = integral(integral(p, y, x - a, 1, hold=True), x, a, 1, hold=True)
+formula_b = formula_left + formula_right
+prob_b = integral(integral(p, y, 0, 1), x, 0, a) + integral(integral(p, y, x - a, 1), x, a, 1)
+show_step(r"Split the region and add its probabilities", formula_b, prob_b)
+```
+
+The exact probability for part (b) is the value Sage displays above.
+
+## Summary
+
+The following Sage output gives the answers: the value labeled \(\text{Part (a)}\) answers part (a), and the value labeled \(\text{Part (b)}\) answers part (b).
+
+```sage
+ANSWERS = [prob_a, prob_b]
+show_step(r"Part (a)", ANSWERS[0])
+show_step(r"Part (b)", ANSWERS[1])
+```
+
+### What you learned
+
+- A probability from a joint density is found by integrating over the event’s region.
+- Event inequalities determine the integration limits.
+- Splitting a region into simpler pieces can make the limits easier to describe.
+- Checking that the density integrates to \(1\) verifies that it is normalized.
+
+### Watch out for
+
+Use the support \(0\leq x\leq 1,\ 0\leq y\leq 1\) as well as the event inequality when setting integration limits.
+
+repair: accepted, verifier unverifiable, answers ['95/108', '1369/1944'], error None

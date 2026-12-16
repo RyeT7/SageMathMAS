@@ -1,0 +1,115 @@
+# Finding the Area Between Two Curves with SageMath
+
+## What you will learn
+
+- You will be able to find where two curves meet and check candidate intersections.
+- You will be able to decide which curve is above the other on an interval.
+- You will be able to use SageMath to calculate and visualize the area between curves.
+
+Finding area between curves is useful whenever you need to measure the space between two changing quantities, such as two paths or two rates.
+
+## The big idea
+
+Imagine two paths drawn on a map, one above the other. At each spot, the gap between them is the strip of land between the paths; adding those strips gives the enclosed patch. If one path is $3$ meters above the other at a spot, the gap there is $3$ meters.
+
+- The vertical gap is $f(x)-g(x)=\sqrt{x+41}-\left(\frac{x}{21}+\frac{139}{21}\right)$ when $f(x)$ is above $g(x)$.
+- The enclosed patch is measured by adding that gap from one meeting point to the other.
+
+This picture does not explain how to find where the curves meet.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find and check the meeting points. | $f(x)=g(x)$ |
+| 2 | Check which curve is higher between the meeting points. | $f(x)-g(x)>0$ |
+| 3 | Left or right of the shop? Add the vertical gaps across the interval. | $\displaystyle\int_a^b \bigl(f(x)-g(x)\bigr)\,dx$ |
+| 4 | Report the enclosed area. | $\text{area}=\displaystyle\int_a^b \bigl(f(x)-g(x)\bigr)\,dx$ |
+
+## Set up SageMath
+
+The helper below displays each result as rendered mathematics. We will use the symbols $x$ and $y$ for the graphs.
+
+```sage
+var('x y')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Variables", x, y)
+```
+
+## Step 1: Find and check the meeting points
+
+Set the curves equal. To remove the square root, square both sides and factor the resulting polynomial. Squaring can introduce extra candidates, so we also check each candidate in the original equation.
+
+```sage
+f = sqrt(x + 41)
+g = x/21 + 139/21
+equation = 21*sqrt(x + 41) == x + 139
+poly = expand((x + 139)^2 - 441*(x + 41))
+candidates = [root[0] for root in poly.roots(x)]
+checks = [bool(equation.subs(x=c)) for c in candidates]
+show_step(r"Set the curves equal, square, and check the candidates", equation, poly.factor(), candidates, checks)
+```
+
+Both candidates satisfy the original equation, so they are the endpoints of the enclosed interval.
+
+## Step 2: Identify the upper curve and view the region
+
+Check the gap at a point halfway between the intersections. A positive gap means that $f(x)$ is above $g(x)$ there.
+
+```sage
+left = min(candidates)
+right = max(candidates)
+sample = (left + right)/2
+gap_sample = (f - g).subs(x=sample)
+show_step(r"Check the gap at a point between the intersections", sample, gap_sample, gap_sample > 0)
+```
+
+Before the figure, look for the shaded patch between the two curves and the marked meeting points. The shaded patch is the enclosed region, and the gap check tells us to subtract $g(x)$ from $f(x)$.
+
+```sage
+shade = region_plot([y >= g, y <= f], (x, left, right), (y, 0, 16), incol='lightblue', plot_points=150)
+graph = shade + plot(f, (x, left, right), legend_label=r"$f(x)=\sqrt{x+41}$")
+graph += plot(g, (x, left, right), legend_label=r"$g(x)=\frac{x}{21}+\frac{139}{21}$")
+graph += point([(left, f.subs(x=left)), (right, f.subs(x=right))], color='black', size=25)
+graph += text(r"enclosed region", (sample, 7), color='navy')
+graph.axes_labels([r"$x$", r"$y$"])
+graph.show()
+```
+
+The shaded region runs from the left meeting point to the right meeting point, with $f(x)$ above $g(x)$ throughout.
+
+## Step 3: Add the vertical gaps
+
+Since $f(x)$ is the upper curve, integrate $f(x)-g(x)$ across the interval between the intersections.
+
+```sage
+area = integral(f - g, x, left, right)
+show_step(r"Integrate the upper-minus-lower gap", left, right, f - g, area)
+```
+
+## Step 4: Record the answer
+
+```sage
+ANSWERS = [area]
+FINAL_ANSWER = area
+show_step(r"Enclosed area", FINAL_ANSWER)
+```
+
+## Summary
+
+The enclosed area is $\frac{343}{6}$ square units.
+
+### What you learned
+
+- You can find candidate intersections by equating the curves and checking them in the original equation.
+- You can determine which curve is on top by checking the sign of their difference.
+- You can calculate the enclosed area by integrating the upper curve minus the lower curve.
+
+### Watch out for
+
+Squaring an equation can create extra candidate solutions. Check each candidate in the original equation before using it as an endpoint.
+
+baseline: accepted, verifier verified, answers ['343/6'], error None

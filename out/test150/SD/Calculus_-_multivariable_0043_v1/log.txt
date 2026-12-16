@@ -1,0 +1,105 @@
+# Solving a Vector Initial-Value Problem
+
+## What you will learn
+
+- You will be able to recover a position function from its rate of change.
+- You will be able to use an initial condition to determine the constants of integration.
+- You will be able to check a vector-valued solution in SageMath.
+
+This skill is useful whenever a rate is known but the quantity you want—such as position—must be reconstructed from its starting value.
+
+## The big idea
+
+Your phone records how fast you are moving along three streets at each moment. To know where you are later, add up the movement over time. If you walk at 2 meters per second for 3 seconds, you travel 6 meters.
+
+- Rate of movement = $\mathbf{r}'(t)=\langle\sin(8t),\sin(6t),7t\rangle$
+- Starting place = $\mathbf{r}(0)=\langle 7,4,4\rangle$
+- Later position = starting place plus accumulated rate, $\mathbf{r}(t)=\mathbf{r}(0)+\int_0^t\mathbf{r}'(u)\,du$
+
+This story explains how a changing rate determines position; it does not explain how to evaluate the particular integrals.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1. Find antiderivatives | Add up each coordinate's movement over time. | Integrate the coordinates of $\mathbf{r}'(t)$. |
+| 2. Apply the starting position | Use the given starting place to fix the constants. | Set $\mathbf{r}(0)=\langle 7,4,4\rangle$. |
+| 3. Check the result | Differentiate and check the starting value. | Verify $\mathbf{r}'(t)$ and $\mathbf{r}(0)$. |
+
+We will use a small helper to display each SageMath result as rendered mathematics.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+var('t u')
+show_step(r"Setup complete")
+```
+
+## Step 1: Find antiderivatives
+
+Integrate each coordinate of the given rate. These antiderivatives describe the changing position before we determine their constants.
+
+```sage
+rhs = vector([sin(8*t), sin(6*t), 7*t])
+primitive = vector([integral(sin(8*t), t), integral(sin(6*t), t), integral(7*t, t)])
+show_step(r"Integrate each coordinate", rhs, primitive)
+```
+
+## Step 2: Apply the starting position
+
+For each coordinate, adjust its antiderivative so its value at $t=0$ matches the given initial position. The resulting vector is the solution.
+
+```sage
+initial = vector([7, 4, 4])
+r_sol = vector([initial[i] + primitive[i] - primitive[i].subs(t=0) for i in range(3)])
+show_step(r"Use the initial position", initial, r_sol)
+```
+
+The figure shows the three solution coordinates over a time interval, with the starting values marked. Look for each curve passing through its marked point at $t=0$.
+
+```sage
+p1 = plot(r_sol[0], (t, 0, 2*pi), legend_label=r"$r_1(t)$") + point((0, initial[0]), color="red", size=35, legend_label=r"$t=0$")
+p1.axes_labels([r"$t$", r"$r_1(t)$"])
+p2 = plot(r_sol[1], (t, 0, 2*pi), legend_label=r"$r_2(t)$") + point((0, initial[1]), color="red", size=35, legend_label=r"$t=0$")
+p2.axes_labels([r"$t$", r"$r_2(t)$"])
+p3 = plot(r_sol[2], (t, 0, 2*pi), legend_label=r"$r_3(t)$") + point((0, initial[2]), color="red", size=35, legend_label=r"$t=0$")
+p3.axes_labels([r"$t$", r"$r_3(t)$"])
+graphics_array([p1, p2, p3], ncols=1).show(figsize=[6, 8])
+```
+
+The marked points show the initial coordinates. The curves show how each coordinate changes as time passes.
+
+## Step 3: Check the solution
+
+Differentiate the proposed position and evaluate it at $t=0$. The two results should match the given rate and initial position, respectively.
+
+```sage
+rate_check = vector([diff(expr, t) for expr in r_sol])
+initial_check = vector([expr.subs(t=0) for expr in r_sol])
+show_step(r"Differentiate and check the initial value", rate_check, initial_check)
+```
+
+The following list gives the three coordinate functions in order, matching the three answer blanks.
+
+```sage
+ANSWERS = [r_sol[0], r_sol[1], r_sol[2]]
+show_step(r"Solution coordinates, in order", vector(ANSWERS))
+```
+
+## Summary
+
+The displayed solution coordinates, in order, are the answers to the three blanks.
+
+### What you learned
+
+- A position function can be recovered by integrating its rate of change.
+- The initial condition determines the constants of integration.
+- Differentiation and substitution check a vector-valued solution.
+
+### Watch out for
+
+Do not forget to use the initial condition: antiderivatives alone leave constants undetermined.
+
+repair: accepted, verifier unverifiable, answers ['-1/8*cos(8*t) + 57/8', '-1/6*cos(6*t) + 25/6', '7/2*t^2 + 4'], error None

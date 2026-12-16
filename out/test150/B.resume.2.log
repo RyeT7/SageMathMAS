@@ -1,0 +1,1201 @@
+50 problems selected, 17 already done, 33 to run
+output: out/test150/B
+
+######################################################################
+# [1/33] Calculus_-_single_variable_0225_v1  (Calculus_-_single_variable | Differentiation)
+######################################################################
+# Differentiating a Product Twice in SageMath
+
+## What you will learn
+
+- You will be able to apply the product rule to a product of two functions.
+- You will be able to apply the product rule again to find a second derivative.
+- You will be able to use SageMath to calculate, display, and graph the results.
+
+This skill is useful whenever a quantity is built from two changing parts: its rate of change depends on both parts.
+
+## The big idea
+
+At a shop, a bill depends on how many bags you buy and the price per bag. Three bags at \$4 each cost \$12. If either number changes, the bill changes too.
+
+Number of bags \(=3x^2+x+1\); price per bag \(=e^x\).  
+The total bill corresponds to \((3x^2+x+1)e^x\), so changes in both factors matter.  
+The shopping scene does not explain how to repeat the process to find a second derivative.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Identify each factor and its derivative. | \(3x^2+x+1,\ e^x\) |
+| 2 | Both parts affect the total: combine their contributions to find the first derivative. | \((uv)'=u'v+uv'\) |
+| 3 | Differentiate the first derivative using the same rule. | \(\frac{d}{dx}\bigl((3x^2+7x+2)e^x\bigr)\) |
+
+We will use SageMath to keep the expressions organized and show each result as rendered mathematics.
+
+```sage
+var('x')
+def show_step(label, *values):
+    display(Markdown(label))
+    display(Math(r"\begin{gathered}" + r"\\ ".join(latex(value) for value in values) + r"\end{gathered}"))
+show_step(r"Symbol declared", x)
+```
+
+### Step 1: Identify the factors and their derivatives
+
+We name the polynomial and exponential factors, then differentiate each one. This gives the ingredients needed for the product rule.
+
+```sage
+p = 3*x^2 + x + 1
+e = exp(x)
+p1 = diff(p, x)
+e1 = diff(e, x)
+show_step(r"Factors and their derivatives", p, p1, e, e1)
+```
+
+### Step 2: Find the first derivative
+
+The product rule adds two contributions: differentiate the first factor while keeping the second, then differentiate the second while keeping the first. Sage combines the result into a single expression.
+
+```sage
+f1 = factor(expand(p1*e + p*e1))
+show_step(r"Apply the product rule", p1*e + p*e1, f1)
+```
+
+### Step 3: Find the second derivative
+
+Now differentiate the polynomial part of the first derivative and use the product rule again. The displayed expressions show the new factors and the resulting second derivative.
+
+```sage
+q = (f1/e).expand()
+q1 = diff(q, x)
+f2 = factor(expand(q1*e + q*e1))
+show_step(r"Differentiate the first derivative", q, q1, q1*e + q*e1, f2)
+```
+
+### Graph the function and its derivatives
+
+Look for the original function and the two derivative curves, each identified in the legend. The graph shows how the derivative expressions relate to the original function over the displayed interval.
+
+```sage
+g = plot(p*e, (x, -2, 1), legend_label=r"$f(x)$", color="navy")
+g += plot(f1, (x, -2, 1), legend_label=r"$f'(x)$", color="darkgreen")
+g += plot(f2, (x, -2, 1), legend_label=r"$f''(x)$", color="darkred")
+g.axes_labels([r"$x$", r"$y$"])
+g.show()
+```
+
+The three labelled curves are the original expression, its first derivative, and its second derivative. The two derivative curves give the results for the two blanks.
+
+## Summary
+
+The first displayed answer below is for blank \((1)\); the second is for blank \((2)\).
+
+### What you learned
+
+- You identified the two factors and differentiated each one.
+- You used the product rule to find the first derivative.
+- You applied the product rule again to find the second derivative.
+- You used SageMath to render the results and graph the function and derivatives.
+
+### Watch out for
+
+A common mistake is to differentiate only one factor. The product rule includes a contribution from each changing factor.
+
+```sage
+ANSWERS = [f1, f2]
+FINAL_ANSWER = f2
+show_step(r"Answer for blank (1)", ANSWERS[0])
+show_step(r"Answer for blank (2)", ANSWERS[1])
+```
+
+baseline: accepted, verifier verified, answers ['(3*x + 1)*(x + 2)*e^x', '(3*x^2 + 13*x + 9)*e^x'], error None
+# [1/33] Calculus_-_single_variable_0225_v1 -> accepted (verifier verified) in 661.1s
+
+######################################################################
+# [2/33] Calculus_-_single_variable_0267_v1  (Calculus_-_single_variable | Applications of differentiation)
+######################################################################
+# Cost, Revenue, and the Minimum Sales Needed for Profit
+
+## What you will learn
+
+- You will be able to write linear cost and revenue functions from a company’s prices.
+- You will be able to compare revenue with cost to express when a company makes a profit.
+- You will be able to use SageMath to find the smallest whole-number production amount that makes a profit.
+
+These skills help turn a business situation into equations and make it easier to check whether a production target will be profitable.
+
+## The big idea
+
+At a snack stand, money from orders has to cover what was spent. If orders bring in $10 and supplies cost $8, $2 is left.
+
+Money from sales \(=R(x)\); money spent \(=C(x)\).  
+Making a profit \(=R(x)>C(x)\).  
+This story does not describe the company’s particular start-up and per-item costs.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Write the cost and revenue functions from the given prices. | \(C(x)=40108+\frac{11}{4}x,\quad R(x)=\frac{243}{50}x\) |
+| 2 | Sales money versus spending: express profit as an inequality and find its boundary. | \(R(x)>C(x)\) |
+| 3 | Convert the boundary into the smallest whole-number production amount that gives a profit. | \(x\in\mathbb{Z}_{\geq 0}\) |
+
+## Step 1: Set up the functions
+
+The cost is the start-up cost plus the cost of making each item. Revenue is the selling price per item multiplied by the number sold. SageMath will keep the prices as exact fractions.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+var('x')
+show_step(r"Setup", x)
+```
+
+```sage
+from operator import gt, ge, lt, le
+def isolate(rel, x):
+    e = (rel.lhs() - rel.rhs()).expand()
+    a = e.coefficient(x)
+    op = rel.operator() if a > 0 else {gt: lt, ge: le, lt: gt, le: ge}[rel.operator()]
+    return [op(x, -e.subs(x=0)/a)]
+show_step(r"Linear-inequality helper ready", x)
+```
+
+Now build both functions from the given amounts. The fractions represent the per-item prices exactly.
+
+```sage
+start_cost = 40108
+unit_cost = QQ(11)/4
+selling_price = QQ(243)/50
+C = start_cost + unit_cost*x
+R = selling_price*x
+show_step(r"Cost function", C)
+show_step(r"Revenue function", R)
+```
+
+## Step 2: Find when revenue exceeds cost
+
+A profit occurs when revenue is greater than cost. Form that inequality using the functions, then ask SageMath to isolate \(x\).
+
+```sage
+profit_rel = R - C > 0
+show_step(r"Profit condition", profit_rel)
+```
+
+```sage
+lines = isolate(profit_rel, x)
+show_step(r"Solve the inequality for $x$", *lines)
+```
+
+The inequality gives the production amounts that would make a profit if fractional amounts were possible. Since items are counted in whole numbers, we will use the boundary to find the first whole-number amount that satisfies the inequality.
+
+```sage
+profitable_set = RealSet(lines[-1])
+show_step(r"Profitable amounts on the real number line", profitable_set)
+```
+
+## Step 3: Find the minimum whole-number amount
+
+Because the inequality is strict, the production amount must be greater than its boundary. The smallest whole number strictly above a boundary is one more than its floor.
+
+```sage
+bound = lines[-1].rhs()
+x_min = floor(bound) + 1
+show_step(r"Boundary and minimum whole-number production amount", bound, x_min)
+```
+
+## Step 4: View the cost and revenue graph
+
+Look for where the revenue curve crosses above the cost curve. The marked point shows the revenue at the minimum whole-number production amount that makes a profit.
+
+```sage
+y_min = R.subs(x=x_min)
+g = plot(C, (x, 0, 23000), color="blue", legend_label=r"$C(x)$")
+g += plot(R, (x, 0, 23000), color="orange", legend_label=r"$R(x)$")
+g += line([(x_min, 0), (x_min, y_min)], color="gray", linestyle="--")
+g += point((x_min, y_min), color="red", size=45, legend_label=r"$x_{\min}$")
+g += text(r"$x_{\min}$", (x_min + 500, y_min + 3500), color="red")
+g.axes_labels([r"$x$", r"$\mathrm{dollars}$"])
+g.show()
+```
+
+The marked production amount is just to the right of the point where revenue and cost meet. There, revenue is greater than cost.
+
+## Final answers
+
+The cost function is \(C(x)=40108+\frac{11}{4}x\), and the revenue function is \(R(x)=\frac{243}{50}x\). The minimum whole-number production amount that makes a profit is \(19008\).
+
+```sage
+ANSWERS = [C, R, x_min]
+FINAL_ANSWER = {'value': x_min, 'points': [x_min]}
+show_step(r"Final results", C, R, x_min)
+```
+
+## Summary
+
+- Cost function: \(C(x)=40108+\frac{11}{4}x\).
+- Revenue function: \(R(x)=\frac{243}{50}x\).
+- Minimum number of items to produce and sell for a profit: \(19008\).
+
+### What you learned
+
+- You will be able to build a cost function from a start-up cost and a per-item cost.
+- You will be able to build a revenue function from a selling price and a quantity.
+- You will be able to express profit with the strict inequality \(R(x)>C(x)\).
+- You will be able to convert a strict boundary into a minimum whole-number quantity.
+
+### Watch out for
+
+Profit requires revenue to be **greater than** cost, not merely equal to it. The break-even amount itself does not make a profit.
+
+baseline: accepted, verifier unverifiable, answers ['11/4*x + 40108', '243/50*x', '19009'], error None
+# [2/33] Calculus_-_single_variable_0267_v1 -> accepted (verifier unverifiable) in 4887.5s
+
+######################################################################
+# [3/33] Calculus_-_single_variable_0325_v1  (Calculus_-_single_variable | Applications of differentiation)
+######################################################################
+Traceback (most recent call last):
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpx\_transports\default.py", line 101, in map_httpcore_exceptions
+    yield
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpx\_transports\default.py", line 250, in handle_request
+    resp = self._pool.handle_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpcore\_sync\connection_pool.py", line 256, in handle_request
+    raise exc from None
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpcore\_sync\connection_pool.py", line 236, in handle_request
+    response = connection.handle_request(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpcore\_sync\connection.py", line 103, in handle_request
+    return self._connection.handle_request(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpcore\_sync\http11.py", line 136, in handle_request
+    raise exc
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpcore\_sync\http11.py", line 106, in handle_request
+    ) = self._receive_response_headers(**kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpcore\_sync\http11.py", line 177, in _receive_response_headers
+    event = self._receive_event(timeout=timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpcore\_sync\http11.py", line 217, in _receive_event
+    data = self._network_stream.read(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpcore\_backends\sync.py", line 126, in read
+    with map_exceptions(exc_map):
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpcore\_exceptions.py", line 14, in map_exceptions
+    raise to_exc(exc) from exc
+httpcore.ReadTimeout: The read operation timed out
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\openai\_base_client.py", line 1080, in request
+    response = self._send_request(
+               ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\openai\_client.py", line 491, in _send_request
+    response = self._send_with_auth_retry(request, stream=stream, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\openai\_client.py", line 469, in _send_with_auth_retry
+    response = super()._send_request(request, stream=stream, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\openai\_base_client.py", line 1005, in _send_request
+    return self._client.send(request, stream=stream, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpx\_client.py", line 1014, in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpx\_transports\default.py", line 249, in handle_request
+    with map_httpcore_exceptions():
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\httpx\_transports\default.py", line 118, in map_httpcore_exceptions
+    raise mapped_exc(message) from exc
+httpx.ReadTimeout: The read operation timed out
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Tugas\Pre-Thesis\SageMathMAS\evaluation\run_batch.py", line 102, in run_one
+    result = pipeline(question=problem_text(problem), notebook_path=notebook,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Tugas\Pre-Thesis\SageMathMAS\evaluation\baseline.py", line 158, in run_baseline
+    a = _attempt(_client(), model, messages, question, notebook_path, n_blanks, claim)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Tugas\Pre-Thesis\SageMathMAS\evaluation\baseline.py", line 99, in _attempt
+    response = with_backoff(lambda: client.chat.completions.create(model=model, messages=messages))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Tugas\Pre-Thesis\SageMathMAS\evaluation\retry.py", line 32, in with_backoff
+    return call()
+           ^^^^^^
+  File "C:\Tugas\Pre-Thesis\SageMathMAS\evaluation\baseline.py", line 99, in <lambda>
+    response = with_backoff(lambda: client.chat.completions.create(model=model, messages=messages))
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\openai\_utils\_utils.py", line 298, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\openai\resources\chat\completions\completions.py", line 1296, in create
+    return self._post(
+           ^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\openai\_base_client.py", line 1375, in post
+    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dricz\miniconda3\envs\pre-thesis\Lib\site-packages\openai\_base_client.py", line 1098, in request
+    raise APITimeoutError(request=request) from err
+openai.APITimeoutError: Request timed out.
+
+# [3/33] Calculus_-_single_variable_0325_v1 -> ERROR in 10875.6s
+
+######################################################################
+# [4/33] Calculus_-_single_variable_0388_v1  (Calculus_-_single_variable | Applications of differentiation)
+######################################################################
+# Rates of Change and Maximum Growth
+
+## What you will learn
+
+- You will be able to use a derivative to find an instantaneous rate of change.
+- You will be able to evaluate that rate at given times.
+- You will be able to use increasing behavior to locate a maximum on an interval.
+
+These skills help distinguish how much of something there is from how quickly that amount is changing.
+
+## The big idea
+
+A phone can show how quickly your distance is changing while you walk. If it reads $4$ kilometers per hour, you are covering $4$ kilometers in an hour at that moment.  
+Ice thickness at time $t$ = $y=0.5t^{1.6}$; the ice-forming speed at time $t$ = $y'(t)$.  
+This walking-speed story does not explain how to compare values across the full time interval.
+
+```sage
+var('t')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Symbol ready", t)
+```
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the ice-forming rate. | $y'(t)$ |
+| 2 | Evaluate the rate at the two requested times. | $y'(1),\ y'(2)$ |
+| 3 | Find when thickness is greatest. | Maximum of $y(t)$ on $0\leq t\leq 3$ |
+| 4 | Find when the forming rate is greatest. | Maximum of $y'(t)$ on $0\leq t\leq 3$ |
+
+## Step 1: Find the rate of ice formation
+
+The derivative of thickness with respect to time gives the instantaneous forming rate. We enter the decimal exponent as the exact fraction $\frac{8}{5}$.
+
+```sage
+thickness = QQ(1)/2 * t^(QQ(8)/5)
+rate = diff(thickness, t)
+show_step(r"Thickness and its rate of change", thickness, rate)
+```
+
+## Step 2: Evaluate the rate at the requested times
+
+Substitute $t=1$ and $t=2$ into the rate. The results are in centimeters per hour.
+
+```sage
+rate_at_1 = rate.subs(t=1)
+rate_at_2 = rate.subs(t=2)
+show_step(r"Forming rates at the requested times", rate_at_1, rate_at_2)
+```
+
+## Step 3: Find when the ice is thickest
+
+On the interval from $0$ to $3$, the derivative is positive whenever $t>0$. Therefore, thickness increases across the interval and is greatest at its right endpoint.
+
+Look for the thickness curve rising toward the marked endpoint. The marked point shows where the thickest ice occurs.
+
+```sage
+t_start = QQ(0)
+t_end = QQ(3)
+thickest_time = t_end
+g = plot(thickness, (t, t_start, t_end), color="navy")
+marker = point((thickest_time, thickness.subs(t=thickest_time)), color="red", size=45)
+tag = text(r"$t=3$", (thickest_time-QQ(3)/4, thickness.subs(t=thickest_time)+QQ(2)/5), color="red")
+g += marker + tag
+g.axes_labels(["$t$ (hours)", "$y$ (cm)"])
+g.show()
+```
+
+The curve rises throughout the interval, and its highest point is at $t=3$.
+
+## Step 4: Find when the ice is forming fastest
+
+The rate itself is increasing for $t>0$, as its derivative is positive there. It is also continuous at $t=0$, so its greatest value on the interval occurs at the right endpoint.
+
+```sage
+rate_slope = diff(rate, t)
+fastest_time = t_end
+show_step(r"Rate and its derivative", rate, rate_slope)
+```
+
+## Summary
+
+The forming rates are
+$$
+y'(1)=\frac{4}{5}\ \text{cm/hr},
+\qquad
+y'(2)=\frac{4}{5}2^{3/5}\ \text{cm/hr}.
+$$
+The ice is thickest at $t=3$ hours, and it is forming fastest at $t=3$ hours.
+
+### What you learned
+
+- A derivative gives an instantaneous rate of change.
+- Substituting a time into the derivative gives the rate at that time.
+- If a function increases across an interval, its maximum occurs at the interval’s right endpoint.
+- The thickness and the rate of thickness change are different quantities.
+
+### Watch out for
+
+Do not confuse the amount of ice, $y(t)$, with how quickly it is forming, $y'(t)$. They happen to reach their maximum at the same time here because both increase on the interval.
+
+```sage
+ANSWERS = [rate_at_1, rate_at_2, thickest_time, fastest_time]
+FINAL_ANSWER = vector(ANSWERS)
+show_step(r"Answers in order", *ANSWERS)
+```
+
+baseline: rejected, verifier format_error, answers ['4/5', '4/5*2^(3/5)', '3', '3'], error None
+# [4/33] Calculus_-_single_variable_0388_v1 -> rejected (verifier format_error) in 89.4s
+
+######################################################################
+# [5/33] Calculus_-_single_variable_0472_v1  (Calculus_-_single_variable | Applications of differentiation)
+######################################################################
+# Related Rates: How Fast Does a Circular Puddle Spread?
+
+## What you will learn
+
+- You will be able to model the volume of a shallow circular puddle.
+- You will be able to connect a water-filling rate to the rate at which the puddle’s radius grows.
+- You will be able to evaluate and interpret a changing rate at different radii.
+
+Related rates help describe situations where one changing quantity affects another, such as water spreading across a surface.
+
+## The big idea
+
+Think of water spreading in a very shallow round tray. A small puddle spreads outward faster than a broad puddle when water is poured in at the same pace. For example, a puddle with a 1 cm center-to-edge distance spreads faster than one with a 10 cm center-to-edge distance.
+
+- The puddle’s water volume is $V=\pi r^2h$, where the fixed depth is $h=10\ \mathrm{mm}=1\ \mathrm{cm}$.
+- The incoming water rate is $\frac{dV}{dt}=16\ \mathrm{cm^3/s}$, and the edge’s growth rate is $\frac{dr}{dt}$.
+
+This story does not show how to differentiate the volume formula to connect the two rates.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Convert the depth and write the volume model. | $V=\pi r^2h$, with $h=10\ \mathrm{mm}=1\ \mathrm{cm}$ |
+| 2 | Same pour, changing edge: connect the volume rate to the radius rate. | $\frac{dV}{dt}=2\pi hr\frac{dr}{dt}=16$ |
+| 3 | Isolate the radius growth rate. | $\frac{dr}{dt}=\frac{8}{\pi r}$ |
+| 4 | Evaluate that rate at each requested radius. | $r=1,\ 10,\ 100\ \mathrm{cm}$ |
+
+## Step 1: Convert the depth and model the volume
+
+Since $10\ \mathrm{mm}=1\ \mathrm{cm}$, use a fixed depth of $1\ \mathrm{cm}$. The volume of a cylinder with radius $r$ and depth $h$ is $V=\pi r^2h$.
+
+```sage
+var('r drdt')
+depth = QQ(10)/10
+flow = QQ(16)
+volume = pi*r^2*depth
+show_step(r"Depth in centimeters, then volume model", depth, volume)
+```
+
+## Step 2: Connect the two rates
+
+As the radius changes, the volume changes too. By the chain rule, $\frac{dV}{dt}=\frac{dV}{dr}\frac{dr}{dt}$; set this equal to the given inflow rate.
+
+```sage
+dVdr = diff(volume, r)
+rate_relation = dVdr*drdt == flow
+show_step(r"Differentiate with respect to time using the chain rule", dVdr, rate_relation)
+```
+
+## Step 3: Isolate the radius growth rate
+
+Solve the rate equation for $\frac{dr}{dt}$. This gives a formula we can use for any positive radius.
+
+```sage
+lines = isolate(rate_relation, drdt)
+show_step(r"Isolate the radius rate", *lines)
+```
+
+## Step 4: Evaluate at the three radii
+
+Substitute each requested radius into the formula. The rate is measured in $\mathrm{cm/s}$.
+
+```sage
+rate = lines[-1].rhs()
+rate1 = rate.subs(r=1)
+rate10 = rate.subs(r=10)
+rate100 = rate.subs(r=100)
+show_step(r"Evaluate at $r=1\ \mathrm{cm}$; rate in $\mathrm{cm/s}$", rate1)
+show_step(r"Evaluate at $r=10\ \mathrm{cm}$; rate in $\mathrm{cm/s}$", rate10)
+show_step(r"Evaluate at $r=100\ \mathrm{cm}$; rate in $\mathrm{cm/s}$", rate100)
+```
+
+Look at the decreasing curve and the three marked points. Each point’s coordinates show the radius and its corresponding growth rate.
+
+```sage
+g = plot(rate, (r, QQ(1)/2, 105), ymin=0, ymax=3, color="navy")
+dots = point([(1, rate1), (10, rate10), (100, rate100)], color="red", size=35)
+g += dots + text(r"$(1,\frac{8}{\pi})$", (4, QQ(14)/5)) + text(r"$(10,\frac{4}{5\pi})$", (14, QQ(1)/2)) + text(r"$(100,\frac{2}{25\pi})$", (70, QQ(3)/10))
+g.axes_labels([r"$r\ (\mathrm{cm})$", r"$\frac{dr}{dt}\ (\mathrm{cm/s})$"])
+g.show()
+```
+
+The graph shows that the radius grows more slowly as the puddle gets wider. All three marked points lie on the same rate curve.
+
+```sage
+ANSWERS = [rate1, rate10, rate100]
+FINAL_ANSWER = [rate1, rate10, rate100]
+show_step(r"Final answers in order", *ANSWERS)
+```
+
+## Summary
+
+The answers, in the order asked, are:
+
+- At $r=1\ \mathrm{cm}$: $\frac{8}{\pi}\ \mathrm{cm/s}$.
+- At $r=10\ \mathrm{cm}$: $\frac{4}{5\pi}\ \mathrm{cm/s}$.
+- At $r=100\ \mathrm{cm}$: $\frac{2}{25\pi}\ \mathrm{cm/s}$.
+
+### What you learned
+
+- You can convert the fixed depth to centimeters and write $V=\pi r^2h$.
+- You can use the chain rule to relate $\frac{dV}{dt}$ and $\frac{dr}{dt}$.
+- You can derive and use $\frac{dr}{dt}=\frac{8}{\pi r}$.
+- You can interpret why the edge grows more slowly at larger radii.
+
+### Watch out for
+
+Convert the depth before using it: $10\ \mathrm{mm}$ is $1\ \mathrm{cm}$, not $10\ \mathrm{cm}$. Also, the given volume rate is not the radius rate; the radius rate depends on the current radius.
+
+baseline: rejected, verifier format_error, answers ['8/pi', '4/5/pi', '2/25/pi'], error None
+# [5/33] Calculus_-_single_variable_0472_v1 -> rejected (verifier format_error) in 75.2s
+
+######################################################################
+# [6/33] Calculus_-_single_variable_0490_v1  (Calculus_-_single_variable | Applications of differentiation)
+######################################################################
+# Related Rates: How Fast Is an Angle Changing?
+
+## What you will learn
+
+- You will be able to connect the sides of a right triangle to its angle.
+- You will be able to use changing side lengths to find an angular rate.
+- You will be able to interpret the sign and units of a rate.
+
+This skill is useful whenever changing distances affect a direction or angle, such as tracking a moving object.
+
+## The big idea
+
+Imagine watching a friend walk across a gym from your seat. As their position changes, so does the direction you look. At \(3\) meters to the side and \(4\) meters ahead, those two distances determine the direction.
+
+- The sideways distance compared with the forward distance corresponds to \(\tan(\theta)=\dfrac{y}{x}\).
+- The viewing direction corresponds to the angle \(\theta\).
+
+This picture explains how the side lengths determine the angle, but not how quickly those lengths change over time.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Use the side lengths to describe the angle. | \(\tan(\theta)=\dfrac{y}{x}\) |
+| 2 | Differentiate the relationship to connect the rates. | \(\dfrac{d\theta}{dt}=\dfrac{x\dfrac{dy}{dt}-y\dfrac{dx}{dt}}{x^2+y^2}\) |
+| 3 | Substitute the values at the instant and simplify. | \(x=7,\ y=6,\ \dfrac{dx}{dt}=6,\ \dfrac{dy}{dt}=-\dfrac{1}{7}\) |
+
+## Step 1: Relate the angle to the side lengths
+
+For the angle \(\theta\), \(x\) is the adjacent side and \(y\) is the opposite side. The tangent ratio gives us a relationship between the changing side lengths and the angle.
+
+```sage
+var("x y theta xdot ydot thetadot t")
+ratio = tan(theta) == y/x
+show_step(r"Relate the sides to the angle", ratio)
+```
+
+## Step 2: Differentiate the relationship
+
+Differentiate with respect to time. Then use \(\sec^2(\theta)=1+\tan^2(\theta)\) and \(\tan(\theta)=y/x\) to write the angular rate in terms of the side lengths and their rates.
+
+```sage
+tangent_rate = sec(theta)^2*thetadot == (x*ydot - y*xdot)/x^2
+angular_rate = thetadot == (x*ydot - y*xdot)/(x^2 + y^2)
+show_step(r"Differentiate and rewrite using the side lengths", tangent_rate, angular_rate)
+```
+
+## Step 3: Substitute the rates at the instant
+
+Since \(y\) is decreasing, its rate is negative: \(\dfrac{dy}{dt}=-\dfrac{1}{7}\). Substitute all four instant values into the angular-rate formula.
+
+```sage
+x0, y0 = QQ(7), QQ(6)
+xdot0, ydot0 = QQ(6), -QQ(1)/7
+omega = (x0*ydot0 - y0*xdot0)/(x0^2 + y0^2)
+show_step(r"Substitute the instant data and simplify", omega)
+```
+
+The value is negative, so the angle is decreasing at that instant. Its rate is measured in radians per second.
+
+## A local picture of the changing angle
+
+For a local picture, continue each side at its current rate over a very small time interval. The curve shows the angle, and its tangent at the marked instant has the calculated slope.
+
+```sage
+theta0 = arctan(y0/x0)
+angle_curve = plot(arctan((y0 + ydot0*t)/(x0 + xdot0*t)), (t, -QQ(1)/100, QQ(1)/100), legend_label=r"$\theta(t)$")
+tangent_curve = plot(theta0 + omega*t, (t, -QQ(1)/100, QQ(1)/100), color="orange", legend_label=r"$\mathrm{tangent}$")
+g = angle_curve + tangent_curve + point((0, theta0), color="red", size=45, legend_label=r"$d\theta/dt=" + latex(omega) + r"\,\mathrm{rad/s}$")
+g.axes_labels([r"$t\ (\mathrm{s})$", r"$\theta\ (\mathrm{rad})$"])
+g.show(legend_loc="upper right")
+```
+
+Look for the red point at the instant \(t=0\) and the tangent line there. Its negative slope shows that \(\theta\) is decreasing, and the legend gives the angular rate.
+
+## Summary
+
+The angle is changing at \(\displaystyle -\frac{37}{85}\) radians per second.
+
+### What you learned
+
+- You can relate a right-triangle angle to its opposite and adjacent sides using \(\tan(\theta)=\dfrac{y}{x}\).
+- Differentiating that relationship gives a formula for the angle’s rate of change.
+- A negative angular rate means the angle is decreasing.
+
+### Watch out for
+
+A decreasing quantity has a negative rate. Here, the correct rate for \(y\) is \(\displaystyle -\frac{1}{7}\), not \(\displaystyle \frac{1}{7}\).
+
+```sage
+FINAL_ANSWER = omega
+ANSWERS = [FINAL_ANSWER]
+show_step(r"Final answer", FINAL_ANSWER)
+```
+
+baseline: rejected, verifier incorrect, answers ['-37/85'], error None
+# [6/33] Calculus_-_single_variable_0490_v1 -> rejected (verifier incorrect) in 2471.4s
+
+######################################################################
+# [7/33] Calculus_-_single_variable_0500_v1  (Calculus_-_single_variable | Applications of differentiation)
+######################################################################
+# Finding the Rate of Change of Power
+
+## What you will learn
+
+- You will be able to recognize a rate of change as a derivative.
+- You will be able to use SageMath to differentiate a function.
+- You will be able to interpret the sign and units of a derivative.
+
+Rates of change help describe how one quantity responds as another changes, in physics, engineering, and everyday measurements.
+
+## The big idea
+
+Your phone can show how quickly your distance is changing as you walk. If you cover $10$ meters in $2$ seconds, you are moving at $5$ meters each second.
+
+Here, the power’s rate of change as resistance varies is $\frac{dP}{dR}$. The power itself is given by $P=\frac{64}{R}$.
+
+This walking example explains the idea of a rate, but not the electrical relationship between power and resistance.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Write power as a function of resistance. | $P=\frac{64}{R}$ |
+| 2 | Find the instantaneous rate of change. | $\frac{dP}{dR}$ |
+| 3 | Interpret the derivative for positive resistance. | $R>0$ |
+
+## Step 1: Write the power function
+
+We treat $R$ as the variable and write the given power rule as a function of $R$.
+
+```sage
+var('R')
+P = QQ(64)/R
+show_step(r"Power as a function of resistance", P)
+```
+
+## Step 2: Differentiate with respect to resistance
+
+Instant change, like the phone’s reading, is described by a derivative. Differentiate the power function with respect to $R$.
+
+```sage
+dP_dR = diff(P, R)
+show_step(r"Differentiate with respect to $R$", dP_dR)
+```
+
+Before the figure, look for the original power curve and the curve for its rate of change. The rate-of-change curve is labeled $\frac{dP}{dR}$.
+
+```sage
+power_curve = plot(P, (R, 0.5, 8), color='blue', legend_label=r"$P=64/R$")
+rate_curve = plot(dP_dR, (R, 0.5, 8), color='red', legend_label=r"$dP/dR$")
+figure = power_curve + rate_curve
+figure.axes_labels([r"$R$ (ohms)", r"Function values"])
+figure.show()
+```
+
+The red curve is below the horizontal axis for positive resistance, showing that power decreases as resistance increases.
+
+## Step 3: Interpret the result
+
+The derivative gives the rate of change as a function of resistance. For $R>0$, it is negative, so increasing the resistance decreases the power.
+
+The expression for the rate is $\frac{dP}{dR}=-\frac{64}{R^2}$. If power is measured in watts and resistance in ohms, the derivative’s units are $\mathrm{W}/\Omega$. The units printed in the question, $\mathrm{V}/\Omega^2$, do not match the usual units for a rate of change of power with respect to resistance.
+
+## Summary
+
+The requested rate-of-change expression is $\boxed{-\frac{64}{R^2}}$. With power measured in watts and resistance in ohms, its units are $\mathrm{W}/\Omega$.
+
+### What you learned
+
+- You can represent the given power rule as $P=\frac{64}{R}$.
+- You can find the rate of change by differentiating with respect to $R$.
+- You can interpret a negative derivative as power decreasing when resistance increases.
+
+### Watch out for
+
+The derivative is negative: losing the minus sign changes the meaning of the result.
+
+```sage
+ANSWERS = [dP_dR]
+FINAL_ANSWER = dP_dR
+show_step(r"Rate-of-change expression", FINAL_ANSWER)
+```
+
+baseline: accepted, verifier verified, answers ['-64/R^2'], error None
+# [7/33] Calculus_-_single_variable_0500_v1 -> accepted (verifier verified) in 61.4s
+
+######################################################################
+# [8/33] Calculus_-_single_variable_0576_v1  (Calculus_-_single_variable | Integrals)
+######################################################################
+# Area Between a Curve and the $x$-Axis
+
+## What you will learn
+
+- You will be able to identify the vertical gap that makes up an area.
+- You will be able to turn that gap into a definite integral.
+- You will be able to evaluate the integral and interpret a sketch.
+
+This skill is useful whenever a region is bounded by a graph and a line: the vertical gap tells you how much area is being accumulated.
+
+## The big idea
+
+At home, imagine painting a narrow strip on a wall between a shelf and a wavy trim. The painted strip reaches from the trim up to the shelf. If the shelf is $5$ cm above the floor and the trim is $2$ cm above it, the strip is $3$ cm tall.
+
+- The shelf at $y=0$ = the upper edge.
+- The curve $y=\frac{x^3}{4}$ = the lower edge, so the vertical gap is $0-\frac{x^3}{4}$.
+
+The story explains the gap’s height, but not which interval of the wall to paint.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Strip height? Identify the upper and lower edges and their vertical gap. | $0-\frac{x^3}{4}$ |
+| 2 | Accumulate that gap across the given interval and evaluate. | $\displaystyle\int_{-3}^{-2}\left(0-\frac{x^3}{4}\right)\,dx$ |
+| 3 | Sketch the curve, the axis, and the bounded region. | $y=\frac{x^3}{4}$ on $[-3,-2]$ |
+
+## Step 1: Identify the vertical gap
+
+The curve lies below the $x$-axis on the interval, so the upper edge is $y=0$ and the lower edge is $y=\frac{x^3}{4}$. The gap is upper edge minus lower edge.
+
+```sage
+x = var('x')
+curve_expr = x^3 / 4
+height = 0 - curve_expr
+show_step(r"Upper edge, lower edge, and vertical gap", 0, curve_expr, height)
+```
+
+## Step 2: Integrate the gap
+
+Area is the accumulated vertical gap from $x=-3$ to $x=-2$. Sage evaluates this definite integral exactly.
+
+```sage
+area = integral(height, x, -3, -2)
+show_step(r"Area from the definite integral", area)
+```
+
+## Step 3: Sketch the region
+
+Before the figure, look for the curve, the $x$-axis, and the shaded region between them over the stated interval. The label marks the area found in the previous step.
+
+```sage
+y = var('y')
+shade = region_plot([x >= -3, x <= -2, y >= curve_expr, y <= 0], (x, -3.4, -1.6), (y, -7, 1), incol='lightblue')
+curve_graph = plot(curve_expr, (x, -3.4, -1.6), color='blue')
+axis_graph = plot(0, (x, -3.4, -1.6), color='black')
+edges = line([(-3, 0), (-3, curve_expr.subs(x=-3))], color='black') + line([(-2, 0), (-2, curve_expr.subs(x=-2))], color='black')
+graph = shade + curve_graph + axis_graph + edges + text("$A=" + latex(area) + "$", (-2.55, -2), fontsize=14, color='black')
+graph.axes_labels([r"$x$", r"$y$"])
+graph.show()
+```
+
+The shaded region is below the $x$-axis and above the curve, between $x=-3$ and $x=-2$.
+
+```sage
+ANSWERS = [area]
+FINAL_ANSWER = area
+show_step(r"Exact area", FINAL_ANSWER)
+```
+
+## Summary
+
+The area is $\frac{65}{16}$ square units.
+
+### What you learned
+
+- You identified the vertical gap by subtracting the lower edge from the upper edge.
+- You represented the area with a definite integral over the given interval.
+- You evaluated the integral exactly and matched it to the shaded region.
+
+### Watch out for
+
+Do not use the curve’s signed integral by itself when the curve is below the $x$-axis. For area, use the positive vertical gap: upper edge minus lower edge.
+
+baseline: accepted, verifier verified, answers ['65/16'], error None
+# [8/33] Calculus_-_single_variable_0576_v1 -> accepted (verifier verified) in 68.5s
+
+######################################################################
+# [9/33] Calculus_-_single_variable_0621_v1  (Calculus_-_single_variable | Techniques of integration)
+######################################################################
+# Volumes of Revolution Using Cylindrical Shells
+
+## What you will learn
+
+- You will be able to picture a volume of revolution using thin cylindrical shells.
+- You will be able to build a shell-volume integral from a curve and its interval.
+- You will be able to use SageMath to evaluate the integral exactly.
+
+This skill is useful whenever a three-dimensional volume is formed by rotating a two-dimensional region.
+
+## The big idea
+
+A narrow strip wrapped around a pole makes a thin sleeve. If it sits $2$ cm from the pole, the loop around it is about $12.6$ cm long.
+
+The strip’s distance from the $y$-axis is $x$, and its height is $7x\sqrt{16-x^2}$.  
+Loop length times height times tiny thickness gives $dV=2\pi x\bigl(7x\sqrt{16-x^2}\bigr)\,dx$.  
+This picture explains the thin sleeves, not how to evaluate the integral.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Sketch the curve and mark the region that will be rotated. | $y=7x\sqrt{16-x^2}$, $0\leq x\leq 4$ |
+| 2 | Left or right of the axis? Use the distance to the $y$-axis as each shell’s radius. | $r=x,\quad h=7x\sqrt{16-x^2}$ |
+| 3 | Add the thin shell volumes across the interval. | $V=\displaystyle\int_0^4 2\pi x\bigl(7x\sqrt{16-x^2}\bigr)\,dx$ |
+| 4 | Evaluate the definite integral to get the volume. | $V=\displaystyle\int_0^4 14\pi x^2\sqrt{16-x^2}\,dx$ |
+
+## Step 1: Sketch the curve and region
+
+The shaded region under the curve is the region being revolved around the $y$-axis. The curve is labelled so you can check that the graph matches the given function.
+
+```sage
+var('x')
+xs = [4*i/80 for i in range(81)]
+pts = [(u, 7*u*sqrt(16-u^2)) for u in xs]
+g = polygon([(0, 0)] + pts + [(4, 0)], color="lightblue", alpha=0.65)
+g += plot(7*x*sqrt(16-x^2), (x, 0, 4)) + line([(0, 0), (0, 29)])
+g += text(r"$y=7x\sqrt{16-x^2}$", (2.4, 27)) + text("region rotated", (1.2, 7))
+g.axes_labels([r"$x$", r"$y$"])
+g.show(ymin=-1, ymax=30)
+```
+
+## Step 2: Find the volume of one thin shell
+
+For a shell at position $x$, the radius is $x$ and the height is the curve’s value. Its volume is approximately its loop length times its height times its thickness.
+
+```sage
+f = 7*x*sqrt(16-x^2)
+shell = 2*pi*x*f
+show_step(r"Shell height and volume per unit thickness", f, shell)
+```
+
+## Step 3: Add the shell volumes across the interval
+
+The shells run from $x=0$ to $x=4$. Adding their volumes means integrating the shell-volume expression over that interval.
+
+```sage
+volume_setup = integral(shell, x, 0, 4, hold=True)
+show_step(r"Set up the total volume", volume_setup)
+```
+
+## Step 4: Evaluate the integral
+
+SageMath evaluates the definite integral and returns the exact volume.
+
+```sage
+volume = integral(shell, x, 0, 4)
+show_step(r"Evaluate the definite integral", volume)
+```
+
+## Summary
+
+The solid’s volume is $\boxed{224\pi^2}$ cubic units.
+
+### What you learned
+
+- You will be able to picture a rotated region as a collection of thin sleeves.
+- You will be able to identify each shell’s radius and height.
+- You will be able to form a definite integral for the total volume.
+- You will be able to evaluate the integral exactly with SageMath.
+
+### Watch out for
+
+The shell radius is the distance to the axis of rotation. Here the axis is the $y$-axis, so the radius is $x$, not the height of the curve.
+
+```sage
+ANSWERS = [volume]
+FINAL_ANSWER = volume
+show_step(r"Final volume", FINAL_ANSWER)
+```
+
+baseline: accepted, verifier verified, answers ['224*pi^2'], error None
+# [9/33] Calculus_-_single_variable_0621_v1 -> accepted (verifier verified) in 84.7s
+
+######################################################################
+# [10/33] Calculus_-_single_variable_0675_v1  (Calculus_-_single_variable | Applications of integration)
+######################################################################
+# Finding the Area Between Two Curves in SageMath
+
+## What you will learn
+
+- You will be able to find where two curves meet using SageMath.
+- You will be able to decide which curve is above the other on each interval.
+- You will be able to calculate and add the areas of the enclosed regions.
+
+This skill is useful whenever a changing gap between two boundaries forms a region whose area you need to measure.
+
+## The big idea
+
+Two garden fences can leave a strip of grass whose width changes as you walk along them. At one spot, a fence that is \(8\) centimeters above the other leaves a gap of \(8\) centimeters, no matter which fence is higher.
+
+The vertical gap at \(x\) is \(\lvert (11x^{2}-x^{3}+x)-(x^{2}+25x)\rvert\). The total area is the sum of those gaps between the points where the curves meet.  
+The garden story does not tell us where the fences meet; we will find those points algebraically.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the points where the curves meet. | \(11x^{2}-x^{3}+x=x^{2}+25x\) |
+| 2 | Which border is higher? Check the sign of the difference on each interval. | \((11x^{2}-x^{3}+x)-(x^{2}+25x)\) |
+| 3 | Find the area on each interval using the upper curve minus the lower curve. | \(\int (\text{upper curve}-\text{lower curve})\,dx\) |
+| 4 | Add the two areas. | \(\text{left area}+\text{right area}\) |
+
+## Step 1: Find where the curves meet
+
+Subtract the second curve from the first. The roots of this difference give the \(x\)-coordinates where the curves meet.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+var('x y')
+show_step(r"Symbol", x)
+```
+
+```sage
+f = 11*x^2 - x^3 + x
+g = x^2 + 25*x
+gap = f - g
+show_step(r"Curves and factored difference", y == f, y == g, gap.factor())
+```
+
+```sage
+roots = [entry[0] for entry in gap.roots(x)]
+show_step(r"Intersection $x$-coordinates", roots)
+```
+
+## Step 2: Decide which curve is higher
+
+The difference is negative on the first interval and positive on the second. That means the upper curve switches at the middle intersection, so we will calculate the two enclosed areas separately.
+
+```sage
+left_test = gap.subs(x=2)
+right_test = gap.subs(x=5)
+show_step(r"Difference at a test point in each interval", left_test, right_test)
+```
+
+Look for the two curves and the shaded region between them. The meeting points mark the interval boundaries, and the shading shows both enclosed parts.
+
+```sage
+shade = region_plot((y - f)*(y - g) <= 0, (x, 0, 6), (y, 0, 200), incol="lightblue", plot_points=100)
+curve_f = plot(f, (x, 0, 6), color="navy", legend_label=r"$y=11x^2-x^3+x$")
+curve_g = plot(g, (x, 0, 6), color="darkred", legend_label=r"$y=x^2+25x$")
+marks = point([(r, f.subs(x=r)) for r in roots], color="black", size=35)
+pic = shade + curve_f + curve_g + marks + text(r"$\mathrm{enclosed\ region}$", (3, 80), color="black")
+pic.axes_labels([r"$x$", r"$y$"])
+pic.show(legend_loc="upper left")
+```
+
+## Step 3: Calculate each enclosed area
+
+On the first interval, \(g\) is above \(f\), so use \(g-f\). On the second interval, \(f\) is above \(g\), so use \(f-g\).
+
+```sage
+left_area = integral(g - f, x, roots[0], roots[1])
+right_area = integral(f - g, x, roots[1], roots[2])
+show_step(r"Lobe areas, left then right", left_area, right_area)
+```
+
+## Step 4: Add the areas
+
+Adding the two lobe areas gives the total area enclosed between the curves.
+
+```sage
+total_area = left_area + right_area
+show_step(r"Total enclosed area", total_area)
+```
+
+## Summary
+
+The area is \(\frac{148}{3}\) square units.
+
+### What you learned
+
+- You found the intersection points by finding the roots of the difference between the curves.
+- You used test points to determine which curve was higher on each interval.
+- You integrated upper curve minus lower curve on each interval.
+- You added the two areas to get the total enclosed area.
+
+### Watch out for
+
+The upper curve can switch at an intersection. If you subtract the curves in the same order on every interval, one of the signed integrals may be negative instead of giving the area.
+
+```sage
+ANSWERS = [total_area]
+FINAL_ANSWER = total_area
+show_step(r"Final answer", FINAL_ANSWER)
+```
+
+baseline: accepted, verifier verified, answers ['148/3'], error None
+# [10/33] Calculus_-_single_variable_0675_v1 -> accepted (verifier verified) in 93.1s
+
+######################################################################
+# [11/33] Calculus_-_single_variable_0684_v1  (Calculus_-_single_variable | Applications of integration)
+######################################################################
+# Finding Cross-Section Areas and Volumes in SageMath
+
+## What you will learn
+
+- You will be able to find the length of a chord in a circular base.
+- You will be able to use that chord to write a cross-sectional area.
+- You will be able to evaluate an area at a given position and integrate the areas to find volume.
+
+These skills are useful when a solid is described by the shapes of its slices rather than by a single three-dimensional formula.
+
+## The big idea
+
+At a bakery, a triangular pastry has a bottom edge 4 centimeters long and rises 4 centimeters. That takes 8 square centimeters of dough. The same rule works for a triangle whose bottom edge and rise are any equal length.
+
+- The circle's chord \(2\sqrt{64-x^2}\) = the triangle's base.
+- The triangle's height also equals \(2\sqrt{64-x^2}\), so its area is \(\frac{1}{2}\left(2\sqrt{64-x^2}\right)^2\).
+
+This story captures the triangle's equal base and height, but not how the circle determines the chord length.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Equal base and height: find the slice area. | \(A(x)=\frac{1}{2}\left(2\sqrt{64-x^2}\right)^2\) |
+| 2 | Evaluate the slice at the specified position. | \(A(5)\) |
+| 3 | Add the slice areas across the full base. | \(\displaystyle V=\int_{-8}^{8}A(x)\,dx\) |
+| 4 | Evaluate the integral exactly. | \(V\) |
+
+First, set up the variable and a helper to display SageMath results as rendered mathematics.
+
+```sage
+var('x')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Set up the slice variable $x$", x)
+```
+
+## Step 1: Find the cross-sectional area
+
+At a fixed \(x\), the circle equation gives the top and bottom \(y\)-coordinates of the chord. Their difference is the chord length. Use that length for both the triangle's base and its height.
+
+```sage
+chord = 2*sqrt(64-x^2)
+section_area = (chord^2/2).simplify_full()
+show_step(r"Find the chord length and slice area", chord, section_area)
+```
+
+## Step 2: Evaluate the area at \(x=5\)
+
+Substitute \(x=5\) into the area formula. This gives the area of the vertical cross section at that level.
+
+```sage
+A_val = section_area.subs(x=5).simplify_full()
+show_step(r"Evaluate the cross-sectional area at $x=5$", A_val)
+```
+
+Before the figure, look for how the slice area changes across the circle and for the marked point at \(x=5\). The plotted curve shows the area of each slice; the marker identifies the requested cross section.
+
+```sage
+g = plot(section_area, (x, -8, 8), color="navy")
+g += point((5, A_val), color="red", size=45)
+g += text(r"$A(5)$", (5, A_val+8), color="red")
+g.axes_labels([r"$x$", r"$A(x)$"])
+g.show()
+```
+
+The marker sits on the area curve at the requested position. The area is largest at the center of the circle and decreases toward its edges.
+
+## Step 3: Set up the volume integral
+
+The circular base extends from \(x=-8\) to \(x=8\), since its radius is \(8\). Add the areas of all the slices over that interval.
+
+```sage
+volume_integral = integral(section_area, x, -8, 8, hold=True)
+show_step(r"Set up the volume integral", volume_integral)
+```
+
+## Step 4: Evaluate the volume
+
+Now evaluate the definite integral to obtain the volume.
+
+```sage
+V = integral(section_area, x, -8, 8)
+show_step(r"Evaluate the volume integral", V)
+```
+
+## Summary
+
+The requested cross-sectional area is \(A=78\). The volume is \(V=\frac{4096}{3}\).
+
+### What you learned
+
+- You found a circle's chord length from its equation.
+- You used the triangle's equal base and height to form its area.
+- You evaluated the area at the specified position.
+- You integrated the slice areas across the full base to find the volume.
+
+### Watch out for
+
+The chord is the full distance from the bottom of the circle to the top at a fixed \(x\). Using only the distance from the center to one edge would make the triangle's base—and therefore its area—too small.
+
+```sage
+ANSWERS = [A_val, V]
+FINAL_ANSWER = V
+show_step(r"Final answers for the two blanks", *ANSWERS)
+```

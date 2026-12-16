@@ -1,0 +1,100 @@
+# Taylor Coefficients and Exact Approximation Error
+
+## What you will learn
+
+- You will be able to use SageMath to find Taylor coefficients.
+- You will be able to build and evaluate a Taylor polynomial.
+- You will be able to compute an exact approximation error and interpret it on a graph.
+
+These skills help you turn a local approximation into a concrete estimate and check how far it is from the actual value.
+
+## The big idea
+
+At a cafe, your phone might show an estimated bill before the cashier finishes adding everything up. If the actual bill is \$12 and the estimate is \$10, the gap is \$2.  
+Here, the actual value is $\ln(\sec(1/5))$, the estimate is the fourth-degree Taylor polynomial evaluated at $1/5$, and the signed gap is actual value minus estimate.  
+This comparison does not explain how the Taylor coefficients are found.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the first five Taylor coefficients at the center. | $c_0,\ldots,c_4$ for $f(x)=\ln(\sec x)$ at $a=0$ |
+| 2 | Build and evaluate the fourth-degree polynomial. | $T_4(x)=\sum_{k=0}^{4}c_kx^k$ and $T_4(1/5)$ |
+| 3 | Compare the actual value with the estimate. Actual bill minus estimate. | $\ln(\sec(1/5))-T_4(1/5)$ |
+| 4 | Graph the function and polynomial near the evaluation point. | $f(x)$ and $T_4(x)$ near $x=1/5$ |
+
+## Step 1: Find the Taylor coefficients
+
+SageMath’s Taylor expansion gives the polynomial terms through degree four. Reading the coefficients in increasing powers of $x$ gives $c_0$ through $c_4$.
+
+```sage
+var('x')
+f = log(1/cos(x))
+taylor_poly = f.taylor(x, 0, 5)
+coeffs = [taylor_poly.coefficient(x, k) for k in range(5)]
+show_step(r"Read the coefficients in order $c_0,\ldots,c_4$", *coeffs)
+```
+
+## Step 2: Build and evaluate the fourth-degree polynomial
+
+The Taylor polynomial uses the coefficients through $c_4$. The input $0.2$ is exactly $1/5$, so we use that fraction to keep the calculation exact.
+
+```sage
+T4 = taylor_poly
+a = QQ(1)/5
+approx = T4.subs(x=a)
+show_step(r"Build the fourth-degree Taylor polynomial", T4)
+show_step(r"Evaluate the polynomial at $1/5$", approx)
+```
+
+## Step 3: Compute the exact error
+
+Subtract the polynomial estimate from the actual function value. This gives the exact signed error; here it is positive, so it is also the error’s magnitude.
+
+```sage
+actual = f.subs(x=a)
+error = (actual - approx).simplify_full()
+show_step(r"Evaluate the actual function value", actual)
+show_step(r"Subtract estimate from actual value", error)
+```
+
+## Step 4: Compare the curves
+
+Look for the two curves meeting closely near $x=1/5$, and for the marked vertical gap between their values there. The gap represents the exact error.
+
+```sage
+g = plot(f, (x, -0.4, 0.4), color="navy", legend_label=r"$\ln(\sec x)$")
+g += plot(T4, (x, -0.4, 0.4), color="orange", linestyle="--", legend_label=r"$T_4(x)$")
+g += line([(a.n(), approx.n()), (a.n(), actual.n())], color="red", thickness=2, legend_label=r"$E$")
+g += point((a.n(), approx.n()), color="orange", size=35, legend_label=r"$T_4(1/5)$")
+g += point((a.n(), actual.n()), color="red", size=35, legend_label=r"$f(1/5)$")
+g.axes_labels([r"$x$", r"$y$"])
+g.show()
+```
+
+The plotted gap is small, but it is the difference between the actual value and the Taylor estimate. The final cell collects the six answers in the order of the blanks.
+
+```sage
+ANSWERS = [coeffs[0], coeffs[1], coeffs[2], coeffs[3], coeffs[4], error]
+show_step(r"Final answers in blank order", *ANSWERS)
+```
+
+## Summary
+
+The coefficients are $c_0=0$, $c_1=0$, $c_2=\frac{1}{2}$, $c_3=0$, and $c_4=\frac{1}{12}$. Thus, $T_4(x)=\frac{x^2}{2}+\frac{x^4}{12}$, and the exact error at $x=\frac{1}{5}$ is
+$$
+\ln\left(\sec\left(\frac{1}{5}\right)\right)-\frac{151}{7500}.
+$$
+
+### What you learned
+
+- Use a Taylor expansion in SageMath to obtain coefficients.
+- Read coefficients in order to form a Taylor polynomial.
+- Evaluate the polynomial exactly using a rational input.
+- Interpret the approximation error as actual value minus estimate.
+
+### Watch out for
+
+A fourth-degree Taylor polynomial includes the $x^4$ term. Do not stop at the $x^3$ term just because some coefficients, such as $c_3$, are zero.
+
+repair: accepted, verifier unverifiable, answers ['0', '0', '1/2', '0', '1/12', '-log(cos(1/5)) - 151/7500'], error None
