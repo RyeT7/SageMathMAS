@@ -4,7 +4,7 @@ import types
 import pytest
 from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook, new_output
 
-import main_v4 as m
+import main as m
 
 
 class FakeClient:

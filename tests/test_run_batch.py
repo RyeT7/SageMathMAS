@@ -4,7 +4,7 @@ import os
 import pytest
 
 from evaluation import run_batch
-from evaluation.grade_answers import SAGECELL_DOWN
+from evaluation.grade_tolerant import SAGECELL_DOWN
 
 
 def _problems(tmp_path):

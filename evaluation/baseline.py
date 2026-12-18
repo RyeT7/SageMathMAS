@@ -2,12 +2,14 @@ import collections
 import json
 import os
 import re
+import threading
+import types
 from typing import Any, Dict, List, Optional
 
 import nbformat
 from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
 
-import main_v4
+import main
 from attempt_budget import MAX_REPAIRS
 from evaluation.retry import with_backoff
 
@@ -28,20 +30,20 @@ def load_claim(claims_dir: Optional[str], uid: str) -> Optional[dict]:
 def baseline_status(answers_error: Optional[str], n_blanks: int, math_verdict: str) -> str:
     if n_blanks and answers_error:
         return "rejected"
-    return "rejected" if math_verdict in main_v4.MATH_FAILURES else "accepted"
+    return "rejected" if math_verdict in main.MATH_FAILURES else "accepted"
 
 
 def baseline_prompt(question: str, n_blanks: int, answer_format: Optional[str] = None) -> str:
     lines = [
         "Write a step-by-step SageMath tutorial that solves the problem below for a student.",
-        f"Student: {main_v4.AUDIENCE}.",
+        f"Student: {main.AUDIENCE}.",
         "Write the tutorial in Markdown. Put every piece of SageMath code in a ```sage fenced block. Each block "
         "becomes a code cell of a Jupyter notebook with a SageMath kernel, run top to bottom, and the text "
         "between blocks becomes Markdown cells. Start with the lesson purpose; the problem statement is inserted "
         "right after it automatically, so do not repeat it.",
         "",
-        main_v4.LESSON_STANDARDS,
-        main_v4.SAGEMATH_RULES,
+        main.LESSON_STANDARDS,
+        main.SAGEMATH_RULES,
         "A setup cell runs first and already imports display, Markdown and Math from IPython.display. "
         "Display computed results as rendered math with show(...) or display(Math(latex(...))), never print(). "
         "Draw figures in 2D and call .show() on them; do not use plot3d.",
@@ -78,7 +80,8 @@ def markdown_to_cells(text: str) -> List[Any]:
 
 def _client():
     from openai import OpenAI
-    return OpenAI()
+    # a stalled request otherwise waits the client default of 600 s before the retry that usually succeeds
+    return OpenAI(timeout=float(os.environ.get("OPENAI_TIMEOUT", 600)))
 
 
 def _usage(response) -> Dict[str, int]:
@@ -95,21 +98,57 @@ def _usage(response) -> Dict[str, int]:
     }
 
 
+def _request(client, model, messages):
+    if not os.environ.get("OPENAI_STREAM"):
+        response = client.chat.completions.create(model=model, messages=messages)
+        return response.choices[0].message.content or "", response
+    # some gateways hold a long non-streamed reply until the client times out; a stream keeps the connection busy
+    parts, usage = [], None
+    for chunk in client.chat.completions.create(model=model, messages=messages, stream=True,
+                                                stream_options={"include_usage": True}):
+        if chunk.choices and chunk.choices[0].delta.content:
+            parts.append(chunk.choices[0].delta.content)
+        usage = chunk.usage or usage
+    return "".join(parts), types.SimpleNamespace(usage=usage)
+
+
+def _complete(client, model, messages):
+    deadline = os.environ.get("OPENAI_DEADLINE")
+    if not deadline:
+        return _request(client, model, messages)
+    # a stalled request can outlive the client timeout; past the deadline it is abandoned (daemon thread) and retried
+    box = {}
+
+    def run():
+        try:
+            box["value"] = _request(client, model, messages)
+        except BaseException as exc:
+            box["error"] = exc
+
+    worker = threading.Thread(target=run, daemon=True)
+    worker.start()
+    worker.join(float(deadline))
+    if worker.is_alive():
+        raise TimeoutError("completion passed OPENAI_DEADLINE")
+    if "error" in box:
+        raise box["error"]
+    return box["value"]
+
+
 def _attempt(client, model, messages, question, notebook_path, n_blanks, claim):
     """One model call, then build, write, verify, embed outputs and capture answers."""
-    response = with_backoff(lambda: client.chat.completions.create(model=model, messages=messages))
-    reply = response.choices[0].message.content or ""
+    reply, response = with_backoff(lambda: _complete(client, model, messages))
     print(reply)
 
     nb = new_notebook()
     nb.metadata["kernelspec"] = {"name": "sagemath", "display_name": "SageMath", "language": "sage"}
     nb.cells = markdown_to_cells(reply)
-    main_v4.enforce_structure(nb, question)
+    main.enforce_structure(nb, question)
     nbformat.write(nb, notebook_path)
-    verdict = (main_v4.verify(claim, main_v4.notebook_code(notebook_path), runner=main_v4.select_runner())
+    verdict = (main.verify(claim, main.notebook_code(notebook_path), runner=main.select_runner())
                if claim else None)
-    embedded = main_v4.embed_notebook_outputs(notebook_path)
-    answers = main_v4.capture_answers(notebook_path) if n_blanks else {"answers": None, "error": None}
+    embedded = main.embed_notebook_outputs(notebook_path)
+    answers = main.capture_answers(notebook_path) if n_blanks else {"answers": None, "error": None}
     return {"reply": reply, "usage": _usage(response), "nb": nb, "verdict": verdict, "embedded": embedded,
             "answers": answers}
 
@@ -155,7 +194,7 @@ def _start(question, notebook_path, n_blanks, claim):
 def run_baseline(question: str, notebook_path: Optional[str] = None, n_blanks: Optional[int] = None,
                  claim: Optional[dict] = None) -> Dict[str, Any]:
     notebook_path, n_blanks, messages = _start(question, notebook_path, n_blanks, claim)
-    model = main_v4.OPENAI_MODEL.removeprefix("openai/")
+    model = main.OPENAI_MODEL.removeprefix("openai/")
     a = _attempt(_client(), model, messages, question, notebook_path, n_blanks, claim)
     return _result(a, "baseline", model, question, notebook_path, n_blanks, claim, a["usage"])
 
@@ -174,7 +213,7 @@ def _problems(a, notebook_path, n_blanks):
     if n_blanks and a["answers"].get("error"):
         problems.append(f"The notebook did not produce the ANSWERS list: {a['answers']['error']}")
     verdict = a["verdict"]
-    if verdict and verdict.status in main_v4.MATH_FAILURES:
+    if verdict and verdict.status in main.MATH_FAILURES:
         problems.append(f"The check of the final answer failed ({verdict.status}). "
                         + (getattr(verdict, "revision_instruction", None) or ""))
     return [p.strip() for p in problems]
@@ -184,7 +223,7 @@ def run_repair(question: str, notebook_path: Optional[str] = None, n_blanks: Opt
                claim: Optional[dict] = None, max_repairs: int = MAX_REPAIRS, client=None) -> Dict[str, Any]:
     """Compute-matched baseline: one agent that sees execution feedback and rewrites the whole tutorial."""
     notebook_path, n_blanks, messages = _start(question, notebook_path, n_blanks, claim)
-    model = main_v4.OPENAI_MODEL.removeprefix("openai/")
+    model = main.OPENAI_MODEL.removeprefix("openai/")
     client = client or _client()
     usage, history = collections.Counter(), []
     while True:

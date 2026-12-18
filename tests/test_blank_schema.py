@@ -31,8 +31,10 @@ def test_prompt_and_schema():
     {"type": "choice", "choices": [1]}, {"type": "choice", "choices": [" "]},
 ])
 def test_malformed_schema(spec):
+    # a bad schema is the Modeler's error: the answer is still checked, as a generic math value
     assert validate_schema([spec], 1)
-    assert validate_answers([spec], ["1"])
+    assert validate_answers([spec], ["1"]) == []
+    assert validate_answers([spec], ["The answer is one."])
 
 
 @pytest.mark.parametrize("roots", ["[2, -1]", "[-1, 2]", "{2, -1}", "[(1, 2), (3, 4)]"])
@@ -42,19 +44,27 @@ def test_captured_answers(roots):
 
 
 def test_all_errors_are_numbered():
-    errors = validate_answers(SCHEMA, ["(1, 2)", "3", "C", "x +", "[1]"])
+    errors = validate_answers(SCHEMA, ["", "(1,)", "C", "x +", "[1]"])
     assert len(errors) == 5
     for i, error in enumerate(errors, 1):
         assert f"Blank {i}" in error
 
 
 @pytest.mark.parametrize("index,value", [
-    (0, "x"), (0, "[3]"), (0, None), (0, ""), (0, "True"),
+    (0, None), (0, ""), (0, "True"), (0, "The value is 3"),
     (1, "(1,)"), (1, "((1,2),3)"), (1, "[1,2,3]"),
-    (2, "A or B"), (3, "[x,y]"), (3, "x.__class__"), (4, "1"),
+    (2, "A or B"), (2, "cannot be determined"), (3, "x.__class__"), (4, "[1]"),
 ])
 def test_wrong_format(index, value):
     assert validate_answers([SCHEMA[index]], [value])
+
+
+@pytest.mark.parametrize("index,value", [
+    (0, "x"), (0, "[3]"), (0, "2, 3"), (1, "3"), (3, "[1,4]"), (3, "[x,y]"), (4, "1"),
+])
+def test_other_math_shape_is_accepted(index, value):
+    # the schema type is the Modeler's guess; a well-formed math value of another shape is not rejected
+    assert validate_answers([SCHEMA[index]], [value]) == []
 
 
 def test_answer_count_and_unknown_length():

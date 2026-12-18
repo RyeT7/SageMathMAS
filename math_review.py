@@ -20,7 +20,8 @@ def review_math(question, answers, code, ask):
     except Exception:
         return {"status": "invalid", "feedback": "Math review request failed."}
 
-    invalid = {"status": "invalid", "feedback": "Invalid math review response."}
+    invalid = {"status": "invalid", "feedback": "Invalid math review response.",
+               "raw": raw if isinstance(raw, str) else repr(raw)}
     if not isinstance(raw, str):
         return invalid
     fence = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", raw.strip(), re.I | re.S)

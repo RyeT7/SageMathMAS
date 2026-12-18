@@ -72,6 +72,9 @@ SOLUTION_CORRECT = [
     ("cubic_real_root", ss(["x^3 - 2 == 0"]), X + "FINAL_ANSWER = [2^(1/3)]"),
     ("excluded_pole", ss(["(x^2 - 1)/(x - 1) == 0"]), X + "FINAL_ANSWER = [-1]"),
     ("linear_system", ss(["x + y == 3", "x - y == 1"], ("x", "y")), XY + "FINAL_ANSWER = [(2, 1)]"),
+    # a flat list of one value per unknown can only mean one solution
+    ("linear_system_flat", ss(["x + y == 3", "x - y == 1"], ("x", "y")), XY + "FINAL_ANSWER = [2, 1]"),
+    ("independent_rates_flat", ss(["16 == 2*pi*x", "16 == 20*pi*y"], ("x", "y")), XY + "FINAL_ANSWER = [8/pi, 4/5/pi]"),
     ("circle_line", ss(["x^2 + y^2 == 1", "x == y"], ("x", "y")), XY + "FINAL_ANSWER = [(sqrt(2)/2, sqrt(2)/2), (-sqrt(2)/2, -sqrt(2)/2)]"),
     ("transcendental", ss(["exp(x) == 2"]), X + "FINAL_ANSWER = [log(2)]"),
     ("integer_domain", ss(["(2*x - 1)*(x - 3) == 0"], domain="integer"), X + "FINAL_ANSWER = [3]"),
@@ -83,6 +86,7 @@ SOLUTION_CORRECT = [
 
 SOLUTION_WRONG = [
     ("wrong_root", ss(["x^2 - 5*x + 6 == 0"]), X + "FINAL_ANSWER = [2, 4]"),
+    ("linear_system_flat_wrong", ss(["x + y == 3", "x - y == 1"], ("x", "y")), XY + "FINAL_ANSWER = [1, 2]"),
     ("missing_root", ss(["x^3 - x == 0"]), X + "FINAL_ANSWER = [0, 1]"),
     ("complex_root_in_real_domain", ss(["x^2 + 1 == 0"]), X + "FINAL_ANSWER = [I]"),
     ("incomplete_complex", ss(["x^2 + 1 == 0"], domain="complex"), X + "FINAL_ANSWER = [I]"),
@@ -195,19 +199,40 @@ def test_missing_root_message_does_not_reveal_it(sage):
 
 @pytest.mark.sagecell
 @pytest.mark.parametrize("claim, code", [
-    (eq("integrate", "x"), X + "FINAL_ANSWER = [x^2/2]"),
-    (eq("integrate", "x"), X + "FINAL_ANSWER = (x == x^2/2)"),
     (eq("limit", "sin(x)/x", point="0"), X + "FINAL_ANSWER = 'one'"),
-    (ss(["x^2 - 4 == 0"]), X + "FINAL_ANSWER = 2"),
-    (ss(["x + y == 3", "x - y == 1"], ("x", "y")), XY + "FINAL_ANSWER = [2]"),
-    (ss(["x^2 - 4 == 0"]), X + "y = var('y')\nFINAL_ANSWER = [y]"),
-    (iq(ABS), X + "FINAL_ANSWER = [-1]"),
     (iq(ABS), X + "FINAL_ANSWER = '(-oo, -1)'"),
-    (iq(ABS), X + "FINAL_ANSWER = (-oo, -1)"),
-    (iq(ABS), X + "FINAL_ANSWER = x < -1"),
-], ids=["eq_list", "eq_relation", "eq_string", "ss_scalar", "ss_wrong_arity", "ss_free_symbol",
-        "iq_list", "iq_string", "iq_tuple", "iq_relation"])
-def test_malformed_final_answer_is_format_error(sage, claim, code):
+], ids=["eq_string", "iq_string"])
+def test_unreadable_final_answer_is_format_error(sage, claim, code):
     v = verify(claim, code, runner=sage)
     assert v.status == "format_error", _explain(v)
     assert "FINAL_ANSWER" in v.revision_instruction
+
+
+@pytest.mark.sagecell
+@pytest.mark.parametrize("claim, code, status", [
+    (eq("integrate", "x"), X + "FINAL_ANSWER = [x^2/2]", "verified"),
+    (eq("integrate", "x"), X + "y = var('y')\nFINAL_ANSWER = (y == x^2/2)", "verified"),
+    (eq("integrate", "x"), X + "y = var('y')\nFINAL_ANSWER = (y == x^2/3)", "incorrect"),
+    (eq("integrate", "x"), X + "FINAL_ANSWER = [x^2/3]", "incorrect"),
+], ids=["one_item_list", "named", "named_wrong", "one_item_list_wrong"])
+def test_same_answer_in_another_form_is_still_checked(sage, claim, code, status):
+    v = verify(claim, code, runner=sage)
+    assert v.status == status, _explain(v)
+
+
+@pytest.mark.sagecell
+@pytest.mark.parametrize("claim, code", [
+    (eq("integrate", "x"), X + "FINAL_ANSWER = (x == x^2/2)"),
+    (ss(["x^2 - 4 == 0"]), X + "FINAL_ANSWER = 2"),
+    (ss(["x + y == 3", "x - y == 1"], ("x", "y")), XY + "FINAL_ANSWER = [2]"),
+    (ss(["x + y == 3", "x - y == 1"], ("x", "y")), XY + "FINAL_ANSWER = [(2,), (1,)]"),
+    (ss(["x^2 - 4 == 0"]), X + "y = var('y')\nFINAL_ANSWER = [y]"),
+    (iq(ABS), X + "FINAL_ANSWER = [-1]"),
+    (iq(ABS), X + "FINAL_ANSWER = (-oo, -1)"),
+    (iq(ABS), X + "FINAL_ANSWER = x < -1"),
+], ids=["eq_relation", "ss_scalar", "ss_wrong_arity", "ss_one_tuples", "ss_free_symbol",
+        "iq_list", "iq_tuple", "iq_relation"])
+def test_answer_in_another_shape_is_unverifiable(sage, claim, code):
+    v = verify(claim, code, runner=sage)
+    assert v.status == "unverifiable", _explain(v)
+    assert [e.checker for e in v.evidence] == ["shape"]

@@ -5,7 +5,7 @@ import dotenv
 import pytest
 
 from evaluation import pairwise
-from main_v4 import AUDIENCE
+from main import AUDIENCE
 from tests.test_judge import _run_dir
 
 

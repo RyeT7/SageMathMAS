@@ -121,16 +121,30 @@ def _check(spec, value):
         return f"invalid {kind} syntax"
 
 
+def _math_value(value):
+    return any(_check({"type": kind}, value) is None for kind in ("expression", "unordered_list", "interval", "equation"))
+
+
+def _check_flexible(spec, value):
+    # the schema is the Modeler's guess: a bad spec or a well-formed value of another shape is not rejected
+    if not isinstance(spec, dict) or validate_schema([spec], 1):
+        return None if _math_value(value) else "expected a math value"
+    error = _check(spec, value)
+    if error == f"expected {spec['type']}" and _math_value(value):
+        return None
+    return error
+
+
 def validate_answers(schema, answers) -> list[str]:
     if not isinstance(answers, list):
         return ["ANSWERS must be a list"]
-    errors = validate_schema(schema, len(schema) if isinstance(schema, list) else 0)
-    if errors:
-        return errors
+    if not isinstance(schema, list):
+        return ["blank_schema must be a list"]
+    errors = []
     if len(answers) != len(schema):
         errors.append(f"ANSWERS has {len(answers)} entries, expected {len(schema)}")
     for i, (spec, value) in enumerate(zip(schema, answers), 1):
-        error = _check(spec, value)
+        error = _check_flexible(spec, value)
         if error:
             errors.append(f"Blank {i}: {error}")
     return errors

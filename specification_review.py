@@ -1,4 +1,5 @@
 import json
+import re
 
 
 _FIELDS = (
@@ -40,13 +41,16 @@ Return only one JSON object with exactly two fields. Use "status" equal to
 """
     try:
         raw = ask(prompt + json.dumps(data, ensure_ascii=False))
-    except Exception:
-        return {"status": "invalid", "feedback": "Specification review request failed."}
-    invalid = {"status": "invalid", "feedback": "Invalid specification review response."}
+    except Exception as exc:
+        return {"status": "invalid", "feedback": "Specification review request failed.",
+                "raw": f"{type(exc).__name__}: {exc}"}
+    invalid = {"status": "invalid", "feedback": "Invalid specification review response.",
+               "raw": raw if isinstance(raw, str) else repr(raw)}
     if not isinstance(raw, str):
         return invalid
+    fence = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", raw.strip(), re.I | re.S)
     try:
-        response = json.loads(raw, object_pairs_hook=_unique_object)
+        response = json.loads(fence.group(1) if fence else raw, object_pairs_hook=_unique_object)
     except (ValueError, RecursionError):
         return invalid
     if not isinstance(response, dict) or response.keys() != {"status", "feedback"}:

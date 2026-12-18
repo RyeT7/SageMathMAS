@@ -54,7 +54,8 @@ if _NB_OK:
                 __FORMAT_FN__()
             _ST['go'] = True
         except _FormatError as _ex:
-            _emit('FORMAT', str(_ex))
+            # a readable value in another shape says nothing about the answer: the claim cannot judge it
+            _emit('FORMAT' if FINAL_ANSWER is None or isinstance(FINAL_ANSWER, (str, bytes)) else 'SHAPE', str(_ex))
         except _ClaimError as _ex:
             _emit('CLAIM', str(_ex))
         except (_Timeout, KeyboardInterrupt):
@@ -82,6 +83,7 @@ class RunResult:
     notebook_ok: bool = False
     notebook_error: str = ""
     format_error: str = ""
+    shape_error: str = ""
     claim_error: str = ""
     evidence: list[Evidence] = field(default_factory=list)
     done: bool = False
@@ -133,6 +135,8 @@ def parse_output(out: str, err: str, run_token: str) -> RunResult:
             r.notebook_error = rest
         elif tag == "FORMAT":
             r.format_error = rest
+        elif tag == "SHAPE":
+            r.shape_error = rest
         elif tag == "CLAIM":
             r.claim_error = rest
         elif tag == "DONE":

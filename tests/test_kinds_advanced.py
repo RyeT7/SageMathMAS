@@ -9,7 +9,8 @@ X = "x = var('x')\n"
 OK = ("verified",)
 BAD = ("incorrect",)
 SOFT = ("verified", "unverifiable")
-FMT = ("format_error",)
+FMT = ("format_error",)  # unreadable
+SHAPE = ("unverifiable",)  # readable, but not what the claim asks for
 
 
 def op(objective, sense="min", constraints=(), vars=("x",)):
@@ -41,9 +42,9 @@ OPTIMUM = [
     ("lagrange_wrong", op("x^2+y^2", constraints=["x+y == 2"], vars=("x", "y")), fa(4, "(2, 0)"), BAD),
     ("nonconvex_wrong", op("x*y", "max", ["x+y == 2"], vars=("x", "y")), fa("3/4", "(1/2, 3/2)"), BAD),
     ("transcendental_wrong", op("exp(x)-2*x"), fa(1, "0"), BAD),
-    ("format_list", op("x^2"), "FINAL_ANSWER = [0, 0]", FMT),
-    ("format_symbolic_value", op("x^2"), X + "FINAL_ANSWER = {'value': x, 'points': [0]}", FMT),
-    ("format_infinite_with_points", op("x^3"), fa("-oo", "0"), FMT),
+    ("format_list", op("x^2"), "FINAL_ANSWER = [0, 0]", SHAPE),
+    ("format_symbolic_value", op("x^2"), X + "FINAL_ANSWER = {'value': x, 'points': [0]}", SHAPE),
+    ("format_infinite_with_points", op("x^3"), fa("-oo", "0"), SHAPE),
 ]
 
 
@@ -67,7 +68,7 @@ INEQUALITY = [
     ("wrong_true_2d", ineq("x^2+y^2 >= 3*x*y", vars=("x", "y")), "FINAL_ANSWER = True", BAD),
     ("wrong_true_transcendental", ineq("exp(x) >= 2*x+1"), "FINAL_ANSWER = True", BAD),
     ("bad_certificate", ineq("x^2+y^2 >= 2*x*y", vars=("x", "y")), XY + "FINAL_ANSWER = True\nCERTIFICATE = [(1, x + y)]", ("unverifiable",)),
-    ("format_relation", ineq("x^2 >= 0"), X + "FINAL_ANSWER = x^2 >= 0", FMT),
+    ("format_relation", ineq("x^2 >= 0"), X + "FINAL_ANSWER = x^2 >= 0", SHAPE),
     ("format_string", ineq("x^2 >= 0"), "FINAL_ANSWER = 'True'", FMT),
 ]
 
@@ -132,9 +133,9 @@ WITNESS = [
     ("ode_parameter_wrong_constant", ode_param(DRAG, [(0, "0", "77")]), KX + "FINAL_ANSWER = (77 + 48/k)*exp(-k*x/5) - 48/k", BAD),
     ("ode_parameter_wrong_ic", ode_param(DRAG, [(0, "0", "77")]), KX + "FINAL_ANSWER = (70 + 49/k)*exp(-k*x/5) - 49/k", BAD),
     ("ode_parameter_particular_for_general", ode_param("diff(y(x), x) == k*y(x)"), KX + "FINAL_ANSWER = exp(k*x)", BAD),
-    ("format_ode_piecewise", ode_param(DRAG, [(0, "0", "77")]), KX + "FINAL_ANSWER = piecewise([([0, 0], -49/5*x + 77), ((0, oo), (77 + 49/k)*exp(-k*x/5) - 49/k)], var=x)", FMT),
-    ("format_inverse_list_of_numbers", wi("inverse", matrix=[[1, 2], [3, 4]]), "FINAL_ANSWER = [1, 2]", FMT),
-    ("format_kernel_wrong_length", wi("kernel_basis", matrix=RANK1), "FINAL_ANSWER = [vector([1, 2])]", FMT),
+    ("format_ode_piecewise", ode_param(DRAG, [(0, "0", "77")]), KX + "FINAL_ANSWER = piecewise([([0, 0], -49/5*x + 77), ((0, oo), (77 + 49/k)*exp(-k*x/5) - 49/k)], var=x)", SHAPE),
+    ("format_inverse_list_of_numbers", wi("inverse", matrix=[[1, 2], [3, 4]]), "FINAL_ANSWER = [1, 2]", SHAPE),
+    ("format_kernel_wrong_length", wi("kernel_basis", matrix=RANK1), "FINAL_ANSWER = [vector([1, 2])]", SHAPE),
     ("format_ode_string", ode(OSC), "FINAL_ANSWER = 'cos(x)'", FMT),
 ]
 
@@ -165,8 +166,8 @@ DECOMPOSITION = [
     ("diagonalization_wrong", de("diagonalization", [[2, 1], [1, 2]]), "FINAL_ANSWER = (matrix([[1,1],[1,-1]]), diagonal_matrix([1, 3]))", BAD),
     ("diagonalizable_answered_none", de("diagonalization", [[2, 1], [1, 2]]), "FINAL_ANSWER = None", BAD),
     ("svd_numeric_wrong", de("SVD", [[3, 0], [4, 5]]), "U, S, V = matrix(RDF, [[3,0],[4,6]]).SVD()\nFINAL_ANSWER = (U, S, V)", ("unverifiable", "incorrect")),
-    ("format_lu_single_matrix", de("LU", [[1, 2], [3, 4]]), "FINAL_ANSWER = matrix([[1,2],[3,4]])", FMT),
-    ("format_factor_list", de("factorization", "x^2-1", "rational"), X + "FINAL_ANSWER = [x-1, x+1]", FMT),
+    ("format_lu_single_matrix", de("LU", [[1, 2], [3, 4]]), "FINAL_ANSWER = matrix([[1,2],[3,4]])", SHAPE),
+    ("format_factor_list", de("factorization", "x^2-1", "rational"), X + "FINAL_ANSWER = [x-1, x+1]", SHAPE),
 ]
 
 

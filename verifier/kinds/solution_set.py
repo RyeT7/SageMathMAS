@@ -121,6 +121,10 @@ def _ss_prepare():
     items = list(raw)
     if isinstance(raw, (set, frozenset)):
         items = sorted(items, key=str)
+    elif len(unk) > 1 and len(items) == len(unk) and not any(
+            isinstance(t, (list, tuple, dict, _Vector)) or _ss_isrel(t) for t in items):
+        # scalars are no solution when there are several unknowns, so n values for n unknowns read as one solution
+        items = [tuple(items)]
     if len(items) > 200:
         raise _FormatError('FINAL_ANSWER lists more than 200 solutions')
     sols = []

@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import nbformat
 import pytest
 
-import main_v4 as m
+import main as m
 from blank_schema import validate_answers
 
 
@@ -55,21 +55,51 @@ def test_clock_spec_repaired_before_writer(trial):
     assert result["math_verdict"] == "verified"
 
 
-def test_bad_spec_blocks_generation(trial):
+def test_unapproved_spec_continues_without_claim(trial):
+    # the spec review advises; an unapproved claim is never used, but the lesson is still generated
     run, calls, replies, path = trial
+    claim = {"kind": "equality", "vars": ["t"], "objects": {"lhs_op": "diff", "expr": "t", "order": 1, "var": "t"}}
+    replies["modeler_revision"] = dict(replies["modeler_revision"], formal_claim=claim)
+    replies["spec_review"] = {"status": "revise", "feedback": "Wrong target."}
+    result = run()
+    assert [s for s, _ in calls][:4] == ["modeler", "spec_review", "modeler_revision", "spec_review"]
+    assert path.exists() and result["technical_status"] == "technical_approved"
+    assert result["formal_claim"] is None and result["math_verdict"] == "unverifiable"
+    assert [r["status"] for r in result["spec_reviews"]] == ["revise", "revise"]
+
+
+def test_unusable_spec_review_does_not_block_generation(trial):
+    # an unreadable reviewer reply says nothing about the spec: ask again, then go on without a claim
+    run, calls, replies, path = trial
+    claim = {"kind": "equality", "vars": ["t"], "objects": {"lhs_op": "diff", "expr": "t", "order": 1, "var": "t"}}
+    replies["modeler"] = dict(replies["modeler"], formal_claim=claim)
     replies["spec_review"] = {}
     result = run()
-    assert result["technical_status"] == "rejected" and result["technical_iterations"] == 0
-    assert not path.exists() and len(result["spec_reviews"]) == 2
+    stages = [s for s, _ in calls]
+    assert stages[:4] == ["modeler", "spec_review", "spec_review", "architect"]
+    assert "modeler_revision" not in stages
+    assert path.exists() and result["technical_iterations"] >= 1
+    assert result["formal_claim"] is None and result["math_verdict"] == "unverifiable"
+    assert [r["status"] for r in result["spec_reviews"]] == ["invalid"]
+    assert result["spec_reviews"][0]["raw"] == "{}"
 
 
-def test_shifted_vector_rejected(trial, monkeypatch):
+def test_review_retry_recovers(trial):
     run, calls, replies, path = trial
-    monkeypatch.setattr(m, "capture_answers", lambda **kwargs: {"answers": ["(5,4,4)"], "error": None})
+    replies["spec_review"] = iter([{}, replies["spec_review"]])
+    result = run()
+    assert [s for s, _ in calls][:4] == ["modeler", "spec_review", "spec_review", "architect"]
+    assert [r["status"] for r in result["spec_reviews"]] == ["approved"]
+
+
+def test_prose_answer_rejected_and_fed_back(trial, monkeypatch):
+    # a tuple in a scalar blank is accepted (flexible validator); text that is not a math value is not
+    run, calls, replies, path = trial
+    monkeypatch.setattr(m, "capture_answers", lambda **kwargs: {"answers": ["the value is 5"], "error": None})
     result = run()
     assert result["technical_status"] == "rejected"
-    assert "Blank 1: expected scalar" in result["answers_error"]
-    assert "Blank 1: expected scalar" in [p for s, p in calls if s == "cell_writer"][1]
+    assert "Blank 1: invalid scalar syntax" in result["answers_error"]
+    assert "Blank 1: invalid scalar syntax" in [p for s, p in calls if s == "cell_writer"][1]
 
 
 def test_review_requires_repair_and_keeps_verdict_separate(trial):
@@ -83,10 +113,21 @@ def test_review_requires_repair_and_keeps_verdict_separate(trial):
     assert [r["status"] for r in result["math_reviews"]] == ["revise", "approved"]
 
 
-def test_invalid_review_rejects(trial):
+def test_unusable_math_review_is_retried_then_ignored(trial):
     run, calls, replies, path = trial
     replies["math_review"] = {}
-    assert "math_review: invalid" in run()["technical_failed"]
+    result = run()
+    assert result["technical_status"] == "technical_approved" and result["technical_failed"] == []
+    assert [s for s, _ in calls].count("math_review") == 2
+    assert [r["status"] for r in result["math_reviews"]] == ["invalid"]
+    assert result["math_reviews"][0]["raw"] == "{}"
+
+
+def test_math_review_retry_recovers(trial):
+    run, calls, replies, path = trial
+    replies["math_review"] = iter([{}, {"status": "revise", "feedback": "Wrong sign."}, {}, {}])
+    result = run(attempts=1)
+    assert result["technical_failed"] == ["math_review: revise"]
 
 
 def test_only_failing_cells_replaced_then_full_recheck(trial, monkeypatch):
@@ -118,3 +159,16 @@ def test_verified_central_claim_does_not_bypass_other_blanks(trial, monkeypatch)
     result = run("Derivatives of 2x: first [ANS], second [ANS]", attempts=1)
     assert result["math_verdict"] == "verified"
     assert result["technical_failed"] == ["math_review: revise"]
+
+
+def test_format_error_is_checked_by_math_review(trial, monkeypatch):
+    run, calls, replies, path = trial
+    claim = {"kind": "equality", "vars": ["x"], "objects": {"lhs_op": "diff", "expr": "2*x", "var": "x", "order": 1}}
+    replies["modeler"] = dict(replies["modeler"], formal_claim=claim)
+    monkeypatch.setattr(m, "verify", lambda *a, **kw: SimpleNamespace(
+        status="format_error", p_correct=None, evidence=[], revision_instruction="Use the claim format."))
+    result = run()
+    assert result["technical_status"] == "technical_approved" and result["math_verdict"] == "format_error"
+    assert [s for s, _ in calls].count("math_review") == 1
+    replies["math_review"] = {"status": "revise", "feedback": "Wrong value."}
+    assert run(attempts=1)["technical_failed"] == ["math_review: revise"]

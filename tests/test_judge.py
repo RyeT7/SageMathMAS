@@ -46,7 +46,7 @@ def test_render_and_prompt(tmp_path):
     assert "[rendered markdown] **x:** $1$" in text
     assert "[figure] [a rendered figure]" in text and "[printed text] raw 1" in text
     prompt = judge.judge_prompt(run["question"], text)
-    from main_v4 import AUDIENCE
+    from main import AUDIENCE
     assert all(f'"{n}"' in prompt for n in judge.CRITERIA) and AUDIENCE in prompt
     assert "education level" not in prompt
 

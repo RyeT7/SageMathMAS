@@ -7,7 +7,7 @@ import nbformat
 import pytest
 from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook, new_output
 
-import main_v4 as m
+import main as m
 import sagecell_client as sc
 
 
@@ -184,10 +184,23 @@ def test_long_code_cell():
     assert {"silent_code_cell", "long_code_cell"} <= set(m.STRUCTURE_FEEDBACK)
 
 
+def test_verifier_format_error_does_not_block():
+    # the claim may not cover the blanks; the math review judges the answers instead
+    assert m.decide_technical_status("technical_approved", [], "format_error", 1, 3) == ("technical_approved", [])
+    for verdict in ("incorrect", "execution_error"):
+        assert m.decide_technical_status("technical_approved", [], verdict, 3, 3)[1] == [f"verifier: {verdict}"]
+
+
 def test_decide_statuses_use_structure_and_new_dimensions():
     status, failed = m.decide_technical_status("technical_approved", [], "verified", 1, 3,
                                                structure_problems=["summary_missing"])
     assert status == "needs_technical_revision" and failed == ["structure: summary_missing"]
+    # cell length is style: it is fed back to the writer but never blocks technical approval
+    assert m.decide_technical_status("technical_approved", [], "verified", 1, 3,
+                                     structure_problems=["long_code_cell"]) == ("technical_approved", [])
+    status, failed = m.decide_technical_status("technical_approved", [], "verified", 3, 3,
+                                               structure_problems=["long_code_cell", "summary_missing"])
+    assert status == "rejected" and failed == ["structure: summary_missing"]
     scores = {d: True for d in m.PED_DIMENSIONS}
     assert m.decide_pedagogical_status({"dimension_scores": scores}, "approved", 1, 2) == ("approved", [])
     scores["intuition_built"] = False

@@ -41,7 +41,7 @@ A rejected run still leaves the last notebook on disk, so always read the status
 
 **Audience**
 
-The audience is fixed: a university student, with explanations that are easy to understand, written in English. It is the `AUDIENCE` constant in `main_v4.py`.
+The audience is fixed: a university student, with explanations that are easy to understand, written in English. It is the `AUDIENCE` constant in `main.py`.
 
 **Pipeline**
 
@@ -105,10 +105,10 @@ The figures are regenerated with `python docs/make_figures.py` (needs network).
 
 2. Set the environment variables `OPENAI_API_KEY` and `OPENAI_MODEL` (a `.env` file also works). The pipeline uses OpenAI only; the thesis runs used the model `gpt-6-luna`.
 
-3. Run the pipeline. The question is `DEFAULT_QUESTION` near the top of `main_v4.py`. The result is written to `output_tutorial.ipynb` in the current folder.
+3. Run the pipeline. The question is `DEFAULT_QUESTION` near the top of `main.py`. The result is written to `output_tutorial.ipynb` in the current folder.
 
    ```bash
-   python main_v4.py
+   python main.py
    ```
 
 4. Run the tests.
@@ -124,13 +124,13 @@ Your question and the generated code are sent to OpenAI and to the public SageMa
 
 | Path | Contents |
 |---|---|
-| `main_v4.py` | Agents, prompts, tools, structure checks and the two review loops |
+| `main.py` | Agents, prompts, tools, structure checks and the two review loops |
 | `sagecell_client.py` | Runs code on the public SageMathCell server |
 | `verifier/` | Sealed claims, checkers per problem kind, and the Bayesian aggregation |
 | `math_verifier.py` | Earlier verifier, now only used by tests |
 | `evaluation/baseline.py` | Single LLM call baseline to compare against |
 | `evaluation/judge.py` | LLM rubric that scores lesson quality |
-| `evaluation/grade_answers.py` | Grades answers against reference answers |
+| `evaluation/grade_tolerant.py` | Grades answers against reference answers (strict comparison, then form-tolerant regrade) |
 | `evaluation/run_batch.py` | Runs the pipeline or baseline on many problems |
 | `evaluation/clean_data.py`, `evaluation/sample_data.py` | Prepare and sample the problem set |
 | `tests/` | Pytest suite |

@@ -498,6 +498,7 @@ def _wi_prep_ode():
     raw = FINAL_ANSWER
     if isinstance(raw, (list, tuple)) and len(raw) == 1:
         raw = raw[0]
+    raw = _named_value(raw, fname)
     if isinstance(raw, _Expr) and raw.is_relational():
         if raw.operator() is not _operator.eq or not str(raw.lhs()) == '%s(%s)' % (fname, x):
             raise _FormatError('FINAL_ANSWER must be an expression for %s(%s) or %s(%s) == expr, got %s' % (fname, x, fname, x, raw))

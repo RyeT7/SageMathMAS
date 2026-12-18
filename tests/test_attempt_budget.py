@@ -3,7 +3,7 @@ from unittest.mock import Mock
 import nbformat
 import pytest
 
-import main_v4
+import main
 from evaluation import baseline
 
 
@@ -40,11 +40,11 @@ def test_pipeline_writer_budget(tmp_path, monkeypatch, options, expected):
             return '{"status":"needs_technical_revision","revision_instructions":"fix"}'
         return "{}"
 
-    monkeypatch.setattr(main_v4, "_RUN", main_v4._RUN.copy())
-    monkeypatch.setattr(main_v4, "_kickoff", kickoff)
-    monkeypatch.setattr(main_v4, "_check_spec", Mock(return_value={"status": "approved", "feedback": ""}))
-    monkeypatch.setattr(main_v4, "embed_notebook_outputs", lambda: "SUCCESS")
-    monkeypatch.setattr(main_v4, "check_structure", lambda *args, **kwargs: [])
-    result = main_v4.run_pipeline("p", str(path), max_ped=0, **options)
+    monkeypatch.setattr(main, "_RUN", main._RUN.copy())
+    monkeypatch.setattr(main, "_kickoff", kickoff)
+    monkeypatch.setattr(main, "_check_spec", Mock(return_value={"status": "approved", "feedback": ""}))
+    monkeypatch.setattr(main, "embed_notebook_outputs", lambda: "SUCCESS")
+    monkeypatch.setattr(main, "check_structure", lambda *args, **kwargs: [])
+    result = main.run_pipeline("p", str(path), max_ped=0, **options)
     assert writer.call_count == expected
     assert result["technical_status"] == "rejected"

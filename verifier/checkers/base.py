@@ -383,6 +383,14 @@ def _claim_vector(value, what='objects.rhs'):
         raise _ClaimError('%s must be a flat list of entries' % what)
     return _best_matrix([[_claim_value(v)] for v in value]).column(0)
 
+def _named_value(x, name=None):
+    """y == expr names its value when y is a symbol the claim does not use (or is the unknown function's name)."""
+    if isinstance(x, _Expr) and x.is_relational() and x.operator() is _operator.eq:
+        lhs, rhs = x.lhs(), x.rhs()
+        if lhs.is_symbol() and lhs not in rhs.variables() and (str(lhs) == name or lhs not in set(_V.values())):
+            return rhs
+    return x
+
 def _answer_matrix(x, what, shape=None):
     if isinstance(x, _MatrixEl):
         M = x

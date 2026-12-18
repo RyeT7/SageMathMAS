@@ -50,9 +50,26 @@ def test_revision():
     '{"status":"revise","status":"approved","feedback":""}',
     'Here: {"status":"approved","feedback":""}',
     '{"status":"approved","feedback":""} trailing',
-    '```json\n{"status":"approved","feedback":""}\n```',
+    '```json\n{"status":"approved","feedback":""}\n``` trailing',
 ])
 def test_invalid_response(raw):
     result = review_spec("Question", {}, 0, lambda _: raw)
     assert result["status"] == "invalid"
     assert isinstance(result["feedback"], str)
+    assert result["raw"] == (raw if isinstance(raw, str) else repr(raw))
+
+
+@pytest.mark.parametrize("raw", [
+    '```json\n{"status":"approved","feedback":""}\n```',
+    '```\n{"status":"approved","feedback":""}\n```',
+    '  ```JSON {"status":"approved","feedback":""} ```  ',
+])
+def test_fenced_response(raw):
+    assert review_spec("Question", {}, 0, lambda _: raw) == {"status": "approved", "feedback": ""}
+
+
+def test_failed_request_is_invalid():
+    def ask(_):
+        raise TimeoutError("slow")
+    result = review_spec("Question", {}, 0, ask)
+    assert result["status"] == "invalid" and "TimeoutError" in result["raw"]

@@ -13,7 +13,7 @@ MAX_RETRIES = 2
 DEFAULT_TIMEOUT = 90
 # the public server often takes over 25 s to spawn a kernel under load
 CONNECT_TIMEOUT = 60
-# main_v4 swallows kernel errors, so run_batch compares this counter before and after a run to spot an outage
+# main swallows kernel errors, so run_batch compares this counter before and after a run to spot an outage
 outages = 0
 
 

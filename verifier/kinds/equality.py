@@ -63,7 +63,8 @@ def _eq_prepare():
             _EQ['f'] = _EQ['f'].subs({v: u})
             _EQ['v'] = v = u
 
-    A = FINAL_ANSWER
+    A = _named_value(FINAL_ANSWER[0] if isinstance(FINAL_ANSWER, (list, tuple)) and len(FINAL_ANSWER) == 1
+                     else FINAL_ANSWER)
     if isinstance(A, (str, bytes, list, tuple, dict, set, frozenset, _Vector)) or hasattr(A, 'nrows'):
         raise _FormatError('FINAL_ANSWER must be a single expression or number, got %s' % type(A).__name__)
     try:

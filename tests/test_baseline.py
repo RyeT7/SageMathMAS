@@ -43,28 +43,28 @@ def test_run_baseline_writes_notebook_and_captures_answers(tmp_path, monkeypatch
 
     client = types.SimpleNamespace(chat=types.SimpleNamespace(completions=types.SimpleNamespace(create=create)))
     monkeypatch.setattr(baseline, "_client", lambda: client)
-    monkeypatch.setattr(baseline.main_v4, "embed_notebook_outputs", lambda path: "embedded")
-    monkeypatch.setattr(baseline.main_v4, "capture_answers", lambda path: {"answers": ["2", "3"], "error": None})
+    monkeypatch.setattr(baseline.main, "embed_notebook_outputs", lambda path: "embedded")
+    monkeypatch.setattr(baseline.main, "capture_answers", lambda path: {"answers": ["2", "3"], "error": None})
 
     verified = []
-    monkeypatch.setattr(baseline.main_v4, "select_runner", lambda: "runner")
-    monkeypatch.setattr(baseline.main_v4, "verify", lambda claim, code, runner: verified.append((claim, code, runner))
+    monkeypatch.setattr(baseline.main, "select_runner", lambda: "runner")
+    monkeypatch.setattr(baseline.main, "verify", lambda claim, code, runner: verified.append((claim, code, runner))
                         or types.SimpleNamespace(status="incorrect", p_correct=0.001))
 
     path = tmp_path / "run" / "notebook.ipynb"
     claim = {"kind": "solution_set", "answer_format": "a list of values"}
     result = baseline.run_baseline("x+1=[ANS], y=[ANS]", str(path), 2, claim=claim)
 
-    assert sent["model"] == baseline.main_v4.OPENAI_MODEL.removeprefix("openai/")
-    assert "exactly 2 entries" in sent["prompt"] and baseline.main_v4.AUDIENCE in sent["prompt"]
+    assert sent["model"] == baseline.main.OPENAI_MODEL.removeprefix("openai/")
+    assert "exactly 2 entries" in sent["prompt"] and baseline.main.AUDIENCE in sent["prompt"]
     assert "education level" not in sent["prompt"]
     assert "FINAL_ANSWER, which must be a list of values" in sent["prompt"]
     assert verified[0][0] is claim and "ANSWERS = [2, 3]" in verified[0][1] and verified[0][2] == "runner"
     assert result["math_verdict"] == "incorrect" and result["technical_status"] == "rejected"
     nb = nbformat.read(str(path), as_version=4)
-    assert nb.cells[0].source == baseline.main_v4.problem_statement_markdown("x+1=[ANS], y=[ANS]")
+    assert nb.cells[0].source == baseline.main.problem_statement_markdown("x+1=[ANS], y=[ANS]")
     # same setup cell as the pipeline, so display(Math(...)) works in both
-    assert nb.cells[1].source == baseline.main_v4.SETUP_CODE and "already imports" in sent["prompt"]
+    assert nb.cells[1].source == baseline.main.SETUP_CODE and "already imports" in sent["prompt"]
     assert [c.cell_type for c in nb.cells] == ["markdown", "code", "markdown", "code"]
     assert result["answers"] == ["2", "3"] and result["system"] == "baseline"
     assert result["usage"] == {"prompt_tokens": 50, "cached_prompt_tokens": 10, "completion_tokens": 20,
@@ -72,7 +72,7 @@ def test_run_baseline_writes_notebook_and_captures_answers(tmp_path, monkeypatch
 
 
 def test_prompt_includes_sagemath_rules():
-    assert baseline.main_v4.SAGEMATH_RULES in baseline.baseline_prompt("x=[ANS]", 1)
+    assert baseline.main.SAGEMATH_RULES in baseline.baseline_prompt("x=[ANS]", 1)
 
 
 def _repair_setup(monkeypatch, crashes):
@@ -95,7 +95,7 @@ def _repair_setup(monkeypatch, crashes):
         return "embedded"
 
     client = types.SimpleNamespace(chat=types.SimpleNamespace(completions=types.SimpleNamespace(create=create)))
-    mv = baseline.main_v4
+    mv = baseline.main
     monkeypatch.setattr(mv, "embed_notebook_outputs", embed)
     monkeypatch.setattr(mv, "capture_answers", lambda path: {"answers": ["1"], "error": None})
     monkeypatch.setattr(mv, "select_runner", lambda: "runner")
@@ -121,3 +121,39 @@ def test_run_repair_gives_up_after_max_repairs(tmp_path, monkeypatch):
     result = baseline.run_repair("x=[ANS]", str(tmp_path / "nb.ipynb"), 1, max_repairs=2, client=client)
     assert len(sent) == 3 and result["repair_rounds"] == 2 and len(result["repair_history"]) == 2
     assert result["usage"]["successful_requests"] == 3
+
+
+def test_streamed_completion_joins_chunks_and_keeps_usage(monkeypatch):
+    usage = types.SimpleNamespace(prompt_tokens=7, completion_tokens=3, total_tokens=10)
+    seen = {}
+
+    def chunk(text=None, usage=None):
+        choices = [types.SimpleNamespace(delta=types.SimpleNamespace(content=text))] if text is not None else []
+        return types.SimpleNamespace(choices=choices, usage=usage)
+
+    def create(model, messages, **kwargs):
+        seen.update(kwargs)
+        return iter([chunk("Hel"), chunk(None), chunk("lo"), chunk(usage=usage)])
+
+    client = types.SimpleNamespace(chat=types.SimpleNamespace(completions=types.SimpleNamespace(create=create)))
+    monkeypatch.setenv("OPENAI_STREAM", "1")
+    reply, response = baseline._complete(client, "m", [])
+    assert reply == "Hello" and seen["stream"] is True
+    assert baseline._usage(response)["total_tokens"] == 10
+
+
+def test_request_past_deadline_is_a_transient_timeout(monkeypatch):
+    import time
+    from evaluation.retry import is_transient
+
+    def create(model, messages, **kwargs):
+        time.sleep(2)
+
+    client = types.SimpleNamespace(chat=types.SimpleNamespace(completions=types.SimpleNamespace(create=create)))
+    monkeypatch.setenv("OPENAI_DEADLINE", "0.2")
+    try:
+        baseline._complete(client, "m", [])
+    except TimeoutError as exc:
+        assert is_transient(exc)
+    else:
+        raise AssertionError("no timeout")

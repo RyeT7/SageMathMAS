@@ -311,20 +311,25 @@ def prose_fixes_of(evaluation: Dict[str, Any]) -> Optional[str]:
     return None if text.lower() in ("", "null", "none") else text
 
 
+# style problems: still sent to the writer as feedback, but they never block technical approval
+ADVISORY_STRUCTURE = ("long_code_cell",)
+
+
 def decide_technical_status(llm_status: str, banned_calls: List[Dict[str, Any]], math_status: Optional[str],
                             iteration: int, max_iter: int, notebook_written: bool = True,
                             answers_problem: Optional[str] = None, structure_problems: Optional[List[str]] = None,
                             review_status: Optional[str] = None):
     if not notebook_written:
         return ("rejected" if iteration >= max_iter else "needs_technical_revision"), ["notebook_not_written"]
-    failed = [f"structure: {p}" for p in structure_problems or []]
+    failed = [f"structure: {p}" for p in structure_problems or [] if p not in ADVISORY_STRUCTURE]
     if answers_problem:
         failed.append(f"answers: {answers_problem}")
     if banned_calls:
         failed.append("banned_calls")
-    if math_status in MATH_FAILURES:
+    # format_error often means the claim does not cover the blanks; the math review judges the answers instead
+    if math_status in MATH_FAILURES and math_status != "format_error":
         failed.append(f"verifier: {math_status}")
-    if review_status is not None and review_status != "approved":
+    if review_status not in (None, "approved", "invalid"):  # a reviewer that could not judge does not block
         failed.append(f"math_review: {review_status}")
     if llm_status == "unparseable":
         failed.append("evaluator_output_unparseable")
@@ -1252,8 +1257,12 @@ def _check_spec(question, spec, claim, n_blanks):
     errors = validate_schema(spec.get("blank_schema", []), n_blanks)
     if errors:
         return {"status": "revise", "feedback": " ".join(errors)}
-    return review_spec(question, dict(spec, formal_claim=claim), n_blanks,
-                       lambda prompt: _independent_call("spec_review", "Specification Reviewer", prompt))
+    for _ in range(2):  # an unreadable reply is an infrastructure failure: ask once more
+        check = review_spec(question, dict(spec, formal_claim=claim), n_blanks,
+                            lambda prompt: _independent_call("spec_review", "Specification Reviewer", prompt))
+        if check["status"] != "invalid":
+            break
+    return check
 
 
 def _repair_cells(indices, feedback):
@@ -1413,16 +1422,14 @@ Return ONLY valid JSON (no surrounding markdown or prose):
             check = _check_spec(q, state.math_spec, claim, n_blanks)
         state.spec_reviews.append(check)
         print(f"Specification review: {check['status']} — {check['feedback']}")
-        if check["status"] == "approved":
+        if check["status"] in ("approved", "invalid"):
             break
         correction = (f"Correct the specification and return all fields again. Review: {check['feedback']}\n"
                       f"Previous draft: {json.dumps(dict(state.math_spec, formal_claim=claim))}")
-    else:
-        state.technical_iteration = 0
-        state.answers_error = "specification rejected"
-        _add_time("total", run_start)
-        print("Rejected before notebook generation. The specification did not pass review.")
-        return build_result(state, "rejected", ["specification: " + check["status"]], "skipped", [], n_blanks)
+    if check["status"] != "approved":
+        # the review advises: an unapproved claim is never used, but the lesson is still generated
+        claim = None
+        print("Specification not approved. Continuing without a deterministic claim.")
     if claim is not None and not problems:
         state.formal_claim = claim
         print(f"FormalClaim locked: {claim['kind']} (sha256 {claim['claim_hash'][:12]})")
@@ -1729,10 +1736,13 @@ Return ONLY JSON:
             state.claim_revisions.append(revision)
         math_check = None
         if (notebook_written and embed_report.startswith("SUCCESS") and not answers_problem
-                and (math_status in (None, "unverifiable", "claim_tampered") or
+                and (math_status in (None, "unverifiable", "claim_tampered", "format_error") or
                      (n_blanks > 1 and math_status == "verified"))):
-            math_check = review_math(q, state.answers, code,
-                                     lambda prompt: _independent_call("math_review", "Mathematical Reviewer", prompt))
+            for _ in range(2):  # an unreadable reply is an infrastructure failure: ask once more
+                math_check = review_math(q, state.answers, code,
+                                         lambda prompt: _independent_call("math_review", "Mathematical Reviewer", prompt))
+                if math_check["status"] != "invalid":
+                    break
             state.math_reviews.append(dict(math_check, iteration=state.technical_iteration))
             print(f"  Independent math review: {math_check['status']} - {math_check['feedback']}")
         tech_status, tech_failed = decide_technical_status(

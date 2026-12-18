@@ -72,6 +72,8 @@ def verify(claim: dict, notebook_code: str, *, runner: Runner | None = None, con
         fmt = claim.get("answer_format") or ""
         return Verdict("format_error", [_note("format", res.format_error)], None,
                        f"FINAL_ANSWER is malformed: {res.format_error}." + (f" Required form: {fmt}." if fmt else ""))
+    if res.shape_error:
+        return Verdict("unverifiable", [_note("shape", res.shape_error)], None, "")
     if res.claim_error:
         return Verdict("unverifiable", [_note("claim", res.claim_error)], None, "")
     evidence = list(res.evidence)
