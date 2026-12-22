@@ -2,94 +2,101 @@
 
 ## What you will learn
 
-- You will be able to choose a row-operation multiplier that makes an entry zero.
-- You will be able to use row reduction and column relationships to test linear independence.
-- You will be able to use SageMath to check the calculations exactly.
+- You will be able to find the multiplier for a row operation.
+- You will be able to use the reduced matrix to check whether columns are linearly independent.
+- You will be able to connect a column relationship to the correct multiple-choice conclusion.
 
-These skills help you recognize when a system has redundant directions or constraints.
+These skills help you check whether columns provide genuinely different information, which is useful in topics such as solving systems of equations.
 
 ## The big idea
 
-On a city map, a walk can go east and south. A longer walk may follow exactly the same route. For example, walking two blocks east and one south, or eight blocks east and four south, follows the same route, with the second walk four times as long.
+At a grocery store, two bags can have the same mix, with one bag simply holding more. For example, a bag with $2$ apples and $1$ orange has the same mix as a bag with $8$ apples and $4$ oranges.
 
-- Same route = one column is a scalar multiple of the other:
-  $\begin{pmatrix}16\\-8\end{pmatrix}=4\begin{pmatrix}4\\-2\end{pmatrix}$.
-- The story does not explain how to choose a row-operation multiplier.
+The matching columns in this problem are
+$$
+\begin{bmatrix}16\\-8\end{bmatrix}
+=4\begin{bmatrix}4\\-2\end{bmatrix}.
+$$
+This story illustrates when columns are multiples of each other; it does not explain how the row operation finds a zero row.
 
-## The approach
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Choose a multiplier that cancels the lower-left entry, then apply the row operation. | $-2+4k=0$; $R_2\leftarrow R_2+kR_1$ |
-| 2 | Same route? Check whether one column is a multiple of the other. | $\begin{pmatrix}16\\-8\end{pmatrix}=q\begin{pmatrix}4\\-2\end{pmatrix}$ |
-| 3 | Use the resulting zero row and a nonzero column relation to decide. | $-q\begin{pmatrix}4\\-2\end{pmatrix}+\begin{pmatrix}16\\-8\end{pmatrix}=\begin{pmatrix}0\\0\end{pmatrix}$ |
-
-Look for the two column vectors on the same line. The graph also marks the conclusion suggested by that picture.
+| 1 | Find the multiplier that makes the first entry of the new second row zero. | $-2+4c=0$ |
+| 2 | Apply that same multiplier to the whole second row and inspect the result. | $R_2\leftarrow R_2+cR_1$ |
+| 3 | Same mix? Compare the columns and choose the matching conclusion. | $\begin{bmatrix}16\\-8\end{bmatrix}=4\begin{bmatrix}4\\-2\end{bmatrix}$ |
 
 ```sage
-var('u')
+def show_step(label, *values):
+    display(Markdown(label))
+    display(*(Math(latex(value)) for value in values))
+```
+
+### Step 1: Find the row-operation multiplier
+
+Make the first entry in the new second row equal to zero. Sage computes the multiplier from the entries of the given matrix.
+
+```sage
 A = matrix(QQ, [[4, 16], [-2, -8]])
-c1 = A.column(0)
-c2 = A.column(1)
-g = plot(-u/2, (u, -1, 18), color="gray") + arrow((0, 0), tuple(c1), color="blue") + arrow((0, 0), tuple(c2), color="red") + text(r"$\mathbf{a}_1$", (4, -1), color="blue") + text(r"$\mathbf{a}_2$", (14, -6), color="red") + text(r"$\mathrm{dependent}$", (8, -8), color="purple")
-g.axes_labels([r"$x_1$", r"$x_2$"])
+cvar = var('c')
+c = -QQ(A[1, 0]) / A[0, 0]
+show_step(r"Make the first entry of the new second row zero", A[1, 0] + cvar*A[0, 0] == 0, c)
+```
+
+The graph below shows the first entry of the new second row as a function of the multiplier. Look for where the graph crosses the horizontal axis; that crossing is the multiplier that makes the entry zero.
+
+```sage
+expr = A[1, 0] + cvar*A[0, 0]
+g = plot(expr, (cvar, 0, 1), color="navy")
+g += line([(0, 0), (1, 0)], color="black")
+g += point((c, 0), color="red", size=55)
+g += text("$c=" + latex(c) + "$", (float(c), 0.25), color="red")
+g.axes_labels([r"$c$", r"$-2+4c$"])
 g.show()
 ```
 
-The arrows lie on the same line, and the graph marks the columns as dependent. Next, we verify that conclusion using row reduction.
+The marked crossing gives the same multiplier computed above.
 
-## Step 1: Choose and apply the row-operation multiplier
+### Step 2: Apply the row operation to the whole row
 
-The lower-left entry becomes zero when $-2+4k=0$. Sage computes this multiplier exactly, then uses it to perform the row operation.
+Use the multiplier on every entry of the second row. The resulting zero row shows that the matrix has only one nonzero row.
 
 ```sage
-k = -A[1, 0] / A[0, 0]
-R = matrix(QQ, [[1, 0], [k, 1]])
-B = R * A
-show_step(r"Apply $R_2\leftarrow R_2+kR_1$", A, k, B)
+B = matrix(QQ, [A.row(0), A.row(1) + c*A.row(0)])
+show_step(r"Apply $R_2\leftarrow R_2+cR_1$", A, B)
 ```
 
-The reduced matrix has a zero row. That suggests the columns may be dependent; we can check the column relationship directly.
+### Step 3: Check the columns and choose the conclusion
 
-## Step 2: Check whether one column is a multiple of the other
-
-We find the multiplier by comparing the first entries, then subtract that multiple of the first column from the second. A zero result confirms the columns lie on the same line.
+Compare the columns directly: the second column is a multiple of the first. Therefore, the columns are linearly dependent.
 
 ```sage
-q = c2[0] / c1[0]
-residual = c2 - q * c1
-show_step(r"Check the column multiple", q, residual)
-```
-
-The residual is the zero vector. We now write this as a nontrivial relation between the columns.
-
-## Step 3: Use the relation to conclude
-
-The coefficients in the relation are not both zero, while their combination of the columns is the zero vector. That is a certificate that the columns are linearly dependent.
-
-```sage
-relation = vector(QQ, [-q, 1])
-check = A * relation
-show_step(r"Build a nonzero column relation", relation, check)
-```
-
-```sage
-ANSWERS = [k, "B"]
-show_step(r"Answers", ANSWERS[0], ANSWERS[1])
+k = A[0, 1] / A[0, 0]
+show_step(r"Compare the columns", k, A.column(1), k*A.column(0))
 ```
 
 ## Summary
 
-The row-operation multiplier is $\frac{1}{2}$, and the columns are linearly dependent, so the correct choice is $\mathrm{B}$.
+The multiplier for the row operation is $\frac{1}{2}$. After the operation, the matrix is
+$$
+\begin{bmatrix}4&16\\0&0\end{bmatrix}.
+$$
+Its columns are linearly dependent, so the correct choice is $\boxed{\text{B}}$.
 
 ### What you learned
 
-- Choose the row-operation multiplier by making the target entry equal to zero.
-- Use row reduction to reveal a zero row.
-- Check column dependence by finding a scalar multiple or a nontrivial column relation.
+- Find a row-operation multiplier by making a chosen entry zero.
+- Apply the row operation to every entry in the row.
+- Use a multiple relationship between columns to identify linear dependence.
 
 ### Watch out for
 
-The multiplier is $\frac{1}{2}$, not $2$: it must satisfy $-2+4k=0$ because the first entry of the first row is $4$.
+Apply the multiplier to the entire row, not just the entry you first made zero.
+
+```sage
+ANSWERS = [c, "B"]
+show_step(r"Multiplier for the first blank", ANSWERS[0])
+```
 
 repair: accepted, verifier unverifiable, answers ['1/2', 'B'], error None

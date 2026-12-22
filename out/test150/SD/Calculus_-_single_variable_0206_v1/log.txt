@@ -1,248 +1,133 @@
-# Rewriting an Exponential Curve as a Shifted Cosh Curve
+# Finding the Minimum by Rewriting an Exponential Curve
 
 ## What you will learn
 
-- You will be able to sketch an exponential curve and mark its minimum.
-- You will be able to match exponential coefficients to a shifted hyperbolic cosine.
-- You will be able to use that form to identify the minimum.
+- You will be able to use a graph to estimate where a curve reaches its minimum.
+- You will be able to rewrite a sum of exponentials as a shifted hyperbolic cosine.
+- You will be able to use that form to identify the exact minimum.
 
-This skill is useful when a complicated-looking function can be understood more easily by recognizing its familiar shape.
+These skills help connect a graph’s shape to an algebraic form, so you can use algebra to confirm what you see visually.
 
 ## The big idea
 
-When you walk the same number of steps left or right from a meeting spot, you are equally far from it. If you are 5 steps away in either direction, you are 5 steps either way.
+A valley on a path has a lowest point at its center, and equal distances left and right give matching heights. If the center is 2 steps along the path, then 1 step to either side is the same distance from it.
 
-The meeting spot corresponds to the center of the shifted curve, where $x=c$. The symmetry of the curve is expressed by $A\cosh(x-c)$.
-
-The walking story explains the shifted center and symmetry, but not how to calculate $A$ and $c$.
+- Displacement from the valley center = $x-c$
+- The curve’s shape around that center = $\cosh(x-c)$
+- The story explains the location of the minimum, not the vertical scale factor $A$.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Sketch the curve and mark its minimum candidate. | $y=5e^x+4e^{-x}$ |
-| 2 | Match the two exponential coefficients. | $\dfrac{A}{2}e^{-c}=5,\quad \dfrac{A}{2}e^c=4$ |
-| 3 | Calculate the scale and horizontal shift, then check the rewrite. | $A=4\sqrt{5},\quad c=\dfrac{1}{2}\ln\!\left(\dfrac{4}{5}\right)$ |
-| 4 | Use the shifted center to identify the minimum. | $x=c,\quad y=A$ |
+| 1 | Plot the curve and estimate its minimum. | $y=5e^x+4e^{-x}$ |
+| 2 | Match the exponential coefficients to find the shifted-cosh form. | $A\cosh(x-c)=\frac{A}{2}e^{-c}e^x+\frac{A}{2}e^ce^{-x}$ |
+| 3 | Use the valley center to find the exact minimum. | $\cosh(x-c)\geq 1$ |
 
-## Step 1: Sketch the curve
+## Step 1: Estimate the minimum from a graph
 
-The plot shows the given function on the requested viewing window. The marked point is its minimum candidate; the algebraic steps will confirm it.
+We will first sample the curve on a fine grid to get an approximate minimum. Then we will plot the curve on the requested viewing window and mark that estimate.
 
 ```sage
-var('x A c')
 def show_step(label, *values):
     display(Markdown(label))
     for value in values:
         display(Math(latex(value)))
-show_step(r"Symbol used", x)
+var('x')
+f = 5*exp(x) + 4*exp(-x)
+show_step(r"\text{Curve to graph}", f)
 ```
 
 ```sage
-c_val = log(QQ(4)/5)/2
-A_val = sqrt(4*5*4)
-g = plot(5*exp(x) + 4*exp(-x), (x, -3, 3), ymin=0, ymax=20, color='blue')
-g += point((c_val, A_val), color='red', size=45)
-g += text(r"$(c,A)$", (float(c_val) + 0.3, float(A_val) + 1), color='red')
+xs = [RR(-3) + RR(6)*k/600 for k in range(601)]
+ys = [5*u.exp() + 4*(-u).exp() for u in xs]
+j = min(range(len(ys)), key=lambda k: ys[k])
+x_est, y_est = xs[j], ys[j]
+show_step(r"\text{Grid estimate for }x_{\min}", x_est)
+```
+
+```sage
+g = plot(f, (x, -3, 3), ymin=0, ymax=20)
+g += point((x_est, y_est), color="red", size=40)
+g += text(r"$\mathrm{minimum}$", (x_est + 0.25, y_est + 1.1), color="red")
+g += text(r"$y=5e^x+4e^{-x}$", (-1.0, 16), color="blue")
 g.axes_labels([r"$x$", r"$y$"])
 g.show()
 ```
 
-Look for the lowest point of the curve. It appears slightly to the left of $x=0$.
+Look for the lowest point marked on the curve. The plot shows that the minimum is slightly to the left of $x=0$.
 
-## Step 2: Match the exponential coefficients
+## Step 2: Match the coefficients
 
-Using $\cosh(u)=\dfrac{e^u+e^{-u}}{2}$, expand $A\cosh(x-c)$. Its coefficient of $e^x$ is $\dfrac{A}{2}e^{-c}$, and its coefficient of $e^{-x}$ is $\dfrac{A}{2}e^c$. Matching these to the original function gives:
+Use the identity
+$$
+\cosh(u)=\frac{e^u+e^{-u}}{2}.
+$$
+Then
+$$
+A\cosh(x-c)=\frac{A}{2}e^{-c}e^x+\frac{A}{2}e^ce^{-x}.
+$$
+To match the given curve, the coefficient of $e^x$ must be $5$, and the coefficient of $e^{-x}$ must be $4$.
 
 ```sage
-positive_coefficient = A/2*exp(-c)
-negative_coefficient = A/2*exp(c)
-show_step(r"Match the coefficients of $e^x$ and $e^{-x}$", positive_coefficient == 5, negative_coefficient == 4)
+var('A c')
+eq_x = (A/2)*exp(-c) == 5
+eq_negx = (A/2)*exp(c) == 4
+show_step(r"\text{Match the coefficients of }e^x\text{ and }e^{-x}", eq_x, eq_negx)
 ```
 
-## Step 3: Calculate the scale and shift
+## Step 3: Find the shift, scale, and minimum
 
-Dividing the coefficient equations gives $e^{2c}=\dfrac{4}{5}$, which determines $c$. Multiplying them gives $\dfrac{A^2}{4}=20$; since the scale must be positive, this determines $A$.
+Multiplying the coefficient equations gives an equation for $A$. Dividing the second equation by the first gives an equation for $c$. Since the curve has positive scale, take the positive value of $A$.
 
 ```sage
-show_step(r"Divide the coefficient equations", exp(2*c) == QQ(4)/5, c == c_val)
-show_step(r"Multiply the coefficient equations", A^2 == 80, A == A_val)
+product_relation = (A/2)^2 == 5*4
+ratio_relation = exp(2*c) == QQ(4)/5
+show_step(r"\text{Multiply and divide the coefficient equations}", product_relation, ratio_relation)
+A_value = 2*sqrt(5*4)
+c_value = ln(QQ(4)/5)/2
+show_step(r"\text{Scale }A", A_value)
+show_step(r"\text{Shift }c", c_value)
 ```
 
-The resulting values are:
+The shifted-cosh form has its minimum when $x-c=0$, because $\cosh(u)\geq 1$, with equality at $u=0$. The shift lies in the requested interval, so it gives the minimum on that interval as well.
 
 ```sage
-show_step(r"Scale $A$", A_val)
-show_step(r"Shift $c$", c_val)
-show_step(r"Shift $c$ approximately", c_val.n(digits=6))
+min_x = c_value
+min_y = A_value
+show_step(r"\text{Minimum location }x_{\min}", min_x)
+show_step(r"\text{Minimum value }y_{\min}", min_y)
 ```
 
-Now check the rewritten expression against the original. The simplified difference should be zero.
+The exact shift also gives a numerical value to compare with the plot estimate.
 
 ```sage
-difference = (5*exp(x) + 4*exp(-x) - A_val*cosh(x - c_val)).simplify_full()
-show_step(r"Check the identity", difference)
-```
-
-So the function has the form $y=A\cosh(x-c)$, with the calculated scale and shift.
-
-## Step 4: Find the minimum
-
-The curve $\cosh(u)$ has its minimum when $u=0$. Here $u=x-c$, so the minimum occurs at $x=c$, and its height is $A$.
-
-```sage
-show_step(r"Minimum location $x$", c_val)
-show_step(r"Minimum location $x$ approximately", c_val.n(digits=6))
-show_step(r"Minimum value $y$", A_val)
-```
-
-This confirms that the marked point is the minimum. The shifted form also explains why the graph has the same general shape as $\cosh(x)$, but with its center moved to $x=c$ and its height scaled by $A$.
-
-```sage
-ANSWERS = [c_val.n(digits=6), A_val, c_val]
-FINAL_ANSWER = [c_val.n(digits=6), A_val, c_val]
-show_step(r"Blank (1): approximate minimum location", ANSWERS[0])
-show_step(r"Blank (2): scale $A$", ANSWERS[1])
-show_step(r"Blank (3): shift $c$", ANSWERS[2])
+show_step(r"\text{Numerical value of }c", c_value.n(digits=6))
 ```
 
 ## Summary
 
-The minimum occurs at approximately $x=-0.111572$. The rewritten function has $A=4\sqrt{5}$ and $c=\dfrac{1}{2}\ln\!\left(\dfrac{4}{5}\right)$.
+The graph and the algebra agree: the minimum is slightly left of zero. The exact form is $y=4\sqrt{5}\cosh\!\left(x-\frac{1}{2}\ln\!\left(\frac{4}{5}\right)\right)$.
+
+- Minimum location: $x=\frac{1}{2}\ln\!\left(\frac{4}{5}\right)\approx -0.111572$.
+- Scale factor: $A=4\sqrt{5}$.
+- Shift: $c=\frac{1}{2}\ln\!\left(\frac{4}{5}\right)$.
+- Minimum value: $4\sqrt{5}$, attained at $x=c$.
 
 ### What you learned
 
-- You can sketch the given exponential function and mark its minimum.
-- You can match coefficients to rewrite the function as $A\cosh(x-c)$.
-- You can read the minimum location from the shift $c$.
-- You can read the minimum height from the scale $A$.
+- You can use a graph to estimate a minimum before finding it exactly.
+- You can match exponential coefficients to rewrite a curve as a shifted hyperbolic cosine.
+- The shift gives the minimum location, and the positive scale gives the minimum value.
 
 ### Watch out for
 
-When matching coefficients, the coefficient of $e^x$ is $\dfrac{A}{2}e^{-c}$, while the coefficient of $e^{-x}$ is $\dfrac{A}{2}e^c$. Reversing these signs gives the wrong shift.
-# Rewriting an Exponential Curve as a Shifted Cosh Curve
-
-## What you will learn
-
-- You will be able to sketch an exponential curve and mark its minimum.
-- You will be able to match exponential coefficients to a shifted hyperbolic cosine.
-- You will be able to use that form to identify the minimum.
-
-Recognizing a familiar curve shape can make it easier to understand where a function reaches its minimum and how its graph is positioned.
-
-## The big idea
-
-When you walk the same number of steps left or right from a meeting spot, you are equally far from it. If you are 5 steps away in either direction, you are 5 steps either way.
-
-The meeting spot corresponds to the center of the shifted curve, $x=c$. The curve’s symmetry is expressed by $A\cosh(x-c)$.
-
-The walking story explains the shifted center and symmetry, but not how to calculate $A$ and $c$.
-
-## Approach
-
-| Step | What we do (plain words) | In math (LaTeX) |
-|---|---|---|
-| 1 | Sketch the given curve and mark the minimum candidate. | $y=5e^x+4e^{-x}$ |
-| 2 | Match the coefficients of the exponentials. | $\dfrac{A}{2}e^{-c}=5,\quad \dfrac{A}{2}e^c=4$ |
-| 3 | Calculate the scale and horizontal shift, then check the rewrite. | $A=4\sqrt{5},\quad c=\dfrac{1}{2}\ln\!\left(\dfrac{4}{5}\right)$ |
-| 4 | Use the meeting spot as the minimum location. | $x=c,\quad y=A$ |
-
-## Step 1: Sketch the curve
-
-The plot shows the given function on the requested viewing window. The marked point is its minimum candidate; the algebraic steps will confirm it.
+The coefficient of $e^x$ is $\frac{A}{2}e^{-c}$, while the coefficient of $e^{-x}$ is $\frac{A}{2}e^c$. Reversing these when dividing the equations gives the wrong sign for $c$.
 
 ```sage
-var('x A c')
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-coefficient_ratio = QQ(4)/5
-coefficient_product = 4*5*4
-c_val = log(coefficient_ratio)/2
-A_val = sqrt(coefficient_product)
-show_step(r"Symbols used", x, A, c)
+ANSWERS = [c_value.n(digits=6), A_value, c_value]
+FINAL_ANSWER = {'value': min_y, 'points': [min_x]}
+show_step(r"\text{Answers in blank order}", *ANSWERS)
 ```
 
-```sage
-g = plot(5*exp(x) + 4*exp(-x), (x, -3, 3), ymin=0, ymax=20, color='blue')
-g += point((c_val, A_val), color='red', size=45)
-g += text(r"$(c,A)$", (float(c_val) + 0.3, float(A_val) + 1), color='red')
-g.axes_labels([r"$x$", r"$y$"])
-g.show()
-```
-
-Look for the lowest point of the curve. It appears slightly to the left of $x=0$.
-
-## Step 2: Match the exponential coefficients
-
-Using $\cosh(u)=\dfrac{e^u+e^{-u}}{2}$, expand $A\cosh(x-c)$. The coefficient of $e^x$ is $\dfrac{A}{2}e^{-c}$, and the coefficient of $e^{-x}$ is $\dfrac{A}{2}e^c$. Match these with the coefficients in the given function.
-
-```sage
-positive_coefficient = A/2*exp(-c)
-negative_coefficient = A/2*exp(c)
-show_step(r"Match the coefficients of $e^x$ and $e^{-x}$", positive_coefficient == 5, negative_coefficient == 4)
-```
-
-## Step 3: Calculate the scale and shift
-
-Dividing the coefficient equations gives $e^{2c}=\dfrac{4}{5}$. Multiplying them gives $A^2=4\cdot 5\cdot 4$; since $A$ is positive, this determines the scale.
-
-```sage
-show_step(r"Divide the coefficient equations", exp(2*c) == coefficient_ratio, c == c_val)
-show_step(r"Multiply the coefficient equations", A^2 == coefficient_product, A == A_val)
-```
-
-The values are:
-
-```sage
-show_step(r"Scale $A$", A_val)
-show_step(r"Shift $c$", c_val)
-show_step(r"Shift $c$ approximately", c_val.n(digits=6))
-```
-
-Now check the rewritten expression against the original. A difference of zero confirms the identity.
-
-```sage
-difference = (5*exp(x) + 4*exp(-x) - A_val*cosh(x - c_val)).simplify_full()
-show_step(r"Difference between the two expressions", difference)
-```
-
-Thus, the original function is $A\cosh(x-c)$ with the calculated values of $A$ and $c$.
-
-## Step 4: Find the minimum
-
-The minimum of $\cosh(u)$ occurs at $u=0$. Here $u=x-c$, so the minimum occurs at $x=c$ and has height $A$.
-
-```sage
-show_step(r"Minimum location $x$", c_val)
-show_step(r"Minimum location $x$ approximately", c_val.n(digits=6))
-show_step(r"Minimum value $y$", A_val)
-```
-
-This confirms the marked point is the minimum. The shifted form also explains why the graph has the same general shape as $\cosh(x)$, but its center is at $x=c$ and its height is scaled by $A$.
-
-```sage
-ANSWERS = [c_val.n(digits=6), A_val, c_val]
-FINAL_ANSWER = [(A_val, c_val)]
-show_step(r"Blank (1): approximate minimum location", ANSWERS[0])
-show_step(r"Blank (2): scale $A$", ANSWERS[1])
-show_step(r"Blank (3): shift $c$", ANSWERS[2])
-```
-
-## Summary
-
-The approximate minimum location is $x=-0.111572$. The function can be written with $A=4\sqrt{5}$ and $c=\dfrac{1}{2}\ln\!\left(\dfrac{4}{5}\right)$.
-
-### What you learned
-
-- You can sketch the given exponential function and mark its minimum.
-- You can match coefficients to rewrite the function as $A\cosh(x-c)$.
-- You can read the minimum location from the shift $c$.
-- You can read the minimum height from the scale $A$.
-
-### Watch out for
-
-When expanding $A\cosh(x-c)$, the coefficient of $e^x$ contains $e^{-c}$, while the coefficient of $e^{-x}$ contains $e^c$. Reversing these signs gives the wrong shift.
-
-repair: accepted, verifier verified, answers ['-0.111572', '4*sqrt(5)', '1/2*log(4/5)'], error None
+repair: accepted, verifier unverifiable, answers ['-0.111572', '4*sqrt(5)', '1/2*log(4/5)'], error None

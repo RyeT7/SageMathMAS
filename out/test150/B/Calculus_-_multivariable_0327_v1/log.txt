@@ -2,120 +2,151 @@
 
 ## What you will learn
 
-- You will be able to reduce a constrained cost problem to one variable.
-- You will be able to find and verify the least-cost production split.
-- You will be able to use a derivative to estimate how a minimum cost changes when a quota changes.
+- You will be able to use a fixed total to reduce a two-variable problem to one variable.
+- You will be able to find and check a minimum using derivatives.
+- You will be able to estimate how a minimum cost changes when a quota changes.
 
-These skills help companies compare production plans and estimate the cost of changing a target.
+These skills are useful whenever a total is fixed but you can choose how to divide it between two options.
 
 ## The big idea
 
-Imagine a bakery has a fixed order to fill using two ovens. For a 4-item order, sending 2 items through each oven is an even split. The cheapest split is found by comparing choices that still fill the same order.
+When you pack a fixed order into two crates, choosing how many items go in one crate determines how many go in the other. For example, if there are $22$ items total and $8$ go in one crate, then $14$ go in the other.
 
-- Fixed order = $x+y=22$
-- Cheapest split = minimizing $C=6x^2+3xy+6y^2+900$ subject to $x+y=22$
+The number in the first crate corresponds to $x$, and the number in the second to $y$. The fixed total gives $x+y=22$, or $y=22-x$.
 
-This story does not cover how to estimate the cost change when the order size changes.
+This story explains the fixed-total constraint, but it does not describe how the company's cost is calculated.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Replace one production amount using the fixed quota. | $y=22-x$ |
-| 2 | Find the cheapest split. | Minimize $C(x,22-x)$ |
-| 3 | Evaluate the minimum for the quota of $22$ and view it on a graph. | $C_{\min}(22)$ |
-| 4 | Use the rate of change of minimum cost to estimate the effect of a quota change. | $C_{\min}'(22)\Delta n$ |
+| 1 | One crate fixes the other: reduce the cost to one variable. | $y=22-x$ |
+| 2 | Find the minimum and check that it is a true minimum. | $C(x,22-x)$ |
+| 3 | Evaluate the minimum at the quota of $22$. | $G(22)$ |
+| 4 | Use the rate of change to estimate the effect of a one-unit quota change. | $G'(22)$ |
+
+First, set up the symbols and display helper used to show Sage results as rendered mathematics.
+
+```sage
+var('x y q')
+def show_step(label,*values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Symbols ready", x)
+```
+
+The next helpers isolate a variable in a linear relation and scale a relation while handling inequality signs correctly.
+
+```sage
+import operator
+reverse = {operator.lt:operator.gt, operator.le:operator.ge, operator.gt:operator.lt, operator.ge:operator.le}
+def isolate(rel,z):
+    e=(rel.lhs()-rel.rhs()).expand(); a=e.coefficient(z); b=e.subs({z:0}); t=-b/a; op=rel.operator()
+    if op==operator.eq: return [z==t]
+    return [op(z,t) if a.is_positive() else reverse[op](z,t)]
+show_step(r"Isolation helper check", x)
+```
+
+```sage
+def scale(rel,c):
+    op=rel.operator(); lhs=c*rel.lhs(); rhs=c*rel.rhs()
+    if op==operator.eq: return lhs==rhs
+    return [op(lhs,rhs) if c>0 else reverse[op](lhs,rhs)]
+show_step(r"Scaling helper check", x)
+```
 
 ## Step 1: Reduce the cost to one variable
 
-For a quota of $n$ items, the equation $x+y=n$ gives $y=n-x$. Substituting this into the cost function lets us study cost as a function of $x$ alone.
+Use the quota to replace $y$ with $q-y$; writing the total as $q$ will also let us study nearby quotas later. The cost function then depends on just one production quantity and the quota.
 
 ```sage
-var("x y n")
-C = 6*x^2 + 3*x*y + 6*y^2 + 900
-show_step(r"Original cost function", C)
+cost = 6*x^2 + 3*x*y + 6*y^2 + 900
+F = cost.subs({x:q-y}).expand()
+show_step(r"Original cost", cost)
+show_step(r"After using $x=q-y$", F)
 ```
 
+## Step 2: Find the minimum split
+
+Differentiate the reduced cost with respect to $y$ and set the derivative equal to zero. A positive second derivative confirms that this stationary point is a minimum.
+
 ```sage
-g = expand(C.subs(y=n-x))
-show_step(r"Cost after using $y=n-x$", g)
+dF = diff(F,y)
+lines = isolate(dF==0,y)
+y_opt = lines[-1].rhs()
+x_opt = q-y_opt
+curvature = diff(F,y,2)
+show_step(r"Derivative, stationary value of $y$, value of $x$, and second derivative", dF, *lines, x_opt, curvature)
 ```
 
-## Step 2: Find the cheapest split
-
-Differentiate the reduced cost and set the derivative equal to zero. The quadratic coefficient is positive, so this stationary split gives the minimum.
+The result says the minimum occurs when the production is split equally. For quota $22$, compute the quantities and the corresponding cost.
 
 ```sage
-d_eq = diff(g, x) == 0
-lines = isolate(d_eq, x)
-x_star = lines[-1].rhs()
-y_star = (n-x).subs(x=x_star)
-g_min = g.subs(x=x_star).factor()
-show_step(r"Differentiate and isolate $x$", d_eq, *lines)
-show_step(r"Cheapest split and quadratic coefficient", x_star, y_star, g.coefficient(x, 2))
+q0 = 22
+x22 = x_opt.subs({q:q0})
+y22 = y_opt.subs({q:q0})
+minimum_cost = cost.subs({x:x22,y:y22})
+show_step(r"Optimal quantity of the first item", x22)
+show_step(r"Optimal quantity of the second item", y22)
+show_step(r"Minimum cost at quota $22$", minimum_cost)
 ```
 
-The displayed split is for a general quota $n$. Next, substitute the given quota to find the minimum cost and the production amounts.
-
-## Step 3: Evaluate the minimum for a quota of $22$
-
-The graph shows the cost along the quota constraint, with the minimum marked. Look for the lowest point on the curve.
+The figure shows the quota line and the cost contour through the minimum. Look for where the contour just touches the quota line; the marked point is the minimum-cost production mix.
 
 ```sage
-x22 = x_star.subs(n=22)
-y22 = y_star.subs(n=22)
-minimum_22 = g_min.subs(n=22)
-show_step(r"Production amounts and minimum cost for quota $22$", x22, y22, minimum_22)
+contour = implicit_plot(cost-minimum_cost,(x,0,22),(y,0,22),color="blue",linewidth=2)
+quota_plot = plot(22-x,(x,0,22),color="black",linewidth=2)
+mark = point((x22,y22),color="red",size=40) + text(r"$\mathrm{minimum}$",(x22+1,y22))
+g = contour + quota_plot + mark + text(r"$x+y=22$",(3,19)) + text(r"$C=C_{\min}$",(14,15))
+g.axes_labels([r"$x$",r"$y$"])
+g.show()
 ```
 
+## Step 3: Estimate the effect of changing the quota
+
+Substitute the equal split into the cost function to get the minimum cost as a function of the quota. Its derivative gives the approximate cost change per additional item near quota $22$.
+
 ```sage
-curve = plot(g.subs(n=22), (x, 0, 22), color="navy")
-mark = point((x22, minimum_22), color="red", size=45)
-label = text(r"$\mathrm{minimum}$", (x22, minimum_22 + 100), color="red")
-fig = curve + mark + label
-fig.axes_labels([r"$x$", r"$C(x,22-x)$"])
-fig.show()
+G = cost.subs({x:q/2,y:q/2}).simplify_full()
+marginal = diff(G,q)
+rate22 = marginal.subs({q:q0})
+raise_est = rate22*(23-q0)
+lower_savings = rate22*(q0-21)
+show_step(r"Minimum cost as a function of the quota", G)
+show_step(r"Rate of change at quota $22$", marginal, rate22)
+show_step(r"Estimated extra cost for quota $23$", raise_est)
+show_step(r"Estimated savings for quota $21$", lower_savings)
 ```
 
-The marked point is the least-cost split for the quota. Its coordinates correspond to the production amount $x$ and the cost.
-
-## Step 4: Estimate the cost change for a different quota
-
-Let $V(n)$ be the minimum cost for quota $n$. Near $n=22$, a small quota change has estimated cost change
-$$
-\Delta V \approx V'(22)\Delta n.
-$$
-Raising the quota by one has $\Delta n=1$; lowering it by one has $\Delta n=-1$. A negative cost change means a saving.
+These are estimates from the local rate of change. For comparison, compute the exact changes between the minimum costs at the three integer quotas.
 
 ```sage
-V = g_min
-Vprime = diff(V, n)
-marginal = Vprime.subs(n=22)
-raised_est = marginal*1
-lowered_change = marginal*(-1)
-savings_est = -lowered_change
-show_step(r"Minimum-cost function and its rate of change", V, Vprime)
-show_step(r"Estimated added cost and estimated savings", raised_est, savings_est)
+cost23 = G.subs({q:23})
+cost21 = G.subs({q:21})
+exact_increase = cost23-minimum_cost
+exact_savings = minimum_cost-cost21
+show_step(r"Exact increase from quota $22$ to quota $23$", exact_increase)
+show_step(r"Exact savings from quota $22$ to quota $21$", exact_savings)
 ```
 
 ## Summary
 
-For the quota of $22$, the minimum cost is $\frac{3615}{2}$ dollars, attained when $(x,y)=(11,11)$. The estimated additional cost for raising the quota to $23$ is $165$ dollars, and the estimated savings for lowering it to $21$ is $165$ dollars.
+For quota $22$, the minimum cost is $\$2715$, attained by producing $11$ units of each item. The marginal estimate is an additional $\$165$ if the quota rises to $23$, or a saving of $\$165$ if it falls to $21$. The exact one-unit changes are an increase of $\$168.75$ and a saving of $\$161.25$, respectively.
 
 ### What you learned
 
-- Substituting the quota equation reduces a two-variable cost problem to one variable.
-- A positive quadratic coefficient confirms that the stationary point is a minimum.
-- The minimum-cost function’s derivative estimates the effect of a small quota change.
+- A fixed total lets you express one production quantity in terms of the other.
+- The derivative and positive second derivative identify and check the minimum.
+- Differentiating the minimized cost function gives a local estimate for a quota change.
 
 ### Watch out for
 
-A lowered quota produces a negative change in cost; report its positive magnitude as the savings.
+A derivative gives a local estimate, not necessarily the exact change over a full unit. Also, use the derivative of the minimized cost function with respect to the quota, rather than changing one production quantity while ignoring the quota constraint.
 
 ```sage
-ANSWERS = [minimum_22, (raised_est, savings_est)]
-FINAL_ANSWER = {'value': minimum_22, 'points': [(x22, y22)]}
-show_step(r"Final answers: minimum cost; estimates for raising and lowering the quota", ANSWERS[0], ANSWERS[1])
+ANSWERS = [minimum_cost, [raise_est, lower_savings]]
+show_step(r"Minimum cost; estimated increase and savings", *ANSWERS)
 ```
 
-baseline: accepted, verifier unverifiable, answers ['2715', '(165, 165)'], error None
+baseline: rejected, verifier unverifiable, answers None, error the notebook did not run to the end: RuntimeError: error in line(): option 'linewidth' not valid

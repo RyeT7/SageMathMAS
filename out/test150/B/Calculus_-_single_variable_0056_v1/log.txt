@@ -2,119 +2,118 @@
 
 ## What you will learn
 
-- You will be able to divide polynomials by matching leading terms and subtracting.
-- You will be able to identify the quotient and remainder in a rational function.
-- You will be able to use the remainder term to check for a slant asymptote.
+- You will be able to use polynomial long division to find a quotient and a remainder.
+- You will be able to use the remainder to check whether a straight line is a slant asymptote.
+- You will be able to use SageMath to display the division and visualize the result.
 
-This skill helps you understand how a rational function behaves far from the origin, not just how to simplify its expression.
+These skills help turn a complicated rational function into a simpler line plus a correction that can be studied.
 
 ## The big idea
 
-A cyclist follows a straight painted lane while drifting sideways by less and less. A drift of $3$ centimeters is noticeable, while a drift of $0.3$ centimeters is much smaller.
+At a busy shop, an extra charge can grow as more orders arrive, but it is spread across a total that grows much faster. For example, six dollars shared by two orders is three dollars each; shared by one hundred orders it is six cents each.
 
-The cyclist’s sideways drift $=\dfrac{R(x)}{2x^2+5}$, the difference between $f(x)$ and the line $y=Q(x)$.  
-The painted lane $=y=Q(x)$, the line that the graph approaches.  
-This story does not explain how long division finds $Q(x)$ and $R(x)$.
+- The extra amount compared with the growing total = $\dfrac{2x+5}{2x^2+5}$, the difference between $f(x)$ and $x-7$.
+- The line the graph approaches = $y=x-7$.
 
-## Approach
+The shop story does not explain how to find the quotient and remainder by long division.
+
+## The approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Match the leading terms and subtract. | $\dfrac{2x^3}{2x^2}=x$ |
-| 2 | Cancel the next leading term and subtract again. | $\dfrac{-12x^2}{2x^2}=-6$ |
-| 3 | Assemble the quotient and remainder, then check the division identity. | $f(x)=Q(x)+\dfrac{R(x)}{2x^2+5}$ |
-| 4 | Does the cyclist’s drift disappear? Check both ends and identify the line. | $\displaystyle\lim_{x\to\pm\infty}\dfrac{R(x)}{2x^2+5}$ |
+| 1 | Find the first quotient term and subtract its product. | Divide leading terms in $\dfrac{2x^3-14x^2+7x-30}{2x^2+5}$. |
+| 2 | Find the next quotient term and subtract its product. | Divide leading terms in $\dfrac{-14x^2+2x-30}{2x^2+5}$. |
+| 3 | Assemble the quotient, remainder, and division identity. | $f(x)=Q(x)+\dfrac{R(x)}{2x^2+5}$. |
+| 4 | Does the extra fade away? Check the remainder fraction at both ends. | $\displaystyle\lim_{x\to\pm\infty}\dfrac{R(x)}{2x^2+5}$. |
 
-## Step 1: Set up the expressions
+### Set up SageMath
 
-We will keep the numerator and denominator as separate expressions so we can perform the division directly.
+We will use a small helper to display each result as rendered mathematics.
 
 ```sage
-var('x')
+x = var('x')
 def show_step(label, *values):
     display(Markdown(label))
     for value in values:
         display(Math(latex(value)))
-show_step(r"Setup: declare the variable", x)
+show_step(r"Working symbol", x)
 ```
 
+## Step 1: Find the first quotient term
+
+Divide the leading term of the numerator by the leading term of the denominator. Multiply that result by the denominator, then subtract.
+
 ```sage
-num = 2*x^3 - 14*x^2 + 7*x - 30
-den = 2*x^2 + 5
-show_step(r"Name the numerator and denominator", num, den)
+numerator_expr = 2*x^3 - 14*x^2 + 7*x - 30
+denominator_expr = 2*x^2 + 5
+q1 = numerator_expr.coefficient(x, 3) / denominator_expr.coefficient(x, 2) * x
+product1 = q1 * denominator_expr
+remainder1 = numerator_expr - product1
+show_step(r"First long-division move", q1, product1, remainder1)
 ```
 
-## Step 2: Find the first quotient term
+## Step 2: Find the next quotient term
 
-Divide the leading term of the numerator by the leading term of the denominator. Subtract the resulting multiple of the denominator to get the new expression to divide.
+Now divide the leading term of the new remainder by the leading term of the denominator. Subtract this second product to find the final remainder.
 
 ```sage
-q1 = x
-rem1 = num - q1*den
-show_step(r"First quotient term and subtraction", q1, rem1)
+q2 = remainder1.coefficient(x, 2) / denominator_expr.coefficient(x, 2)
+product2 = q2 * denominator_expr
+remainder2 = remainder1 - product2
+show_step(r"Second long-division move", q2, product2, remainder2)
 ```
 
-## Step 3: Find the next quotient term
+## Step 3: Assemble the division identity
 
-Use the leading term of the new expression to find the next quotient term. Subtract that multiple of the denominator, then combine the quotient terms and check the division identity.
+Combine the two quotient terms. The result gives the quotient and remainder in the division identity.
 
 ```sage
-q2 = -6
-rem2 = rem1 - q2*den
-show_step(r"Next quotient term and subtraction", q2, rem2)
+q = q1 + q2
+r = remainder2
+f_expr = numerator_expr / denominator_expr
+show_step(r"Assemble the quotient, remainder, and identity", q, r, f_expr, q + r / denominator_expr)
 ```
 
-```sage
-Q = q1 + q2
-R = rem2
-check = expand(Q*den + R)
-show_step(r"Assemble the quotient and remainder", Q, R, check)
-```
-
-The check shows that putting the quotient and remainder back together reproduces the original numerator.
-
-## Step 4: Check the remainder term and view the graph
-
-The difference between the function and the quotient line is the remainder divided by the original denominator. Check that this difference tends to zero as $x$ goes to either end of the real line.
+The first figure compares the original function with the line given by the quotient. The red marker highlights a point on that line.
 
 ```sage
-f = num/den
-gap = R/den
-lim_pos = limit(gap, x=oo)
-lim_neg = limit(gap, x=-oo)
-show_step(r"Remainder term at positive and negative infinity", lim_pos, lim_neg)
-```
-
-A zero limiting gap means that the graph approaches the quotient line at both ends. In the figure, look for the red line and the blue curve approaching it; the red marker identifies a point on the line.
-
-```sage
-g = plot(f, (x, -10, 10), color="blue") + plot(Q, (x, -10, 10), color="red", thickness=2)
-g += point((4, Q.subs(x=4)), color="red", size=35)
-g += text(r"$y=x-6$", (3, -1), color="red")
+g = plot(f_expr, (x, -8, 10), color="blue", legend_label=r"$f(x)$") + plot(q, (x, -8, 10), color="orange", legend_label=r"$y=" + latex(q) + r"$")
+g += point((0, q.subs(x=0)), color="red", size=35, legend_label=r"$Q(0)$ on asymptote")
 g.axes_labels([r"$x$", r"$y$"])
 g.show()
 ```
 
-The graph shows the blue curve getting close to the red line toward both ends of the displayed interval. The red marker lies on the line $y=Q(x)$.
+The graph shows the function getting close to the quotient line toward both ends of the displayed interval. The remainder fraction explains why that happens.
+
+## Step 4: Check the remainder fraction at both ends
+
+For the quotient line to be a slant asymptote, the difference between the function and that line must tend to zero. Evaluate the remainder fraction as $x$ tends to positive and negative infinity.
+
+```sage
+limit_pos = limit(r / denominator_expr, x=oo)
+limit_neg = limit(r / denominator_expr, x=-oo)
+show_step(r"Remainder-fraction limits", limit_pos, limit_neg)
+```
+
+Both limits are zero, so the graph approaches the quotient line at both ends.
 
 ## Summary
 
-The quotient is $Q(x)=x-6$, the remainder is $R(x)=2x$, and the slant asymptote is $y=x-6$. The remainder term has limit $0$ as $x\to\pm\infty$.
+The quotient is $Q(x)=x-7$, and the remainder is $R(x)=2x+5$. The slant asymptote is $y=x-7$, because the remainder fraction tends to $0$ as $x\to\pm\infty$.
 
 ### What you learned
 
-- Polynomial long division finds the quotient by repeatedly matching leading terms and subtracting.
-- The remainder is what is left after the quotient terms have been found.
-- When the remainder term tends to zero, the quotient gives the slant asymptote.
-- The graph can illustrate how the function approaches that line.
+- Long division gives a quotient and a remainder.
+- The division identity writes the rational function as a polynomial plus a remainder fraction.
+- A remainder fraction that tends to zero shows that the quotient line is a slant asymptote.
 
 ### Watch out for
 
-The remainder itself is not zero: here, $R(x)=2x$. It is the fraction $\dfrac{R(x)}{2x^2+5}$ that tends to zero.
+The slant asymptote is the quotient line, not the remainder. The remainder fraction is the part that must tend to zero.
 
 ```sage
-ANSWERS = [Q, R, Q, lim_pos]
-show_step(r"Final answers in blank order", *ANSWERS)
+ANSWERS = [q, r, q, limit_pos]
+show_step(r"Answers in blank order", *ANSWERS)
 ```
 
-baseline: accepted, verifier unverifiable, answers ['x - 6', '2*x^3 - (2*x^2 + 5)*x - 2*x^2 + 7*x', 'x - 6', '-1'], error None
+baseline: accepted, verifier unverifiable, answers ['-7', '2*x^3 + (2*x^2 + 5)*(x + 7) - (2*x^2 + 5)*x - 14*x^2 + 7*x - 30', '-7', '+Infinity'], error None

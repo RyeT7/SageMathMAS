@@ -1,109 +1,90 @@
-# Solving a Separable Differential Equation in SageMath
+# Solving a Separable Differential Equation
 
 ## What you will learn
 
 - You will be able to separate the variables in a differential equation.
-- You will be able to integrate both sides and use an initial value to find the constant.
-- You will be able to check and graph the resulting solution in SageMath.
+- You will be able to integrate both sides and use an initial value.
+- You will be able to check a solution with SageMath and visualize it.
 
-This skill is useful when a quantity changes at a rate that depends on both its current amount and another variable.
+This skill is useful for modeling quantities whose rate of change depends on their current amount.
 
 ## The big idea
 
-A savings app can add money faster when the balance is larger, while its growth setting changes during the day. If the balance is \$5 and the current setting is 2, it adds \$10 per time unit.
+When a phone app has more active users, it can gain new users faster. For example, gaining $3$ users per hour from each of $20$ active users gives a larger growth rate than gaining $3$ users per hour from each of $5$ active users.
 
-- Balance = $y(x)$; time = $x$.
-- Growth setting = $x^6$, so the rate rule is $y'=x^6y$.
+Current amount = $y$; its contribution to the rate appears as the factor $y$ in $x^6y$.
 
-The story does not explain how the starting balance determines the constant in the solution.
+Growth rate = $\frac{dy}{dx}=x^6y$.
+
+The story captures how the rate depends on $y$, but not how the factor $x^6$ changes with $x$.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Left or right of the shop? Separate the variables so each variable is on its own side. | $\dfrac{y'}{y}=x^6$ |
-| 2 | Integrate both sides, then rewrite to get $y$. | $\ln y=\int x^6\,dx+C$ |
-| 3 | Use the given point to determine the constant. | $y(1)=5$ |
-| 4 | Check the equation and initial value, then graph the solution. | $y'=x^6y$ and $y(1)=5$ |
+| 1 | Current amount on one side: separate the $y$ factor from the $x$ factor. | $\frac{1}{y}\frac{dy}{dx}=x^6$ |
+| 2 | Integrate both sides, using the chain rule on the left. | $\ln(y)=\frac{x^7}{7}+C$ |
+| 3 | Use the given point to determine the constant, then write the solution. | $y(1)=5$ |
+| 4 | Check the solution and compare it with the differential equation’s slope field. | $y'=x^6y$ |
 
 ## Step 1: Separate the variables
 
-Dividing by $y$ puts the dependent variable on the left and the independent variable on the right. This division is valid for the solution through the given point, since that solution starts with a nonzero value.
+Divide by $y$ to put the part involving the dependent variable on the left and the part involving $x$ on the right. This division is valid for the solution through the given point, since its value there is nonzero.
 
 ```sage
-var('x C u')
-y = function('y')
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-show_step(r"Setup", x, y(x))
-```
-
-```sage
+var("x u C")
+y = function("y")
 ode = diff(y(x), x) == x^6*y(x)
 separated = diff(y(x), x)/y(x) == x^6
-show_step(r"Separate the variables", ode, separated)
+show_step(r"Separate the dependent and independent factors", ode, separated)
 ```
 
-## Step 2: Integrate and write the general form
+## Step 2: Integrate both sides
 
-The left side is the derivative of $\ln y$. Integrating the right side gives the expression below; exponentiating then gives the general form.
+The chain rule makes the left side the derivative of $\ln(y(x))$. Integrating the right side gives a power of $x$, and we include an arbitrary constant $C$.
 
 ```sage
-area = integral(x^6, x)
-log_relation = log(y(x)) == area + C
-general = exp(area + C)
-general_relation = y(x) == general
-show_step(r"Integrate and exponentiate", area, log_relation, general_relation)
+growth = integral(x^6, x)
+log_relation = log(y(x)) == growth + C
+show_step(r"Integrate both sides", diff(log(y(x)), x) == x^6, log_relation)
 ```
 
-## Step 3: Use the given point
+## Step 3: Use the point to find the constant
 
-Substitute $x=1$ and $y=5$ into the general form to determine $C$. Then substitute that constant back into the solution.
+Substitute $x=1$ and $y=5$ into the integrated relation to determine $C$. Then exponentiate to obtain the solution.
 
 ```sage
-condition = general.subs({x: 1}) == 5
-C_value = (log(5) - area.subs({x: 1})).simplify_full()
-show_step(r"Apply the initial value", condition, C == C_value)
+constant = log(5) - growth.subs(x=1)
+solution = exp(growth + constant).simplify_full()
+show_step(r"Use the given point and exponentiate", log(5) == growth.subs(x=1) + constant, y(x) == solution)
 ```
+
+The expression $y(x)=\texttt{solution}$ is the candidate solution. Next, check its derivative and its value at the given input.
 
 ```sage
-y_solution = general.subs({C: C_value}).simplify_full()
-solution_relation = y(x) == y_solution
-show_step(r"Substitute the constant", solution_relation)
+derivative_value = diff(solution, x).simplify_full()
+model_rate = (x^6*solution).simplify_full()
+initial_value = solution.subs(x=1)
+show_step(r"Check the derivative, model rate, and initial value", derivative_value, model_rate, initial_value)
 ```
 
-## Step 4: Check and graph the solution
+The first two displayed expressions match, and the last is the required value at $x=1$.
 
-First check that the expression satisfies the differential equation and the initial value. Then compare the curve with the slope field: look for the curve passing through the marked point $(1,5)$.
+## Step 4: View the solution and the differential equation
+
+Before the figure, look for the curve passing through the marked point. The arrows show the slopes specified by the differential equation.
 
 ```sage
-ode_residual = (diff(y_solution, x) - x^6*y_solution).simplify_full()
-initial_check = y_solution.subs({x: 1}).simplify_full()
-show_step(r"Check the equation and initial value", ode_residual, initial_check)
+field = plot_vector_field((1, x^6*u), (x, 0.7, 1.2), (u, 0, 9))
+curve = plot(solution, (x, 0.7, 1.2), color="red", legend_label=r"$y=5e^{(x^7-1)/7}$")
+initial_point = point((1, 5), color="black", size=40, legend_label=r"$(1,5)$")
+label = text(r"$y'=x^6y$", (0.72, 8.4), fontsize=12)
+figure = field + curve + initial_point + label
+figure.axes_labels([r"$x$", r"$y$"])
+figure.show()
 ```
 
-The graph shows the solution curve among the directions indicated by the differential equation. The marked point is the required initial value.
-
-```sage
-field = plot_vector_field((1, x^6*u), (x, 0, 1.2), (u, 0, 10), plot_points=12, color='gray')
-curve = plot(y_solution, (x, 0, 1.2), color='red', legend_label=r"$y=5e^{(x^7-1)/7}$")
-given_point = point((1, 5), color='blue', size=45, legend_label=r"$(1,5)$")
-graph = field + curve + given_point
-graph.axes_labels([r"$x$", r"$y$"])
-graph.show()
-```
-
-The red curve follows the slope field and passes through the blue point. The calculation also confirms that the differential equation residual is zero and the solution has value $5$ at $x=1$.
-
-## Answer object
-
-```sage
-FINAL_ANSWER = y(x) == y_solution
-ANSWERS = [FINAL_ANSWER]
-show_step(r"Answer", FINAL_ANSWER)
-```
+The curve follows the arrows and passes through $(1,5)$, as expected for a solution through the given point.
 
 ## Summary
 
@@ -114,13 +95,19 @@ $$
 
 ### What you learned
 
-- You separated the dependent and independent variables.
-- You integrated both sides and exponentiated to obtain the general form.
-- You used the initial value to determine the constant.
-- You checked the result in SageMath and compared it with a graph.
+- You separated the variables in a differential equation.
+- You integrated the separated equation and included an arbitrary constant.
+- You used an initial value to determine that constant.
+- You checked the result and viewed it alongside the slope field.
 
 ### Watch out for
 
-- Dividing by $y$ is only valid when $y\ne 0$. Here the given value $y(1)=5$ is nonzero, so the solution through that point is covered.
+Dividing by $y$ assumes $y\ne 0$. That is valid for this solution because the given point has $y=5$.
 
-repair: accepted, verifier verified, answers ['y(x) == 5*e^(1/7*x^7 - 1/7)'], error None
+```sage
+ANSWERS = [solution]
+FINAL_ANSWER = y(x) == solution
+show_step(r"Final solution", ANSWERS[0], FINAL_ANSWER)
+```
+
+repair: accepted, verifier verified, answers ['5*e^(1/7*x^7 - 1/7)'], error None

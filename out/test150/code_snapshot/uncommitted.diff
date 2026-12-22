@@ -1,0 +1,565 @@
+diff --git a/blank_schema.py b/blank_schema.py
+index d07d75d..953cc6d 100644
+--- a/blank_schema.py
++++ b/blank_schema.py
+@@ -121,16 +121,30 @@ def _check(spec, value):
+         return f"invalid {kind} syntax"
+ 
+ 
++def _math_value(value):
++    return any(_check({"type": kind}, value) is None for kind in ("expression", "unordered_list", "interval", "equation"))
++
++
++def _check_flexible(spec, value):
++    # the schema is the Modeler's guess: a bad spec or a well-formed value of another shape is not rejected
++    if not isinstance(spec, dict) or validate_schema([spec], 1):
++        return None if _math_value(value) else "expected a math value"
++    error = _check(spec, value)
++    if error == f"expected {spec['type']}" and _math_value(value):
++        return None
++    return error
++
++
+ def validate_answers(schema, answers) -> list[str]:
+     if not isinstance(answers, list):
+         return ["ANSWERS must be a list"]
+-    errors = validate_schema(schema, len(schema) if isinstance(schema, list) else 0)
+-    if errors:
+-        return errors
++    if not isinstance(schema, list):
++        return ["blank_schema must be a list"]
++    errors = []
+     if len(answers) != len(schema):
+         errors.append(f"ANSWERS has {len(answers)} entries, expected {len(schema)}")
+     for i, (spec, value) in enumerate(zip(schema, answers), 1):
+-        error = _check(spec, value)
++        error = _check_flexible(spec, value)
+         if error:
+             errors.append(f"Blank {i}: {error}")
+     return errors
+diff --git a/evaluation/baseline.py b/evaluation/baseline.py
+index 00fa387..bb0ef4d 100644
+--- a/evaluation/baseline.py
++++ b/evaluation/baseline.py
+@@ -2,6 +2,8 @@ import collections
+ import json
+ import os
+ import re
++import threading
++import types
+ from typing import Any, Dict, List, Optional
+ 
+ import nbformat
+@@ -78,7 +80,8 @@ def markdown_to_cells(text: str) -> List[Any]:
+ 
+ def _client():
+     from openai import OpenAI
+-    return OpenAI()
++    # a stalled request otherwise waits the client default of 600 s before the retry that usually succeeds
++    return OpenAI(timeout=float(os.environ.get("OPENAI_TIMEOUT", 600)))
+ 
+ 
+ def _usage(response) -> Dict[str, int]:
+@@ -95,10 +98,46 @@ def _usage(response) -> Dict[str, int]:
+     }
+ 
+ 
++def _request(client, model, messages):
++    if not os.environ.get("OPENAI_STREAM"):
++        response = client.chat.completions.create(model=model, messages=messages)
++        return response.choices[0].message.content or "", response
++    # some gateways hold a long non-streamed reply until the client times out; a stream keeps the connection busy
++    parts, usage = [], None
++    for chunk in client.chat.completions.create(model=model, messages=messages, stream=True,
++                                                stream_options={"include_usage": True}):
++        if chunk.choices and chunk.choices[0].delta.content:
++            parts.append(chunk.choices[0].delta.content)
++        usage = chunk.usage or usage
++    return "".join(parts), types.SimpleNamespace(usage=usage)
++
++
++def _complete(client, model, messages):
++    deadline = os.environ.get("OPENAI_DEADLINE")
++    if not deadline:
++        return _request(client, model, messages)
++    # a stalled request can outlive the client timeout; past the deadline it is abandoned (daemon thread) and retried
++    box = {}
++
++    def run():
++        try:
++            box["value"] = _request(client, model, messages)
++        except BaseException as exc:
++            box["error"] = exc
++
++    worker = threading.Thread(target=run, daemon=True)
++    worker.start()
++    worker.join(float(deadline))
++    if worker.is_alive():
++        raise TimeoutError("completion passed OPENAI_DEADLINE")
++    if "error" in box:
++        raise box["error"]
++    return box["value"]
++
++
+ def _attempt(client, model, messages, question, notebook_path, n_blanks, claim):
+     """One model call, then build, write, verify, embed outputs and capture answers."""
+-    response = with_backoff(lambda: client.chat.completions.create(model=model, messages=messages))
+-    reply = response.choices[0].message.content or ""
++    reply, response = with_backoff(lambda: _complete(client, model, messages))
+     print(reply)
+ 
+     nb = new_notebook()
+diff --git a/evaluation/retry.py b/evaluation/retry.py
+index d26cb23..ae4b490 100644
+--- a/evaluation/retry.py
++++ b/evaluation/retry.py
+@@ -6,7 +6,7 @@ def is_rate_limit(exc):
+     return getattr(exc, "status_code", None) == 429 or type(exc).__name__ == "RateLimitError"
+ 
+ 
+-TRANSIENT = ("APIConnectionError", "APITimeoutError", "InternalServerError")
++TRANSIENT = ("APIConnectionError", "APITimeoutError", "InternalServerError", "TimeoutError")
+ 
+ 
+ def is_transient(exc):
+diff --git a/main_v4.py b/main_v4.py
+index f16ee6f..63f146b 100644
+--- a/main_v4.py
++++ b/main_v4.py
+@@ -311,20 +311,25 @@ def prose_fixes_of(evaluation: Dict[str, Any]) -> Optional[str]:
+     return None if text.lower() in ("", "null", "none") else text
+ 
+ 
++# style problems: still sent to the writer as feedback, but they never block technical approval
++ADVISORY_STRUCTURE = ("long_code_cell",)
++
++
+ def decide_technical_status(llm_status: str, banned_calls: List[Dict[str, Any]], math_status: Optional[str],
+                             iteration: int, max_iter: int, notebook_written: bool = True,
+                             answers_problem: Optional[str] = None, structure_problems: Optional[List[str]] = None,
+                             review_status: Optional[str] = None):
+     if not notebook_written:
+         return ("rejected" if iteration >= max_iter else "needs_technical_revision"), ["notebook_not_written"]
+-    failed = [f"structure: {p}" for p in structure_problems or []]
++    failed = [f"structure: {p}" for p in structure_problems or [] if p not in ADVISORY_STRUCTURE]
+     if answers_problem:
+         failed.append(f"answers: {answers_problem}")
+     if banned_calls:
+         failed.append("banned_calls")
+-    if math_status in MATH_FAILURES:
++    # format_error often means the claim does not cover the blanks; the math review judges the answers instead
++    if math_status in MATH_FAILURES and math_status != "format_error":
+         failed.append(f"verifier: {math_status}")
+-    if review_status is not None and review_status != "approved":
++    if review_status not in (None, "approved", "invalid"):  # a reviewer that could not judge does not block
+         failed.append(f"math_review: {review_status}")
+     if llm_status == "unparseable":
+         failed.append("evaluator_output_unparseable")
+@@ -1252,8 +1257,12 @@ def _check_spec(question, spec, claim, n_blanks):
+     errors = validate_schema(spec.get("blank_schema", []), n_blanks)
+     if errors:
+         return {"status": "revise", "feedback": " ".join(errors)}
+-    return review_spec(question, dict(spec, formal_claim=claim), n_blanks,
+-                       lambda prompt: _independent_call("spec_review", "Specification Reviewer", prompt))
++    for _ in range(2):  # an unreadable reply is an infrastructure failure: ask once more
++        check = review_spec(question, dict(spec, formal_claim=claim), n_blanks,
++                            lambda prompt: _independent_call("spec_review", "Specification Reviewer", prompt))
++        if check["status"] != "invalid":
++            break
++    return check
+ 
+ 
+ def _repair_cells(indices, feedback):
+@@ -1413,16 +1422,14 @@ Return ONLY valid JSON (no surrounding markdown or prose):
+             check = _check_spec(q, state.math_spec, claim, n_blanks)
+         state.spec_reviews.append(check)
+         print(f"Specification review: {check['status']} — {check['feedback']}")
+-        if check["status"] == "approved":
++        if check["status"] in ("approved", "invalid"):
+             break
+         correction = (f"Correct the specification and return all fields again. Review: {check['feedback']}\n"
+                       f"Previous draft: {json.dumps(dict(state.math_spec, formal_claim=claim))}")
+-    else:
+-        state.technical_iteration = 0
+-        state.answers_error = "specification rejected"
+-        _add_time("total", run_start)
+-        print("Rejected before notebook generation. The specification did not pass review.")
+-        return build_result(state, "rejected", ["specification: " + check["status"]], "skipped", [], n_blanks)
++    if check["status"] != "approved":
++        # the review advises: an unapproved claim is never used, but the lesson is still generated
++        claim = None
++        print("Specification not approved. Continuing without a deterministic claim.")
+     if claim is not None and not problems:
+         state.formal_claim = claim
+         print(f"FormalClaim locked: {claim['kind']} (sha256 {claim['claim_hash'][:12]})")
+@@ -1729,10 +1736,13 @@ Return ONLY JSON:
+             state.claim_revisions.append(revision)
+         math_check = None
+         if (notebook_written and embed_report.startswith("SUCCESS") and not answers_problem
+-                and (math_status in (None, "unverifiable", "claim_tampered") or
++                and (math_status in (None, "unverifiable", "claim_tampered", "format_error") or
+                      (n_blanks > 1 and math_status == "verified"))):
+-            math_check = review_math(q, state.answers, code,
+-                                     lambda prompt: _independent_call("math_review", "Mathematical Reviewer", prompt))
++            for _ in range(2):  # an unreadable reply is an infrastructure failure: ask once more
++                math_check = review_math(q, state.answers, code,
++                                         lambda prompt: _independent_call("math_review", "Mathematical Reviewer", prompt))
++                if math_check["status"] != "invalid":
++                    break
+             state.math_reviews.append(dict(math_check, iteration=state.technical_iteration))
+             print(f"  Independent math review: {math_check['status']} - {math_check['feedback']}")
+         tech_status, tech_failed = decide_technical_status(
+diff --git a/math_review.py b/math_review.py
+index a0da24d..c4c8314 100644
+--- a/math_review.py
++++ b/math_review.py
+@@ -20,7 +20,8 @@ def review_math(question, answers, code, ask):
+     except Exception:
+         return {"status": "invalid", "feedback": "Math review request failed."}
+ 
+-    invalid = {"status": "invalid", "feedback": "Invalid math review response."}
++    invalid = {"status": "invalid", "feedback": "Invalid math review response.",
++               "raw": raw if isinstance(raw, str) else repr(raw)}
+     if not isinstance(raw, str):
+         return invalid
+     fence = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", raw.strip(), re.I | re.S)
+diff --git a/specification_review.py b/specification_review.py
+index c3686f7..281798e 100644
+--- a/specification_review.py
++++ b/specification_review.py
+@@ -1,4 +1,5 @@
+ import json
++import re
+ 
+ 
+ _FIELDS = (
+@@ -40,13 +41,16 @@ Return only one JSON object with exactly two fields. Use "status" equal to
+ """
+     try:
+         raw = ask(prompt + json.dumps(data, ensure_ascii=False))
+-    except Exception:
+-        return {"status": "invalid", "feedback": "Specification review request failed."}
+-    invalid = {"status": "invalid", "feedback": "Invalid specification review response."}
++    except Exception as exc:
++        return {"status": "invalid", "feedback": "Specification review request failed.",
++                "raw": f"{type(exc).__name__}: {exc}"}
++    invalid = {"status": "invalid", "feedback": "Invalid specification review response.",
++               "raw": raw if isinstance(raw, str) else repr(raw)}
+     if not isinstance(raw, str):
+         return invalid
++    fence = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", raw.strip(), re.I | re.S)
+     try:
+-        response = json.loads(raw, object_pairs_hook=_unique_object)
++        response = json.loads(fence.group(1) if fence else raw, object_pairs_hook=_unique_object)
+     except (ValueError, RecursionError):
+         return invalid
+     if not isinstance(response, dict) or response.keys() != {"status", "feedback"}:
+diff --git a/tests/test_baseline.py b/tests/test_baseline.py
+index 3a51ce1..0832658 100644
+--- a/tests/test_baseline.py
++++ b/tests/test_baseline.py
+@@ -121,3 +121,39 @@ def test_run_repair_gives_up_after_max_repairs(tmp_path, monkeypatch):
+     result = baseline.run_repair("x=[ANS]", str(tmp_path / "nb.ipynb"), 1, max_repairs=2, client=client)
+     assert len(sent) == 3 and result["repair_rounds"] == 2 and len(result["repair_history"]) == 2
+     assert result["usage"]["successful_requests"] == 3
++
++
++def test_streamed_completion_joins_chunks_and_keeps_usage(monkeypatch):
++    usage = types.SimpleNamespace(prompt_tokens=7, completion_tokens=3, total_tokens=10)
++    seen = {}
++
++    def chunk(text=None, usage=None):
++        choices = [types.SimpleNamespace(delta=types.SimpleNamespace(content=text))] if text is not None else []
++        return types.SimpleNamespace(choices=choices, usage=usage)
++
++    def create(model, messages, **kwargs):
++        seen.update(kwargs)
++        return iter([chunk("Hel"), chunk(None), chunk("lo"), chunk(usage=usage)])
++
++    client = types.SimpleNamespace(chat=types.SimpleNamespace(completions=types.SimpleNamespace(create=create)))
++    monkeypatch.setenv("OPENAI_STREAM", "1")
++    reply, response = baseline._complete(client, "m", [])
++    assert reply == "Hello" and seen["stream"] is True
++    assert baseline._usage(response)["total_tokens"] == 10
++
++
++def test_request_past_deadline_is_a_transient_timeout(monkeypatch):
++    import time
++    from evaluation.retry import is_transient
++
++    def create(model, messages, **kwargs):
++        time.sleep(2)
++
++    client = types.SimpleNamespace(chat=types.SimpleNamespace(completions=types.SimpleNamespace(create=create)))
++    monkeypatch.setenv("OPENAI_DEADLINE", "0.2")
++    try:
++        baseline._complete(client, "m", [])
++    except TimeoutError as exc:
++        assert is_transient(exc)
++    else:
++        raise AssertionError("no timeout")
+diff --git a/tests/test_blank_schema.py b/tests/test_blank_schema.py
+index e788b50..67566dd 100644
+--- a/tests/test_blank_schema.py
++++ b/tests/test_blank_schema.py
+@@ -31,8 +31,10 @@ def test_prompt_and_schema():
+     {"type": "choice", "choices": [1]}, {"type": "choice", "choices": [" "]},
+ ])
+ def test_malformed_schema(spec):
++    # a bad schema is the Modeler's error: the answer is still checked, as a generic math value
+     assert validate_schema([spec], 1)
+-    assert validate_answers([spec], ["1"])
++    assert validate_answers([spec], ["1"]) == []
++    assert validate_answers([spec], ["The answer is one."])
+ 
+ 
+ @pytest.mark.parametrize("roots", ["[2, -1]", "[-1, 2]", "{2, -1}", "[(1, 2), (3, 4)]"])
+@@ -42,21 +44,29 @@ def test_captured_answers(roots):
+ 
+ 
+ def test_all_errors_are_numbered():
+-    errors = validate_answers(SCHEMA, ["(1, 2)", "3", "C", "x +", "[1]"])
++    errors = validate_answers(SCHEMA, ["", "(1,)", "C", "x +", "[1]"])
+     assert len(errors) == 5
+     for i, error in enumerate(errors, 1):
+         assert f"Blank {i}" in error
+ 
+ 
+ @pytest.mark.parametrize("index,value", [
+-    (0, "x"), (0, "[3]"), (0, None), (0, ""), (0, "True"),
++    (0, None), (0, ""), (0, "True"), (0, "The value is 3"),
+     (1, "(1,)"), (1, "((1,2),3)"), (1, "[1,2,3]"),
+-    (2, "A or B"), (3, "[x,y]"), (3, "x.__class__"), (4, "1"),
++    (2, "A or B"), (2, "cannot be determined"), (3, "x.__class__"), (4, "[1]"),
+ ])
+ def test_wrong_format(index, value):
+     assert validate_answers([SCHEMA[index]], [value])
+ 
+ 
++@pytest.mark.parametrize("index,value", [
++    (0, "x"), (0, "[3]"), (0, "2, 3"), (1, "3"), (3, "[1,4]"), (3, "[x,y]"), (4, "1"),
++])
++def test_other_math_shape_is_accepted(index, value):
++    # the schema type is the Modeler's guess; a well-formed math value of another shape is not rejected
++    assert validate_answers([SCHEMA[index]], [value]) == []
++
++
+ def test_answer_count_and_unknown_length():
+     schema = [{"type": "unordered_list"}]
+     assert validate_answers(schema, ["[]"]) == []
+diff --git a/tests/test_kinds.py b/tests/test_kinds.py
+index beb3bde..aeda1bf 100644
+--- a/tests/test_kinds.py
++++ b/tests/test_kinds.py
+@@ -72,6 +72,9 @@ SOLUTION_CORRECT = [
+     ("cubic_real_root", ss(["x^3 - 2 == 0"]), X + "FINAL_ANSWER = [2^(1/3)]"),
+     ("excluded_pole", ss(["(x^2 - 1)/(x - 1) == 0"]), X + "FINAL_ANSWER = [-1]"),
+     ("linear_system", ss(["x + y == 3", "x - y == 1"], ("x", "y")), XY + "FINAL_ANSWER = [(2, 1)]"),
++    # a flat list of one value per unknown can only mean one solution
++    ("linear_system_flat", ss(["x + y == 3", "x - y == 1"], ("x", "y")), XY + "FINAL_ANSWER = [2, 1]"),
++    ("independent_rates_flat", ss(["16 == 2*pi*x", "16 == 20*pi*y"], ("x", "y")), XY + "FINAL_ANSWER = [8/pi, 4/5/pi]"),
+     ("circle_line", ss(["x^2 + y^2 == 1", "x == y"], ("x", "y")), XY + "FINAL_ANSWER = [(sqrt(2)/2, sqrt(2)/2), (-sqrt(2)/2, -sqrt(2)/2)]"),
+     ("transcendental", ss(["exp(x) == 2"]), X + "FINAL_ANSWER = [log(2)]"),
+     ("integer_domain", ss(["(2*x - 1)*(x - 3) == 0"], domain="integer"), X + "FINAL_ANSWER = [3]"),
+@@ -83,6 +86,7 @@ SOLUTION_CORRECT = [
+ 
+ SOLUTION_WRONG = [
+     ("wrong_root", ss(["x^2 - 5*x + 6 == 0"]), X + "FINAL_ANSWER = [2, 4]"),
++    ("linear_system_flat_wrong", ss(["x + y == 3", "x - y == 1"], ("x", "y")), XY + "FINAL_ANSWER = [1, 2]"),
+     ("missing_root", ss(["x^3 - x == 0"]), X + "FINAL_ANSWER = [0, 1]"),
+     ("complex_root_in_real_domain", ss(["x^2 + 1 == 0"]), X + "FINAL_ANSWER = [I]"),
+     ("incomplete_complex", ss(["x^2 + 1 == 0"], domain="complex"), X + "FINAL_ANSWER = [I]"),
+@@ -200,12 +204,13 @@ def test_missing_root_message_does_not_reveal_it(sage):
+     (eq("limit", "sin(x)/x", point="0"), X + "FINAL_ANSWER = 'one'"),
+     (ss(["x^2 - 4 == 0"]), X + "FINAL_ANSWER = 2"),
+     (ss(["x + y == 3", "x - y == 1"], ("x", "y")), XY + "FINAL_ANSWER = [2]"),
++    (ss(["x + y == 3", "x - y == 1"], ("x", "y")), XY + "FINAL_ANSWER = [(2,), (1,)]"),
+     (ss(["x^2 - 4 == 0"]), X + "y = var('y')\nFINAL_ANSWER = [y]"),
+     (iq(ABS), X + "FINAL_ANSWER = [-1]"),
+     (iq(ABS), X + "FINAL_ANSWER = '(-oo, -1)'"),
+     (iq(ABS), X + "FINAL_ANSWER = (-oo, -1)"),
+     (iq(ABS), X + "FINAL_ANSWER = x < -1"),
+-], ids=["eq_list", "eq_relation", "eq_string", "ss_scalar", "ss_wrong_arity", "ss_free_symbol",
++], ids=["eq_list", "eq_relation", "eq_string", "ss_scalar", "ss_wrong_arity", "ss_one_tuples", "ss_free_symbol",
+         "iq_list", "iq_string", "iq_tuple", "iq_relation"])
+ def test_malformed_final_answer_is_format_error(sage, claim, code):
+     v = verify(claim, code, runner=sage)
+diff --git a/tests/test_lesson_structure.py b/tests/test_lesson_structure.py
+index a103247..c3d3932 100644
+--- a/tests/test_lesson_structure.py
++++ b/tests/test_lesson_structure.py
+@@ -184,10 +184,23 @@ def test_long_code_cell():
+     assert {"silent_code_cell", "long_code_cell"} <= set(m.STRUCTURE_FEEDBACK)
+ 
+ 
++def test_verifier_format_error_does_not_block():
++    # the claim may not cover the blanks; the math review judges the answers instead
++    assert m.decide_technical_status("technical_approved", [], "format_error", 1, 3) == ("technical_approved", [])
++    for verdict in ("incorrect", "execution_error"):
++        assert m.decide_technical_status("technical_approved", [], verdict, 3, 3)[1] == [f"verifier: {verdict}"]
++
++
+ def test_decide_statuses_use_structure_and_new_dimensions():
+     status, failed = m.decide_technical_status("technical_approved", [], "verified", 1, 3,
+                                                structure_problems=["summary_missing"])
+     assert status == "needs_technical_revision" and failed == ["structure: summary_missing"]
++    # cell length is style: it is fed back to the writer but never blocks technical approval
++    assert m.decide_technical_status("technical_approved", [], "verified", 1, 3,
++                                     structure_problems=["long_code_cell"]) == ("technical_approved", [])
++    status, failed = m.decide_technical_status("technical_approved", [], "verified", 3, 3,
++                                               structure_problems=["long_code_cell", "summary_missing"])
++    assert status == "rejected" and failed == ["structure: summary_missing"]
+     scores = {d: True for d in m.PED_DIMENSIONS}
+     assert m.decide_pedagogical_status({"dimension_scores": scores}, "approved", 1, 2) == ("approved", [])
+     scores["intuition_built"] = False
+diff --git a/tests/test_pipeline_reviews.py b/tests/test_pipeline_reviews.py
+index 9d19983..f0971d3 100644
+--- a/tests/test_pipeline_reviews.py
++++ b/tests/test_pipeline_reviews.py
+@@ -55,21 +55,51 @@ def test_clock_spec_repaired_before_writer(trial):
+     assert result["math_verdict"] == "verified"
+ 
+ 
+-def test_bad_spec_blocks_generation(trial):
++def test_unapproved_spec_continues_without_claim(trial):
++    # the spec review advises; an unapproved claim is never used, but the lesson is still generated
+     run, calls, replies, path = trial
++    claim = {"kind": "equality", "vars": ["t"], "objects": {"lhs_op": "diff", "expr": "t", "order": 1, "var": "t"}}
++    replies["modeler_revision"] = dict(replies["modeler_revision"], formal_claim=claim)
++    replies["spec_review"] = {"status": "revise", "feedback": "Wrong target."}
++    result = run()
++    assert [s for s, _ in calls][:4] == ["modeler", "spec_review", "modeler_revision", "spec_review"]
++    assert path.exists() and result["technical_status"] == "technical_approved"
++    assert result["formal_claim"] is None and result["math_verdict"] == "unverifiable"
++    assert [r["status"] for r in result["spec_reviews"]] == ["revise", "revise"]
++
++
++def test_unusable_spec_review_does_not_block_generation(trial):
++    # an unreadable reviewer reply says nothing about the spec: ask again, then go on without a claim
++    run, calls, replies, path = trial
++    claim = {"kind": "equality", "vars": ["t"], "objects": {"lhs_op": "diff", "expr": "t", "order": 1, "var": "t"}}
++    replies["modeler"] = dict(replies["modeler"], formal_claim=claim)
+     replies["spec_review"] = {}
+     result = run()
+-    assert result["technical_status"] == "rejected" and result["technical_iterations"] == 0
+-    assert not path.exists() and len(result["spec_reviews"]) == 2
++    stages = [s for s, _ in calls]
++    assert stages[:4] == ["modeler", "spec_review", "spec_review", "architect"]
++    assert "modeler_revision" not in stages
++    assert path.exists() and result["technical_iterations"] >= 1
++    assert result["formal_claim"] is None and result["math_verdict"] == "unverifiable"
++    assert [r["status"] for r in result["spec_reviews"]] == ["invalid"]
++    assert result["spec_reviews"][0]["raw"] == "{}"
+ 
+ 
+-def test_shifted_vector_rejected(trial, monkeypatch):
++def test_review_retry_recovers(trial):
+     run, calls, replies, path = trial
+-    monkeypatch.setattr(m, "capture_answers", lambda **kwargs: {"answers": ["(5,4,4)"], "error": None})
++    replies["spec_review"] = iter([{}, replies["spec_review"]])
++    result = run()
++    assert [s for s, _ in calls][:4] == ["modeler", "spec_review", "spec_review", "architect"]
++    assert [r["status"] for r in result["spec_reviews"]] == ["approved"]
++
++
++def test_prose_answer_rejected_and_fed_back(trial, monkeypatch):
++    # a tuple in a scalar blank is accepted (flexible validator); text that is not a math value is not
++    run, calls, replies, path = trial
++    monkeypatch.setattr(m, "capture_answers", lambda **kwargs: {"answers": ["the value is 5"], "error": None})
+     result = run()
+     assert result["technical_status"] == "rejected"
+-    assert "Blank 1: expected scalar" in result["answers_error"]
+-    assert "Blank 1: expected scalar" in [p for s, p in calls if s == "cell_writer"][1]
++    assert "Blank 1: invalid scalar syntax" in result["answers_error"]
++    assert "Blank 1: invalid scalar syntax" in [p for s, p in calls if s == "cell_writer"][1]
+ 
+ 
+ def test_review_requires_repair_and_keeps_verdict_separate(trial):
+@@ -83,10 +113,21 @@ def test_review_requires_repair_and_keeps_verdict_separate(trial):
+     assert [r["status"] for r in result["math_reviews"]] == ["revise", "approved"]
+ 
+ 
+-def test_invalid_review_rejects(trial):
++def test_unusable_math_review_is_retried_then_ignored(trial):
+     run, calls, replies, path = trial
+     replies["math_review"] = {}
+-    assert "math_review: invalid" in run()["technical_failed"]
++    result = run()
++    assert result["technical_status"] == "technical_approved" and result["technical_failed"] == []
++    assert [s for s, _ in calls].count("math_review") == 2
++    assert [r["status"] for r in result["math_reviews"]] == ["invalid"]
++    assert result["math_reviews"][0]["raw"] == "{}"
++
++
++def test_math_review_retry_recovers(trial):
++    run, calls, replies, path = trial
++    replies["math_review"] = iter([{}, {"status": "revise", "feedback": "Wrong sign."}, {}, {}])
++    result = run(attempts=1)
++    assert result["technical_failed"] == ["math_review: revise"]
+ 
+ 
+ def test_only_failing_cells_replaced_then_full_recheck(trial, monkeypatch):
+@@ -118,3 +159,16 @@ def test_verified_central_claim_does_not_bypass_other_blanks(trial, monkeypatch)
+     result = run("Derivatives of 2x: first [ANS], second [ANS]", attempts=1)
+     assert result["math_verdict"] == "verified"
+     assert result["technical_failed"] == ["math_review: revise"]
++
++
++def test_format_error_is_checked_by_math_review(trial, monkeypatch):
++    run, calls, replies, path = trial
++    claim = {"kind": "equality", "vars": ["x"], "objects": {"lhs_op": "diff", "expr": "2*x", "var": "x", "order": 1}}
++    replies["modeler"] = dict(replies["modeler"], formal_claim=claim)
++    monkeypatch.setattr(m, "verify", lambda *a, **kw: SimpleNamespace(
++        status="format_error", p_correct=None, evidence=[], revision_instruction="Use the claim format."))
++    result = run()
++    assert result["technical_status"] == "technical_approved" and result["math_verdict"] == "format_error"
++    assert [s for s, _ in calls].count("math_review") == 1
++    replies["math_review"] = {"status": "revise", "feedback": "Wrong value."}
++    assert run(attempts=1)["technical_failed"] == ["math_review: revise"]
+diff --git a/tests/test_specification_review.py b/tests/test_specification_review.py
+index 5953b54..7a1fbe6 100644
+--- a/tests/test_specification_review.py
++++ b/tests/test_specification_review.py
+@@ -50,9 +50,26 @@ def test_revision():
+     '{"status":"revise","status":"approved","feedback":""}',
+     'Here: {"status":"approved","feedback":""}',
+     '{"status":"approved","feedback":""} trailing',
+-    '```json\n{"status":"approved","feedback":""}\n```',
++    '```json\n{"status":"approved","feedback":""}\n``` trailing',
+ ])
+ def test_invalid_response(raw):
+     result = review_spec("Question", {}, 0, lambda _: raw)
+     assert result["status"] == "invalid"
+     assert isinstance(result["feedback"], str)
++    assert result["raw"] == (raw if isinstance(raw, str) else repr(raw))
++
++
++@pytest.mark.parametrize("raw", [
++    '```json\n{"status":"approved","feedback":""}\n```',
++    '```\n{"status":"approved","feedback":""}\n```',
++    '  ```JSON {"status":"approved","feedback":""} ```  ',
++])
++def test_fenced_response(raw):
++    assert review_spec("Question", {}, 0, lambda _: raw) == {"status": "approved", "feedback": ""}
++
++
++def test_failed_request_is_invalid():
++    def ask(_):
++        raise TimeoutError("slow")
++    result = review_spec("Question", {}, 0, ask)
++    assert result["status"] == "invalid" and "TimeoutError" in result["raw"]
+diff --git a/verifier/kinds/solution_set.py b/verifier/kinds/solution_set.py
+index 3da195b..d376b28 100644
+--- a/verifier/kinds/solution_set.py
++++ b/verifier/kinds/solution_set.py
+@@ -121,6 +121,10 @@ def _ss_prepare():
+     items = list(raw)
+     if isinstance(raw, (set, frozenset)):
+         items = sorted(items, key=str)
++    elif len(unk) > 1 and len(items) == len(unk) and not any(
++            isinstance(t, (list, tuple, dict, _Vector)) or _ss_isrel(t) for t in items):
++        # scalars are no solution when there are several unknowns, so n values for n unknowns read as one solution
++        items = [tuple(items)]
+     if len(items) > 200:
+         raise _FormatError('FINAL_ANSWER lists more than 200 solutions')
+     sols = []

@@ -2,100 +2,100 @@
 
 ## What you will learn
 
-- You will be able to find where two curves meet and check candidate intersections.
-- You will be able to decide which curve is above the other on an interval.
-- You will be able to use SageMath to calculate and visualize the area between curves.
+- You will be able to find where two curves intersect using SageMath.
+- You will be able to identify which curve is higher between the intersections.
+- You will be able to use an integral to find the enclosed area.
 
-Finding area between curves is useful whenever you need to measure the space between two changing quantities, such as two paths or two rates.
+These skills are useful whenever a problem asks for the total region between changing quantities.
 
 ## The big idea
 
-Imagine two paths drawn on a map, one above the other. At each spot, the gap between them is the strip of land between the paths; adding those strips gives the enclosed patch. If one path is $3$ meters above the other at a spot, the gap there is $3$ meters.
+At a food truck, two lines are checked at different moments. The extra people in one line at each moment build up across the lunch break. If one line has $5$ extra people at each of $3$ equal time slots, that is $15$ extra-person slots.
 
-- The vertical gap is $f(x)-g(x)=\sqrt{x+41}-\left(\frac{x}{21}+\frac{139}{21}\right)$ when $f(x)$ is above $g(x)$.
-- The enclosed patch is measured by adding that gap from one meeting point to the other.
+$\sqrt{x+41}$ and $\frac{x}{21}+\frac{139}{21}$ = the changing sizes of the two lines.  
+The gap between those expressions, accumulated from $x=8$ to $x=155$, = the enclosed area.  
+This story explains adding the gap, but not how to find the intersection points.
 
-This picture does not explain how to find where the curves meet.
-
-## Approach
+## The approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Find and check the meeting points. | $f(x)=g(x)$ |
-| 2 | Check which curve is higher between the meeting points. | $f(x)-g(x)>0$ |
-| 3 | Left or right of the shop? Add the vertical gaps across the interval. | $\displaystyle\int_a^b \bigl(f(x)-g(x)\bigr)\,dx$ |
-| 4 | Report the enclosed area. | $\text{area}=\displaystyle\int_a^b \bigl(f(x)-g(x)\bigr)\,dx$ |
+| 1 | Find candidate intersection points by squaring the equation. | $\sqrt{x+41}=\frac{x}{21}+\frac{139}{21}$ |
+| 2 | Check the candidates and identify the higher curve between them. | $f(x)\geq g(x)$ on the enclosed interval |
+| 3 | Mark the interval and the region between the curves. | $x_{\mathrm{left}}\leq x\leq x_{\mathrm{right}}$ |
+| 4 | Accumulate the vertical gap. | $\displaystyle\int_{x_{\mathrm{left}}}^{x_{\mathrm{right}}}\left(f(x)-g(x)\right)\,dx$ |
 
-## Set up SageMath
+## Step 1: Find the intersection points
 
-The helper below displays each result as rendered mathematics. We will use the symbols $x$ and $y$ for the graphs.
+Squaring gives an equation without a square root. We will find its roots and then check that they satisfy the original equation.
 
 ```sage
 var('x y')
 def show_step(label, *values):
-    display(Markdown(label))
+    display(Math(label))
     for value in values:
         display(Math(latex(value)))
-show_step(r"Variables", x, y)
+show_step(r"\text{SageMath setup ready}")
 ```
-
-## Step 1: Find and check the meeting points
-
-Set the curves equal. To remove the square root, square both sides and factor the resulting polynomial. Squaring can introduce extra candidates, so we also check each candidate in the original equation.
 
 ```sage
 f = sqrt(x + 41)
-g = x/21 + 139/21
-equation = 21*sqrt(x + 41) == x + 139
-poly = expand((x + 139)^2 - 441*(x + 41))
-candidates = [root[0] for root in poly.roots(x)]
-checks = [bool(equation.subs(x=c)) for c in candidates]
-show_step(r"Set the curves equal, square, and check the candidates", equation, poly.factor(), candidates, checks)
+g = x/21 + QQ(139)/21
+intersection_eq = (x + 41) == g^2
+poly = (intersection_eq.lhs() - intersection_eq.rhs()).numerator()
+show_step(r"\text{Equation after squaring, then its factored polynomial}", intersection_eq, factor(poly))
 ```
 
-Both candidates satisfy the original equation, so they are the endpoints of the enclosed interval.
-
-## Step 2: Identify the upper curve and view the region
-
-Check the gap at a point halfway between the intersections. A positive gap means that $f(x)$ is above $g(x)$ there.
-
 ```sage
-left = min(candidates)
-right = max(candidates)
-sample = (left + right)/2
-gap_sample = (f - g).subs(x=sample)
-show_step(r"Check the gap at a point between the intersections", sample, gap_sample, gap_sample > 0)
+intersection_roots = poly.roots(x)
+x_left = intersection_roots[0][0]
+x_right = intersection_roots[1][0]
+line_values = [g.subs(x=root) for root, multiplicity in intersection_roots]
+show_step(r"\text{Candidate roots and corresponding line values}", intersection_roots, line_values)
 ```
 
-Before the figure, look for the shaded patch between the two curves and the marked meeting points. The shaded patch is the enclosed region, and the gap check tells us to subtract $g(x)$ from $f(x)$.
+The line values at both candidates are positive, so the candidates also satisfy the original equation with the principal square root.
+
+## Step 2: Identify the higher curve
+
+Left or right of the shop? Here the relevant idea is which curve has the greater height between the intersections. We compare the functions at a point halfway between the candidate roots.
 
 ```sage
-shade = region_plot([y >= g, y <= f], (x, left, right), (y, 0, 16), incol='lightblue', plot_points=150)
-graph = shade + plot(f, (x, left, right), legend_label=r"$f(x)=\sqrt{x+41}$")
-graph += plot(g, (x, left, right), legend_label=r"$g(x)=\frac{x}{21}+\frac{139}{21}$")
-graph += point([(left, f.subs(x=left)), (right, f.subs(x=right))], color='black', size=25)
-graph += text(r"enclosed region", (sample, 7), color='navy')
+midpoint = (x_left + x_right)/2
+show_step(r"\text{Function values at the midpoint}", f.subs(x=midpoint), g.subs(x=midpoint))
+```
+
+The first value is greater, so $f(x)$ is the upper curve on the interval between the intersections.
+
+## Step 3: Mark the enclosed region
+
+Look for the two intersections and the shaded region between the curves. The figure shows that region from the left intersection to the right intersection.
+
+```sage
+shade = region_plot((y <= f) & (y >= g), (x, x_left, x_right), (y, 0, 16), incol="lightblue", bordercol="lightblue")
+curve_f = plot(f, (x, x_left, x_right), color="blue", legend_label=r"$f(x)$")
+curve_g = plot(g, (x, x_left, x_right), color="orange", legend_label=r"$g(x)$")
+graph = shade + curve_f + curve_g + point([(x_left, f.subs(x=x_left)), (x_right, f.subs(x=x_right))], color="black", size=35)
+graph += text(r"$x_{\mathrm{left}}$", (x_left, f.subs(x=x_left) + 1)) + text(r"$x_{\mathrm{right}}$", (x_right, f.subs(x=x_right) + 1))
 graph.axes_labels([r"$x$", r"$y$"])
 graph.show()
 ```
 
-The shaded region runs from the left meeting point to the right meeting point, with $f(x)$ above $g(x)$ throughout.
+The shaded region is bounded above by $f(x)$ and below by $g(x)$.
 
-## Step 3: Add the vertical gaps
+## Step 4: Integrate the vertical gap
 
-Since $f(x)$ is the upper curve, integrate $f(x)-g(x)$ across the interval between the intersections.
+Since $f(x)$ is higher on this interval, subtract the lower curve from the upper curve. An antiderivative lets SageMath evaluate the accumulated gap at the two endpoints.
 
 ```sage
-area = integral(f - g, x, left, right)
-show_step(r"Integrate the upper-minus-lower gap", left, right, f - g, area)
+gap = f - g
+antiderivative = integral(gap, x)
+show_step(r"\text{Vertical gap and an antiderivative}", gap, antiderivative)
 ```
 
-## Step 4: Record the answer
-
 ```sage
-ANSWERS = [area]
-FINAL_ANSWER = area
-show_step(r"Enclosed area", FINAL_ANSWER)
+area = (antiderivative.subs(x=x_right) - antiderivative.subs(x=x_left)).simplify_full()
+show_step(r"\text{Enclosed area}", area)
 ```
 
 ## Summary
@@ -104,12 +104,18 @@ The enclosed area is $\frac{343}{6}$ square units.
 
 ### What you learned
 
-- You can find candidate intersections by equating the curves and checking them in the original equation.
-- You can determine which curve is on top by checking the sign of their difference.
-- You can calculate the enclosed area by integrating the upper curve minus the lower curve.
+- You can use SageMath to find candidate intersections from a squared equation.
+- You can check the candidates and determine which curve is higher between them.
+- You can set up the area as the integral of the upper curve minus the lower curve.
+- You can evaluate the exact area using an antiderivative.
 
 ### Watch out for
 
-Squaring an equation can create extra candidate solutions. Check each candidate in the original equation before using it as an endpoint.
+Squaring an equation can introduce candidates that do not satisfy the original equation. Check the candidates in the original equation before using them as integration bounds.
 
-baseline: accepted, verifier verified, answers ['343/6'], error None
+```sage
+ANSWERS = [area]
+show_step(r"\text{Final answer}", *ANSWERS)
+```
+
+baseline: rejected, verifier unverifiable, answers None, error the notebook did not run to the end: TypeError: unsupported operand type(s) for &: 'sage.symbolic.expression.Expression' and 'sage.symbolic.expression.Expression'

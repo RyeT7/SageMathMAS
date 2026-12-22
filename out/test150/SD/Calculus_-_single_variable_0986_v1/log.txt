@@ -1,111 +1,112 @@
-# Finding the Length of a Parametric Path
+# Finding the Length of a Parametrized Path
 
 ## What you will learn
 
-- You will be able to find the speed of a parametrized path by differentiating its coordinates.
-- You will be able to set up and evaluate the integral for a path’s length.
-- You will be able to use SageMath to check exact symbolic results and visualize the path.
+- You will be able to find the velocity of a parametrized path.
+- You will be able to turn velocity into speed.
+- You will be able to integrate speed over an interval to find the distance traveled.
 
-Path length is useful whenever you need the distance traveled along a curve, rather than the straight-line distance between its endpoints.
+This skill is useful when a curve describes motion: the distance traveled along the curve can be different from the straight-line distance between its endpoints.
 
 ## The big idea
 
-When you walk along a winding sidewalk, every short stride adds to how far you have traveled. If you take 3 steps forward and then 4 around a corner, you have walked 7 steps, even though the start and finish are closer together.
+A phone can record many tiny parts of a walk, even when the route bends. Adding all those parts gives the total distance traveled. If you walk 3 blocks east and then 4 blocks north, you travel 7 blocks altogether.
 
-A short stride along the path corresponds to a small change in position; adding those changes gives the path length:
-$$
-L=\int_2^4\sqrt{(10t)^2+(30t^2)^2}\,dt.
-$$
-The sidewalk’s horizontal and vertical positions are $5t^2$ and $10t^3$. This story explains adding distance along the path, but not how to evaluate the integral.
+- A tiny part of the walk = $\lVert c'(t)\rVert\,dt$
+- The whole walk = $\int_2^4 \lVert c'(t)\rVert\,dt$
+
+This story explains adding distance, but not how to differentiate the coordinates or calculate the speed.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Differentiate both coordinates. This gives the path’s changing position. | $\mathbf{c}'(t)=(10t,30t^2)$ |
-| 2 | Add each tiny stride. Use the coordinate changes to form the speed and length integral. | $\sqrt{(10t)^2+(30t^2)^2}$; $L=\int_2^4\sqrt{(10t)^2+(30t^2)^2}\,dt$ |
-| 3 | Evaluate the definite integral. This gives the exact length over the interval. | $L=\int_2^4 10t\sqrt{1+9t^2}\,dt$ |
-
-### Set up SageMath
+| 1 | Find how each coordinate changes. | Differentiate $c(t)$ |
+| 2 | Find the speed from those changes. | $\lVert c'(t)\rVert$ |
+| 3 | Add the speed over the interval. | $\int_2^4 \lVert c'(t)\rVert\,dt$ |
 
 ```sage
 def show_step(label, *values):
     display(Markdown(label))
     for value in values:
         display(Math(latex(value)))
-show_step(r"$\text{Setup}$", 1)
+show_step(r"Setup is ready")
 ```
 
-### Step 1: Differentiate the coordinates
+## Step 1: Find the velocity
 
-The derivative of each coordinate tells us how quickly that coordinate changes as $t$ changes.
+Differentiate each coordinate with respect to $t$. We also calculate the endpoint coordinates so they can be marked on the figure.
 
 ```sage
 var('t')
-c = (5*t^2, 10*t^3)
-velocity = (diff(c[0], t), diff(c[1], t))
-show_step(r"Differentiate the two coordinates", c, velocity)
-```
-
-### Step 2: Find the speed and set up the length
-
-The speed combines the horizontal and vertical changes. Since $t$ is between $2$ and $4$, it is positive, so Sage can simplify the square root accordingly.
-
-```sage
 assume(t > 0)
-speed = sqrt(velocity[0]^2 + velocity[1]^2).simplify_full()
-arc_integral = integral(speed, t, 2, 4, hold=True)
-show_step(r"Form the speed and the definite length integral", speed, arc_integral)
+c = vector([5*t^2, 10*t^3])
+start = vector([coordinate.subs(t=2) for coordinate in c])
+finish = vector([coordinate.subs(t=4) for coordinate in c])
+show_step(r"Path coordinates and endpoints", c, start, finish)
 ```
-
-### Step 3: Evaluate the integral
-
-Now evaluate the definite integral to get the exact path length.
 
 ```sage
-length = integral(speed, t, 2, 4).simplify_full()
-show_step(r"Evaluate the definite integral", length)
+velocity = vector([coordinate.diff(t) for coordinate in c])
+show_step(r"Differentiate the coordinates", velocity)
 ```
 
-Before looking at the figure, note that the marked curve is the path whose length we found. The endpoint labels show the interval’s start and finish, and $L$ labels the path length.
+## Step 2: Find the speed
+
+The speed is the length of the velocity vector. Since the interval has positive values of $t$, Sage can simplify the square root using $t>0$.
 
 ```sage
-start = (c[0].subs(t=2), c[1].subs(t=2))
-end = (c[0].subs(t=4), c[1].subs(t=4))
-graph = parametric_plot((c[0], c[1]), (t, 2, 4), color="navy", thickness=3)
-graph += point([start, end], color="red", size=45)
-graph += text(r"$c(2)$", start, color="red", vertical_alignment="top")
-graph += text(r"$c(4)$", end, color="red", vertical_alignment="bottom")
-midpoint = ((start[0] + end[0])/2, (start[1] + end[1])/2)
-graph += text(r"$L$", midpoint, color="darkgreen", fontsize=14)
-graph.axes_labels([r"$x$", r"$y$"])
-graph.show()
+speed_squared = velocity.dot_product(velocity).factor()
+speed = sqrt(speed_squared).simplify_full()
+show_step(r"Square the velocity components, then take the square root", speed_squared, speed)
 ```
 
-The curve bends as it moves from $c(2)$ to $c(4)$. The exact length is shown below as the answer for the blank.
+## Step 3: Add the speed over the interval
+
+The path length is the integral of speed from $t=2$ to $t=4$. We evaluate an antiderivative at those endpoints to get the exact length.
+
+```sage
+antiderivative = integral(speed, t)
+length = (antiderivative.subs(t=4) - antiderivative.subs(t=2)).simplify_full()
+show_step(r"Antidifferentiate the speed and evaluate at the endpoints", antiderivative, length)
+```
+
+Look for the curve traced from its marked starting endpoint to its marked finishing endpoint. The curve is labelled with $L$ for its total path length.
+
+```sage
+g = parametric_plot((c[0], c[1]), (t, 2, 4), color="navy", legend_label=r"$c(t)$")
+g += point(start, color="darkorange", size=45)
+g += point(finish, color="darkorange", size=45)
+g += text(r"$t=2$", (start[0], start[1]), color="darkorange")
+g += text(r"$t=4$", (finish[0], finish[1]), color="darkorange")
+g += text(r"$L$", (45, 320), color="darkgreen")
+g.axes_labels([r"$x$", r"$y$"])
+g.show()
+```
+
+The orange markers show the endpoints, and $L$ labels the traced path. The exact value of $L$ is the result calculated above.
 
 ## Summary
 
 The path length is
 $$
-L=\frac{10}{27}\left(145\sqrt{145}-37\sqrt{37}\right).
+\frac{10}{27}\left(145\sqrt{145}-37\sqrt{37}\right).
 $$
 
 ### What you learned
 
-- You can differentiate each coordinate to find how the path changes.
-- You can combine those changes to find the speed along the path.
-- You can integrate the speed over the given interval to get the path length.
-- You can use SageMath to evaluate the integral exactly and plot the path.
+- A parametrized curve gives coordinates that depend on a parameter.
+- Differentiating its coordinates gives its velocity vector.
+- The length of the velocity vector gives the speed.
+- Integrating speed over the interval gives the distance traveled along the path.
 
 ### Watch out for
 
-The length along a curve is not generally the straight-line distance between its endpoints. Integrate the speed over the full interval to measure the distance traveled along the path.
+Do not use the straight-line distance between the endpoints as the path length; that measures a different distance.
 
 ```sage
 ANSWERS = [length]
-FINAL_ANSWER = length
-show_step(r"Exact path length", FINAL_ANSWER)
+show_step(r"Answer", *ANSWERS)
 ```
 
-repair: accepted, verifier verified, answers ['1450/27*sqrt(145) - 370/27*sqrt(37)'], error None
+repair: accepted, verifier unverifiable, answers ['1450/27*sqrt(145) - 370/27*sqrt(37)'], error None

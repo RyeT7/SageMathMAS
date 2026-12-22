@@ -1,114 +1,110 @@
-# Finding a Tangent Line to a Hyperbola
+# Finding a Tangent Line to an Implicit Curve
 
 ## What you will learn
 
-- You will be able to find the slope of a tangent line using implicit differentiation.
-- You will be able to use a point and slope to find a line’s intercept.
-- You will be able to use SageMath to check and visualize an exact answer.
+- You will be able to differentiate an equation that defines a curve implicitly.
+- You will be able to find the tangent line’s slope at a given point.
+- You will be able to use a point and slope to determine the tangent line.
 
-These skills help turn a curve’s local direction into a straight-line equation, which is useful when approximating curves near a point.
+Tangent lines give a straight-line approximation to a curve near a chosen point, which is useful in calculus and in applications such as estimating how a quantity changes.
 
 ## The big idea
 
-A skateboard rolls along a curved ramp. At one spot, a straight edge touching the ramp points in the same direction as the ramp right there. For example, if the ramp rises $2$ meters while moving $1$ meter forward, its direction there is $2$ meters up for each $1$ meter forward.
+When you ride a bike around a bend, the road points in one direction at the exact spot where you are. For example, moving 1 block right and 2 blocks up gives the direction of a straight path at that moment.
 
-- The ramp’s direction at $\left(-11,\frac{3\sqrt{57}}{4}\right)$ = the slope of the tangent line to $\frac{x^2}{64}-\frac{y^2}{36}=1$ at that point.
-- The straight edge touching the ramp = the tangent line $y=mx+b$.
+Road direction at the marked point = the derivative $y'$ evaluated at $\left(-11,\frac{3}{4}\sqrt{57}\right)$.
 
-The story does not explain the shape of the hyperbola; it only helps picture the tangent line’s direction at the contact point.
+The straight path matching that direction = the tangent line $y=mx+b$, with $m$ equal to that derivative.
+
+This story does not describe the full shape of the hyperbola.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Find the curve’s direction at the given point. | $F_x+F_y\dfrac{dy}{dx}=0$ |
-| 2 | Evaluate that direction at the point. | $m=\left.\dfrac{dy}{dx}\right\rvert_{\left(-11,\frac{3\sqrt{57}}{4}\right)}$ |
-| 3 | Use the point and slope to find the intercept. | $b=\frac{3\sqrt{57}}{4}-m(-11)$ |
+| 1 | Differentiate the curve implicitly and express $y'$ | $\frac{x}{32}-\frac{y}{18}y'=0$ |
+| 2 | Direction at one spot? Evaluate $y'$ at the given point | $m=y'\big|_{(-11,\frac{3}{4}\sqrt{57})}$ |
+| 3 | Use the point and slope to find the intercept | $b=y-mx$ |
 
-## Step 1: Differentiate the curve implicitly
+## Step 1: Differentiate implicitly
 
-Write the curve as $F(x,y)=0$. Since both coordinates vary along the curve, differentiating gives $F_x+F_y\dfrac{dy}{dx}=0$. Rearranging this relation gives the slope formula.
+Treat $y$ as a function of $x$, so differentiating a term involving $y$ introduces $y'$. Rearrange the resulting equation to express $y'$.
 
 ```sage
-var('x y')
+var('x y yp m b')
+def show_step(label, *values):
+    display(Math(label))
+    for value in values:
+        display(Math(latex(value)))
 F = x^2/64 - y^2/36 - 1
 x0 = -11
 y0 = QQ(3)/4*sqrt(57)
-show_step(r"Curve and contact point", F, (x0, y0))
+show_step(r"\text{Given point}", x0, y0)
 ```
 
 ```sage
 Fx = diff(F, x)
 Fy = diff(F, y)
-yp = var('yp')
-slope_formula = (-Fx/Fy).simplify_full()
-show_step(r"Differentiate implicitly", Fx + Fy*yp, slope_formula)
+derivative_relation = Fx + Fy*yp == 0
+yp_expr = (-Fx/Fy).simplify_full()
+show_step(r"\text{Differentiate implicitly and isolate }y'", derivative_relation, yp_expr)
 ```
 
-The first expression is the left side of the differentiated equation, which equals $0$. The second expression is the slope formula we will evaluate at the given point.
+## Step 2: Find the tangent slope
 
-## Step 2: Evaluate the slope at the point
-
-Substitute the point’s coordinates into the slope formula. This gives the tangent line’s slope.
+Left or right of the spot, the road has a particular direction; here, evaluate the derivative at the given point. That value is the tangent line’s slope.
 
 ```sage
-mval = slope_formula.subs({x: x0, y: y0}).simplify_full()
-show_step(r"Evaluate the slope at the given point", slope_formula, mval)
+slope = yp_expr.subs({x: x0, y: y0}).simplify_full()
+show_step(r"\text{Evaluate the derivative at the given point}", m == slope)
 ```
 
 ## Step 3: Find the intercept
 
-For a line $y=mx+b$ through $(x_0,y_0)$, the intercept is $b=y_0-mx_0$. Use the point and slope to calculate it.
+Substitute the point and the slope into $y=mx+b$ to find $b$. This gives the complete equation of the tangent line.
 
 ```sage
-b_formula = y0 - mval*x0
-bval = b_formula.simplify_full()
-show_step(r"Use the point to find the intercept", b_formula, bval)
+b0 = (y0 - slope*x0).simplify_full()
+tangent_relation = y == slope*x + b0
+show_step(r"\text{Substitute the point into }y=mx+b", b == b0, tangent_relation)
 ```
 
-## See the curve and its tangent
-
-Look for the marked contact point, the hyperbola, and the straight line touching the hyperbola there. The line’s direction at the marked point matches the curve’s direction.
+Look for the hyperbola branch near the marked point and the straight line that touches it there. The marked point is labeled $P$.
 
 ```sage
-hyp_graph = implicit_plot(F, (x, -15, 15), (y, -11, 11), color="navy")
-tangent_graph = plot(mval*x + bval, (x, -15, 15), color="red")
-pt = point((x0, y0), color="black", size=35)
-g = hyp_graph + tangent_graph + pt
-g += text(r"$(-11,\frac{3\sqrt{57}}{4})$", (x0 + 1, y0 + 1), color="black")
-g += text(r"$y=-\frac{11\sqrt{57}}{76}x-\frac{16\sqrt{57}}{19}$", (-7, 1), color="red")
+g = implicit_plot(F, (x, -15, -5), (y, -10, 10), color="navy")
+g += plot(slope*x + b0, (x, -15, -5), color="darkorange")
+g += point((x0, y0), color="red", size=45)
+g += text(r"$P$", (x0 + QQ(1)/2, y0 + QQ(1)/2), color="red")
 g.axes_labels([r"$x$", r"$y$"])
 g.show()
 ```
 
-The red line touches the hyperbola at the labelled point and has the same local direction there.
-
-## Final answers
-
-```sage
-ANSWERS = [mval, bval]
-FINAL_ANSWER = [(mval, bval)]
-show_step(r"Answers for $m$ and $b$", ANSWERS[0], ANSWERS[1])
-```
+The line follows the curve’s direction at $P$. Its slope is $m$, and its vertical intercept is $b$.
 
 ## Summary
 
-The tangent line is $y=mx+b$, with
+The tangent line is
 $$
-m=-\frac{11\sqrt{57}}{76},
-\qquad
-b=-\frac{16\sqrt{57}}{19}.
+y=-\frac{11\sqrt{57}}{76}x-\frac{16\sqrt{57}}{19}.
 $$
+
+Thus, the requested answers are $m=-\frac{11\sqrt{57}}{76}$ and $b=-\frac{16\sqrt{57}}{19}$.
 
 ### What you learned
 
-- You can differentiate an equation involving both $x$ and $y$ to find the curve’s slope.
-- You can evaluate the slope formula at a specified point.
-- You can use the point and slope to find the line’s intercept.
-- SageMath can display exact symbolic answers and visualize the tangent.
+- Differentiate an implicitly defined curve while treating $y$ as a function of $x$.
+- Evaluate the derivative at a point to get the tangent slope.
+- Use $y=mx+b$ and the given point to find the intercept.
 
 ### Watch out for
 
-When differentiating implicitly, remember that $y$ depends on $x$, so differentiating a term involving $y$ introduces the factor $\dfrac{dy}{dx}$.
+When differentiating a term involving $y$, remember the chain rule: the derivative of $y^2$ is $2yy'$, not just $2y$.
+
+```sage
+ANSWERS = [slope, b0]
+FINAL_ANSWER = [(slope, b0)]
+show_step(r"\text{Read off the requested coefficients}", m == ANSWERS[0], b == ANSWERS[1])
+```
 
 baseline: accepted, verifier verified, answers ['-11/76*sqrt(57)', '-16/19*sqrt(57)'], error None

@@ -1,98 +1,99 @@
-# Modeling a Whirling String with Its Eigenmode
+# Scaling an Eigenmode to Match a Maximum Displacement
 
 ## What you will learn
 
-- You will be able to connect a mode number to the number of half-waves along a string.
-- You will be able to set the amplitude of a sine profile from a maximum displacement.
-- You will be able to use SageMath to write and visualize the resulting family of string shapes.
+- You will be able to identify the sine mode from the number of axis crossings.
+- You will be able to scale a mode to match a specified maximum displacement.
+- You will be able to use SageMath to check and graph the resulting shape.
 
-This skill is useful for describing vibration patterns, where a mode number determines the pattern and an amplitude determines its size.
+This skill is useful whenever a known pattern must be adjusted to match a measured size.
 
 ## The big idea
 
-Imagine a jump rope held still at both ends while it forms a repeating pattern of arches. With $3$ arches, it crosses the straight center line $2$ times between the ends.
+At a shop entrance, you can walk 5 steps to the left or 5 steps to the right. Either way, you are 5 steps from the door.
 
-The rope’s $8$-meter span = $0\le x\le 8$; its $k-1$ center-line crossings = $k$ half-wave sections. The half-wave pattern is represented by $\sin(k\pi x/8)$. This scene explains the crossing pattern, but not why the maximum displacement is $0.07$ meters.
+Distance from the axis = $\lvert y(x)\rvert$  
+Maximum distance from the axis = $\max_{0\leq x\leq 8}\lvert y(x)\rvert=0.07\,\mathrm{m}$
 
-## Approach
+The shop scene explains distance from the axis; it does not explain which eigenmode the string takes.
+
+## The approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | How many rope sections? Choose a sine pattern with $k$ half-waves across the length. | $\sin(k\pi x/8)$ |
-| 2 | Set the amplitude so the largest displacement has the stated size. | $0.07\sin(k\pi x/8)$ |
-| 3 | Plot one mode to inspect the shape, then give the formula for general $k$. | $y=0.07\sin(k\pi x/8)$ |
+| 1 | Identify the mode from its crossings. | $y(x)\propto \sin\left(\frac{k\pi x}{8}\right)$ |
+| 2 | Left or right of the axis? Set the mode's maximum size. | $\max_{0\leq x\leq 8}\lvert y(x)\rvert=0.07$ |
+| 3 | Check the peak and report the domain. | $0\leq x\leq 8,\quad k\in\mathbb{Z}_{>0}$ |
 
-## Step 1: Set the length and the maximum displacement
+## Step 1: Identify the mode
 
-We use $x$ for position along the string and $k$ for its mode number. The maximum displacement sets the amplitude.
+For a string fixed at both ends, the eigenmodes are sine waves. The mode with $k-1$ interior crossings is $\sin\left(\frac{k\pi x}{8}\right)$, with eigenvalue $\left(\frac{k\pi}{8}\right)^2$.
 
 ```sage
 var('x k')
-L = 8
-A = QQ(7)/100
-show_step(r"Given length and maximum displacement", L, A)
+lam_k = (k*pi/8)^2
+mode = sin(k*pi*x/8)
+show_step(r"Find the eigenvalue and mode", lam_k, mode)
 ```
 
-## Step 2: Choose the spatial pattern
+## Step 2: Set the maximum displacement
 
-A sine wave starts at zero. Across the interval from $x=0$ to $x=8$, the factor $\sin(k\pi x/8)$ makes $k$ half-wave sections, giving $k-1$ interior crossings of the axis.
+Left or right of the axis? The displacement magnitude is an absolute distance. The sine mode reaches a peak value of $1$ at $x=\frac{4}{k}$, so scale it by the required maximum displacement.
 
 ```sage
-mode = sin(k*pi*x/L)
-show_step(r"Spatial factor for mode $k$", mode)
+x_peak = 4/k
+mode_at_peak = mode.subs(x=x_peak).simplify_full()
+amplitude = QQ(7)/100
+shape = (amplitude/mode_at_peak*mode).simplify_full()
+show_step(r"Normalize the mode", x_peak, mode_at_peak, shape)
 ```
 
-## Step 3: Set the amplitude
+## Step 3: Check the peak
 
-The sine factor reaches a magnitude of $1$. Therefore, multiplying it by $A$ makes the maximum displacement equal to $A$.
+Substitute the peak location into the scaled mode. This confirms that the maximum displacement has the required size.
 
 ```sage
-shape = A*mode
-show_step(r"Shape with the stated amplitude", shape)
+peak_height = shape.subs(x=x_peak).simplify_full()
+show_step(r"Check the prescribed peak", peak_height)
 ```
 
-## Step 4: Inspect a representative mode
-
-The plot below uses $k=3$ as an example. Look for three half-wave sections, two interior crossings of the axis, and marked points where the displacement has its maximum magnitude. The general formula still applies for any positive integer $k$.
+The graph below shows the illustrative mode $k=3$. Look for the red point marking a peak displacement.
 
 ```sage
 sample_k = 3
-peak_x = [((2*j+1)*L)/(2*sample_k) for j in range(sample_k)]
-marks = list_plot([(u, shape.subs({x:u, k:sample_k})) for u in peak_x], color="red", size=35)
-g = plot(shape.subs(k==sample_k), (x,0,L), ymin=-QQ(9)/100, ymax=QQ(9)/100, color="navy", legend_label=r"$k=3$")
-g += marks + text(r"$|y|=0.07$", (peak_x[0], A+QQ(1)/50), color="red")
-g.axes_labels([r"$x\ (\mathrm{m})$", r"$y\ (\mathrm{m})$"])
-g.show()
+sample_shape = shape.subs(k=sample_k)
+sample_peak_x = x_peak.subs(k=sample_k)
+sample_peak_y = shape.subs({k: sample_k, x: sample_peak_x}).simplify_full()
+graph = plot(sample_shape, (x, 0, 8), color="navy", thickness=2, ymin=-0.09, ymax=0.09)
+graph += point((sample_peak_x, sample_peak_y), color="red", size=45)
+graph += text(r"$\mathrm{peak}$", (sample_peak_x + 0.3, sample_peak_y + 0.01), color="red")
+graph.axes_labels([r"$x\ (\mathrm{m})$", r"$y\ (\mathrm{m})$"])
+graph.show()
 ```
 
-The graph shows the three sections and two interior axis crossings for the example $k=3$. The marked peaks have magnitude $0.07$ meters.
-
-## Record the answer
-
-The positive-orientation profile is the expression below. Reversing the sign would reflect the same mode across the axis.
+The example has three waves across the string and two interior axis crossings. The red point marks a peak at the prescribed displacement.
 
 ```sage
 ANSWERS = [shape]
-show_step(r"String shape", ANSWERS[0])
+show_step(r"Answer for the blank", ANSWERS[0])
 ```
 
 ## Summary
 
-For a positive integer mode number $k$, one valid shape is
+For a string of length $8\,\mathrm{m}$, the shape is
 $$
-y=0.07\sin\left(\frac{k\pi x}{8}\right),
-\qquad 0\le x\le 8.
+y(x)=\frac{7}{100}\sin\left(\frac{k\pi x}{8}\right)\,\mathrm{m},
+\qquad 0\leq x\leq 8,\quad k\in\mathbb{Z}_{>0}.
 $$
 
 ### What you learned
 
-- A mode with $k-1$ interior crossings has $k$ half-wave sections.
-- The factor $\sin(k\pi x/8)$ describes those sections over the string’s length.
-- Multiplying by $0.07$ sets the maximum displacement to $0.07$ meters.
-- SageMath can display the general formula and plot an example mode.
+- The mode with $k-1$ interior crossings is $\sin\left(\frac{k\pi x}{8}\right)$.
+- The maximum displacement determines the scale multiplying that mode.
+- SageMath can check the peak and graph a representative mode.
 
 ### Watch out for
 
-The mode number counts half-wave sections, not interior crossings: there are $k$ sections and $k-1$ interior crossings.
+The $k$-th mode has $k-1$ interior crossings, not $k$.
 
 repair: accepted, verifier unverifiable, answers ['7/100*sin(1/8*pi*k*x)'], error None

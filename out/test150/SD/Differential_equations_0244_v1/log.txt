@@ -1,119 +1,124 @@
-# Splitting a Rational Function and Finding Its Inverse Laplace Transform
+# Partial Fractions and the Inverse Laplace Transform
 
 ## What you will learn
 
-- You will be able to recognize a repeated factor in a denominator.
-- You will be able to split a rational function into simpler fractions.
-- You will be able to use standard Laplace transform pairs to find an inverse transform.
+- You will be able to factor a denominator and identify repeated factors.
+- You will be able to split a rational function into partial fractions using SageMath.
+- You will be able to use a standard inverse Laplace transform formula for repeated factors.
 
-These skills are useful because a complicated expression can often be rewritten as simpler pieces that are easier to work with.
+This skill matters because simpler fractions are easier to work with, including when finding inverse Laplace transforms.
 
 ## The big idea
 
-A café receipt can list separate charges that add up to one total. If a drink costs $4 and a snack costs $7, the total is $11. Splitting the total into line items does not change the amount owed.
+At a café, one bill can be split among the drinks and snacks that made it up. A bill of $12 might come from a $5 drink and a $7 snack: $5 and $7 make $12.
 
-The whole receipt total = \(F(s)\).  
-The separate line items = \(\dfrac{4}{(s-1)^2}\) and \(\dfrac{7}{(s-1)^3}\).
+One combined bill = the single expression for $F(s)$; separate items = the partial-fraction terms that add back to $F(s)$.
 
-This story is about splitting a total; it does not explain how to take an inverse Laplace transform.
+The café scene helps explain splitting an expression, but it does not explain how to take an inverse Laplace transform.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Factor the denominator. | \(s^3-3s^2+3s-1=(s-1)^3\) |
-| 2 | Rewrite the numerator using powers of the repeated factor, then form the simpler fractions. | \(4s+3=a(s-1)^2+b(s-1)+c\) |
-| 3 | Compare the original function and the split expression. | \(F(s)=\dfrac{4}{(s-1)^2}+\dfrac{7}{(s-1)^3}\) |
-| 4 | Apply inverse Laplace transform pairs to each fraction. | \(\dfrac{1}{(s-a)^n}\longmapsto \dfrac{t^{n-1}}{(n-1)!}e^{at}\) |
+| 1 | Factor the denominator to see its repeated factor. | $s^{3}-3s^{2}+3s-1$ |
+| 2 | Split the fraction into simpler terms. | $F(s)=\text{sum of partial-fraction terms}$ |
+| 3 | Read off the coefficients and apply the inverse transform formula. | $\mathcal{L}^{-1}\{F(s)\}=f(t)$ |
 
 ## Step 1: Factor the denominator
 
-The denominator has a repeated factor. Factoring it tells us which powers belong in the simpler fractions.
+We factor the denominator first. This reveals which powers of a factor can appear in the partial fractions.
 
 ```sage
 var('s t u')
+from sage.misc.latex import latex
 def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-show_step(r"Symbols for the calculation", s, t, u)
+    display(Markdown(label + "\n\n" + "\n\n".join("$$" + latex(value) + "$$" for value in values)))
+show_step(r"Tools are ready")
 ```
 
 ```sage
 denominator = s^3 - 3*s^2 + 3*s - 1
-numerator = 4*s + 3
-show_step(r"Factor the denominator", denominator, denominator.factor())
+factored = denominator.factor()
+show_step(r"Factor the denominator", denominator, factored)
 ```
 
-## Step 2: Match the numerator to powers of the repeated factor
+## Step 2: Find the partial fractions
 
-Let \(u=s-1\). Write the numerator in powers of \(u\), then read off the coefficients. These coefficients determine the numerators of the simpler fractions.
+The denominator has a repeated factor, so the decomposition uses powers of that factor. SageMath computes the terms for us.
 
 ```sage
-target = numerator.subs(s=u+1)
-a_value = target.coefficient(u, 2)
-b_value = target.coefficient(u, 1)
-c_value = target.subs(u=0)
-decomposition = b_value/(s-1)^2 + c_value/(s-1)^3
-show_step(r"Match powers of $u$", target, a_value, b_value, c_value, decomposition)
+F = (4*s + 3)/denominator
+partial = F.partial_fraction(s)
+show_step(r"Split into partial fractions", F, partial)
 ```
 
-## Step 3: Check the decomposition
-
-The two curves should agree wherever the function is defined. Look for their overlap on both sides of the vertical break, and for the marked value at \(s=0\).
+Look for the two curves lying on top of each other; the marked point is a check that both expressions agree at one input value.
 
 ```sage
-F = numerator/denominator
-left_curve = plot(F, (s, -3, QQ(9)/10), color="blue", legend_label=r"$F(s)$", ymin=-20, ymax=20) + plot(F, (s, QQ(11)/10, 4), color="blue", ymin=-20, ymax=20)
-right_curve = plot(decomposition, (s, -3, QQ(9)/10), color="orange", linestyle="--", legend_label=r"Split expression", ymin=-20, ymax=20) + plot(decomposition, (s, QQ(11)/10, 4), color="orange", linestyle="--", ymin=-20, ymax=20)
-sample = F.subs(s=0)
-g = left_curve + right_curve + point((0, sample), color="red", size=40) + text(r"$F(0)={}$".format(latex(sample)), (QQ(1)/3, sample), color="red")
+g = plot(F, s, 1.5, 4, ymin=0, ymax=80, legend_label=r"$F(s)$")
+g += plot(partial, s, 1.5, 4, ymin=0, ymax=80, legend_label=r"$\mathrm{decomposition}$")
+ycheck = F.subs(s=2)
+g += point((2, ycheck), color="black", size=35)
+g += text(r"$s=2$", (2.1, ycheck + 8), color="black")
 g.axes_labels([r"$s$", r"$F(s)$"])
 g.show()
 ```
 
-The solid and dashed curves overlap, confirming that the split expression matches the original function on the plotted intervals. The marked point gives the value at \(s=0\).
+The two curves overlap, which illustrates that the partial-fraction terms add up to the original function. The marked point highlights the check at $s=2$.
 
-## Step 4: Find the inverse Laplace transform
+## Step 3: Apply the inverse Laplace transform
 
-Use the standard pair
-\[
+For a repeated factor, we use the standard formula
+$$
 \mathcal{L}^{-1}\left\{\frac{1}{(s-a)^n}\right\}
-=\frac{t^{n-1}}{(n-1)!}e^{at}.
-\]
-Apply it to each fraction and add the results.
+=
+\frac{t^{n-1}e^{at}}{(n-1)!}.
+$$
+To read off the coefficients, SageMath rewrites the partial fractions using $u=1/(s-1)$.
 
 ```sage
-first_term = b_value*t*exp(t)
-second_term = c_value*t^2/factorial(2)*exp(t)
-f = first_term + second_term
-show_step(r"Apply the inverse Laplace transform pairs", first_term, second_term, f)
+shifted = partial.subs(s=1 + 1/u).expand()
+c2 = shifted.coefficient(u, 2)
+c3 = shifted.coefficient(u, 3)
+f = c2*t*exp(t) + c3*t^2*exp(t)/factorial(2)
+show_step(r"Read the coefficients from the powers of $u$", shifted, c2, c3)
+show_step(r"Apply the inverse Laplace transform formula", partial, f)
+```
+
+## Final answers
+
+The two partial-fraction blanks correspond to the two terms shown below. The final blank is the inverse Laplace transform.
+
+```sage
+part_a = c2/(s - 1)^2
+part_b = c3/(s - 1)^3
+FINAL_ANSWER = part_a + part_b
+ANSWERS = [part_a, part_b, f]
+show_step(r"Partial-fraction answer", FINAL_ANSWER)
+show_step(r"Inverse Laplace transform", f)
 ```
 
 ## Summary
 
-The two partial-fraction terms and the inverse Laplace transform are
-\[
-\boxed{\frac{4}{(s-1)^2}+\frac{7}{(s-1)^3}}
-\qquad\text{and}\qquad
-\boxed{e^t\left(4t+\frac{7}{2}t^2\right)}.
-\]
+The answers are
+$$
+\frac{4s+3}{s^{3}-3s^{2}+3s-1}
+=
+\frac{4}{(s-1)^2}+\frac{7}{(s-1)^3}
+$$
+and
+$$
+f(t)=4te^t+\frac{7}{2}t^2e^t.
+$$
 
 ### What you learned
 
-- You can factor the denominator to identify its repeated factor.
-- You can rewrite the numerator in powers of that factor to form the partial fractions.
-- You can check the decomposition by comparing the two expressions.
-- You can invert each fraction using a standard Laplace transform pair.
+- You can use SageMath to factor a denominator and identify its repeated factor.
+- You can compute a partial-fraction decomposition with `partial_fraction`.
+- You can apply the inverse Laplace transform formula for powers of a shifted factor.
 
 ### Watch out for
 
-For a term with a third power in the denominator, the inverse transform includes a factorial: \((3-1)!=2\). Missing that factor would give the wrong coefficient of \(t^2e^t\).
-
-```sage
-ANSWERS = [b_value/(s-1)^2, c_value/(s-1)^3, f]
-FINAL_ANSWER = decomposition
-show_step(r"Final answers", *ANSWERS, FINAL_ANSWER)
-```
+For a repeated factor such as $(s-1)^3$, the decomposition needs terms with more than one power of $(s-1)$ in the denominator.
 
 repair: accepted, verifier verified, answers ['4/(s - 1)^2', '7/(s - 1)^3', '7/2*t^2*e^t + 4*t*e^t'], error None

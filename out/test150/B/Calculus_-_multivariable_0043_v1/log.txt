@@ -1,110 +1,111 @@
-# Recovering a Vector Function from Its Derivative
+# Recovering Position from a Velocity Vector
 
 ## What you will learn
 
-- You will be able to integrate each coordinate of a vector-valued derivative.
-- You will be able to use an initial condition to determine the integration constants.
+- You will be able to integrate each component of a velocity vector.
+- You will be able to use an initial condition to determine the constants.
 - You will be able to check a vector-valued solution by differentiating it.
 
-This skill is useful whenever a rate of change and a starting value are known, but the quantity itself is not.
+This skill is useful whenever you know how something changes over time and want to find its position from a known starting point.
 
 ## The big idea
 
-A delivery rider’s phone keeps track of how quickly the rider moves. If the rider travels at 3 steps per second for 2 seconds, that adds 6 steps to the trip. The starting location tells us where the trip begins.
+When you walk to a bus stop, each step changes where you are. If you take 5 steps forward each minute for 2 minutes, you travel 10 steps forward. Your location after walking is your starting location plus all the movement along the way.
 
-The rate vector $\langle \sin(8t),\sin(6t),7t\rangle$ gives the rates of change of the three coordinates. The initial value $\mathbf r(0)=\langle 7,4,4\rangle$ gives the starting position.
+- Accumulated change in each coordinate = the integral of the matching component of \(\mathbf r'(t)=\langle \sin(8t),\sin(6t),7t\rangle\).
+- Position after that change = starting position \(\mathbf r(0)=\langle 7,4,4\rangle\) plus the accumulated change.
 
-This story does not explain how to find antiderivatives of the three rates.
+This story explains how to accumulate movement from a starting point; it does not explain why the three components of the velocity have different formulas.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Add up each coordinate’s rate. | Integrate the entries of $\mathbf r'(t)=\langle \sin(8t),\sin(6t),7t\rangle$. |
-| 2 | Use the starting position to find the constants. | Apply $\mathbf r(0)=\langle 7,4,4\rangle$. |
-| 3 | Check the proposed coordinates. | Differentiate them and evaluate at $t=0$. |
-| 4 | Plot the coordinates and mark their starting values. | Graph the entries of $\mathbf r(t)$ and mark the values at $t=0$. |
+| 1 | Record the velocity and the starting position. | \(\mathbf r'(t)=\langle \sin(8t),\sin(6t),7t\rangle,\quad \mathbf r(0)=\langle 7,4,4\rangle\) |
+| 2 | Find an antiderivative for each component of the velocity. | \(\mathbf F'(t)=\mathbf r'(t)\) |
+| 3 | Starting point plus movement: use the initial position to set the constants. | \(\mathbf r(t)=\mathbf F(t)+\mathbf c,\quad \mathbf r(0)=\langle 7,4,4\rangle\) |
+| 4 | Differentiate and check the initial position. | \(\mathbf r'(t)=\langle \sin(8t),\sin(6t),7t\rangle,\quad \mathbf r(0)=\langle 7,4,4\rangle\) |
 
-## Step 1: Integrate each coordinate
+## Step 1: Set up the given information
 
-Integrate the three rates separately. Each antiderivative gives one coordinate, up to an additive constant.
+We enter the time variable, the initial position, and the three velocity components as exact expressions.
 
 ```sage
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-show_step(r"Exact symbolic calculations are ready.")
+var('t')
+r0 = vector([7, 4, 4])
+velocity = vector([sin(8*t), sin(6*t), 7*t])
+show_step(r"Given starting position and velocity", r0, velocity)
 ```
 
+## Step 2: Integrate each component
+
+Integrating each velocity component gives a vector of antiderivatives. The constants of integration will be determined using the initial position.
+
 ```sage
-t = var('t')
-f1, f2, f3 = sin(8*t), sin(6*t), 7*t
-F1, F2, F3 = integral(f1, t), integral(f2, t), integral(f3, t)
-show_step(r"Integrate each coordinate rate", vector([f1, f2, f3]), vector([F1, F2, F3]))
+F = vector([integral(velocity[i], t) for i in range(3)])
+show_step(r"Antiderivatives of the velocity components", F)
 ```
 
-The first displayed vector is the given rate, and the second is a vector of antiderivatives. Each coordinate still needs a constant, which we determine from the starting position.
+## Step 3: Apply the initial condition
 
-## Step 2: Use the initial condition
-
-Choose each constant so its coordinate has the required value at $t=0$. Then combine the resulting coordinates into $\mathbf r(t)$.
+The antiderivatives give the changing part of the position. We choose the constants so that the position at \(t=0\) equals the given starting position.
 
 ```sage
-c1, c2, c3 = 7 - F1.subs(t=0), 4 - F2.subs(t=0), 4 - F3.subs(t=0)
-r1, r2, r3 = F1 + c1, F2 + c2, F3 + c3
-show_step(r"Use the initial position", vector([c1, c2, c3]), vector([r1, r2, r3]))
+F_at_zero = vector([u.subs(t=0) for u in F])
+c = r0 - F_at_zero
+rsol = vector([(F[i] + c[i]).simplify_full() for i in range(3)])
+show_step(r"Find the constants from the initial position", F_at_zero, c, rsol)
 ```
 
-The first result gives the constants, and the second gives the three coordinates of the solution.
-
-## Step 3: Check the solution
-
-Differentiate the coordinates to check that they give the required rate. Then evaluate them at $t=0$ to check the initial condition.
+The first two coordinates vary periodically, while the third coordinate includes a quadratic term. The figure shows all three coordinates over time, with their initial values marked.
 
 ```sage
-rates = vector([f1, f2, f3])
-derivatives = vector([diff(r1, t), diff(r2, t), diff(r3, t)])
-initial = vector([r1.subs(t=0), r2.subs(t=0), r3.subs(t=0)])
-show_step(r"Check the derivative and initial value", rates, derivatives, initial)
-```
-
-The rate vector matches its derivative check, and the initial-value check returns the required starting position.
-
-## Step 4: View the coordinates
-
-Look for the three coordinate curves and the marked values at $t=0$. The markers show how the plotted curves begin at the given initial position.
-
-```sage
-g = plot(r1, (t, 0, 1), color="blue", legend_label=r"$r_1(t)$")
-g += plot(r2, (t, 0, 1), color="red", legend_label=r"$r_2(t)$")
-g += plot(r3, (t, 0, 1), color="green", legend_label=r"$r_3(t)$")
-g += point((0, r1.subs(t=0)), color="blue", size=35, legend_label=r"$\mathbf{r}(0)=\langle 7,4,4\rangle$")
-g += point((0, r2.subs(t=0)), color="red", size=35)
-g += point((0, r3.subs(t=0)), color="green", size=35)
+g = plot(rsol[0], (t, 0, 2), color="blue", legend_label=r"$r_1(t)$")
+g += plot(rsol[1], (t, 0, 2), color="red", legend_label=r"$r_2(t)$")
+g += plot(rsol[2], (t, 0, 2), color="green", legend_label=r"$r_3(t)$")
+g += point([(0, rsol[i].subs(t=0)) for i in range(3)], color="black", size=35, legend_label=r"initial values")
 g.axes_labels([r"$t$", r"$r_i(t)$"])
 g.show()
 ```
 
-The curves show the three coordinates over time. Their marked values at $t=0$ encode the initial position.
+The marked values at \(t=0\) are the three coordinates of the starting position. Each curve shows how its coordinate changes afterward.
+
+## Step 4: Check the solution
+
+A correct position vector must differentiate back to the given velocity, and it must have the correct value at \(t=0\).
+
+```sage
+derivative_check = vector([diff(rsol[i], t).simplify_full() for i in range(3)])
+initial_check = vector([u.subs(t=0) for u in rsol])
+show_step(r"Check the derivative and initial position", derivative_check, initial_check)
+```
 
 ## Summary
 
-The three requested entries are the coordinates of the vector displayed by the final SageMath cell, in order.
+The three answer entries, in order, are the three components of the computed vector shown above:
+\[
+\mathbf r(t)
+=
+\left\langle
+\frac{57}{8}-\frac{\cos(8t)}{8},
+\frac{25}{6}-\frac{\cos(6t)}{6},
+4+\frac{7t^2}{2}
+\right\rangle.
+\]
 
 ### What you learned
 
-- You will be able to integrate each coordinate of a vector-valued derivative.
-- You will be able to use an initial condition to determine the integration constants.
-- You will be able to check a vector-valued solution by differentiating it.
+- You can recover position by integrating each velocity component.
+- You can determine the constants using the initial position.
+- You can verify a solution by differentiating it and checking its value at the initial time.
 
 ### Watch out for
 
-Do not forget an additive constant after integrating. The initial condition is what determines each constant.
+Do not forget the constants of integration: the velocity determines how position changes, but the initial condition determines where the motion starts.
 
 ```sage
-ANSWERS = [r1, r2, r3]
-show_step(r"Final coordinates, in order", *ANSWERS)
+ANSWERS = [rsol[0], rsol[1], rsol[2]]
+show_step(r"Answer components", *ANSWERS)
 ```
 
-baseline: accepted, verifier unverifiable, answers ['-1/8*cos(8*t) + 57/8', '-1/6*cos(6*t) + 25/6', '7/2*t^2 + 4'], error None
+baseline: accepted, verifier unverifiable, answers ['-16*cos(t)^8 + 32*cos(t)^6 - 20*cos(t)^4 + 4*cos(t)^2 + 7', '16/3*sin(t)^6 - 8*sin(t)^4 + 3*sin(t)^2 + 4', '7/2*t^2 + 4'], error None

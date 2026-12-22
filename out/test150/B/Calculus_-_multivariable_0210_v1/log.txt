@@ -1,93 +1,119 @@
-# Rates Seen by a Moving Observer
+# Separating Movement and Time Changes in a Rate
 
 ## What you will learn
 
-- You will be able to distinguish a rate measured by a moving observer from the rate at one fixed location.
-- You will be able to combine the effect of motion through a changing place with change over time.
-- You will be able to use SageMath to calculate and check a rate balance.
+- You will be able to distinguish a change caused by moving through a place from a change that happens over time.
+- You will be able to combine rates with units to find an unknown rate.
+- You will be able to use SageMath to keep the arithmetic exact and display the result clearly.
 
-This skill matters whenever measurements are taken while moving—for example, when a vehicle travels through a region where conditions also change over time.
+This skill matters whenever a moving observer records a quantity that is also changing over time, such as a moving sensor measuring temperature or pressure.
 
 ## The big idea
 
-At a grocery store, you walk toward the freezer while the whole store is getting colder. Your thermometer reading can fall because of where you walk and because the store cools as time passes. If walking toward the freezer makes it fall by $5$ degrees in a minute and the store cooling makes it fall by $2$ degrees in that minute, it falls by $7$ degrees.
+At a food stall, a shopper walks along shelves while the price tags are being changed. If the shopper passes tags that get 2 cents higher per item and moves past 3 items each second, the walk accounts for 6 cents each second; any extra change comes from the tags being edited.
 
-Walking east contributes $(-2.25\ \mathrm{Pa/km})(12\ \mathrm{km/hr})$ to the ship's reading.  
-The ship's reading combines that contribution with the island's time change: $-60\ \mathrm{Pa}/2\ \mathrm{hr}=(-2.25\ \mathrm{Pa/km})(12\ \mathrm{km/hr})+r_{\mathrm{time}}$.  
-The store story only explains why both effects contribute; it does not provide the pressure data.
+- The shopper's total change while moving = $\left.\frac{\mathrm{d}P}{\mathrm{d}t}\right|_{\mathrm{ship}} = \frac{\partial P}{\partial x}\frac{\mathrm{d}x}{\mathrm{d}t}+\frac{\partial P}{\partial t}$.
+- The contribution from eastward movement = $(-2.25\ \mathrm{Pa/km})(12\ \mathrm{km/hr})$; the remaining term is $\frac{\partial P}{\partial t}$.
+
+The food-stall scene illustrates the two sources of change, but it does not represent the ship's recorded pressure drop.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Convert the recorded drop into the ship's signed rate. | $r_{\mathrm{ship}}=\dfrac{-60\ \mathrm{Pa}}{2\ \mathrm{hr}}$ |
-| 2 | Walking toward the freezer adds a location effect. | $r_{\mathrm{east}}=(-2.25\ \mathrm{Pa/km})(12\ \mathrm{km/hr})$ |
-| 3 | Subtract the location effect to get the time rate. | $r_{\mathrm{ship}}=r_{\mathrm{east}}+r_{\mathrm{time}}$ |
+| 1 | Convert the ship's recorded drop to a rate per hour. | $\frac{-60\ \mathrm{Pa}}{2\ \mathrm{hr}}$ |
+| 2 | Left or right of the shelf? Separate the movement contribution from the ship's total rate. | $\frac{\mathrm{d}P}{\mathrm{d}t}=\frac{\partial P}{\partial x}\frac{\mathrm{d}x}{\mathrm{d}t}+\frac{\partial P}{\partial t}$ |
+| 3 | Read off the local time rate and report its units. | $\frac{\partial P}{\partial t}$ |
 
-## Step 1: Find the rate recorded by the ship
-
-A pressure drop is a negative change. Divide the signed change by the elapsed time to get the ship's rate.
+First we set up a helper to display SageMath results as rendered mathematics and to isolate a variable in a linear relation.
 
 ```sage
-observed_rate = -QQ(60)/2
-show_step(r"Ship's observed pressure rate", observed_rate)
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+
+def isolate(rel, x):
+    expr = (rel.lhs() - rel.rhs()).expand()
+    a = expr.coefficient(x, 1)
+    b = expr.subs({x: 0})
+    return [rel, x == -b/a]
 ```
 
-## Step 2: Find the rate caused by sailing east
-
-The pressure decreases as the ship moves east, so the eastward contribution is negative. Multiply the pressure change per kilometer by the ship's speed.
+Now enter the exact rates and declare the unknown time rate, $q=\frac{\partial P}{\partial t}$.
 
 ```sage
-east_rate = -QQ(9)/4 * 12
-show_step(r"Eastward contribution to the pressure rate", east_rate)
+var("q")
+pressure_change = -QQ(60)
+duration = QQ(2)
+gradient = -QQ(9)/4
+velocity = QQ(12)
 ```
 
-## Step 3: Isolate the time rate
+### Step 1: Convert the recorded drop to a rate per hour
 
-The ship's observed rate is the sum of the eastward contribution and the time rate at the island. Use `isolate` to rearrange this equation for the unknown.
+Divide the recorded pressure change by the elapsed time. This gives the ship's total pressure-change rate.
 
 ```sage
-x = var('x')
-relation = (observed_rate == east_rate + x)
-lines = isolate(relation, x)
+total_rate = pressure_change / duration
+show_step(r"Observed rate aboard the ship", total_rate)
+```
+
+### Step 2: Separate the movement contribution
+
+The eastward gradient and the ship's eastward speed give the part of the reading change caused by movement. The observed rate is the sum of that contribution and the local time rate.
+
+```sage
+spatial_rate = gradient * velocity
+show_step(r"Contribution from eastward movement", spatial_rate)
+```
+
+We can now write the rate relationship and isolate $q$. Sage returns the original relation and the isolated relation in order.
+
+```sage
+relation = total_rate == spatial_rate + q
+lines = isolate(relation, q)
+show_step(r"Isolate the local time rate", *lines)
+```
+
+The last line gives the local time rate, which we store for the plot and final answer.
+
+```sage
 time_rate = lines[-1].rhs()
-show_step(r"Balance the rates and isolate the time rate", relation, *lines)
+show_step(r"Local time rate in $\mathrm{Pa/hr}$", time_rate)
 ```
 
-## Check the rate balance visually
-
-Look for the horizontal line for the ship's observed rate and the sloping line for the two contributions together. Their intersection marks the time rate that makes the balance true.
+Look for where the sloping line, which models the ship's reading rate, meets the horizontal line for the observed rate. The marked point shows the value of $q$ at that intersection.
 
 ```sage
-g = plot(observed_rate, (x, -10, 5), color="blue", legend_label=r"$r_{\mathrm{ship}}$")
-g += plot(east_rate + x, (x, -10, 5), color="green", legend_label=r"$r_{\mathrm{east}}+r_{\mathrm{time}}$")
-g += point((time_rate, observed_rate), color="red", size=45)
-g += text(r"$x=r_{\mathrm{time}}$", (time_rate + 1, observed_rate + 2), color="red")
-g.axes_labels([r"$r_{\mathrm{time}}\;(\mathrm{Pa/hr})$", r"$\mathrm{pressure\ rate}\;(\mathrm{Pa/hr})$"])
-g.set_axes_range(-10, 5, -40, -20)
-g.show()
+moving_model = plot(spatial_rate + q, (q, -10, 5), legend_label="ship model")
+observed_line = plot(total_rate, (q, -10, 5), legend_label="observed rate")
+answer_point = point((time_rate, total_rate), color="red", size=50, legend_label="answer point")
+figure = moving_model + observed_line + answer_point
+figure.axes_labels([r"$q$ (Pa/hr)", r"reading rate (Pa/hr)"])
+figure.show()
 ```
 
-The marked intersection is where the two sides of the rate balance agree. Its horizontal coordinate is the island's time rate of change.
+The marked intersection confirms that the unknown time contribution combines with the movement contribution to produce the ship's observed rate.
 
 ## Summary
 
-The requested time rate is the value displayed in the final SageMath cell.
+The pressure's time rate of change on the island is **$-3\ \mathrm{Pa/hr}$**, meaning the pressure is decreasing by $3\ \mathrm{Pa}$ per hour.
 
 ### What you learned
 
-- A moving observer's measurement can include both location and time effects.
-- The pressure change from motion is found by multiplying the spatial change by the sailing speed.
-- The time rate is found by isolating it in the rate balance.
+- A moving observer's reading can change because of both movement through space and change over time.
+- Multiplying a spatial rate by a speed gives the movement contribution to the observed rate.
+- Subtracting that contribution from the observed rate gives the local time rate.
 
 ### Watch out for
 
-Do not treat the ship's observed rate as the island's time rate: the ship's reading also changes because it is sailing through a region with changing pressure.
+The eastward pressure gradient is negative, so the movement contribution is negative too. Keep that sign when separating it from the total rate.
 
 ```sage
 ANSWERS = [time_rate]
 FINAL_ANSWER = [time_rate]
-show_step(r"Estimated time rate on the island in $\mathrm{Pa/hr}$", ANSWERS[0])
+show_step(r"Answer to the blank in $\mathrm{Pa/hr}$", ANSWERS[0])
 ```
 
 baseline: accepted, verifier verified, answers ['-3'], error None

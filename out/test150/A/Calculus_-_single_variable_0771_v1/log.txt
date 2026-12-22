@@ -1,4 +1,4 @@
-Initializing 5-Agent Step-by-Step SageMath Tutorial Pipeline (v4)...
+Initializing SageMath Tutorial Pipeline (v4)...
 
 Stage 1: Modeler — Formalizing mathematical structure...
 ┌───────────────────────────── 🤖 Agent Started ──────────────────────────────┐
@@ -13,6 +13,17 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │  (use $g=9.8 \hbox{m/s}^2$)'                                                │
 │  The problem has 3 answer blank(s), shown as [ANS] and numbered (1) to (3)  │
 │  in the problem statement cell. Every blank must be answered.               │
+│  Include "blank_schema" in the JSON as a list of exactly 3 objects in       │
+│  [ANS] order. Infer only the requested format from the question. Never      │
+│  include solutions. Each object has "type": "scalar" (numeric),             │
+│  "expression" (may contain variables), "equation", "interval", "vector"     │
+│  (ordered components), "choice", "multiple_choice" (select all that         │
+│  apply), or "unordered_list" (any order). Use expression for symbolic       │
+│  combinations of named vectors, vector for coordinates. For both choice     │
+│  types include "choices" with all allowed string labels, e.g. ["T","F"].    │
+│  Use choice for categorical answers. Use optional "quantity" and "units"    │
+│  strings to identify the target. For vector and unordered_list include      │
+│  integer "length" only if known. Use no other fields.                       │
 │                                                                             │
 │  Identify the variables, equations or inequalities, domain constraints,     │
 │  the exact question, and                                                    │
@@ -115,77 +126,77 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │  each of the smaller sides of the tank: Force=[ANS] N\n(use $g=9.8          │
 │  \\hbox{m/s}^2$)",                                                          │
 │    "entities": {                                                            │
-│      "L": "tank length, 1.25 m",                                            │
-│      "W": "tank width, 1 m",                                                │
-│      "H": "tank depth, 70 cm = 0.70 m",                                     │
-│      "rho": "water density, 1000 kg/m^3",                                   │
-│      "g": "gravitational acceleration, 9.8 m/s^2",                          │
-│      "z": "depth below the water surface, measured downward in metres",     │
-│      "F_bottom": "water force on the bottom, in newtons",                   │
-│      "F_larger": "water force on each larger side, in newtons",             │
-│      "F_smaller": "water force on each smaller side, in newtons"            │
+│      "L": "tank length, in metres",                                         │
+│      "W": "tank width, in metres",                                          │
+│      "H": "water depth, in metres",                                         │
+│      "rho": "water density, in kilograms per cubic metre",                  │
+│      "g": "gravitational acceleration, in metres per second squared",       │
+│      "z": "depth below the water surface, in metres",                       │
+│      "F_bottom": "water force on the tank bottom, in newtons",              │
+│      "F_large": "water force on each larger side, in newtons",              │
+│      "F_small": "water force on each smaller side, in newtons"              │
 │    },                                                                       │
 │    "formal_model": [                                                        │
-│      "Assume the tank is filled with water to its stated depth H.",         │
-│      "Hydrostatic pressure at depth z is p(z) = rho*g*z.",                  │
-│      "The bottom is at constant depth H and has area L*W, so its force is   │
-│  the pressure at depth H integrated over the bottom area.",                 │
-│      "Each larger side has width L and extends vertically from depth 0 to   │
-│  H, so its force is the pressure integrated over that vertical face.",      │
-│      "Each smaller side has width W and extends vertically from depth 0 to  │
-│  H, so its force is the pressure integrated over that vertical face.",      │
-│      "Use L = 1.25 m, W = 1 m, H = 0.70 m, rho = 1000 kg/m^3, and g = 9.8   │
-│  m/s^2."                                                                    │
+│      "L = 1.25 m",                                                          │
+│      "W = 1 m",                                                             │
+│      "H = 70 cm = 0.70 m",                                                  │
+│      "rho = 1000 kg/m^3",                                                   │
+│      "g = 9.8 m/s^2",                                                       │
+│      "L > 0, W > 0, H > 0, rho > 0, g > 0",                                 │
+│      "Hydrostatic gauge pressure at depth z is p(z) = rho*g*z, for 0 <= z   │
+│  <= H.",                                                                    │
+│      "F_bottom = rho*g*H*L*W.",                                             │
+│      "F_large = L*integral(rho*g*z, z=0..H), for each side with dimensions  │
+│  L by H.",                                                                  │
+│      "F_small = W*integral(rho*g*z, z=0..H), for each side with dimensions  │
+│  W by H."                                                                   │
 │    ],                                                                       │
-│    "implicit_question": "Find the water force, in newtons, on the tank      │
-│  bottom, on each larger side, and on each smaller side.",                   │
-│    "domain_constraints": [                                                  │
-│      "L > 0, W > 0, H > 0, rho > 0, and g > 0.",                            │
-│      "The depth variable satisfies 0 <= z <= H.",                           │
-│      "The forces are nonnegative real quantities."                          │
+│    "implicit_question": "Find the water force, in newtons, on the bottom    │
+│  of the tank, on each larger side, and on each smaller side.",              │
+│    "blank_schema": [                                                        │
+│      {                                                                      │
+│        "type": "scalar",                                                    │
+│        "quantity": "water force on the bottom of the tank",                 │
+│        "units": "N"                                                         │
+│      },                                                                     │
+│      {                                                                      │
+│        "type": "scalar",                                                    │
+│        "quantity": "water force on each larger side of the tank",           │
+│        "units": "N"                                                         │
+│      },                                                                     │
+│      {                                                                      │
+│        "type": "scalar",                                                    │
+│        "quantity": "water force on each smaller side of the tank",          │
+│        "units": "N"                                                         │
+│      }                                                                      │
 │    ],                                                                       │
 │    "approach_candidates": [                                                 │
-│      "Set pressure at depth z to rho*g*z. For the bottom, integrate the     │
-│  constant bottom pressure over area L*W. For each larger side, integrate    │
-│  rho*g*z times width L from z = 0 to z = H. For each smaller side,          │
-│  integrate rho*g*z times width W over the same depth interval. Substitute   │
-│  the given values and report each force in newtons.",                       │
-│      "Use the standard hydrostatic resultant formula for a vertical         │
-│  rectangular face, found by integrating pressure over depth, and use        │
-│  constant pressure times area for the horizontal bottom. Substitute the     │
-│  dimensions separately for the larger and smaller faces."                   │
+│      "Use hydrostatic pressure: convert the depth to metres, calculate      │
+│  bottom pressure from the water depth and multiply by the bottom area; for  │
+│  each vertical side, integrate pressure over depth and multiply by that     │
+│  side's width.",                                                            │
+│      "For each surface, identify its area and the depth-dependent pressure  │
+│  acting on it, then integrate pressure over the surface.",                  │
+│      "Use the centroid-depth formula for the resultant force on each        │
+│  vertical rectangular side, and uniform pressure at the bottom."            │
 │    ],                                                                       │
 │    "formal_claim": {                                                        │
-│      "kind": "solution_set",                                                │
+│      "kind": "equality",                                                    │
 │      "domain": "real",                                                      │
-│      "vars": [                                                              │
-│        "F_bottom",                                                          │
-│        "F_larger",                                                          │
-│        "F_smaller"                                                          │
-│      ],                                                                     │
-│      "assumptions": [                                                       │
-│        "F_bottom >= 0",                                                     │
-│        "F_larger >= 0",                                                     │
-│        "F_smaller >= 0"                                                     │
-│      ],                                                                     │
+│      "vars": [],                                                            │
+│      "assumptions": [],                                                     │
 │      "objects": {                                                           │
-│        "equations": [                                                       │
-│          "F_bottom == integrate(1000*9.8*0.7*1, x, 0, 1.25)",               │
-│          "F_larger == integrate(1000*9.8*x*1.25, x, 0, 0.7)",               │
-│          "F_smaller == integrate(1000*9.8*x*1, x, 0, 0.7)"                  │
-│        ],                                                                   │
-│        "unknowns": [                                                        │
-│          "F_bottom",                                                        │
-│          "F_larger",                                                        │
-│          "F_smaller"                                                        │
-│        ]                                                                    │
+│        "lhs_op": "evaluate",                                                │
+│        "expr": "1000*9.8*0.70*1.25*1"                                       │
 │      }                                                                      │
 │    }                                                                        │
 │  }                                                                          │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-No usable formal_claim from Modeler (symbol 'integrate' is not allowed in 'F_bottom == integrate(1000*9.8*0.7*1, x, 0, 1.25)'; symbol 'integrate' is not allowed in 'F_larger == integrate(1000*9.8*x*1.25, x, 0, 0.7)'; symbol 'integrate' is not allowed in 'F_smaller == integrate(1000*9.8*x*1, x, 0, 0.7)') — math verification will be skipped.
+Specification review: revise — The entities, equations, units, and three blank-schema entries match the question. However, the formal_claim answer_format includes an irrelevant antiderivative allowance, which does not apply to this force calculation. Remove that clause; ensure the specification’s response format reflects the three requested force values, even if the formal claim itself covers only the bottom-force calculation.
+Specification not approved. Continuing without a deterministic claim.
+No deterministic claim. Independent mathematical review required.
 Stage 1 complete — Mathematical specification locked.
 
 Stage 2: Architect — Building step-by-step pedagogical scaffold...
@@ -204,7 +215,7 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: 1bc51867-c292-4b29-b5d5-928ff96bc97d                                   │
+│  ID: 95990591-75df-4126-96f9-053f722663fc                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -218,34 +229,31 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │  the bottom of the tank: Force=[ANS] N\non each of the larger sides of the  │
 │  tank: Force=[ANS] N\non each of the smaller sides of the tank:             │
 │  Force=[ANS] N\n(use $g=9.8 \\hbox{m/s}^2$)", "entities": {"L": "tank       │
-│  length, 1.25 m", "W": "tank width, 1 m", "H": "tank depth, 70 cm = 0.70    │
-│  m", "rho": "water density, 1000 kg/m^3", "g": "gravitational               │
-│  acceleration, 9.8 m/s^2", "z": "depth below the water surface, measured    │
-│  downward in metres", "F_bottom": "water force on the bottom, in newtons",  │
-│  "F_larger": "water force on each larger side, in newtons", "F_smaller":    │
-│  "water force on each smaller side, in newtons"}, "formal_model": ["Assume  │
-│  the tank is filled with water to its stated depth H.", "Hydrostatic        │
-│  pressure at depth z is p(z) = rho*g*z.", "The bottom is at constant depth  │
-│  H and has area L*W, so its force is the pressure at depth H integrated     │
-│  over the bottom area.", "Each larger side has width L and extends          │
-│  vertically from depth 0 to H, so its force is the pressure integrated      │
-│  over that vertical face.", "Each smaller side has width W and extends      │
-│  vertically from depth 0 to H, so its force is the pressure integrated      │
-│  over that vertical face.", "Use L = 1.25 m, W = 1 m, H = 0.70 m, rho =     │
-│  1000 kg/m^3, and g = 9.8 m/s^2."], "implicit_question": "Find the water    │
-│  force, in newtons, on the tank bottom, on each larger side, and on each    │
-│  smaller side.", "domain_constraints": ["L > 0, W > 0, H > 0, rho > 0, and  │
-│  g > 0.", "The depth variable satisfies 0 <= z <= H.", "The forces are      │
-│  nonnegative real quantities."], "approach_candidates": ["Set pressure at   │
-│  depth z to rho*g*z. For the bottom, integrate the constant bottom          │
-│  pressure over area L*W. For each larger side, integrate rho*g*z times      │
-│  width L from z = 0 to z = H. For each smaller side, integrate rho*g*z      │
-│  times width W over the same depth interval. Substitute the given values    │
-│  and report each force in newtons.", "Use the standard hydrostatic          │
-│  resultant formula for a vertical rectangular face, found by integrating    │
-│  pressure over depth, and use constant pressure times area for the          │
-│  horizontal bottom. Substitute the dimensions separately for the larger     │
-│  and smaller faces."]}                                                      │
+│  length, in metres", "W": "tank width, in metres", "H": "water depth, in    │
+│  metres", "rho": "water density, in kilograms per cubic metre", "g":        │
+│  "gravitational acceleration, in metres per second squared", "z": "depth    │
+│  below the water surface, in metres", "F_bottom": "water force on the tank  │
+│  bottom, in newtons", "F_large": "water force on each larger side, in       │
+│  newtons", "F_small": "water force on each smaller side, in newtons"},      │
+│  "formal_model": ["L = 1.25 m", "W = 1 m", "H = 70 cm = 0.70 m", "rho =     │
+│  1000 kg/m^3", "g = 9.8 m/s^2", "L > 0, W > 0, H > 0, rho > 0, g > 0",      │
+│  "Hydrostatic gauge pressure at depth z is p(z) = rho*g*z, for 0 <= z <=    │
+│  H.", "F_bottom = rho*g*H*L*W.", "F_large = L*integral(rho*g*z, z=0..H),    │
+│  for each side with dimensions L by H.", "F_small = W*integral(rho*g*z,     │
+│  z=0..H), for each side with dimensions W by H."], "implicit_question":     │
+│  "Find the water force, in newtons, on the bottom of the tank, on each      │
+│  larger side, and on each smaller side.", "blank_schema": [{"type":         │
+│  "scalar", "quantity": "water force on the bottom of the tank", "units":    │
+│  "N"}, {"type": "scalar", "quantity": "water force on each larger side of   │
+│  the tank", "units": "N"}, {"type": "scalar", "quantity": "water force on   │
+│  each smaller side of the tank", "units": "N"}], "approach_candidates":     │
+│  ["Use hydrostatic pressure: convert the depth to metres, calculate bottom  │
+│  pressure from the water depth and multiply by the bottom area; for each    │
+│  vertical side, integrate pressure over depth and multiply by that side's   │
+│  width.", "For each surface, identify its area and the depth-dependent      │
+│  pressure acting on it, then integrate pressure over the surface.", "Use    │
+│  the centroid-depth formula for the resultant force on each vertical        │
+│  rectangular side, and uniform pressure at the bottom."]}                   │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'A lobster tank in a restaurant is 1.25 m long by 1 m wide by 70  │
@@ -310,7 +318,7 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │    "steps_outline": [{"step_id": 1, "step_title": "Split into two cases",   │
 │  "math_operation": "A >= 0 and A < 0"}]                                     │
 │  }                                                                          │
-│  ID: c6e5d9ed-b614-436e-aedd-dbf54b73473d                                   │
+│  ID: a2529be7-23fc-4a61-a60d-731d7cf8d04b                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -325,34 +333,31 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │  the bottom of the tank: Force=[ANS] N\non each of the larger sides of the  │
 │  tank: Force=[ANS] N\non each of the smaller sides of the tank:             │
 │  Force=[ANS] N\n(use $g=9.8 \\hbox{m/s}^2$)", "entities": {"L": "tank       │
-│  length, 1.25 m", "W": "tank width, 1 m", "H": "tank depth, 70 cm = 0.70    │
-│  m", "rho": "water density, 1000 kg/m^3", "g": "gravitational               │
-│  acceleration, 9.8 m/s^2", "z": "depth below the water surface, measured    │
-│  downward in metres", "F_bottom": "water force on the bottom, in newtons",  │
-│  "F_larger": "water force on each larger side, in newtons", "F_smaller":    │
-│  "water force on each smaller side, in newtons"}, "formal_model": ["Assume  │
-│  the tank is filled with water to its stated depth H.", "Hydrostatic        │
-│  pressure at depth z is p(z) = rho*g*z.", "The bottom is at constant depth  │
-│  H and has area L*W, so its force is the pressure at depth H integrated     │
-│  over the bottom area.", "Each larger side has width L and extends          │
-│  vertically from depth 0 to H, so its force is the pressure integrated      │
-│  over that vertical face.", "Each smaller side has width W and extends      │
-│  vertically from depth 0 to H, so its force is the pressure integrated      │
-│  over that vertical face.", "Use L = 1.25 m, W = 1 m, H = 0.70 m, rho =     │
-│  1000 kg/m^3, and g = 9.8 m/s^2."], "implicit_question": "Find the water    │
-│  force, in newtons, on the tank bottom, on each larger side, and on each    │
-│  smaller side.", "domain_constraints": ["L > 0, W > 0, H > 0, rho > 0, and  │
-│  g > 0.", "The depth variable satisfies 0 <= z <= H.", "The forces are      │
-│  nonnegative real quantities."], "approach_candidates": ["Set pressure at   │
-│  depth z to rho*g*z. For the bottom, integrate the constant bottom          │
-│  pressure over area L*W. For each larger side, integrate rho*g*z times      │
-│  width L from z = 0 to z = H. For each smaller side, integrate rho*g*z      │
-│  times width W over the same depth interval. Substitute the given values    │
-│  and report each force in newtons.", "Use the standard hydrostatic          │
-│  resultant formula for a vertical rectangular face, found by integrating    │
-│  pressure over depth, and use constant pressure times area for the          │
-│  horizontal bottom. Substitute the dimensions separately for the larger     │
-│  and smaller faces."]}                                                      │
+│  length, in metres", "W": "tank width, in metres", "H": "water depth, in    │
+│  metres", "rho": "water density, in kilograms per cubic metre", "g":        │
+│  "gravitational acceleration, in metres per second squared", "z": "depth    │
+│  below the water surface, in metres", "F_bottom": "water force on the tank  │
+│  bottom, in newtons", "F_large": "water force on each larger side, in       │
+│  newtons", "F_small": "water force on each smaller side, in newtons"},      │
+│  "formal_model": ["L = 1.25 m", "W = 1 m", "H = 70 cm = 0.70 m", "rho =     │
+│  1000 kg/m^3", "g = 9.8 m/s^2", "L > 0, W > 0, H > 0, rho > 0, g > 0",      │
+│  "Hydrostatic gauge pressure at depth z is p(z) = rho*g*z, for 0 <= z <=    │
+│  H.", "F_bottom = rho*g*H*L*W.", "F_large = L*integral(rho*g*z, z=0..H),    │
+│  for each side with dimensions L by H.", "F_small = W*integral(rho*g*z,     │
+│  z=0..H), for each side with dimensions W by H."], "implicit_question":     │
+│  "Find the water force, in newtons, on the bottom of the tank, on each      │
+│  larger side, and on each smaller side.", "blank_schema": [{"type":         │
+│  "scalar", "quantity": "water force on the bottom of the tank", "units":    │
+│  "N"}, {"type": "scalar", "quantity": "water force on each larger side of   │
+│  the tank", "units": "N"}, {"type": "scalar", "quantity": "water force on   │
+│  each smaller side of the tank", "units": "N"}], "approach_candidates":     │
+│  ["Use hydrostatic pressure: convert the depth to metres, calculate bottom  │
+│  pressure from the water depth and multiply by the bottom area; for each    │
+│  vertical side, integrate pressure over depth and multiply by that side's   │
+│  width.", "For each surface, identify its area and the depth-dependent      │
+│  pressure acting on it, then integrate pressure over the surface.", "Use    │
+│  the centroid-depth formula for the resultant force on each vertical        │
+│  rectangular side, and uniform pressure at the bottom."]}                   │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'A lobster tank in a restaurant is 1.25 m long by 1 m wide by 70  │
@@ -427,107 +432,106 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Final Answer:                                                              │
 │  {                                                                          │
-│    "lesson_title": "Finding hydrostatic forces on a rectangular tank",      │
+│    "lesson_title": "Finding hydrostatic forces on a tank",                  │
 │    "learning_objectives": [                                                 │
-│      "You will be able to calculate water pressure at a given depth.",      │
-│      "You will be able to find the force on a horizontal bottom and on      │
-│  vertical rectangular sides.",                                              │
-│      "You will be able to check that your forces have sensible units and    │
-│  magnitudes."                                                               │
+│      "You will be able to convert all tank dimensions to metres and         │
+│  calculate water pressure at a given depth.",                               │
+│      "You will be able to find the force on the tank bottom using uniform   │
+│  pressure.",                                                                │
+│      "You will be able to find the force on each vertical side by           │
+│  accounting for pressure increasing with depth."                            │
 │    ],                                                                       │
-│    "why_it_matters": "Hydrostatic force calculations help engineers design  │
-│  tanks, dams, and other structures that hold water safely.",                │
+│    "why_it_matters": "Hydrostatic forces help engineers choose materials    │
+│  and designs that can safely withstand water pressure.",                    │
 │    "intuition": {                                                           │
-│      "scene": "Maya stands beside a swimming pool; the water is 0.70 m      │
-│  deep, and she points to a spot 0.35 m below its surface.",                 │
-│      "analogy": "Maya feels the water push against her hand. Near the       │
-│  surface, the push is small; deeper down, it is stronger. At half the       │
-│  depth, the pressure is half the pressure at the bottom.",                  │
-│      "mapping": "Maya's spot below the surface = depth z; the water's push  │
-│  per unit area = pressure p(z); adding those pushes over a surface = total  │
-│  force.",                                                                   │
-│      "limits": "The analogy shows how pressure changes with depth, but the  │
-│  calculation must account for the whole surface: pressure is uniform on     │
-│  the flat bottom and varies from top to bottom on a vertical side."         │
+│      "scene": "Maya is swimming in a pool; she is 0.2 m deep, then 0.7 m    │
+│  deep.",                                                                    │
+│      "analogy": "Maya feels more water pressure as she swims deeper. At     │
+│  the surface the pressure from the water is zero, and it increases          │
+│  steadily as she goes down.",                                               │
+│      "mapping": "Maya's depth below the water surface = z; water pressure   │
+│  at that depth = p(z) = ρgz; the increasing pressure on a tank side =       │
+│  pressure that varies from top to bottom.",                                 │
+│      "limits": "This scene illustrates how pressure changes with depth.     │
+│  The tank's side dimensions are still needed to calculate the total         │
+│  force."                                                                    │
 │    },                                                                       │
 │    "visualization": {                                                       │
-│      "figure": "Side view of one vertical tank wall (not to scale):\nWater  │
-│  surface, z = 0  ─────────────────\n                     │   ← small        │
-│  pressure\n                     │   ←← greater pressure\n                   │
-│  │   ←←← greater still\nBottom, z = 0.70 m   └────────────────\n            │
-│  pressure is uniform across the bottom",                                    │
-│      "what_to_notice": "Pressure increases linearly with depth: it is zero  │
-│  at the surface and greatest at the bottom. On a vertical side, add the     │
-│  changing pressure over the full depth; on the bottom, use the same         │
-│  pressure everywhere."                                                      │
+│      "what": "A 2D vertical side view: at the water surface, z = 0 and p =  │
+│  0; at the bottom, z = 0.70 m and p = 6860 Pa. Draw horizontal pressure     │
+│  arrows that grow longer downward, forming a triangular pressure            │
+│  diagram.",                                                                 │
+│      "notice": "Pressure is not uniform on a vertical side. Its average     │
+│  over the full depth is half the bottom pressure."                          │
 │    },                                                                       │
-│    "primary_approach": "Use p(z) = ρgz. Integrate pressure over each        │
-│  surface: use constant bottom pressure on the bottom, and integrate from z  │
-│  = 0 to z = H on each vertical side.",                                      │
+│    "primary_approach": "Use hydrostatic pressure: convert the depth to      │
+│  metres, calculate bottom pressure from the water depth and multiply by     │
+│  the bottom area; for each vertical side, integrate pressure over depth     │
+│  and multiply by that side's width.",                                       │
 │    "steps_outline": [                                                       │
 │      {                                                                      │
 │        "step_id": 1,                                                        │
-│        "step_title": "Set the depth and pressure model",                    │
-│        "markdown_cell": "Convert the depth to metres: H = 70 cm = 0.70 m.   │
-│  At depth z, water pressure is p(z) = ρgz. Thus the pressure at the bottom  │
-│  is p(H) = 1000 × 9.8 × 0.70 = 6860 Pa. The rule is that pressure depends   │
-│  on depth, not on the tank's length or width.",                             │
-│        "code_cell": "rho = 1000\ng = 9.8\nH = 70 / 100\np_bottom = rho * g  │
-│  * H\nprint(H, p_bottom)  # 0.7 m, 6860 Pa"                                 │
+│        "step_title": "Convert the depth and calculate pressure",            │
+│        "math_operation": "Convert 70 cm to 0.70 m, then use p(z) = ρgz.     │
+│  The pressure at the bottom is p(0.70).",                                   │
+│        "markdown_cell": "First put all dimensions in metres: the depth is   │
+│  H = 70 cm = 0.70 m. Hydrostatic gauge pressure at depth z is p(z) = ρgz,   │
+│  so pressure increases from zero at the surface to a maximum at the         │
+│  bottom.",                                                                  │
+│        "code_cell": "H = 0.70\nrho = 1000\ng = 9.8\np_bottom = rho * g *    │
+│  H\nprint(p_bottom, \"Pa\")  # 6860 Pa"                                     │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 2,                                                        │
-│        "step_title": "Find the force on the bottom — blank (1)",            │
-│        "markdown_cell": "The bottom is at one constant depth, so its        │
-│  pressure is uniform. Force equals pressure times area, and the bottom      │
-│  area is LW = 1.25 × 1. Therefore, F_bottom = 6860 × (1.25 × 1) = 8575 N.   │
-│  Blank (1): 8575 N.",                                                       │
-│        "code_cell": "L = 1.25\nW = 1.0\nF_bottom = p_bottom * L *           │
-│  W\nprint(F_bottom)  # 8575.0 N"                                            │
+│        "step_title": "Find the force on the bottom",                        │
+│        "math_operation": "Use F = pressure × area because the bottom is at  │
+│  one constant depth: F_bottom = ρgH × LW.",                                 │
+│        "markdown_cell": "The horizontal bottom is everywhere 0.70 m below   │
+│  the surface, so its pressure is uniform. Its area is 1.25 × 1 = 1.25 m².   │
+│  Multiplying this area by the bottom pressure gives the first answer        │
+│  blank: **F_bottom = 8575 N**.",                                            │
+│        "code_cell": "L = 1.25\nW = 1.0\nA_bottom = L * W\nF_bottom =        │
+│  p_bottom * A_bottom\nprint(F_bottom, \"N\")  # 8575 N"                     │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 3,                                                        │
-│        "step_title": "Add pressure over each larger side — blank (2)",      │
-│        "markdown_cell": "Each larger side is L metres wide and H metres     │
-│  high. A thin horizontal strip at depth z has area L dz and force p(z)L     │
-│  dz. Integrate over the depth: F_larger = ∫₀ᴴ ρgzL dz = ρgLH²/2 = 3001.25   │
-│  N on each side. Blank (2): 3001.25 N.",                                    │
-│        "code_cell": "F_larger = rho * g * L * H**2 / 2\nprint(F_larger)  #  │
-│  3001.25 N"                                                                 │
+│        "step_title": "Find the forces on the vertical sides",               │
+│        "math_operation": "Integrate p(z) = ρgz from z = 0 to H. For a side  │
+│  of width b, F = b × ∫₀ᴴ ρgz dz = bρgH²/2.",                                │
+│        "markdown_cell": "On a vertical side, pressure varies with depth,    │
+│  so use the triangular pressure distribution. Each larger side has width    │
+│  1.25 m, giving **F_large = 1.25 × ρgH²/2 = 3001.25 N**. Each smaller side  │
+│  has width 1 m, giving **F_small = 1 × ρgH²/2 = 2401 N**.",                 │
+│        "code_cell": "F_per_m_width = rho * g * H**2 / 2\nF_large = L *      │
+│  F_per_m_width\nF_small = W * F_per_m_width\nprint(F_large, \"N per larger  │
+│  side\")  # 3001.25 N\nprint(F_small, \"N per smaller side\")  # 2401 N"    │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 4,                                                        │
-│        "step_title": "Add pressure over each smaller side — blank (3)",     │
-│        "markdown_cell": "Each smaller side is W metres wide and H metres    │
-│  high. The same depth integral applies, with W in place of L: F_smaller =   │
-│  ∫₀ᴴ ρgzW dz = ρgWH²/2 = 2401 N on each side. Blank (3): 2401 N.",          │
-│        "code_cell": "F_smaller = rho * g * W * H**2 / 2\nprint(F_smaller)   │
-│  # 2401.0 N"                                                                │
-│      },                                                                     │
-│      {                                                                      │
-│        "step_id": 5,                                                        │
 │        "step_title": "Check the results",                                   │
-│        "markdown_cell": "For a vertical side, the average pressure is the   │
-│  pressure at half-depth: ρg(H/2) = 3430 Pa. Multiplying by each side's      │
-│  area gives 3430 × (1.25 × 0.70) = 3001.25 N and 3430 × (1.00 × 0.70) =     │
-│  2401 N, matching the integrals. The forces are positive, measured in       │
-│  newtons, and the longer side has the larger force.",                       │
-│        "code_cell": "p_average_side = rho * g * (H /                        │
-│  2)\nprint(p_average_side * L * H, p_average_side * W * H)  # 3001.25 N,    │
-│  2401.0 N"                                                                  │
+│        "math_operation": "Check that side force uses average pressure,      │
+│  half the bottom pressure, and that pressure × area has units of            │
+│  newtons.",                                                                 │
+│        "markdown_cell": "The average pressure on a vertical side is half    │
+│  the bottom pressure, 3430 Pa. Multiplying it by each side's vertical area  │
+│  gives the same side forces. Also, Pa × m² = N, so all three answers have   │
+│  force units.",                                                             │
+│        "code_cell": "p_average_side = p_bottom / 2\nprint(p_average_side *  │
+│  H * L, \"N\")  # 3001.25 N\nprint(p_average_side * H * W, \"N\")  # 2401   │
+│  N"                                                                         │
 │      }                                                                      │
 │    ],                                                                       │
 │    "summary_points": [                                                      │
-│      "Convert all dimensions to metres before calculating.",                │
-│      "Water pressure at depth z is p(z) = ρgz.",                            │
-│      "For the bottom, pressure is uniform, so force is pressure times       │
-│  area.",                                                                    │
-│      "For a vertical side, pressure varies with depth; integrating gives F  │
-│  = ρg × width × H²/2."                                                      │
+│      "Convert lengths to metres before using the formulas.",                │
+│      "The bottom pressure is uniform, so bottom force is bottom pressure    │
+│  multiplied by bottom area.",                                               │
+│      "Pressure increases linearly with depth on a vertical side, so its     │
+│  average is half the bottom pressure.",                                     │
+│      "For a vertical rectangular side of width b, the force is bρgH²/2."    │
 │    ],                                                                       │
-│    "common_mistake": "Using the bottom pressure across an entire vertical   │
-│  side. Pressure is smaller near the surface, so use the depth integral—or   │
-│  the equivalent average pressure at H/2—for each vertical side."            │
+│    "common_mistake": "Treating the pressure on a vertical side as if it     │
+│  were the bottom pressure everywhere; this overestimates the side force by  │
+│  a factor of 2."                                                            │
 │  }                                                                          │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -541,34 +545,31 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │  the bottom of the tank: Force=[ANS] N\non each of the larger sides of the  │
 │  tank: Force=[ANS] N\non each of the smaller sides of the tank:             │
 │  Force=[ANS] N\n(use $g=9.8 \\hbox{m/s}^2$)", "entities": {"L": "tank       │
-│  length, 1.25 m", "W": "tank width, 1 m", "H": "tank depth, 70 cm = 0.70    │
-│  m", "rho": "water density, 1000 kg/m^3", "g": "gravitational               │
-│  acceleration, 9.8 m/s^2", "z": "depth below the water surface, measured    │
-│  downward in metres", "F_bottom": "water force on the bottom, in newtons",  │
-│  "F_larger": "water force on each larger side, in newtons", "F_smaller":    │
-│  "water force on each smaller side, in newtons"}, "formal_model": ["Assume  │
-│  the tank is filled with water to its stated depth H.", "Hydrostatic        │
-│  pressure at depth z is p(z) = rho*g*z.", "The bottom is at constant depth  │
-│  H and has area L*W, so its force is the pressure at depth H integrated     │
-│  over the bottom area.", "Each larger side has width L and extends          │
-│  vertically from depth 0 to H, so its force is the pressure integrated      │
-│  over that vertical face.", "Each smaller side has width W and extends      │
-│  vertically from depth 0 to H, so its force is the pressure integrated      │
-│  over that vertical face.", "Use L = 1.25 m, W = 1 m, H = 0.70 m, rho =     │
-│  1000 kg/m^3, and g = 9.8 m/s^2."], "implicit_question": "Find the water    │
-│  force, in newtons, on the tank bottom, on each larger side, and on each    │
-│  smaller side.", "domain_constraints": ["L > 0, W > 0, H > 0, rho > 0, and  │
-│  g > 0.", "The depth variable satisfies 0 <= z <= H.", "The forces are      │
-│  nonnegative real quantities."], "approach_candidates": ["Set pressure at   │
-│  depth z to rho*g*z. For the bottom, integrate the constant bottom          │
-│  pressure over area L*W. For each larger side, integrate rho*g*z times      │
-│  width L from z = 0 to z = H. For each smaller side, integrate rho*g*z      │
-│  times width W over the same depth interval. Substitute the given values    │
-│  and report each force in newtons.", "Use the standard hydrostatic          │
-│  resultant formula for a vertical rectangular face, found by integrating    │
-│  pressure over depth, and use constant pressure times area for the          │
-│  horizontal bottom. Substitute the dimensions separately for the larger     │
-│  and smaller faces."]}                                                      │
+│  length, in metres", "W": "tank width, in metres", "H": "water depth, in    │
+│  metres", "rho": "water density, in kilograms per cubic metre", "g":        │
+│  "gravitational acceleration, in metres per second squared", "z": "depth    │
+│  below the water surface, in metres", "F_bottom": "water force on the tank  │
+│  bottom, in newtons", "F_large": "water force on each larger side, in       │
+│  newtons", "F_small": "water force on each smaller side, in newtons"},      │
+│  "formal_model": ["L = 1.25 m", "W = 1 m", "H = 70 cm = 0.70 m", "rho =     │
+│  1000 kg/m^3", "g = 9.8 m/s^2", "L > 0, W > 0, H > 0, rho > 0, g > 0",      │
+│  "Hydrostatic gauge pressure at depth z is p(z) = rho*g*z, for 0 <= z <=    │
+│  H.", "F_bottom = rho*g*H*L*W.", "F_large = L*integral(rho*g*z, z=0..H),    │
+│  for each side with dimensions L by H.", "F_small = W*integral(rho*g*z,     │
+│  z=0..H), for each side with dimensions W by H."], "implicit_question":     │
+│  "Find the water force, in newtons, on the bottom of the tank, on each      │
+│  larger side, and on each smaller side.", "blank_schema": [{"type":         │
+│  "scalar", "quantity": "water force on the bottom of the tank", "units":    │
+│  "N"}, {"type": "scalar", "quantity": "water force on each larger side of   │
+│  the tank", "units": "N"}, {"type": "scalar", "quantity": "water force on   │
+│  each smaller side of the tank", "units": "N"}], "approach_candidates":     │
+│  ["Use hydrostatic pressure: convert the depth to metres, calculate bottom  │
+│  pressure from the water depth and multiply by the bottom area; for each    │
+│  vertical side, integrate pressure over depth and multiply by that side's   │
+│  width.", "For each surface, identify its area and the depth-dependent      │
+│  pressure acting on it, then integrate pressure over the surface.", "Use    │
+│  the centroid-depth formula for the resultant force on each vertical        │
+│  rectangular side, and uniform pressure at the bottom."]}                   │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'A lobster tank in a restaurant is 1.25 m long by 1 m wide by 70  │
@@ -646,109 +647,108 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Completed                                                   │
 │  Name: crew                                                                 │
-│  ID: 1bc51867-c292-4b29-b5d5-928ff96bc97d                                   │
+│  ID: 95990591-75df-4126-96f9-053f722663fc                                   │
 │  Final Output: {                                                            │
-│    "lesson_title": "Finding hydrostatic forces on a rectangular tank",      │
+│    "lesson_title": "Finding hydrostatic forces on a tank",                  │
 │    "learning_objectives": [                                                 │
-│      "You will be able to calculate water pressure at a given depth.",      │
-│      "You will be able to find the force on a horizontal bottom and on      │
-│  vertical rectangular sides.",                                              │
-│      "You will be able to check that your forces have sensible units and    │
-│  magnitudes."                                                               │
+│      "You will be able to convert all tank dimensions to metres and         │
+│  calculate water pressure at a given depth.",                               │
+│      "You will be able to find the force on the tank bottom using uniform   │
+│  pressure.",                                                                │
+│      "You will be able to find the force on each vertical side by           │
+│  accounting for pressure increasing with depth."                            │
 │    ],                                                                       │
-│    "why_it_matters": "Hydrostatic force calculations help engineers design  │
-│  tanks, dams, and other structures that hold water safely.",                │
+│    "why_it_matters": "Hydrostatic forces help engineers choose materials    │
+│  and designs that can safely withstand water pressure.",                    │
 │    "intuition": {                                                           │
-│      "scene": "Maya stands beside a swimming pool; the water is 0.70 m      │
-│  deep, and she points to a spot 0.35 m below its surface.",                 │
-│      "analogy": "Maya feels the water push against her hand. Near the       │
-│  surface, the push is small; deeper down, it is stronger. At half the       │
-│  depth, the pressure is half the pressure at the bottom.",                  │
-│      "mapping": "Maya's spot below the surface = depth z; the water's push  │
-│  per unit area = pressure p(z); adding those pushes over a surface = total  │
-│  force.",                                                                   │
-│      "limits": "The analogy shows how pressure changes with depth, but the  │
-│  calculation must account for the whole surface: pressure is uniform on     │
-│  the flat bottom and varies from top to bottom on a vertical side."         │
+│      "scene": "Maya is swimming in a pool; she is 0.2 m deep, then 0.7 m    │
+│  deep.",                                                                    │
+│      "analogy": "Maya feels more water pressure as she swims deeper. At     │
+│  the surface the pressure from the water is zero, and it increases          │
+│  steadily as she goes down.",                                               │
+│      "mapping": "Maya's depth below the water surface = z; water pressure   │
+│  at that depth = p(z) = ρgz; the increasing pressure on a tank side =       │
+│  pressure that varies from top to bottom.",                                 │
+│      "limits": "This scene illustrates how pressure changes with depth.     │
+│  The tank's side dimensions are still needed to calculate the total         │
+│  force."                                                                    │
 │    },                                                                       │
 │    "visualization": {                                                       │
-│      "figure": "Side view of one vertical tank wall (not to scale):\nWater  │
-│  surface, z = 0  ─────────────────\n                     │   ← small        │
-│  pressure\n                     │   ←← greater pressure\n                   │
-│  │   ←←← greater still\nBottom, z = 0.70 m   └────────────────\n            │
-│  pressure is uniform across the bottom",                                    │
-│      "what_to_notice": "Pressure increases linearly with depth: it is zero  │
-│  at the surface and greatest at the bottom. On a vertical side, add the     │
-│  changing pressure over the full depth; on the bottom, use the same         │
-│  pressure everywhere."                                                      │
+│      "what": "A 2D vertical side view: at the water surface, z = 0 and p =  │
+│  0; at the bottom, z = 0.70 m and p = 6860 Pa. Draw horizontal pressure     │
+│  arrows that grow longer downward, forming a triangular pressure            │
+│  diagram.",                                                                 │
+│      "notice": "Pressure is not uniform on a vertical side. Its average     │
+│  over the full depth is half the bottom pressure."                          │
 │    },                                                                       │
-│    "primary_approach": "Use p(z) = ρgz. Integrate pressure over each        │
-│  surface: use constant bottom pressure on the bottom, and integrate from z  │
-│  = 0 to z = H on each vertical side.",                                      │
+│    "primary_approach": "Use hydrostatic pressure: convert the depth to      │
+│  metres, calculate bottom pressure from the water depth and multiply by     │
+│  the bottom area; for each vertical side, integrate pressure over depth     │
+│  and multiply by that side's width.",                                       │
 │    "steps_outline": [                                                       │
 │      {                                                                      │
 │        "step_id": 1,                                                        │
-│        "step_title": "Set the depth and pressure model",                    │
-│        "markdown_cell": "Convert the depth to metres: H = 70 cm = 0.70 m.   │
-│  At depth z, water pressure is p(z) = ρgz. Thus the pressure at the bottom  │
-│  is p(H) = 1000 × 9.8 × 0.70 = 6860 Pa. The rule is that pressure depends   │
-│  on depth, not on the tank's length or width.",                             │
-│        "code_cell": "rho = 1000\ng = 9.8\nH = 70 / 100\np_bottom = rho * g  │
-│  * H\nprint(H, p_bottom)  # 0.7 m, 6860 Pa"                                 │
+│        "step_title": "Convert the depth and calculate pressure",            │
+│        "math_operation": "Convert 70 cm to 0.70 m, then use p(z) = ρgz.     │
+│  The pressure at the bottom is p(0.70).",                                   │
+│        "markdown_cell": "First put all dimensions in metres: the depth is   │
+│  H = 70 cm = 0.70 m. Hydrostatic gauge pressure at depth z is p(z) = ρgz,   │
+│  so pressure increases from zero at the surface to a maximum at the         │
+│  bottom.",                                                                  │
+│        "code_cell": "H = 0.70\nrho = 1000\ng = 9.8\np_bottom = rho * g *    │
+│  H\nprint(p_bottom, \"Pa\")  # 6860 Pa"                                     │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 2,                                                        │
-│        "step_title": "Find the force on the bottom — blank (1)",            │
-│        "markdown_cell": "The bottom is at one constant depth, so its        │
-│  pressure is uniform. Force equals pressure times area, and the bottom      │
-│  area is LW = 1.25 × 1. Therefore, F_bottom = 6860 × (1.25 × 1) = 8575 N.   │
-│  Blank (1): 8575 N.",                                                       │
-│        "code_cell": "L = 1.25\nW = 1.0\nF_bottom = p_bottom * L *           │
-│  W\nprint(F_bottom)  # 8575.0 N"                                            │
+│        "step_title": "Find the force on the bottom",                        │
+│        "math_operation": "Use F = pressure × area because the bottom is at  │
+│  one constant depth: F_bottom = ρgH × LW.",                                 │
+│        "markdown_cell": "The horizontal bottom is everywhere 0.70 m below   │
+│  the surface, so its pressure is uniform. Its area is 1.25 × 1 = 1.25 m².   │
+│  Multiplying this area by the bottom pressure gives the first answer        │
+│  blank: **F_bottom = 8575 N**.",                                            │
+│        "code_cell": "L = 1.25\nW = 1.0\nA_bottom = L * W\nF_bottom =        │
+│  p_bottom * A_bottom\nprint(F_bottom, \"N\")  # 8575 N"                     │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 3,                                                        │
-│        "step_title": "Add pressure over each larger side — blank (2)",      │
-│        "markdown_cell": "Each larger side is L metres wide and H metres     │
-│  high. A thin horizontal strip at depth z has area L dz and force p(z)L     │
-│  dz. Integrate over the depth: F_larger = ∫₀ᴴ ρgzL dz = ρgLH²/2 = 3001.25   │
-│  N on each side. Blank (2): 3001.25 N.",                                    │
-│        "code_cell": "F_larger = rho * g * L * H**2 / 2\nprint(F_larger)  #  │
-│  3001.25 N"                                                                 │
+│        "step_title": "Find the forces on the vertical sides",               │
+│        "math_operation": "Integrate p(z) = ρgz from z = 0 to H. For a side  │
+│  of width b, F = b × ∫₀ᴴ ρgz dz = bρgH²/2.",                                │
+│        "markdown_cell": "On a vertical side, pressure varies with depth,    │
+│  so use the triangular pressure distribution. Each larger side has width    │
+│  1.25 m, giving **F_large = 1.25 × ρgH²/2 = 3001.25 N**. Each smaller side  │
+│  has width 1 m, giving **F_small = 1 × ρgH²/2 = 2401 N**.",                 │
+│        "code_cell": "F_per_m_width = rho * g * H**2 / 2\nF_large = L *      │
+│  F_per_m_width\nF_small = W * F_per_m_width\nprint(F_large, \"N per larger  │
+│  side\")  # 3001.25 N\nprint(F_small, \"N per smaller side\")  # 2401 N"    │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 4,                                                        │
-│        "step_title": "Add pressure over each smaller side — blank (3)",     │
-│        "markdown_cell": "Each smaller side is W metres wide and H metres    │
-│  high. The same depth integral applies, with W in place of L: F_smaller =   │
-│  ∫₀ᴴ ρgzW dz = ρgWH²/2 = 2401 N on each side. Blank (3): 2401 N.",          │
-│        "code_cell": "F_smaller = rho * g * W * H**2 / 2\nprint(F_smaller)   │
-│  # 2401.0 N"                                                                │
-│      },                                                                     │
-│      {                                                                      │
-│        "step_id": 5,                                                        │
 │        "step_title": "Check the results",                                   │
-│        "markdown_cell": "For a vertical side, the average pressure is the   │
-│  pressure at half-depth: ρg(H/2) = 3430 Pa. Multiplying by each side's      │
-│  area gives 3430 × (1.25 × 0.70) = 3001.25 N and 3430 × (1.00 × 0.70) =     │
-│  2401 N, matching the integrals. The forces are positive, measured in       │
-│  newtons, and the longer side has the larger force.",                       │
-│        "code_cell": "p_average_side = rho * g * (H /                        │
-│  2)\nprint(p_average_side * L * H, p_average_side * W * H)  # 3001.25 N,    │
-│  2401.0 N"                                                                  │
+│        "math_operation": "Check that side force uses average pressure,      │
+│  half the bottom pressure, and that pressure × area has units of            │
+│  newtons.",                                                                 │
+│        "markdown_cell": "The average pressure on a vertical side is half    │
+│  the bottom pressure, 3430 Pa. Multiplying it by each side's vertical area  │
+│  gives the same side forces. Also, Pa × m² = N, so all three answers have   │
+│  force units.",                                                             │
+│        "code_cell": "p_average_side = p_bottom / 2\nprint(p_average_side *  │
+│  H * L, \"N\")  # 3001.25 N\nprint(p_average_side * H * W, \"N\")  # 2401   │
+│  N"                                                                         │
 │      }                                                                      │
 │    ],                                                                       │
 │    "summary_points": [                                                      │
-│      "Convert all dimensions to metres before calculating.",                │
-│      "Water pressure at depth z is p(z) = ρgz.",                            │
-│      "For the bottom, pressure is uniform, so force is pressure times       │
-│  area.",                                                                    │
-│      "For a vertical side, pressure varies with depth; integrating gives F  │
-│  = ρg × width × H²/2."                                                      │
+│      "Convert lengths to metres before using the formulas.",                │
+│      "The bottom pressure is uniform, so bottom force is bottom pressure    │
+│  multiplied by bottom area.",                                               │
+│      "Pressure increases linearly with depth on a vertical side, so its     │
+│  average is half the bottom pressure.",                                     │
+│      "For a vertical rectangular side of width b, the force is bρgH²/2."    │
 │    ],                                                                       │
-│    "common_mistake": "Using the bottom pressure across an entire vertical   │
-│  side. Pressure is smaller near the surface, so use the depth integral—or   │
-│  the equivalent average pressure at H/2—for each vertical side."            │
+│    "common_mistake": "Treating the pressure on a vertical side as if it     │
+│  were the bottom pressure everywhere; this overestimates the side force by  │
+│  a factor of 2."                                                            │
 │  }                                                                          │
 │                                                                             │
 │                                                                             │
@@ -779,7 +779,7 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: 959bef24-c17d-4948-9b28-ce75c29ad18f                                   │
+│  ID: 3fd4ca85-12ce-4337-9788-c6cfebcffc8d                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -788,104 +788,101 @@ Technical Iteration 1/1
 │                                                                             │
 │  Task Started                                                               │
 │  Name: Lesson plan: {"lesson_title": "Finding hydrostatic forces on a       │
-│  rectangular tank", "learning_objectives": ["You will be able to calculate  │
-│  water pressure at a given depth.", "You will be able to find the force on  │
-│  a horizontal bottom and on vertical rectangular sides.", "You will be      │
-│  able to check that your forces have sensible units and magnitudes."],      │
-│  "why_it_matters": "Hydrostatic force calculations help engineers design    │
-│  tanks, dams, and other structures that hold water safely.", "intuition":   │
-│  {"scene": "Maya stands beside a swimming pool; the water is 0.70 m deep,   │
-│  and she points to a spot 0.35 m below its surface.", "analogy": "Maya      │
-│  feels the water push against her hand. Near the surface, the push is       │
-│  small; deeper down, it is stronger. At half the depth, the pressure is     │
-│  half the pressure at the bottom.", "mapping": "Maya's spot below the       │
-│  surface = depth z; the water's push per unit area = pressure p(z); adding  │
-│  those pushes over a surface = total force.", "limits": "The analogy shows  │
-│  how pressure changes with depth, but the calculation must account for the  │
-│  whole surface: pressure is uniform on the flat bottom and varies from top  │
-│  to bottom on a vertical side."}, "visualization": {"figure": "Side view    │
-│  of one vertical tank wall (not to scale):\nWater surface, z = 0            │
-│  ─────────────────\n                     │   ← small pressure\n             │
-│  │   ←← greater pressure\n                     │   ←←← greater              │
-│  still\nBottom, z = 0.70 m   └────────────────\n                            │
-│  pressure is uniform across the bottom", "what_to_notice": "Pressure        │
-│  increases linearly with depth: it is zero at the surface and greatest at   │
-│  the bottom. On a vertical side, add the changing pressure over the full    │
-│  depth; on the bottom, use the same pressure everywhere."},                 │
-│  "primary_approach": "Use p(z) = ρgz. Integrate pressure over each          │
-│  surface: use constant bottom pressure on the bottom, and integrate from z  │
-│  = 0 to z = H on each vertical side.", "steps_outline": [{"step_id": 1,     │
-│  "step_title": "Set the depth and pressure model", "markdown_cell":         │
-│  "Convert the depth to metres: H = 70 cm = 0.70 m. At depth z, water        │
-│  pressure is p(z) = ρgz. Thus the pressure at the bottom is p(H) = 1000 ×   │
-│  9.8 × 0.70 = 6860 Pa. The rule is that pressure depends on depth, not on   │
-│  the tank's length or width.", "code_cell": "rho = 1000\ng = 9.8\nH = 70 /  │
-│  100\np_bottom = rho * g * H\nprint(H, p_bottom)  # 0.7 m, 6860 Pa"},       │
-│  {"step_id": 2, "step_title": "Find the force on the bottom — blank (1)",   │
-│  "markdown_cell": "The bottom is at one constant depth, so its pressure is  │
-│  uniform. Force equals pressure times area, and the bottom area is LW =     │
-│  1.25 × 1. Therefore, F_bottom = 6860 × (1.25 × 1) = 8575 N. Blank (1):     │
-│  8575 N.", "code_cell": "L = 1.25\nW = 1.0\nF_bottom = p_bottom * L *       │
-│  W\nprint(F_bottom)  # 8575.0 N"}, {"step_id": 3, "step_title": "Add        │
-│  pressure over each larger side — blank (2)", "markdown_cell": "Each        │
-│  larger side is L metres wide and H metres high. A thin horizontal strip    │
-│  at depth z has area L dz and force p(z)L dz. Integrate over the depth:     │
-│  F_larger = ∫₀ᴴ ρgzL dz = ρgLH²/2 = 3001.25 N on each side. Blank (2):      │
-│  3001.25 N.", "code_cell": "F_larger = rho * g * L * H**2 /                 │
-│  2\nprint(F_larger)  # 3001.25 N"}, {"step_id": 4, "step_title": "Add       │
-│  pressure over each smaller side — blank (3)", "markdown_cell": "Each       │
-│  smaller side is W metres wide and H metres high. The same depth integral   │
-│  applies, with W in place of L: F_smaller = ∫₀ᴴ ρgzW dz = ρgWH²/2 = 2401 N  │
-│  on each side. Blank (3): 2401 N.", "code_cell": "F_smaller = rho * g * W   │
-│  * H**2 / 2\nprint(F_smaller)  # 2401.0 N"}, {"step_id": 5, "step_title":   │
-│  "Check the results", "markdown_cell": "For a vertical side, the average    │
-│  pressure is the pressure at half-depth: ρg(H/2) = 3430 Pa. Multiplying by  │
-│  each side's area gives 3430 × (1.25 × 0.70) = 3001.25 N and 3430 × (1.00   │
-│  × 0.70) = 2401 N, matching the integrals. The forces are positive,         │
-│  measured in newtons, and the longer side has the larger force.",           │
-│  "code_cell": "p_average_side = rho * g * (H / 2)\nprint(p_average_side *   │
-│  L * H, p_average_side * W * H)  # 3001.25 N, 2401.0 N"}],                  │
-│  "summary_points": ["Convert all dimensions to metres before                │
-│  calculating.", "Water pressure at depth z is p(z) = ρgz.", "For the        │
-│  bottom, pressure is uniform, so force is pressure times area.", "For a     │
-│  vertical side, pressure varies with depth; integrating gives F = ρg ×      │
-│  width × H²/2."], "common_mistake": "Using the bottom pressure across an    │
-│  entire vertical side. Pressure is smaller near the surface, so use the     │
-│  depth integral—or the equivalent average pressure at H/2—for each          │
-│  vertical side."}                                                           │
+│  tank", "learning_objectives": ["You will be able to convert all tank       │
+│  dimensions to metres and calculate water pressure at a given depth.",      │
+│  "You will be able to find the force on the tank bottom using uniform       │
+│  pressure.", "You will be able to find the force on each vertical side by   │
+│  accounting for pressure increasing with depth."], "why_it_matters":        │
+│  "Hydrostatic forces help engineers choose materials and designs that can   │
+│  safely withstand water pressure.", "intuition": {"scene": "Maya is         │
+│  swimming in a pool; she is 0.2 m deep, then 0.7 m deep.", "analogy":       │
+│  "Maya feels more water pressure as she swims deeper. At the surface the    │
+│  pressure from the water is zero, and it increases steadily as she goes     │
+│  down.", "mapping": "Maya's depth below the water surface = z; water        │
+│  pressure at that depth = p(z) = ρgz; the increasing pressure on a tank     │
+│  side = pressure that varies from top to bottom.", "limits": "This scene    │
+│  illustrates how pressure changes with depth. The tank's side dimensions    │
+│  are still needed to calculate the total force."}, "visualization":         │
+│  {"what": "A 2D vertical side view: at the water surface, z = 0 and p = 0;  │
+│  at the bottom, z = 0.70 m and p = 6860 Pa. Draw horizontal pressure        │
+│  arrows that grow longer downward, forming a triangular pressure            │
+│  diagram.", "notice": "Pressure is not uniform on a vertical side. Its      │
+│  average over the full depth is half the bottom pressure."},                │
+│  "primary_approach": "Use hydrostatic pressure: convert the depth to        │
+│  metres, calculate bottom pressure from the water depth and multiply by     │
+│  the bottom area; for each vertical side, integrate pressure over depth     │
+│  and multiply by that side's width.", "steps_outline": [{"step_id": 1,      │
+│  "step_title": "Convert the depth and calculate pressure",                  │
+│  "math_operation": "Convert 70 cm to 0.70 m, then use p(z) = ρgz. The       │
+│  pressure at the bottom is p(0.70).", "markdown_cell": "First put all       │
+│  dimensions in metres: the depth is H = 70 cm = 0.70 m. Hydrostatic gauge   │
+│  pressure at depth z is p(z) = ρgz, so pressure increases from zero at the  │
+│  surface to a maximum at the bottom.", "code_cell": "H = 0.70\nrho =        │
+│  1000\ng = 9.8\np_bottom = rho * g * H\nprint(p_bottom, \"Pa\")  # 6860     │
+│  Pa"}, {"step_id": 2, "step_title": "Find the force on the bottom",         │
+│  "math_operation": "Use F = pressure × area because the bottom is at one    │
+│  constant depth: F_bottom = ρgH × LW.", "markdown_cell": "The horizontal    │
+│  bottom is everywhere 0.70 m below the surface, so its pressure is          │
+│  uniform. Its area is 1.25 × 1 = 1.25 m². Multiplying this area by the      │
+│  bottom pressure gives the first answer blank: **F_bottom = 8575 N**.",     │
+│  "code_cell": "L = 1.25\nW = 1.0\nA_bottom = L * W\nF_bottom = p_bottom *   │
+│  A_bottom\nprint(F_bottom, \"N\")  # 8575 N"}, {"step_id": 3,               │
+│  "step_title": "Find the forces on the vertical sides", "math_operation":   │
+│  "Integrate p(z) = ρgz from z = 0 to H. For a side of width b, F = b × ∫₀ᴴ  │
+│  ρgz dz = bρgH²/2.", "markdown_cell": "On a vertical side, pressure varies  │
+│  with depth, so use the triangular pressure distribution. Each larger side  │
+│  has width 1.25 m, giving **F_large = 1.25 × ρgH²/2 = 3001.25 N**. Each     │
+│  smaller side has width 1 m, giving **F_small = 1 × ρgH²/2 = 2401 N**.",    │
+│  "code_cell": "F_per_m_width = rho * g * H**2 / 2\nF_large = L *            │
+│  F_per_m_width\nF_small = W * F_per_m_width\nprint(F_large, \"N per larger  │
+│  side\")  # 3001.25 N\nprint(F_small, \"N per smaller side\")  # 2401 N"},  │
+│  {"step_id": 4, "step_title": "Check the results", "math_operation":        │
+│  "Check that side force uses average pressure, half the bottom pressure,    │
+│  and that pressure × area has units of newtons.", "markdown_cell": "The     │
+│  average pressure on a vertical side is half the bottom pressure, 3430 Pa.  │
+│  Multiplying it by each side's vertical area gives the same side forces.    │
+│  Also, Pa × m² = N, so all three answers have force units.", "code_cell":   │
+│  "p_average_side = p_bottom / 2\nprint(p_average_side * H * L, \"N\")  #    │
+│  3001.25 N\nprint(p_average_side * H * W, \"N\")  # 2401 N"}],              │
+│  "summary_points": ["Convert lengths to metres before using the             │
+│  formulas.", "The bottom pressure is uniform, so bottom force is bottom     │
+│  pressure multiplied by bottom area.", "Pressure increases linearly with    │
+│  depth on a vertical side, so its average is half the bottom pressure.",    │
+│  "For a vertical rectangular side of width b, the force is bρgH²/2."],      │
+│  "common_mistake": "Treating the pressure on a vertical side as if it were  │
+│  the bottom pressure everywhere; this overestimates the side force by a     │
+│  factor of 2."}                                                             │
 │  Mathematical specification: {"problem_statement": "A lobster tank in a     │
 │  restaurant is 1.25 m long by 1 m wide by 70 cm deep. Taking the density    │
 │  of water to be $1000 \\mbox{kg/m}^3$, find the water forces on the bottom  │
 │  of the tank: Force=[ANS] N\non each of the larger sides of the tank:       │
 │  Force=[ANS] N\non each of the smaller sides of the tank: Force=[ANS]       │
-│  N\n(use $g=9.8 \\hbox{m/s}^2$)", "entities": {"L": "tank length, 1.25 m",  │
-│  "W": "tank width, 1 m", "H": "tank depth, 70 cm = 0.70 m", "rho": "water   │
-│  density, 1000 kg/m^3", "g": "gravitational acceleration, 9.8 m/s^2", "z":  │
-│  "depth below the water surface, measured downward in metres", "F_bottom":  │
-│  "water force on the bottom, in newtons", "F_larger": "water force on each  │
-│  larger side, in newtons", "F_smaller": "water force on each smaller side,  │
-│  in newtons"}, "formal_model": ["Assume the tank is filled with water to    │
-│  its stated depth H.", "Hydrostatic pressure at depth z is p(z) =           │
-│  rho*g*z.", "The bottom is at constant depth H and has area L*W, so its     │
-│  force is the pressure at depth H integrated over the bottom area.", "Each  │
-│  larger side has width L and extends vertically from depth 0 to H, so its   │
-│  force is the pressure integrated over that vertical face.", "Each smaller  │
-│  side has width W and extends vertically from depth 0 to H, so its force    │
-│  is the pressure integrated over that vertical face.", "Use L = 1.25 m, W   │
-│  = 1 m, H = 0.70 m, rho = 1000 kg/m^3, and g = 9.8 m/s^2."],                │
-│  "implicit_question": "Find the water force, in newtons, on the tank        │
-│  bottom, on each larger side, and on each smaller side.",                   │
-│  "domain_constraints": ["L > 0, W > 0, H > 0, rho > 0, and g > 0.", "The    │
-│  depth variable satisfies 0 <= z <= H.", "The forces are nonnegative real   │
-│  quantities."], "approach_candidates": ["Set pressure at depth z to         │
-│  rho*g*z. For the bottom, integrate the constant bottom pressure over area  │
-│  L*W. For each larger side, integrate rho*g*z times width L from z = 0 to   │
-│  z = H. For each smaller side, integrate rho*g*z times width W over the     │
-│  same depth interval. Substitute the given values and report each force in  │
-│  newtons.", "Use the standard hydrostatic resultant formula for a vertical  │
-│  rectangular face, found by integrating pressure over depth, and use        │
-│  constant pressure times area for the horizontal bottom. Substitute the     │
-│  dimensions separately for the larger and smaller faces."]}                 │
+│  N\n(use $g=9.8 \\hbox{m/s}^2$)", "entities": {"L": "tank length, in        │
+│  metres", "W": "tank width, in metres", "H": "water depth, in metres",      │
+│  "rho": "water density, in kilograms per cubic metre", "g": "gravitational  │
+│  acceleration, in metres per second squared", "z": "depth below the water   │
+│  surface, in metres", "F_bottom": "water force on the tank bottom, in       │
+│  newtons", "F_large": "water force on each larger side, in newtons",        │
+│  "F_small": "water force on each smaller side, in newtons"},                │
+│  "formal_model": ["L = 1.25 m", "W = 1 m", "H = 70 cm = 0.70 m", "rho =     │
+│  1000 kg/m^3", "g = 9.8 m/s^2", "L > 0, W > 0, H > 0, rho > 0, g > 0",      │
+│  "Hydrostatic gauge pressure at depth z is p(z) = rho*g*z, for 0 <= z <=    │
+│  H.", "F_bottom = rho*g*H*L*W.", "F_large = L*integral(rho*g*z, z=0..H),    │
+│  for each side with dimensions L by H.", "F_small = W*integral(rho*g*z,     │
+│  z=0..H), for each side with dimensions W by H."], "implicit_question":     │
+│  "Find the water force, in newtons, on the bottom of the tank, on each      │
+│  larger side, and on each smaller side.", "blank_schema": [{"type":         │
+│  "scalar", "quantity": "water force on the bottom of the tank", "units":    │
+│  "N"}, {"type": "scalar", "quantity": "water force on each larger side of   │
+│  the tank", "units": "N"}, {"type": "scalar", "quantity": "water force on   │
+│  each smaller side of the tank", "units": "N"}], "approach_candidates":     │
+│  ["Use hydrostatic pressure: convert the depth to metres, calculate bottom  │
+│  pressure from the water depth and multiply by the bottom area; for each    │
+│  vertical side, integrate pressure over depth and multiply by that side's   │
+│  width.", "For each surface, identify its area and the depth-dependent      │
+│  pressure acting on it, then integrate pressure over the surface.", "Use    │
+│  the centroid-depth formula for the resultant force on each vertical        │
+│  rectangular side, and uniform pressure at the bottom."]}                   │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'A lobster tank in a restaurant is 1.25 m long by 1 m wide by 70  │
@@ -1009,7 +1006,10 @@ Technical Iteration 1/1
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -1035,7 +1035,7 @@ Technical Iteration 1/1
 │    {"cell_type": "markdown", "role": "summary", "source": "##               │
 │  Summary\n\n...\n\n### What you learned\n- ...\n\n### Watch out for\n..."}  │
 │  ]                                                                          │
-│  ID: e4379e43-9cd1-49c3-8a4d-c101c94d2a4e                                   │
+│  ID: d60dbb96-94d0-4a07-a04c-c97616f83081                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1045,104 +1045,101 @@ Technical Iteration 1/1
 │  Agent: Cell Writer and Assembler                                           │
 │                                                                             │
 │  Task: Lesson plan: {"lesson_title": "Finding hydrostatic forces on a       │
-│  rectangular tank", "learning_objectives": ["You will be able to calculate  │
-│  water pressure at a given depth.", "You will be able to find the force on  │
-│  a horizontal bottom and on vertical rectangular sides.", "You will be      │
-│  able to check that your forces have sensible units and magnitudes."],      │
-│  "why_it_matters": "Hydrostatic force calculations help engineers design    │
-│  tanks, dams, and other structures that hold water safely.", "intuition":   │
-│  {"scene": "Maya stands beside a swimming pool; the water is 0.70 m deep,   │
-│  and she points to a spot 0.35 m below its surface.", "analogy": "Maya      │
-│  feels the water push against her hand. Near the surface, the push is       │
-│  small; deeper down, it is stronger. At half the depth, the pressure is     │
-│  half the pressure at the bottom.", "mapping": "Maya's spot below the       │
-│  surface = depth z; the water's push per unit area = pressure p(z); adding  │
-│  those pushes over a surface = total force.", "limits": "The analogy shows  │
-│  how pressure changes with depth, but the calculation must account for the  │
-│  whole surface: pressure is uniform on the flat bottom and varies from top  │
-│  to bottom on a vertical side."}, "visualization": {"figure": "Side view    │
-│  of one vertical tank wall (not to scale):\nWater surface, z = 0            │
-│  ─────────────────\n                     │   ← small pressure\n             │
-│  │   ←← greater pressure\n                     │   ←←← greater              │
-│  still\nBottom, z = 0.70 m   └────────────────\n                            │
-│  pressure is uniform across the bottom", "what_to_notice": "Pressure        │
-│  increases linearly with depth: it is zero at the surface and greatest at   │
-│  the bottom. On a vertical side, add the changing pressure over the full    │
-│  depth; on the bottom, use the same pressure everywhere."},                 │
-│  "primary_approach": "Use p(z) = ρgz. Integrate pressure over each          │
-│  surface: use constant bottom pressure on the bottom, and integrate from z  │
-│  = 0 to z = H on each vertical side.", "steps_outline": [{"step_id": 1,     │
-│  "step_title": "Set the depth and pressure model", "markdown_cell":         │
-│  "Convert the depth to metres: H = 70 cm = 0.70 m. At depth z, water        │
-│  pressure is p(z) = ρgz. Thus the pressure at the bottom is p(H) = 1000 ×   │
-│  9.8 × 0.70 = 6860 Pa. The rule is that pressure depends on depth, not on   │
-│  the tank's length or width.", "code_cell": "rho = 1000\ng = 9.8\nH = 70 /  │
-│  100\np_bottom = rho * g * H\nprint(H, p_bottom)  # 0.7 m, 6860 Pa"},       │
-│  {"step_id": 2, "step_title": "Find the force on the bottom — blank (1)",   │
-│  "markdown_cell": "The bottom is at one constant depth, so its pressure is  │
-│  uniform. Force equals pressure times area, and the bottom area is LW =     │
-│  1.25 × 1. Therefore, F_bottom = 6860 × (1.25 × 1) = 8575 N. Blank (1):     │
-│  8575 N.", "code_cell": "L = 1.25\nW = 1.0\nF_bottom = p_bottom * L *       │
-│  W\nprint(F_bottom)  # 8575.0 N"}, {"step_id": 3, "step_title": "Add        │
-│  pressure over each larger side — blank (2)", "markdown_cell": "Each        │
-│  larger side is L metres wide and H metres high. A thin horizontal strip    │
-│  at depth z has area L dz and force p(z)L dz. Integrate over the depth:     │
-│  F_larger = ∫₀ᴴ ρgzL dz = ρgLH²/2 = 3001.25 N on each side. Blank (2):      │
-│  3001.25 N.", "code_cell": "F_larger = rho * g * L * H**2 /                 │
-│  2\nprint(F_larger)  # 3001.25 N"}, {"step_id": 4, "step_title": "Add       │
-│  pressure over each smaller side — blank (3)", "markdown_cell": "Each       │
-│  smaller side is W metres wide and H metres high. The same depth integral   │
-│  applies, with W in place of L: F_smaller = ∫₀ᴴ ρgzW dz = ρgWH²/2 = 2401 N  │
-│  on each side. Blank (3): 2401 N.", "code_cell": "F_smaller = rho * g * W   │
-│  * H**2 / 2\nprint(F_smaller)  # 2401.0 N"}, {"step_id": 5, "step_title":   │
-│  "Check the results", "markdown_cell": "For a vertical side, the average    │
-│  pressure is the pressure at half-depth: ρg(H/2) = 3430 Pa. Multiplying by  │
-│  each side's area gives 3430 × (1.25 × 0.70) = 3001.25 N and 3430 × (1.00   │
-│  × 0.70) = 2401 N, matching the integrals. The forces are positive,         │
-│  measured in newtons, and the longer side has the larger force.",           │
-│  "code_cell": "p_average_side = rho * g * (H / 2)\nprint(p_average_side *   │
-│  L * H, p_average_side * W * H)  # 3001.25 N, 2401.0 N"}],                  │
-│  "summary_points": ["Convert all dimensions to metres before                │
-│  calculating.", "Water pressure at depth z is p(z) = ρgz.", "For the        │
-│  bottom, pressure is uniform, so force is pressure times area.", "For a     │
-│  vertical side, pressure varies with depth; integrating gives F = ρg ×      │
-│  width × H²/2."], "common_mistake": "Using the bottom pressure across an    │
-│  entire vertical side. Pressure is smaller near the surface, so use the     │
-│  depth integral—or the equivalent average pressure at H/2—for each          │
-│  vertical side."}                                                           │
+│  tank", "learning_objectives": ["You will be able to convert all tank       │
+│  dimensions to metres and calculate water pressure at a given depth.",      │
+│  "You will be able to find the force on the tank bottom using uniform       │
+│  pressure.", "You will be able to find the force on each vertical side by   │
+│  accounting for pressure increasing with depth."], "why_it_matters":        │
+│  "Hydrostatic forces help engineers choose materials and designs that can   │
+│  safely withstand water pressure.", "intuition": {"scene": "Maya is         │
+│  swimming in a pool; she is 0.2 m deep, then 0.7 m deep.", "analogy":       │
+│  "Maya feels more water pressure as she swims deeper. At the surface the    │
+│  pressure from the water is zero, and it increases steadily as she goes     │
+│  down.", "mapping": "Maya's depth below the water surface = z; water        │
+│  pressure at that depth = p(z) = ρgz; the increasing pressure on a tank     │
+│  side = pressure that varies from top to bottom.", "limits": "This scene    │
+│  illustrates how pressure changes with depth. The tank's side dimensions    │
+│  are still needed to calculate the total force."}, "visualization":         │
+│  {"what": "A 2D vertical side view: at the water surface, z = 0 and p = 0;  │
+│  at the bottom, z = 0.70 m and p = 6860 Pa. Draw horizontal pressure        │
+│  arrows that grow longer downward, forming a triangular pressure            │
+│  diagram.", "notice": "Pressure is not uniform on a vertical side. Its      │
+│  average over the full depth is half the bottom pressure."},                │
+│  "primary_approach": "Use hydrostatic pressure: convert the depth to        │
+│  metres, calculate bottom pressure from the water depth and multiply by     │
+│  the bottom area; for each vertical side, integrate pressure over depth     │
+│  and multiply by that side's width.", "steps_outline": [{"step_id": 1,      │
+│  "step_title": "Convert the depth and calculate pressure",                  │
+│  "math_operation": "Convert 70 cm to 0.70 m, then use p(z) = ρgz. The       │
+│  pressure at the bottom is p(0.70).", "markdown_cell": "First put all       │
+│  dimensions in metres: the depth is H = 70 cm = 0.70 m. Hydrostatic gauge   │
+│  pressure at depth z is p(z) = ρgz, so pressure increases from zero at the  │
+│  surface to a maximum at the bottom.", "code_cell": "H = 0.70\nrho =        │
+│  1000\ng = 9.8\np_bottom = rho * g * H\nprint(p_bottom, \"Pa\")  # 6860     │
+│  Pa"}, {"step_id": 2, "step_title": "Find the force on the bottom",         │
+│  "math_operation": "Use F = pressure × area because the bottom is at one    │
+│  constant depth: F_bottom = ρgH × LW.", "markdown_cell": "The horizontal    │
+│  bottom is everywhere 0.70 m below the surface, so its pressure is          │
+│  uniform. Its area is 1.25 × 1 = 1.25 m². Multiplying this area by the      │
+│  bottom pressure gives the first answer blank: **F_bottom = 8575 N**.",     │
+│  "code_cell": "L = 1.25\nW = 1.0\nA_bottom = L * W\nF_bottom = p_bottom *   │
+│  A_bottom\nprint(F_bottom, \"N\")  # 8575 N"}, {"step_id": 3,               │
+│  "step_title": "Find the forces on the vertical sides", "math_operation":   │
+│  "Integrate p(z) = ρgz from z = 0 to H. For a side of width b, F = b × ∫₀ᴴ  │
+│  ρgz dz = bρgH²/2.", "markdown_cell": "On a vertical side, pressure varies  │
+│  with depth, so use the triangular pressure distribution. Each larger side  │
+│  has width 1.25 m, giving **F_large = 1.25 × ρgH²/2 = 3001.25 N**. Each     │
+│  smaller side has width 1 m, giving **F_small = 1 × ρgH²/2 = 2401 N**.",    │
+│  "code_cell": "F_per_m_width = rho * g * H**2 / 2\nF_large = L *            │
+│  F_per_m_width\nF_small = W * F_per_m_width\nprint(F_large, \"N per larger  │
+│  side\")  # 3001.25 N\nprint(F_small, \"N per smaller side\")  # 2401 N"},  │
+│  {"step_id": 4, "step_title": "Check the results", "math_operation":        │
+│  "Check that side force uses average pressure, half the bottom pressure,    │
+│  and that pressure × area has units of newtons.", "markdown_cell": "The     │
+│  average pressure on a vertical side is half the bottom pressure, 3430 Pa.  │
+│  Multiplying it by each side's vertical area gives the same side forces.    │
+│  Also, Pa × m² = N, so all three answers have force units.", "code_cell":   │
+│  "p_average_side = p_bottom / 2\nprint(p_average_side * H * L, \"N\")  #    │
+│  3001.25 N\nprint(p_average_side * H * W, \"N\")  # 2401 N"}],              │
+│  "summary_points": ["Convert lengths to metres before using the             │
+│  formulas.", "The bottom pressure is uniform, so bottom force is bottom     │
+│  pressure multiplied by bottom area.", "Pressure increases linearly with    │
+│  depth on a vertical side, so its average is half the bottom pressure.",    │
+│  "For a vertical rectangular side of width b, the force is bρgH²/2."],      │
+│  "common_mistake": "Treating the pressure on a vertical side as if it were  │
+│  the bottom pressure everywhere; this overestimates the side force by a     │
+│  factor of 2."}                                                             │
 │  Mathematical specification: {"problem_statement": "A lobster tank in a     │
 │  restaurant is 1.25 m long by 1 m wide by 70 cm deep. Taking the density    │
 │  of water to be $1000 \\mbox{kg/m}^3$, find the water forces on the bottom  │
 │  of the tank: Force=[ANS] N\non each of the larger sides of the tank:       │
 │  Force=[ANS] N\non each of the smaller sides of the tank: Force=[ANS]       │
-│  N\n(use $g=9.8 \\hbox{m/s}^2$)", "entities": {"L": "tank length, 1.25 m",  │
-│  "W": "tank width, 1 m", "H": "tank depth, 70 cm = 0.70 m", "rho": "water   │
-│  density, 1000 kg/m^3", "g": "gravitational acceleration, 9.8 m/s^2", "z":  │
-│  "depth below the water surface, measured downward in metres", "F_bottom":  │
-│  "water force on the bottom, in newtons", "F_larger": "water force on each  │
-│  larger side, in newtons", "F_smaller": "water force on each smaller side,  │
-│  in newtons"}, "formal_model": ["Assume the tank is filled with water to    │
-│  its stated depth H.", "Hydrostatic pressure at depth z is p(z) =           │
-│  rho*g*z.", "The bottom is at constant depth H and has area L*W, so its     │
-│  force is the pressure at depth H integrated over the bottom area.", "Each  │
-│  larger side has width L and extends vertically from depth 0 to H, so its   │
-│  force is the pressure integrated over that vertical face.", "Each smaller  │
-│  side has width W and extends vertically from depth 0 to H, so its force    │
-│  is the pressure integrated over that vertical face.", "Use L = 1.25 m, W   │
-│  = 1 m, H = 0.70 m, rho = 1000 kg/m^3, and g = 9.8 m/s^2."],                │
-│  "implicit_question": "Find the water force, in newtons, on the tank        │
-│  bottom, on each larger side, and on each smaller side.",                   │
-│  "domain_constraints": ["L > 0, W > 0, H > 0, rho > 0, and g > 0.", "The    │
-│  depth variable satisfies 0 <= z <= H.", "The forces are nonnegative real   │
-│  quantities."], "approach_candidates": ["Set pressure at depth z to         │
-│  rho*g*z. For the bottom, integrate the constant bottom pressure over area  │
-│  L*W. For each larger side, integrate rho*g*z times width L from z = 0 to   │
-│  z = H. For each smaller side, integrate rho*g*z times width W over the     │
-│  same depth interval. Substitute the given values and report each force in  │
-│  newtons.", "Use the standard hydrostatic resultant formula for a vertical  │
-│  rectangular face, found by integrating pressure over depth, and use        │
-│  constant pressure times area for the horizontal bottom. Substitute the     │
-│  dimensions separately for the larger and smaller faces."]}                 │
+│  N\n(use $g=9.8 \\hbox{m/s}^2$)", "entities": {"L": "tank length, in        │
+│  metres", "W": "tank width, in metres", "H": "water depth, in metres",      │
+│  "rho": "water density, in kilograms per cubic metre", "g": "gravitational  │
+│  acceleration, in metres per second squared", "z": "depth below the water   │
+│  surface, in metres", "F_bottom": "water force on the tank bottom, in       │
+│  newtons", "F_large": "water force on each larger side, in newtons",        │
+│  "F_small": "water force on each smaller side, in newtons"},                │
+│  "formal_model": ["L = 1.25 m", "W = 1 m", "H = 70 cm = 0.70 m", "rho =     │
+│  1000 kg/m^3", "g = 9.8 m/s^2", "L > 0, W > 0, H > 0, rho > 0, g > 0",      │
+│  "Hydrostatic gauge pressure at depth z is p(z) = rho*g*z, for 0 <= z <=    │
+│  H.", "F_bottom = rho*g*H*L*W.", "F_large = L*integral(rho*g*z, z=0..H),    │
+│  for each side with dimensions L by H.", "F_small = W*integral(rho*g*z,     │
+│  z=0..H), for each side with dimensions W by H."], "implicit_question":     │
+│  "Find the water force, in newtons, on the bottom of the tank, on each      │
+│  larger side, and on each smaller side.", "blank_schema": [{"type":         │
+│  "scalar", "quantity": "water force on the bottom of the tank", "units":    │
+│  "N"}, {"type": "scalar", "quantity": "water force on each larger side of   │
+│  the tank", "units": "N"}, {"type": "scalar", "quantity": "water force on   │
+│  each smaller side of the tank", "units": "N"}], "approach_candidates":     │
+│  ["Use hydrostatic pressure: convert the depth to metres, calculate bottom  │
+│  pressure from the water depth and multiply by the bottom area; for each    │
+│  vertical side, integrate pressure over depth and multiply by that side's   │
+│  width.", "For each surface, identify its area and the depth-dependent      │
+│  pressure acting on it, then integrate pressure over the surface.", "Use    │
+│  the centroid-depth formula for the resultant force on each vertical        │
+│  rectangular side, and uniform pressure at the bottom."]}                   │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'A lobster tank in a restaurant is 1.25 m long by 1 m wide by 70  │
@@ -1266,7 +1263,10 @@ Technical Iteration 1/1
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -1295,18 +1295,18 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-┌────────────────────── 🔧 Tool Execution Started (#30) ──────────────────────┐
+┌────────────────────── 🔧 Tool Execution Started (#46) ──────────────────────┐
 │                                                                             │
 │  Tool: notebook_writer_tool                                                 │
-│  Args: {'cells_json_str':                                                   │
-│  '[{"cell_type":"markdown","role":"purpose","source":"# Finding             │
-│  hydrostatic forces on a rectangular tank\\n\\n## What you will learn\\n-   │
-│  Calculate water pressure at a given depth.\\n...                           │
+│  Args: {'cells_json_str': '[\n                                              │
+│  {"cell_type":"markdown","role":"purpose","source":"# Finding hydrostatic   │
+│  forces on a tank\\n\\n## What you will learn\\n- Convert the tank          │
+│  dimensions to metres and calculate w...                                    │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-┌───────────────────── ✅ Tool Execution Completed (#30) ─────────────────────┐
+┌───────────────────── ✅ Tool Execution Completed (#46) ─────────────────────┐
 │                                                                             │
 │  Tool Completed                                                             │
 │  Tool: notebook_writer_tool                                                 │
@@ -1324,8 +1324,7 @@ Technical Iteration 1/1
 │  Agent: Cell Writer and Assembler                                           │
 │                                                                             │
 │  Final Answer:                                                              │
-│  Notebook saved successfully. I can’t provide the actual notebook content   │
-│  in this response.                                                          │
+│  The notebook was saved successfully.                                       │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
@@ -1333,104 +1332,101 @@ Technical Iteration 1/1
 │                                                                             │
 │  Task Completed                                                             │
 │  Name: Lesson plan: {"lesson_title": "Finding hydrostatic forces on a       │
-│  rectangular tank", "learning_objectives": ["You will be able to calculate  │
-│  water pressure at a given depth.", "You will be able to find the force on  │
-│  a horizontal bottom and on vertical rectangular sides.", "You will be      │
-│  able to check that your forces have sensible units and magnitudes."],      │
-│  "why_it_matters": "Hydrostatic force calculations help engineers design    │
-│  tanks, dams, and other structures that hold water safely.", "intuition":   │
-│  {"scene": "Maya stands beside a swimming pool; the water is 0.70 m deep,   │
-│  and she points to a spot 0.35 m below its surface.", "analogy": "Maya      │
-│  feels the water push against her hand. Near the surface, the push is       │
-│  small; deeper down, it is stronger. At half the depth, the pressure is     │
-│  half the pressure at the bottom.", "mapping": "Maya's spot below the       │
-│  surface = depth z; the water's push per unit area = pressure p(z); adding  │
-│  those pushes over a surface = total force.", "limits": "The analogy shows  │
-│  how pressure changes with depth, but the calculation must account for the  │
-│  whole surface: pressure is uniform on the flat bottom and varies from top  │
-│  to bottom on a vertical side."}, "visualization": {"figure": "Side view    │
-│  of one vertical tank wall (not to scale):\nWater surface, z = 0            │
-│  ─────────────────\n                     │   ← small pressure\n             │
-│  │   ←← greater pressure\n                     │   ←←← greater              │
-│  still\nBottom, z = 0.70 m   └────────────────\n                            │
-│  pressure is uniform across the bottom", "what_to_notice": "Pressure        │
-│  increases linearly with depth: it is zero at the surface and greatest at   │
-│  the bottom. On a vertical side, add the changing pressure over the full    │
-│  depth; on the bottom, use the same pressure everywhere."},                 │
-│  "primary_approach": "Use p(z) = ρgz. Integrate pressure over each          │
-│  surface: use constant bottom pressure on the bottom, and integrate from z  │
-│  = 0 to z = H on each vertical side.", "steps_outline": [{"step_id": 1,     │
-│  "step_title": "Set the depth and pressure model", "markdown_cell":         │
-│  "Convert the depth to metres: H = 70 cm = 0.70 m. At depth z, water        │
-│  pressure is p(z) = ρgz. Thus the pressure at the bottom is p(H) = 1000 ×   │
-│  9.8 × 0.70 = 6860 Pa. The rule is that pressure depends on depth, not on   │
-│  the tank's length or width.", "code_cell": "rho = 1000\ng = 9.8\nH = 70 /  │
-│  100\np_bottom = rho * g * H\nprint(H, p_bottom)  # 0.7 m, 6860 Pa"},       │
-│  {"step_id": 2, "step_title": "Find the force on the bottom — blank (1)",   │
-│  "markdown_cell": "The bottom is at one constant depth, so its pressure is  │
-│  uniform. Force equals pressure times area, and the bottom area is LW =     │
-│  1.25 × 1. Therefore, F_bottom = 6860 × (1.25 × 1) = 8575 N. Blank (1):     │
-│  8575 N.", "code_cell": "L = 1.25\nW = 1.0\nF_bottom = p_bottom * L *       │
-│  W\nprint(F_bottom)  # 8575.0 N"}, {"step_id": 3, "step_title": "Add        │
-│  pressure over each larger side — blank (2)", "markdown_cell": "Each        │
-│  larger side is L metres wide and H metres high. A thin horizontal strip    │
-│  at depth z has area L dz and force p(z)L dz. Integrate over the depth:     │
-│  F_larger = ∫₀ᴴ ρgzL dz = ρgLH²/2 = 3001.25 N on each side. Blank (2):      │
-│  3001.25 N.", "code_cell": "F_larger = rho * g * L * H**2 /                 │
-│  2\nprint(F_larger)  # 3001.25 N"}, {"step_id": 4, "step_title": "Add       │
-│  pressure over each smaller side — blank (3)", "markdown_cell": "Each       │
-│  smaller side is W metres wide and H metres high. The same depth integral   │
-│  applies, with W in place of L: F_smaller = ∫₀ᴴ ρgzW dz = ρgWH²/2 = 2401 N  │
-│  on each side. Blank (3): 2401 N.", "code_cell": "F_smaller = rho * g * W   │
-│  * H**2 / 2\nprint(F_smaller)  # 2401.0 N"}, {"step_id": 5, "step_title":   │
-│  "Check the results", "markdown_cell": "For a vertical side, the average    │
-│  pressure is the pressure at half-depth: ρg(H/2) = 3430 Pa. Multiplying by  │
-│  each side's area gives 3430 × (1.25 × 0.70) = 3001.25 N and 3430 × (1.00   │
-│  × 0.70) = 2401 N, matching the integrals. The forces are positive,         │
-│  measured in newtons, and the longer side has the larger force.",           │
-│  "code_cell": "p_average_side = rho * g * (H / 2)\nprint(p_average_side *   │
-│  L * H, p_average_side * W * H)  # 3001.25 N, 2401.0 N"}],                  │
-│  "summary_points": ["Convert all dimensions to metres before                │
-│  calculating.", "Water pressure at depth z is p(z) = ρgz.", "For the        │
-│  bottom, pressure is uniform, so force is pressure times area.", "For a     │
-│  vertical side, pressure varies with depth; integrating gives F = ρg ×      │
-│  width × H²/2."], "common_mistake": "Using the bottom pressure across an    │
-│  entire vertical side. Pressure is smaller near the surface, so use the     │
-│  depth integral—or the equivalent average pressure at H/2—for each          │
-│  vertical side."}                                                           │
+│  tank", "learning_objectives": ["You will be able to convert all tank       │
+│  dimensions to metres and calculate water pressure at a given depth.",      │
+│  "You will be able to find the force on the tank bottom using uniform       │
+│  pressure.", "You will be able to find the force on each vertical side by   │
+│  accounting for pressure increasing with depth."], "why_it_matters":        │
+│  "Hydrostatic forces help engineers choose materials and designs that can   │
+│  safely withstand water pressure.", "intuition": {"scene": "Maya is         │
+│  swimming in a pool; she is 0.2 m deep, then 0.7 m deep.", "analogy":       │
+│  "Maya feels more water pressure as she swims deeper. At the surface the    │
+│  pressure from the water is zero, and it increases steadily as she goes     │
+│  down.", "mapping": "Maya's depth below the water surface = z; water        │
+│  pressure at that depth = p(z) = ρgz; the increasing pressure on a tank     │
+│  side = pressure that varies from top to bottom.", "limits": "This scene    │
+│  illustrates how pressure changes with depth. The tank's side dimensions    │
+│  are still needed to calculate the total force."}, "visualization":         │
+│  {"what": "A 2D vertical side view: at the water surface, z = 0 and p = 0;  │
+│  at the bottom, z = 0.70 m and p = 6860 Pa. Draw horizontal pressure        │
+│  arrows that grow longer downward, forming a triangular pressure            │
+│  diagram.", "notice": "Pressure is not uniform on a vertical side. Its      │
+│  average over the full depth is half the bottom pressure."},                │
+│  "primary_approach": "Use hydrostatic pressure: convert the depth to        │
+│  metres, calculate bottom pressure from the water depth and multiply by     │
+│  the bottom area; for each vertical side, integrate pressure over depth     │
+│  and multiply by that side's width.", "steps_outline": [{"step_id": 1,      │
+│  "step_title": "Convert the depth and calculate pressure",                  │
+│  "math_operation": "Convert 70 cm to 0.70 m, then use p(z) = ρgz. The       │
+│  pressure at the bottom is p(0.70).", "markdown_cell": "First put all       │
+│  dimensions in metres: the depth is H = 70 cm = 0.70 m. Hydrostatic gauge   │
+│  pressure at depth z is p(z) = ρgz, so pressure increases from zero at the  │
+│  surface to a maximum at the bottom.", "code_cell": "H = 0.70\nrho =        │
+│  1000\ng = 9.8\np_bottom = rho * g * H\nprint(p_bottom, \"Pa\")  # 6860     │
+│  Pa"}, {"step_id": 2, "step_title": "Find the force on the bottom",         │
+│  "math_operation": "Use F = pressure × area because the bottom is at one    │
+│  constant depth: F_bottom = ρgH × LW.", "markdown_cell": "The horizontal    │
+│  bottom is everywhere 0.70 m below the surface, so its pressure is          │
+│  uniform. Its area is 1.25 × 1 = 1.25 m². Multiplying this area by the      │
+│  bottom pressure gives the first answer blank: **F_bottom = 8575 N**.",     │
+│  "code_cell": "L = 1.25\nW = 1.0\nA_bottom = L * W\nF_bottom = p_bottom *   │
+│  A_bottom\nprint(F_bottom, \"N\")  # 8575 N"}, {"step_id": 3,               │
+│  "step_title": "Find the forces on the vertical sides", "math_operation":   │
+│  "Integrate p(z) = ρgz from z = 0 to H. For a side of width b, F = b × ∫₀ᴴ  │
+│  ρgz dz = bρgH²/2.", "markdown_cell": "On a vertical side, pressure varies  │
+│  with depth, so use the triangular pressure distribution. Each larger side  │
+│  has width 1.25 m, giving **F_large = 1.25 × ρgH²/2 = 3001.25 N**. Each     │
+│  smaller side has width 1 m, giving **F_small = 1 × ρgH²/2 = 2401 N**.",    │
+│  "code_cell": "F_per_m_width = rho * g * H**2 / 2\nF_large = L *            │
+│  F_per_m_width\nF_small = W * F_per_m_width\nprint(F_large, \"N per larger  │
+│  side\")  # 3001.25 N\nprint(F_small, \"N per smaller side\")  # 2401 N"},  │
+│  {"step_id": 4, "step_title": "Check the results", "math_operation":        │
+│  "Check that side force uses average pressure, half the bottom pressure,    │
+│  and that pressure × area has units of newtons.", "markdown_cell": "The     │
+│  average pressure on a vertical side is half the bottom pressure, 3430 Pa.  │
+│  Multiplying it by each side's vertical area gives the same side forces.    │
+│  Also, Pa × m² = N, so all three answers have force units.", "code_cell":   │
+│  "p_average_side = p_bottom / 2\nprint(p_average_side * H * L, \"N\")  #    │
+│  3001.25 N\nprint(p_average_side * H * W, \"N\")  # 2401 N"}],              │
+│  "summary_points": ["Convert lengths to metres before using the             │
+│  formulas.", "The bottom pressure is uniform, so bottom force is bottom     │
+│  pressure multiplied by bottom area.", "Pressure increases linearly with    │
+│  depth on a vertical side, so its average is half the bottom pressure.",    │
+│  "For a vertical rectangular side of width b, the force is bρgH²/2."],      │
+│  "common_mistake": "Treating the pressure on a vertical side as if it were  │
+│  the bottom pressure everywhere; this overestimates the side force by a     │
+│  factor of 2."}                                                             │
 │  Mathematical specification: {"problem_statement": "A lobster tank in a     │
 │  restaurant is 1.25 m long by 1 m wide by 70 cm deep. Taking the density    │
 │  of water to be $1000 \\mbox{kg/m}^3$, find the water forces on the bottom  │
 │  of the tank: Force=[ANS] N\non each of the larger sides of the tank:       │
 │  Force=[ANS] N\non each of the smaller sides of the tank: Force=[ANS]       │
-│  N\n(use $g=9.8 \\hbox{m/s}^2$)", "entities": {"L": "tank length, 1.25 m",  │
-│  "W": "tank width, 1 m", "H": "tank depth, 70 cm = 0.70 m", "rho": "water   │
-│  density, 1000 kg/m^3", "g": "gravitational acceleration, 9.8 m/s^2", "z":  │
-│  "depth below the water surface, measured downward in metres", "F_bottom":  │
-│  "water force on the bottom, in newtons", "F_larger": "water force on each  │
-│  larger side, in newtons", "F_smaller": "water force on each smaller side,  │
-│  in newtons"}, "formal_model": ["Assume the tank is filled with water to    │
-│  its stated depth H.", "Hydrostatic pressure at depth z is p(z) =           │
-│  rho*g*z.", "The bottom is at constant depth H and has area L*W, so its     │
-│  force is the pressure at depth H integrated over the bottom area.", "Each  │
-│  larger side has width L and extends vertically from depth 0 to H, so its   │
-│  force is the pressure integrated over that vertical face.", "Each smaller  │
-│  side has width W and extends vertically from depth 0 to H, so its force    │
-│  is the pressure integrated over that vertical face.", "Use L = 1.25 m, W   │
-│  = 1 m, H = 0.70 m, rho = 1000 kg/m^3, and g = 9.8 m/s^2."],                │
-│  "implicit_question": "Find the water force, in newtons, on the tank        │
-│  bottom, on each larger side, and on each smaller side.",                   │
-│  "domain_constraints": ["L > 0, W > 0, H > 0, rho > 0, and g > 0.", "The    │
-│  depth variable satisfies 0 <= z <= H.", "The forces are nonnegative real   │
-│  quantities."], "approach_candidates": ["Set pressure at depth z to         │
-│  rho*g*z. For the bottom, integrate the constant bottom pressure over area  │
-│  L*W. For each larger side, integrate rho*g*z times width L from z = 0 to   │
-│  z = H. For each smaller side, integrate rho*g*z times width W over the     │
-│  same depth interval. Substitute the given values and report each force in  │
-│  newtons.", "Use the standard hydrostatic resultant formula for a vertical  │
-│  rectangular face, found by integrating pressure over depth, and use        │
-│  constant pressure times area for the horizontal bottom. Substitute the     │
-│  dimensions separately for the larger and smaller faces."]}                 │
+│  N\n(use $g=9.8 \\hbox{m/s}^2$)", "entities": {"L": "tank length, in        │
+│  metres", "W": "tank width, in metres", "H": "water depth, in metres",      │
+│  "rho": "water density, in kilograms per cubic metre", "g": "gravitational  │
+│  acceleration, in metres per second squared", "z": "depth below the water   │
+│  surface, in metres", "F_bottom": "water force on the tank bottom, in       │
+│  newtons", "F_large": "water force on each larger side, in newtons",        │
+│  "F_small": "water force on each smaller side, in newtons"},                │
+│  "formal_model": ["L = 1.25 m", "W = 1 m", "H = 70 cm = 0.70 m", "rho =     │
+│  1000 kg/m^3", "g = 9.8 m/s^2", "L > 0, W > 0, H > 0, rho > 0, g > 0",      │
+│  "Hydrostatic gauge pressure at depth z is p(z) = rho*g*z, for 0 <= z <=    │
+│  H.", "F_bottom = rho*g*H*L*W.", "F_large = L*integral(rho*g*z, z=0..H),    │
+│  for each side with dimensions L by H.", "F_small = W*integral(rho*g*z,     │
+│  z=0..H), for each side with dimensions W by H."], "implicit_question":     │
+│  "Find the water force, in newtons, on the bottom of the tank, on each      │
+│  larger side, and on each smaller side.", "blank_schema": [{"type":         │
+│  "scalar", "quantity": "water force on the bottom of the tank", "units":    │
+│  "N"}, {"type": "scalar", "quantity": "water force on each larger side of   │
+│  the tank", "units": "N"}, {"type": "scalar", "quantity": "water force on   │
+│  each smaller side of the tank", "units": "N"}], "approach_candidates":     │
+│  ["Use hydrostatic pressure: convert the depth to metres, calculate bottom  │
+│  pressure from the water depth and multiply by the bottom area; for each    │
+│  vertical side, integrate pressure over depth and multiply by that side's   │
+│  width.", "For each surface, identify its area and the depth-dependent      │
+│  pressure acting on it, then integrate pressure over the surface.", "Use    │
+│  the centroid-depth formula for the resultant force on each vertical        │
+│  rectangular side, and uniform pressure at the bottom."]}                   │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'A lobster tank in a restaurant is 1.25 m long by 1 m wide by 70  │
@@ -1554,7 +1550,10 @@ Technical Iteration 1/1
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -1589,9 +1588,8 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Completed                                                   │
 │  Name: crew                                                                 │
-│  ID: 959bef24-c17d-4948-9b28-ce75c29ad18f                                   │
-│  Final Output: Notebook saved successfully. I can’t provide the actual      │
-│  notebook content in this response.                                         │
+│  ID: 3fd4ca85-12ce-4337-9788-c6cfebcffc8d                                   │
+│  Final Output: The notebook was saved successfully.                         │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1607,9 +1605,9 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
   MIDDLEWARE: Notebook clean.
-  SUCCESS: Embedded outputs in 7/8 code cells (1 figure(s)).
+  SUCCESS: Embedded outputs in 6/7 code cells (1 figure(s)).
   Lesson structure: complete
-  ANSWERS: ['8575.00000000000', '3001.25', '2401.0']
+  ANSWERS: ['8575', '12005/4', '2401']
 ┌────────────────────────── ✨ Update Available ✨ ───────────────────────────┐
 │                                                                             │
 │  A new version of CrewAI is available!                                      │
@@ -1625,7 +1623,7 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: 2c77fde7-ac71-4d90-a7ae-a566497e9d39                                   │
+│  ID: fd17a879-bd40-4824-acb4-9f95694b8add                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1646,12 +1644,12 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
-│      "source": "# Finding hydrostatic forces on a rectangular tank\n\n##    │
-│  What you will learn\n- Calculate water pressure at a given depth.\n- Find  │
-│  the force on a horizontal bottom and on vertical rectangular sides.\n-     │
-│  Check that your forces have sensible units and magnitudes.\n\nHydrostatic  │
-│  force calculations help engineers design tanks, dams, and other            │
-│  structures that hold water safely."                                        │
+│      "source": "# Finding hydrostatic forces on a tank\n\n## What you will  │
+│  learn\n- Convert the tank dimensions to metres and calculate water         │
+│  pressure at a given depth.\n- Find the force on the tank bottom using      │
+│  uniform pressure.\n- Find the force on each vertical side by accounting    │
+│  for pressure increasing with depth.\n\nHydrostatic forces help engineers   │
+│  choose materials and designs that can safely withstand water pressure."    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -1698,198 +1696,176 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nMaya stands beside a swimming pool       │
-│  whose water is $0.70\\,\\mathrm{m}$ deep and points to a spot              │
-│  $0.35\\,\\mathrm{m}$ below the surface. She can feel that the water        │
-│  pushes harder at deeper spots: at half the depth, the pressure is half     │
-│  the bottom pressure.\n\nWe represent depth by $z$ and pressure by          │
-│  $p(z)=\\rho gz$. To get total force, we add pressure over the whole        │
-│  surface. Pressure is uniform over the flat bottom, but it increases from   │
-│  top to bottom on a vertical side, so we must account for that variation."  │
+│      "source": "## The big idea\n\nMaya is swimming in a pool. At a depth   │
+│  of $0.2$ m she feels less water pressure than at $0.7$ m: the deeper she   │
+│  goes, the more water is above her. We model depth below the surface by     │
+│  $z$ and gauge pressure by $p(z)=\\rho gz$. Thus pressure is zero at the    │
+│  surface and increases steadily downward; on a tank's vertical side this    │
+│  creates a triangular pressure distribution. This story explains how        │
+│  pressure changes, but side dimensions are still needed to calculate total  │
+│  force."                                                                    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe first set the dimensions and pressure     │
-│  model, then calculate the bottom force and integrate pressure over each    │
-│  kind of vertical side. A final check compares the side integrals with      │
-│  average pressure times area.\n\n| Step | What we do | In math              │
-│  |\n|---|---|---|\n| 1 | Set dimensions and bottom pressure | $H=0.70$,     │
-│  $p(z)=\\rho gz$ |\n| 2 | Find the bottom force |                           │
-│  $F_{\\mathrm{bottom}}=p(H)LW$ |\n| 3 | Integrate pressure on each larger   │
-│  side | $F_{\\mathrm{larger}}=\\int_0^H \\rho gzL\\,dz$ |\n| 4 | Integrate  │
-│  pressure on each smaller side | $F_{\\mathrm{smaller}}=\\int_0^H \\rho     │
-│  gzW\\,dz$ |\n| 5 | Check the side forces | $F=\\rho g(H/2)(\\text{side     │
-│  area})$ |"                                                                 │
+│      "source": "## Our plan\n\nWe first convert the depth to metres and     │
+│  find the bottom pressure. Then we use uniform pressure on the bottom and   │
+│  integrate the changing pressure over each vertical side.\n\n| Step | What  │
+│  we do | In math |\n|---|---|---|\n| 1 | Convert depth and calculate        │
+│  bottom pressure | $H=0.70$ m, $p(H)=\\rho gH$ |\n| 2 | Find force on the   │
+│  bottom | $F_{\\rm bottom}=p(H)LW$ |\n| 3 | Integrate pressure on each      │
+│  vertical side | $F=b\\int_0^H\\rho gz\\,dz=b\\rho gH^2/2$ |\n| 4 | Check   │
+│  using average side pressure | $p_{\\rm avg}=p(H)/2$ |"                     │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Set the depth and pressure model\n\nConvert     │
-│  $70$ cm to metres, then use $p(z)=\\rho gz$. The bottom pressure depends   │
-│  on depth, not on the tank's length or width."                              │
+│      "source": "### Step 1: Convert depth and calculate pressure\n\nThe     │
+│  depth is $70$ cm, or $0.70$ m. Pressure at depth $z$ is $p(z)=\\rho gz$,   │
+│  so we evaluate it at the bottom."                                          │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "rho = 1000\ng = 9.8\nH = 70 / 100\nL = 1.25\nW =            │
-│  1.0\np_bottom = rho * g * H\nshow_step(r\"Depth and bottom pressure\", H,  │
+│      "source": "H = QQ(70)/100\nrho = 1000\ng = QQ(98)/10\np_bottom = rho   │
+│  * g * H\nshow_step(r\"Convert depth and evaluate $p(H)=\\rho gH$\", H,     │
 │  p_bottom)",                                                                │
-│      "outputs": "**Depth and bottom pressure**\n$\\displaystyle             │
-│  \\frac{7}{10}$\n$\\displaystyle 6860.00000000000$"                         │
+│      "outputs": "**Convert depth and evaluate $p(H)=\\rho                   │
+│  gH$**\n$\\displaystyle \\frac{7}{10}$\n$\\displaystyle 6860$"              │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 7,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Find the force on the bottom\n\nThe bottom is   │
-│  at one constant depth, so its pressure is uniform. Multiply that pressure  │
-│  by the bottom area $LW$."                                                  │
+│      "source": "### Step 2: Find force on the bottom\n\nThe bottom is at    │
+│  one constant depth, so its pressure is uniform. Multiply that pressure by  │
+│  the bottom area $LW$."                                                     │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "bottom_area = L * W\nF_bottom = p_bottom *                  │
-│  bottom_area\nshow_step(r\"Bottom area and force (in $\\mathrm{m}^2$ and    │
-│  $\\mathrm{N}$)\", bottom_area, F_bottom)",                                 │
-│      "outputs": "**Bottom area and force (in $\\mathrm{m}^2$ and            │
-│  $\\mathrm{N}$)**\n$\\displaystyle 1.25000000000000$\n$\\displaystyle       │
-│  8575.00000000000$"                                                         │
+│      "source": "L = QQ(125)/100\nW = 1\nA_bottom = L * W\nF_bottom =        │
+│  p_bottom * A_bottom\nshow_step(r\"Use uniform pressure: $A=LW$ and         │
+│  $F_{\\rm bottom}=p(H)A$\", A_bottom, F_bottom)",                           │
+│      "outputs": "**Use uniform pressure: $A=LW$ and $F_{\\rm                │
+│  bottom}=p(H)A$**\n$\\displaystyle \\frac{5}{4}$\n$\\displaystyle 8575$"    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 9,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Find the force on each larger side\n\nA thin    │
-│  strip at depth $z$ has area $L\\,dz$ and force $\\rho gzL\\,dz$.           │
-│  Integrating from the surface to the bottom adds the changing pressure      │
-│  over the whole side."                                                      │
+│      "source": "### Step 3: Find forces on the vertical sides\n\nPressure   │
+│  increases from zero at the surface to its maximum at the bottom.           │
+│  Integrating this triangular distribution gives a force equal to the side   │
+│  width times $\\rho gH^2/2$."                                               │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('z')\nstrip_force_larger = rho * g * z * L\nF_larger =  │
-│  integral(strip_force_larger, z, 0, H)\nshow_step(r\"Strip force and        │
-│  integrated force on each larger side\", strip_force_larger, F_larger)",    │
-│      "outputs": "**Strip force and integrated force on each larger          │
-│  side**\n$\\displaystyle 12250.0000000000 \\, z$\n$\\displaystyle           │
-│  3001.25$"                                                                  │
+│      "source": "var('z')\np_of_z = rho * g * z\nint_pressure =              │
+│  integral(p_of_z, z, 0, H)\nF_large = L * int_pressure\nF_small = W *       │
+│  int_pressure\nshow_step(r\"Integrate $p(z)$ over depth, then multiply by   │
+│  side width\", int_pressure, F_large, F_small)",                            │
+│      "outputs": "**Integrate $p(z)$ over depth, then multiply by side       │
+│  width**\n$\\displaystyle 2401$\n$\\displaystyle                            │
+│  \\frac{12005}{4}$\n$\\displaystyle 2401$"                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Find the force on each smaller side\n\nThe      │
-│  same depth integral applies, but the side's width is $W$ instead of $L$."  │
+│      "source": "### Step 4: Check with average pressure\n\nThe average      │
+│  pressure on a vertical side is half the bottom pressure. Multiplying it    │
+│  by each side's vertical area should reproduce the integrated forces."      │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "strip_force_smaller = rho * g * z * W\nF_smaller =          │
-│  integral(strip_force_smaller, z, 0, H)\nshow_step(r\"Strip force and       │
-│  integrated force on each smaller side\", strip_force_smaller,              │
-│  F_smaller)",                                                               │
-│      "outputs": "**Strip force and integrated force on each smaller         │
-│  side**\n$\\displaystyle 9800.00000000000 \\, z$\n$\\displaystyle 2401.0$"  │
+│      "source": "p_average_side = p_bottom / 2\ncheck_large =                │
+│  p_average_side * H * L\ncheck_small = p_average_side * H *                 │
+│  W\nshow_step(r\"Check using $p_{\\rm avg}=p(H)/2$ and side areas\",        │
+│  p_average_side, check_large, check_small)",                                │
+│      "outputs": "**Check using $p_{\\rm avg}=p(H)/2$ and side               │
+│  areas**\n$\\displaystyle 3430$\n$\\displaystyle                            │
+│  \\frac{12005}{4}$\n$\\displaystyle 2401$"                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
-│      "role": "step",                                                        │
+│      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Step 5: Check the side forces\n\nSince pressure rises   │
-│  linearly from zero to the bottom pressure, its average on a vertical side  │
-│  is the pressure at half-depth. Average pressure times side area should     │
-│  reproduce each integral."                                                  │
+│      "source": "### Seeing the pressure distribution\n\nThe sketch shows a  │
+│  vertical tank side from the water surface to the bottom. Look for the      │
+│  horizontal arrows growing longer with depth and the triangular pressure    │
+│  diagram; the marked bottom endpoint corresponds to the greatest            │
+│  pressure."                                                                 │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
-│      "role": "step",                                                        │
+│      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "p_average_side = rho * g * (H / 2)\ncheck_larger =          │
-│  p_average_side * L * H\ncheck_smaller = p_average_side * W *               │
-│  H\nshow_step(r\"Average side pressure and check forces\", p_average_side,  │
-│  [check_larger, check_smaller])",                                           │
-│      "outputs": "**Average side pressure and check                          │
-│  forces**\n$\\displaystyle 3430.00000000000$\n$\\displaystyle               │
-│  \\left[3001.25000000000, 2401.00000000000\\right]$"                        │
+│      "source": "side = line([(0, 0), (0, -H)], color='black',               │
+│  thickness=3)\nsurface = line([(0, 0), (1, 0)], color='blue', thickness=2,  │
+│  legend_label='Water surface')\npressure = plot(-H * x, (x, 0, 1),          │
+│  color='red', thickness=3, legend_label='Pressure grows with                │
+│  depth')\nendpoint = point((1, -H), color='red', size=35,                   │
+│  legend_label='Bottom pressure')\ngraph = side + surface + pressure +       │
+│  endpoint\ngraph.axes_labels(['Relative pressure', 'Depth                   │
+│  (m)'])\ngraph.show()",                                                     │
+│      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 15,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing the pressure pattern\n\nThe diagram represents   │
-│  a vertical tank wall: depth increases downward, and the red pressure       │
-│  profile grows linearly from zero at the surface to its maximum at the      │
-│  bottom. The marked endpoint is the bottom pressure."                       │
+│      "source": "The blue line marks the surface where gauge pressure is     │
+│  zero. The red line slopes to the bottom-pressure point, showing why a      │
+│  vertical side's average pressure is half its bottom pressure."             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 16,                                                           │
 │      "type": "code",                                                        │
-│      "role": "visualization",                                               │
+│      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "gplot = plot(rho * g * z, (z, 0, H), color='red',           │
-│  thickness=3, legend_label='Pressure p(z)')\ngplot += point((H, p_bottom),  │
-│  color='blue', size=45, legend_label='Bottom                                │
-│  pressure')\ngplot.axes_labels(['Depth z (m)', 'Pressure p                  │
-│  (Pa)'])\ngplot.show()",                                                    │
-│      "outputs": "[figure]"                                                  │
+│      "source": "FINAL_ANSWER = (F_bottom, F_large, F_small)\nANSWERS =      │
+│  [F_bottom, F_large, F_small]\nshow_step(r\"Forces in the order requested:  │
+│  bottom, larger side, smaller side\", FINAL_ANSWER)",                       │
+│      "outputs": "**Forces in the order requested: bottom, larger side,      │
+│  smaller side**\n$\\displaystyle \\left(8575, \\frac{12005}{4},             │
+│  2401\\right)$"                                                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 17,                                                           │
 │      "type": "markdown",                                                    │
-│      "role": "visualization",                                               │
-│      "locked": false,                                                       │
-│      "source": "The red line shows that pressure increases steadily with    │
-│  depth; the blue point marks the bottom value. On the bottom face, that     │
-│  endpoint pressure applies uniformly, while each vertical side experiences  │
-│  the full range from zero to the endpoint."                                 │
-│    },                                                                       │
-│    {                                                                        │
-│      "index": 18,                                                           │
-│      "type": "code",                                                        │
-│      "role": "step",                                                        │
-│      "locked": false,                                                       │
-│      "source": "FINAL_ANSWER = [F_bottom, F_larger, F_smaller]\nANSWERS =   │
-│  [F_bottom, F_larger, F_smaller]\nshow_step(r\"Forces for blanks (1), (2),  │
-│  and (3), in $\\mathrm{N}$\", FINAL_ANSWER)",                               │
-│      "outputs": "**Forces for blanks (1), (2), and (3), in                  │
-│  $\\mathrm{N}$**\n$\\displaystyle \\left[8575.00000000000, 3001.25,         │
-│  2401.0\\right]$"                                                           │
-│    },                                                                       │
-│    {                                                                        │
-│      "index": 19,                                                           │
-│      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\nThe force on the bottom is                    │
-│  $8575\\,\\mathrm{N}$. The force on each larger side is                     │
-│  $3001.25\\,\\mathrm{N}$, and the force on each smaller side is             │
-│  $2401\\,\\mathrm{N}$.\n\n### What you learned\n- Convert dimensions to     │
-│  metres before calculating.\n- Water pressure at depth $z$ is $p(z)=\\rho   │
-│  gz$.\n- For the bottom, uniform pressure gives force equal to pressure     │
-│  times area.\n- For a vertical rectangle of width $b$ and depth $H$,        │
-│  integration gives $F=\\rho gbH^2/2$.\n\n### Watch out for\nDo not apply    │
-│  the bottom pressure uniformly over a vertical side: pressure is smaller    │
-│  near the surface. Integrate over depth, or use the equivalent average      │
-│  pressure at $H/2$."                                                        │
+│      "source": "## Summary\n\nThe water force on the bottom is **$8575$     │
+│  N**. The force on each larger side is **$3001.25$ N**, and the force on    │
+│  each smaller side is **$2401$ N**.\n\n### What you learned\n- Convert all  │
+│  dimensions to metres before using the hydrostatic formulas.\n- Bottom      │
+│  pressure is uniform, so bottom force is pressure times area.\n- On a       │
+│  vertical side, pressure rises linearly with depth, so its average is half  │
+│  the bottom pressure.\n- For a vertical rectangular side of width $b$, the  │
+│  force is $b\\rho gH^2/2$.\n\n### Watch out for\nDo not treat pressure on   │
+│  a vertical side as the bottom pressure everywhere; doing so doubles the    │
+│  correct side force."                                                       │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -1918,7 +1894,7 @@ Technical Iteration 1/1
 │  {"status": "technical_approved | needs_technical_revision",                │
 │  "execution_output": "...", "revision_instructions": "... or null",         │
 │  "prose_fixes": "... or null"}                                              │
-│  ID: 10249d3c-1db4-4a7a-9e1a-194f64037981                                   │
+│  ID: df6c17c1-df4b-4d10-9110-7d79c74bfe84                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1940,12 +1916,12 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
-│      "source": "# Finding hydrostatic forces on a rectangular tank\n\n##    │
-│  What you will learn\n- Calculate water pressure at a given depth.\n- Find  │
-│  the force on a horizontal bottom and on vertical rectangular sides.\n-     │
-│  Check that your forces have sensible units and magnitudes.\n\nHydrostatic  │
-│  force calculations help engineers design tanks, dams, and other            │
-│  structures that hold water safely."                                        │
+│      "source": "# Finding hydrostatic forces on a tank\n\n## What you will  │
+│  learn\n- Convert the tank dimensions to metres and calculate water         │
+│  pressure at a given depth.\n- Find the force on the tank bottom using      │
+│  uniform pressure.\n- Find the force on each vertical side by accounting    │
+│  for pressure increasing with depth.\n\nHydrostatic forces help engineers   │
+│  choose materials and designs that can safely withstand water pressure."    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -1992,198 +1968,176 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nMaya stands beside a swimming pool       │
-│  whose water is $0.70\\,\\mathrm{m}$ deep and points to a spot              │
-│  $0.35\\,\\mathrm{m}$ below the surface. She can feel that the water        │
-│  pushes harder at deeper spots: at half the depth, the pressure is half     │
-│  the bottom pressure.\n\nWe represent depth by $z$ and pressure by          │
-│  $p(z)=\\rho gz$. To get total force, we add pressure over the whole        │
-│  surface. Pressure is uniform over the flat bottom, but it increases from   │
-│  top to bottom on a vertical side, so we must account for that variation."  │
+│      "source": "## The big idea\n\nMaya is swimming in a pool. At a depth   │
+│  of $0.2$ m she feels less water pressure than at $0.7$ m: the deeper she   │
+│  goes, the more water is above her. We model depth below the surface by     │
+│  $z$ and gauge pressure by $p(z)=\\rho gz$. Thus pressure is zero at the    │
+│  surface and increases steadily downward; on a tank's vertical side this    │
+│  creates a triangular pressure distribution. This story explains how        │
+│  pressure changes, but side dimensions are still needed to calculate total  │
+│  force."                                                                    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe first set the dimensions and pressure     │
-│  model, then calculate the bottom force and integrate pressure over each    │
-│  kind of vertical side. A final check compares the side integrals with      │
-│  average pressure times area.\n\n| Step | What we do | In math              │
-│  |\n|---|---|---|\n| 1 | Set dimensions and bottom pressure | $H=0.70$,     │
-│  $p(z)=\\rho gz$ |\n| 2 | Find the bottom force |                           │
-│  $F_{\\mathrm{bottom}}=p(H)LW$ |\n| 3 | Integrate pressure on each larger   │
-│  side | $F_{\\mathrm{larger}}=\\int_0^H \\rho gzL\\,dz$ |\n| 4 | Integrate  │
-│  pressure on each smaller side | $F_{\\mathrm{smaller}}=\\int_0^H \\rho     │
-│  gzW\\,dz$ |\n| 5 | Check the side forces | $F=\\rho g(H/2)(\\text{side     │
-│  area})$ |"                                                                 │
+│      "source": "## Our plan\n\nWe first convert the depth to metres and     │
+│  find the bottom pressure. Then we use uniform pressure on the bottom and   │
+│  integrate the changing pressure over each vertical side.\n\n| Step | What  │
+│  we do | In math |\n|---|---|---|\n| 1 | Convert depth and calculate        │
+│  bottom pressure | $H=0.70$ m, $p(H)=\\rho gH$ |\n| 2 | Find force on the   │
+│  bottom | $F_{\\rm bottom}=p(H)LW$ |\n| 3 | Integrate pressure on each      │
+│  vertical side | $F=b\\int_0^H\\rho gz\\,dz=b\\rho gH^2/2$ |\n| 4 | Check   │
+│  using average side pressure | $p_{\\rm avg}=p(H)/2$ |"                     │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Set the depth and pressure model\n\nConvert     │
-│  $70$ cm to metres, then use $p(z)=\\rho gz$. The bottom pressure depends   │
-│  on depth, not on the tank's length or width."                              │
+│      "source": "### Step 1: Convert depth and calculate pressure\n\nThe     │
+│  depth is $70$ cm, or $0.70$ m. Pressure at depth $z$ is $p(z)=\\rho gz$,   │
+│  so we evaluate it at the bottom."                                          │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "rho = 1000\ng = 9.8\nH = 70 / 100\nL = 1.25\nW =            │
-│  1.0\np_bottom = rho * g * H\nshow_step(r\"Depth and bottom pressure\", H,  │
+│      "source": "H = QQ(70)/100\nrho = 1000\ng = QQ(98)/10\np_bottom = rho   │
+│  * g * H\nshow_step(r\"Convert depth and evaluate $p(H)=\\rho gH$\", H,     │
 │  p_bottom)",                                                                │
-│      "outputs": "**Depth and bottom pressure**\n$\\displaystyle             │
-│  \\frac{7}{10}$\n$\\displaystyle 6860.00000000000$"                         │
+│      "outputs": "**Convert depth and evaluate $p(H)=\\rho                   │
+│  gH$**\n$\\displaystyle \\frac{7}{10}$\n$\\displaystyle 6860$"              │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 7,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Find the force on the bottom\n\nThe bottom is   │
-│  at one constant depth, so its pressure is uniform. Multiply that pressure  │
-│  by the bottom area $LW$."                                                  │
+│      "source": "### Step 2: Find force on the bottom\n\nThe bottom is at    │
+│  one constant depth, so its pressure is uniform. Multiply that pressure by  │
+│  the bottom area $LW$."                                                     │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "bottom_area = L * W\nF_bottom = p_bottom *                  │
-│  bottom_area\nshow_step(r\"Bottom area and force (in $\\mathrm{m}^2$ and    │
-│  $\\mathrm{N}$)\", bottom_area, F_bottom)",                                 │
-│      "outputs": "**Bottom area and force (in $\\mathrm{m}^2$ and            │
-│  $\\mathrm{N}$)**\n$\\displaystyle 1.25000000000000$\n$\\displaystyle       │
-│  8575.00000000000$"                                                         │
+│      "source": "L = QQ(125)/100\nW = 1\nA_bottom = L * W\nF_bottom =        │
+│  p_bottom * A_bottom\nshow_step(r\"Use uniform pressure: $A=LW$ and         │
+│  $F_{\\rm bottom}=p(H)A$\", A_bottom, F_bottom)",                           │
+│      "outputs": "**Use uniform pressure: $A=LW$ and $F_{\\rm                │
+│  bottom}=p(H)A$**\n$\\displaystyle \\frac{5}{4}$\n$\\displaystyle 8575$"    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 9,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Find the force on each larger side\n\nA thin    │
-│  strip at depth $z$ has area $L\\,dz$ and force $\\rho gzL\\,dz$.           │
-│  Integrating from the surface to the bottom adds the changing pressure      │
-│  over the whole side."                                                      │
+│      "source": "### Step 3: Find forces on the vertical sides\n\nPressure   │
+│  increases from zero at the surface to its maximum at the bottom.           │
+│  Integrating this triangular distribution gives a force equal to the side   │
+│  width times $\\rho gH^2/2$."                                               │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('z')\nstrip_force_larger = rho * g * z * L\nF_larger =  │
-│  integral(strip_force_larger, z, 0, H)\nshow_step(r\"Strip force and        │
-│  integrated force on each larger side\", strip_force_larger, F_larger)",    │
-│      "outputs": "**Strip force and integrated force on each larger          │
-│  side**\n$\\displaystyle 12250.0000000000 \\, z$\n$\\displaystyle           │
-│  3001.25$"                                                                  │
+│      "source": "var('z')\np_of_z = rho * g * z\nint_pressure =              │
+│  integral(p_of_z, z, 0, H)\nF_large = L * int_pressure\nF_small = W *       │
+│  int_pressure\nshow_step(r\"Integrate $p(z)$ over depth, then multiply by   │
+│  side width\", int_pressure, F_large, F_small)",                            │
+│      "outputs": "**Integrate $p(z)$ over depth, then multiply by side       │
+│  width**\n$\\displaystyle 2401$\n$\\displaystyle                            │
+│  \\frac{12005}{4}$\n$\\displaystyle 2401$"                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Find the force on each smaller side\n\nThe      │
-│  same depth integral applies, but the side's width is $W$ instead of $L$."  │
+│      "source": "### Step 4: Check with average pressure\n\nThe average      │
+│  pressure on a vertical side is half the bottom pressure. Multiplying it    │
+│  by each side's vertical area should reproduce the integrated forces."      │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "strip_force_smaller = rho * g * z * W\nF_smaller =          │
-│  integral(strip_force_smaller, z, 0, H)\nshow_step(r\"Strip force and       │
-│  integrated force on each smaller side\", strip_force_smaller,              │
-│  F_smaller)",                                                               │
-│      "outputs": "**Strip force and integrated force on each smaller         │
-│  side**\n$\\displaystyle 9800.00000000000 \\, z$\n$\\displaystyle 2401.0$"  │
+│      "source": "p_average_side = p_bottom / 2\ncheck_large =                │
+│  p_average_side * H * L\ncheck_small = p_average_side * H *                 │
+│  W\nshow_step(r\"Check using $p_{\\rm avg}=p(H)/2$ and side areas\",        │
+│  p_average_side, check_large, check_small)",                                │
+│      "outputs": "**Check using $p_{\\rm avg}=p(H)/2$ and side               │
+│  areas**\n$\\displaystyle 3430$\n$\\displaystyle                            │
+│  \\frac{12005}{4}$\n$\\displaystyle 2401$"                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
-│      "role": "step",                                                        │
+│      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Step 5: Check the side forces\n\nSince pressure rises   │
-│  linearly from zero to the bottom pressure, its average on a vertical side  │
-│  is the pressure at half-depth. Average pressure times side area should     │
-│  reproduce each integral."                                                  │
+│      "source": "### Seeing the pressure distribution\n\nThe sketch shows a  │
+│  vertical tank side from the water surface to the bottom. Look for the      │
+│  horizontal arrows growing longer with depth and the triangular pressure    │
+│  diagram; the marked bottom endpoint corresponds to the greatest            │
+│  pressure."                                                                 │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
-│      "role": "step",                                                        │
+│      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "p_average_side = rho * g * (H / 2)\ncheck_larger =          │
-│  p_average_side * L * H\ncheck_smaller = p_average_side * W *               │
-│  H\nshow_step(r\"Average side pressure and check forces\", p_average_side,  │
-│  [check_larger, check_smaller])",                                           │
-│      "outputs": "**Average side pressure and check                          │
-│  forces**\n$\\displaystyle 3430.00000000000$\n$\\displaystyle               │
-│  \\left[3001.25000000000, 2401.00000000000\\right]$"                        │
+│      "source": "side = line([(0, 0), (0, -H)], color='black',               │
+│  thickness=3)\nsurface = line([(0, 0), (1, 0)], color='blue', thickness=2,  │
+│  legend_label='Water surface')\npressure = plot(-H * x, (x, 0, 1),          │
+│  color='red', thickness=3, legend_label='Pressure grows with                │
+│  depth')\nendpoint = point((1, -H), color='red', size=35,                   │
+│  legend_label='Bottom pressure')\ngraph = side + surface + pressure +       │
+│  endpoint\ngraph.axes_labels(['Relative pressure', 'Depth                   │
+│  (m)'])\ngraph.show()",                                                     │
+│      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 15,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing the pressure pattern\n\nThe diagram represents   │
-│  a vertical tank wall: depth increases downward, and the red pressure       │
-│  profile grows linearly from zero at the surface to its maximum at the      │
-│  bottom. The marked endpoint is the bottom pressure."                       │
+│      "source": "The blue line marks the surface where gauge pressure is     │
+│  zero. The red line slopes to the bottom-pressure point, showing why a      │
+│  vertical side's average pressure is half its bottom pressure."             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 16,                                                           │
 │      "type": "code",                                                        │
-│      "role": "visualization",                                               │
+│      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "gplot = plot(rho * g * z, (z, 0, H), color='red',           │
-│  thickness=3, legend_label='Pressure p(z)')\ngplot += point((H, p_bottom),  │
-│  color='blue', size=45, legend_label='Bottom                                │
-│  pressure')\ngplot.axes_labels(['Depth z (m)', 'Pressure p                  │
-│  (Pa)'])\ngplot.show()",                                                    │
-│      "outputs": "[figure]"                                                  │
+│      "source": "FINAL_ANSWER = (F_bottom, F_large, F_small)\nANSWERS =      │
+│  [F_bottom, F_large, F_small]\nshow_step(r\"Forces in the order requested:  │
+│  bottom, larger side, smaller side\", FINAL_ANSWER)",                       │
+│      "outputs": "**Forces in the order requested: bottom, larger side,      │
+│  smaller side**\n$\\displaystyle \\left(8575, \\frac{12005}{4},             │
+│  2401\\right)$"                                                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 17,                                                           │
 │      "type": "markdown",                                                    │
-│      "role": "visualization",                                               │
-│      "locked": false,                                                       │
-│      "source": "The red line shows that pressure increases steadily with    │
-│  depth; the blue point marks the bottom value. On the bottom face, that     │
-│  endpoint pressure applies uniformly, while each vertical side experiences  │
-│  the full range from zero to the endpoint."                                 │
-│    },                                                                       │
-│    {                                                                        │
-│      "index": 18,                                                           │
-│      "type": "code",                                                        │
-│      "role": "step",                                                        │
-│      "locked": false,                                                       │
-│      "source": "FINAL_ANSWER = [F_bottom, F_larger, F_smaller]\nANSWERS =   │
-│  [F_bottom, F_larger, F_smaller]\nshow_step(r\"Forces for blanks (1), (2),  │
-│  and (3), in $\\mathrm{N}$\", FINAL_ANSWER)",                               │
-│      "outputs": "**Forces for blanks (1), (2), and (3), in                  │
-│  $\\mathrm{N}$**\n$\\displaystyle \\left[8575.00000000000, 3001.25,         │
-│  2401.0\\right]$"                                                           │
-│    },                                                                       │
-│    {                                                                        │
-│      "index": 19,                                                           │
-│      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\nThe force on the bottom is                    │
-│  $8575\\,\\mathrm{N}$. The force on each larger side is                     │
-│  $3001.25\\,\\mathrm{N}$, and the force on each smaller side is             │
-│  $2401\\,\\mathrm{N}$.\n\n### What you learned\n- Convert dimensions to     │
-│  metres before calculating.\n- Water pressure at depth $z$ is $p(z)=\\rho   │
-│  gz$.\n- For the bottom, uniform pressure gives force equal to pressure     │
-│  times area.\n- For a vertical rectangle of width $b$ and depth $H$,        │
-│  integration gives $F=\\rho gbH^2/2$.\n\n### Watch out for\nDo not apply    │
-│  the bottom pressure uniformly over a vertical side: pressure is smaller    │
-│  near the surface. Integrate over depth, or use the equivalent average      │
-│  pressure at $H/2$."                                                        │
+│      "source": "## Summary\n\nThe water force on the bottom is **$8575$     │
+│  N**. The force on each larger side is **$3001.25$ N**, and the force on    │
+│  each smaller side is **$2401$ N**.\n\n### What you learned\n- Convert all  │
+│  dimensions to metres before using the hydrostatic formulas.\n- Bottom      │
+│  pressure is uniform, so bottom force is pressure times area.\n- On a       │
+│  vertical side, pressure rises linearly with depth, so its average is half  │
+│  the bottom pressure.\n- For a vertical rectangular side of width $b$, the  │
+│  force is $b\\rho gH^2/2$.\n\n### Watch out for\nDo not treat pressure on   │
+│  a vertical side as the bottom pressure everywhere; doing so doubles the    │
+│  correct side force."                                                       │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -2215,27 +2169,6 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-┌────────────────────── 🔧 Tool Execution Started (#6) ───────────────────────┐
-│                                                                             │
-│  Tool: sage_math_repl_tool                                                  │
-│  Args: {'code': 'rho=1000; g=9.8; H=70/100; L=1.25;                         │
-│  W=1.0\np_bottom=rho*g*H\nF_bottom=p_bottom*L*W\nF_larger=integral(rho*g*z  │
-│  *L,z,0,H) if False else                                                    │
-│  rho*g*L*H^2/2\nF_smaller=rho*g*W*H^2/2\nprint(H,p_bottom,F...              │
-│                                                                             │
-│                                                                             │
-└─────────────────────────────────────────────────────────────────────────────┘
-
-┌───────────────────── ✅ Tool Execution Completed (#6) ──────────────────────┐
-│                                                                             │
-│  Tool Completed                                                             │
-│  Tool: sage_math_repl_tool                                                  │
-│  Output: SUCCESS:                                                           │
-│  7/10 6860.00000000000 8575.00000000000 3001.25000000000 2401.00000000000   │
-│                                                                             │
-│                                                                             │
-└─────────────────────────────────────────────────────────────────────────────┘
-
 [35m[Finalize] todos_count=0, todos_with_results=0[0m
 ┌─────────────────────────── ✅ Agent Final Answer ───────────────────────────┐
 │                                                                             │
@@ -2244,8 +2177,9 @@ Technical Iteration 1/1
 │  Final Answer:                                                              │
 │  {"status":"technical_approved","execution_output":"The notebook ran to     │
 │  completion. All displayed code results are mathematically correct: bottom  │
-│  force = 8575 N, force on each larger side = 3001.25 N, and force on each   │
-│  smaller side = 2401 N.","revision_instructions":null,"prose_fixes":null}   │
+│  force is 8575 N, force on each larger side is 3001.25 N, and force on      │
+│  each smaller side is 2401                                                  │
+│  N.","revision_instructions":null,"prose_fixes":null}                       │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
@@ -2265,12 +2199,12 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
-│      "source": "# Finding hydrostatic forces on a rectangular tank\n\n##    │
-│  What you will learn\n- Calculate water pressure at a given depth.\n- Find  │
-│  the force on a horizontal bottom and on vertical rectangular sides.\n-     │
-│  Check that your forces have sensible units and magnitudes.\n\nHydrostatic  │
-│  force calculations help engineers design tanks, dams, and other            │
-│  structures that hold water safely."                                        │
+│      "source": "# Finding hydrostatic forces on a tank\n\n## What you will  │
+│  learn\n- Convert the tank dimensions to metres and calculate water         │
+│  pressure at a given depth.\n- Find the force on the tank bottom using      │
+│  uniform pressure.\n- Find the force on each vertical side by accounting    │
+│  for pressure increasing with depth.\n\nHydrostatic forces help engineers   │
+│  choose materials and designs that can safely withstand water pressure."    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -2317,198 +2251,176 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nMaya stands beside a swimming pool       │
-│  whose water is $0.70\\,\\mathrm{m}$ deep and points to a spot              │
-│  $0.35\\,\\mathrm{m}$ below the surface. She can feel that the water        │
-│  pushes harder at deeper spots: at half the depth, the pressure is half     │
-│  the bottom pressure.\n\nWe represent depth by $z$ and pressure by          │
-│  $p(z)=\\rho gz$. To get total force, we add pressure over the whole        │
-│  surface. Pressure is uniform over the flat bottom, but it increases from   │
-│  top to bottom on a vertical side, so we must account for that variation."  │
+│      "source": "## The big idea\n\nMaya is swimming in a pool. At a depth   │
+│  of $0.2$ m she feels less water pressure than at $0.7$ m: the deeper she   │
+│  goes, the more water is above her. We model depth below the surface by     │
+│  $z$ and gauge pressure by $p(z)=\\rho gz$. Thus pressure is zero at the    │
+│  surface and increases steadily downward; on a tank's vertical side this    │
+│  creates a triangular pressure distribution. This story explains how        │
+│  pressure changes, but side dimensions are still needed to calculate total  │
+│  force."                                                                    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe first set the dimensions and pressure     │
-│  model, then calculate the bottom force and integrate pressure over each    │
-│  kind of vertical side. A final check compares the side integrals with      │
-│  average pressure times area.\n\n| Step | What we do | In math              │
-│  |\n|---|---|---|\n| 1 | Set dimensions and bottom pressure | $H=0.70$,     │
-│  $p(z)=\\rho gz$ |\n| 2 | Find the bottom force |                           │
-│  $F_{\\mathrm{bottom}}=p(H)LW$ |\n| 3 | Integrate pressure on each larger   │
-│  side | $F_{\\mathrm{larger}}=\\int_0^H \\rho gzL\\,dz$ |\n| 4 | Integrate  │
-│  pressure on each smaller side | $F_{\\mathrm{smaller}}=\\int_0^H \\rho     │
-│  gzW\\,dz$ |\n| 5 | Check the side forces | $F=\\rho g(H/2)(\\text{side     │
-│  area})$ |"                                                                 │
+│      "source": "## Our plan\n\nWe first convert the depth to metres and     │
+│  find the bottom pressure. Then we use uniform pressure on the bottom and   │
+│  integrate the changing pressure over each vertical side.\n\n| Step | What  │
+│  we do | In math |\n|---|---|---|\n| 1 | Convert depth and calculate        │
+│  bottom pressure | $H=0.70$ m, $p(H)=\\rho gH$ |\n| 2 | Find force on the   │
+│  bottom | $F_{\\rm bottom}=p(H)LW$ |\n| 3 | Integrate pressure on each      │
+│  vertical side | $F=b\\int_0^H\\rho gz\\,dz=b\\rho gH^2/2$ |\n| 4 | Check   │
+│  using average side pressure | $p_{\\rm avg}=p(H)/2$ |"                     │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Set the depth and pressure model\n\nConvert     │
-│  $70$ cm to metres, then use $p(z)=\\rho gz$. The bottom pressure depends   │
-│  on depth, not on the tank's length or width."                              │
+│      "source": "### Step 1: Convert depth and calculate pressure\n\nThe     │
+│  depth is $70$ cm, or $0.70$ m. Pressure at depth $z$ is $p(z)=\\rho gz$,   │
+│  so we evaluate it at the bottom."                                          │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "rho = 1000\ng = 9.8\nH = 70 / 100\nL = 1.25\nW =            │
-│  1.0\np_bottom = rho * g * H\nshow_step(r\"Depth and bottom pressure\", H,  │
+│      "source": "H = QQ(70)/100\nrho = 1000\ng = QQ(98)/10\np_bottom = rho   │
+│  * g * H\nshow_step(r\"Convert depth and evaluate $p(H)=\\rho gH$\", H,     │
 │  p_bottom)",                                                                │
-│      "outputs": "**Depth and bottom pressure**\n$\\displaystyle             │
-│  \\frac{7}{10}$\n$\\displaystyle 6860.00000000000$"                         │
+│      "outputs": "**Convert depth and evaluate $p(H)=\\rho                   │
+│  gH$**\n$\\displaystyle \\frac{7}{10}$\n$\\displaystyle 6860$"              │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 7,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Find the force on the bottom\n\nThe bottom is   │
-│  at one constant depth, so its pressure is uniform. Multiply that pressure  │
-│  by the bottom area $LW$."                                                  │
+│      "source": "### Step 2: Find force on the bottom\n\nThe bottom is at    │
+│  one constant depth, so its pressure is uniform. Multiply that pressure by  │
+│  the bottom area $LW$."                                                     │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "bottom_area = L * W\nF_bottom = p_bottom *                  │
-│  bottom_area\nshow_step(r\"Bottom area and force (in $\\mathrm{m}^2$ and    │
-│  $\\mathrm{N}$)\", bottom_area, F_bottom)",                                 │
-│      "outputs": "**Bottom area and force (in $\\mathrm{m}^2$ and            │
-│  $\\mathrm{N}$)**\n$\\displaystyle 1.25000000000000$\n$\\displaystyle       │
-│  8575.00000000000$"                                                         │
+│      "source": "L = QQ(125)/100\nW = 1\nA_bottom = L * W\nF_bottom =        │
+│  p_bottom * A_bottom\nshow_step(r\"Use uniform pressure: $A=LW$ and         │
+│  $F_{\\rm bottom}=p(H)A$\", A_bottom, F_bottom)",                           │
+│      "outputs": "**Use uniform pressure: $A=LW$ and $F_{\\rm                │
+│  bottom}=p(H)A$**\n$\\displaystyle \\frac{5}{4}$\n$\\displaystyle 8575$"    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 9,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Find the force on each larger side\n\nA thin    │
-│  strip at depth $z$ has area $L\\,dz$ and force $\\rho gzL\\,dz$.           │
-│  Integrating from the surface to the bottom adds the changing pressure      │
-│  over the whole side."                                                      │
+│      "source": "### Step 3: Find forces on the vertical sides\n\nPressure   │
+│  increases from zero at the surface to its maximum at the bottom.           │
+│  Integrating this triangular distribution gives a force equal to the side   │
+│  width times $\\rho gH^2/2$."                                               │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('z')\nstrip_force_larger = rho * g * z * L\nF_larger =  │
-│  integral(strip_force_larger, z, 0, H)\nshow_step(r\"Strip force and        │
-│  integrated force on each larger side\", strip_force_larger, F_larger)",    │
-│      "outputs": "**Strip force and integrated force on each larger          │
-│  side**\n$\\displaystyle 12250.0000000000 \\, z$\n$\\displaystyle           │
-│  3001.25$"                                                                  │
+│      "source": "var('z')\np_of_z = rho * g * z\nint_pressure =              │
+│  integral(p_of_z, z, 0, H)\nF_large = L * int_pressure\nF_small = W *       │
+│  int_pressure\nshow_step(r\"Integrate $p(z)$ over depth, then multiply by   │
+│  side width\", int_pressure, F_large, F_small)",                            │
+│      "outputs": "**Integrate $p(z)$ over depth, then multiply by side       │
+│  width**\n$\\displaystyle 2401$\n$\\displaystyle                            │
+│  \\frac{12005}{4}$\n$\\displaystyle 2401$"                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Find the force on each smaller side\n\nThe      │
-│  same depth integral applies, but the side's width is $W$ instead of $L$."  │
+│      "source": "### Step 4: Check with average pressure\n\nThe average      │
+│  pressure on a vertical side is half the bottom pressure. Multiplying it    │
+│  by each side's vertical area should reproduce the integrated forces."      │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "strip_force_smaller = rho * g * z * W\nF_smaller =          │
-│  integral(strip_force_smaller, z, 0, H)\nshow_step(r\"Strip force and       │
-│  integrated force on each smaller side\", strip_force_smaller,              │
-│  F_smaller)",                                                               │
-│      "outputs": "**Strip force and integrated force on each smaller         │
-│  side**\n$\\displaystyle 9800.00000000000 \\, z$\n$\\displaystyle 2401.0$"  │
+│      "source": "p_average_side = p_bottom / 2\ncheck_large =                │
+│  p_average_side * H * L\ncheck_small = p_average_side * H *                 │
+│  W\nshow_step(r\"Check using $p_{\\rm avg}=p(H)/2$ and side areas\",        │
+│  p_average_side, check_large, check_small)",                                │
+│      "outputs": "**Check using $p_{\\rm avg}=p(H)/2$ and side               │
+│  areas**\n$\\displaystyle 3430$\n$\\displaystyle                            │
+│  \\frac{12005}{4}$\n$\\displaystyle 2401$"                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
-│      "role": "step",                                                        │
+│      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Step 5: Check the side forces\n\nSince pressure rises   │
-│  linearly from zero to the bottom pressure, its average on a vertical side  │
-│  is the pressure at half-depth. Average pressure times side area should     │
-│  reproduce each integral."                                                  │
+│      "source": "### Seeing the pressure distribution\n\nThe sketch shows a  │
+│  vertical tank side from the water surface to the bottom. Look for the      │
+│  horizontal arrows growing longer with depth and the triangular pressure    │
+│  diagram; the marked bottom endpoint corresponds to the greatest            │
+│  pressure."                                                                 │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
-│      "role": "step",                                                        │
+│      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "p_average_side = rho * g * (H / 2)\ncheck_larger =          │
-│  p_average_side * L * H\ncheck_smaller = p_average_side * W *               │
-│  H\nshow_step(r\"Average side pressure and check forces\", p_average_side,  │
-│  [check_larger, check_smaller])",                                           │
-│      "outputs": "**Average side pressure and check                          │
-│  forces**\n$\\displaystyle 3430.00000000000$\n$\\displaystyle               │
-│  \\left[3001.25000000000, 2401.00000000000\\right]$"                        │
+│      "source": "side = line([(0, 0), (0, -H)], color='black',               │
+│  thickness=3)\nsurface = line([(0, 0), (1, 0)], color='blue', thickness=2,  │
+│  legend_label='Water surface')\npressure = plot(-H * x, (x, 0, 1),          │
+│  color='red', thickness=3, legend_label='Pressure grows with                │
+│  depth')\nendpoint = point((1, -H), color='red', size=35,                   │
+│  legend_label='Bottom pressure')\ngraph = side + surface + pressure +       │
+│  endpoint\ngraph.axes_labels(['Relative pressure', 'Depth                   │
+│  (m)'])\ngraph.show()",                                                     │
+│      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 15,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing the pressure pattern\n\nThe diagram represents   │
-│  a vertical tank wall: depth increases downward, and the red pressure       │
-│  profile grows linearly from zero at the surface to its maximum at the      │
-│  bottom. The marked endpoint is the bottom pressure."                       │
+│      "source": "The blue line marks the surface where gauge pressure is     │
+│  zero. The red line slopes to the bottom-pressure point, showing why a      │
+│  vertical side's average pressure is half its bottom pressure."             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 16,                                                           │
 │      "type": "code",                                                        │
-│      "role": "visualization",                                               │
+│      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "gplot = plot(rho * g * z, (z, 0, H), color='red',           │
-│  thickness=3, legend_label='Pressure p(z)')\ngplot += point((H, p_bottom),  │
-│  color='blue', size=45, legend_label='Bottom                                │
-│  pressure')\ngplot.axes_labels(['Depth z (m)', 'Pressure p                  │
-│  (Pa)'])\ngplot.show()",                                                    │
-│      "outputs": "[figure]"                                                  │
+│      "source": "FINAL_ANSWER = (F_bottom, F_large, F_small)\nANSWERS =      │
+│  [F_bottom, F_large, F_small]\nshow_step(r\"Forces in the order requested:  │
+│  bottom, larger side, smaller side\", FINAL_ANSWER)",                       │
+│      "outputs": "**Forces in the order requested: bottom, larger side,      │
+│  smaller side**\n$\\displaystyle \\left(8575, \\frac{12005}{4},             │
+│  2401\\right)$"                                                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 17,                                                           │
 │      "type": "markdown",                                                    │
-│      "role": "visualization",                                               │
-│      "locked": false,                                                       │
-│      "source": "The red line shows that pressure increases steadily with    │
-│  depth; the blue point marks the bottom value. On the bottom face, that     │
-│  endpoint pressure applies uniformly, while each vertical side experiences  │
-│  the full range from zero to the endpoint."                                 │
-│    },                                                                       │
-│    {                                                                        │
-│      "index": 18,                                                           │
-│      "type": "code",                                                        │
-│      "role": "step",                                                        │
-│      "locked": false,                                                       │
-│      "source": "FINAL_ANSWER = [F_bottom, F_larger, F_smaller]\nANSWERS =   │
-│  [F_bottom, F_larger, F_smaller]\nshow_step(r\"Forces for blanks (1), (2),  │
-│  and (3), in $\\mathrm{N}$\", FINAL_ANSWER)",                               │
-│      "outputs": "**Forces for blanks (1), (2), and (3), in                  │
-│  $\\mathrm{N}$**\n$\\displaystyle \\left[8575.00000000000, 3001.25,         │
-│  2401.0\\right]$"                                                           │
-│    },                                                                       │
-│    {                                                                        │
-│      "index": 19,                                                           │
-│      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\nThe force on the bottom is                    │
-│  $8575\\,\\mathrm{N}$. The force on each larger side is                     │
-│  $3001.25\\,\\mathrm{N}$, and the force on each smaller side is             │
-│  $2401\\,\\mathrm{N}$.\n\n### What you learned\n- Convert dimensions to     │
-│  metres before calculating.\n- Water pressure at depth $z$ is $p(z)=\\rho   │
-│  gz$.\n- For the bottom, uniform pressure gives force equal to pressure     │
-│  times area.\n- For a vertical rectangle of width $b$ and depth $H$,        │
-│  integration gives $F=\\rho gbH^2/2$.\n\n### Watch out for\nDo not apply    │
-│  the bottom pressure uniformly over a vertical side: pressure is smaller    │
-│  near the surface. Integrate over depth, or use the equivalent average      │
-│  pressure at $H/2$."                                                        │
+│      "source": "## Summary\n\nThe water force on the bottom is **$8575$     │
+│  N**. The force on each larger side is **$3001.25$ N**, and the force on    │
+│  each smaller side is **$2401$ N**.\n\n### What you learned\n- Convert all  │
+│  dimensions to metres before using the hydrostatic formulas.\n- Bottom      │
+│  pressure is uniform, so bottom force is pressure times area.\n- On a       │
+│  vertical side, pressure rises linearly with depth, so its average is half  │
+│  the bottom pressure.\n- For a vertical rectangular side of width $b$, the  │
+│  force is $b\\rho gH^2/2$.\n\n### Watch out for\nDo not treat pressure on   │
+│  a vertical side as the bottom pressure everywhere; doing so doubles the    │
+│  correct side force."                                                       │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -2542,6 +2454,31 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
+┌────────────────────────────── Crew Completion ──────────────────────────────┐
+│                                                                             │
+│  Crew Execution Completed                                                   │
+│  Name: crew                                                                 │
+│  ID: fd17a879-bd40-4824-acb4-9f95694b8add                                   │
+│  Final Output: {"status":"technical_approved","execution_output":"The       │
+│  notebook ran to completion. All displayed code results are mathematically  │
+│  correct: bottom force is 8575 N, force on each larger side is 3001.25 N,   │
+│  and force on each smaller side is 2401                                     │
+│  N.","revision_instructions":null,"prose_fixes":null}                       │
+│                                                                             │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌────────────────────────────── Tracing Status ───────────────────────────────┐
+│                                                                             │
+│  Info: Tracing is disabled.                                                 │
+│                                                                             │
+│  To enable tracing, do any one of these:                                    │
+│  • Set tracing=True in your Crew/Flow code                                  │
+│  • Set CREWAI_TRACING_ENABLED=true in your project's .env file              │
+│  • Run: crewai traces enable                                                │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+  Independent math review: approved - All three forces are correct: bottom 8575 N, each larger side 3001.25 N, and each smaller side 2401 N. The calculations use the hydrostatic pressure distribution and correct dimensions.
 Technical loop cleared — technical_approved (iteration 1)
 
 ============================================================
@@ -2552,10 +2489,10 @@ Technical loop cleared — technical_approved (iteration 1)
   Pedagogical Status     : skipped
   Technical Iterations   : 1
   Pedagogical Iterations : 0
-  Answers                : ['8575.00000000000', '3001.25', '2401.0']
-  Tokens                 : 20471 prompt, 6435 completion
-  Timings (s)            : modeler 28.0, architect 20.7, cell_writer 22.2, sagecell 9.9, evaluator 5.3, total 86.0
-  Output Notebook        : out/test150/A\Calculus_-_single_variable_0771_v1\notebook.ipynb
+  Answers                : ['8575', '12005/4', '2401']
+  Tokens                 : 18814 prompt, 6853 completion
+  Timings (s)            : modeler 18.5, spec_review 9.8, architect 39.5, cell_writer 30.6, sagecell 7.4, evaluator 2.7, math_review 6.1, total 114.7
+  Output Notebook        : out/test150/full_v6/A\Calculus_-_single_variable_0771_v1\notebook.ipynb
                            (with pre-computed outputs embedded)
 ============================================================
 

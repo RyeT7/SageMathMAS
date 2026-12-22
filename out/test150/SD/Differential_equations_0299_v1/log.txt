@@ -1,125 +1,122 @@
-# Removing Convection from a Heat Equation
+# Removing Drift and Solving a Heat Equation with SageMath
 
 ## What you will learn
 
-- You will be able to change coordinates to remove a constant convection term.
-- You will be able to use a Fourier transform to evolve each frequency of a heat equation.
-- You will be able to transform the solution back to the original coordinates.
+- You will be able to remove a constant drift by changing coordinates.
+- You will be able to use a Fourier transform to solve the heat equation.
+- You will be able to transform the result back and check the initial condition.
 
-These skills are useful when a quantity both spreads out and gets carried along, such as heat moving through flowing air.
+These skills are useful whenever a changing profile both spreads out and moves.
 
 ## The big idea
 
-A moving walkway carries its floor markings past the building at $6$ units per second. After $2$ seconds, a position at $x=17$ is $5$ units ahead of the matching moving marker.
+A person stands on a moving walkway while watching a mark on the floor. If the walkway carries them $6$ metres in $1$ second, their position relative to the floor changes by $6$ metres. Measuring position from the moving walkway removes that steady motion.
 
-- The marker’s moving coordinate = $y=x-6t$.
-- Changing to this coordinate removes the drift term $-6u_x$ from the given PDE.
+Position relative to the walkway $= y=x-6t$.
 
-This picture explains the moving coordinate, but not the Fourier transform or the spreading of the solution.
+The moving coordinate removes the drift term; it does not account for the spreading described by $u_{xx}$.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Left or right of the moving marker? | Set $y=x-6t$ and obtain $v_t=v_{yy}$. |
-| 2 | Transform the initial profile. | $\widehat v(k,0)=16\sqrt{\pi}\,e^{-k^2}$. |
-| 3 | Evolve each frequency and invert the transform. | $\widehat v(k,t)=16\sqrt{\pi}\,e^{-(1+t)k^2}$. |
-| 4 | Return to the original coordinate and check. | $u(x,t)=v(x-6t,t)$. |
+| 1 | Move with the drift. | $y=x-6t$ |
+| 2 | Transform the heat equation and solve the resulting equation in frequency. | $\widehat v_t=-k^2\widehat v$ |
+| 3 | Apply the inverse Fourier transform. | $v(y,t)=\dfrac{8}{\sqrt{1+t}}e^{-y^2/(4(1+t))}$ |
+| 4 | Return to the original coordinate and check the initial condition. | $u(x,t)=v(x-6t,t)$ |
 
 ## Step 1: Change to a moving coordinate
 
-Define $v(y,t)=u(y+6t,t)$, or equivalently $u(x,t)=v(x-6t,t)$. The derivatives show that the drift cancels, leaving the heat equation.
+Set $y=x-6t$ and write $v(y,t)=u(y+6t,t)$. By the chain rule, $u_t=v_t-6v_y$ and $u_x=v_y$, so the original equation becomes $v_t=v_{yy}$.
+
+The following SageMath cell records the chain-rule expressions and simplifies the transformed equation.
 
 ```sage
-x, t, y, k = var('x t y k')
-vfun = function('v')
-u_trial = vfun(x - 6*t, t)
-transformed_residual = (diff(u_trial, t) + 6*diff(u_trial, x) - diff(u_trial, x, 2)).simplify_full()
-show_step(r"Derivatives in the moving coordinate", diff(u_trial, t), diff(u_trial, x), diff(u_trial, x, 2), transformed_residual)
+var('x t y k v_t v_y v_yy')
+u_t = v_t - 6*v_y
+u_x = v_y
+u_xx = v_yy
+residual = (u_t + 6*u_x) - u_xx
+show_step(r"Apply the chain rule and simplify", u_t, u_x, u_xx, residual.simplify_full())
 ```
 
-The last expression is $v_t-v_{yy}$, so the transformed PDE is $v_t=v_{yy}$. At $t=0$, the moving coordinate agrees with the original one, giving $v(y,0)=8e^{-y^2/4}$.
-
-## Step 2: Transform the initial profile
+## Step 2: Solve in Fourier space
 
 Use the Fourier transform convention
 $$
 \widehat v(k,t)=\int_{-\infty}^{\infty}v(y,t)e^{-iky}\,dy.
 $$
-The Gaussian Fourier pair is
-$$
-\int_{-\infty}^{\infty}e^{-y^2/4}e^{-iky}\,dy
-=2\sqrt{\pi}\,e^{-k^2}.
-$$
-Multiplying by the initial amplitude $8$ gives the initial transform.
+The heat equation gives $\widehat v_t=-k^2\widehat v$, so each frequency is multiplied by $e^{-k^2t}$. The initial Gaussian has transform $16\sqrt{\pi}e^{-k^2}$.
+
+SageMath constructs the initial transform and applies the time factor.
 
 ```sage
-gaussian_pair = 2*sqrt(pi)*exp(-k^2)
-V0 = 8*gaussian_pair
-show_step(r"Gaussian pair and initial transform", gaussian_pair, V0)
+amplitude = QQ(8)
+width = QQ(1)
+V0 = amplitude*2*sqrt(pi*width)*exp(-width*k^2)
+V = V0*exp(-k^2*t)
+show_step(r"Initial transform and time evolution", V0.simplify_full(), V.simplify_full())
 ```
 
-## Step 3: Evolve each frequency and invert
+## Step 3: Apply the inverse Fourier transform
 
-The Fourier transform turns $v_t=v_{yy}$ into the ordinary differential equation $\partial_t\widehat v=-k^2\widehat v$. Thus each frequency is multiplied by $e^{-k^2t}$. Inverting the resulting Gaussian gives the solution in the moving coordinate.
+The inverse transform of a Gaussian is another Gaussian. Here the frequency-side exponent has width $1+t$, giving
+$$
+v(y,t)=\frac{8}{\sqrt{1+t}}e^{-y^2/(4(1+t))}.
+$$
+
+SageMath builds this expression from the amplitude and the time-dependent width.
 
 ```sage
-Vk = V0*exp(-k^2*t)
-mode_check = (diff(Vk, t) + k^2*Vk).simplify_full()
-v_sol = 8/sqrt(1 + t)*exp(-y^2/(4*(1 + t)))
-show_step(r"Frequency evolution and inverse transform", Vk, mode_check, v_sol)
+width_t = width + t
+v_sol = amplitude/sqrt(width_t)*exp(-y^2/(4*width_t))
+show_step(r"Inverse transform", v_sol)
 ```
-
-Here the inverse transform uses the same Gaussian integral, now with $1+t$ in place of $1$. The zero in the middle confirms that the transformed expression satisfies the frequency equation.
 
 ## Step 4: Return to the original coordinate
 
-Replace $y$ by $x-6t$. The resulting expression is the solution in the original coordinates.
+Substitute $y=x-6t$ to recover $u(x,t)$. Then set $t=0$ to verify that the result agrees with the given initial condition.
 
 ```sage
-final = v_sol.subs(y=x - 6*t)
-show_step(r"Return to the original coordinate", final)
+u_sol = v_sol.subs(y=x - 6*t).simplify_full()
+initial_check = u_sol.subs(t=0).simplify_full()
+show_step(r"Solution in the original coordinates", u_sol)
+show_step(r"Check at $t=0$", initial_check)
 ```
 
-Look at the initial profile and the solution at $t=1$. The marked peak shows the shift of the profile; its lower height and wider shape show the spreading.
+The first curve below is the initial profile, and the second is the solution at $t=1$. Look for the solution curve to be both broader and shifted to the right.
 
 ```sage
-t_sample = QQ(1)
-center = 6*t_sample
-peak_height = final.subs({x: center, t: t_sample})
-g = plot(8*exp(-x^2/4), (x, -10, 16), color="gray", legend_label=r"$u(x,0)$")
-g += plot(final.subs(t=t_sample), (x, -10, 16), color="blue", legend_label=r"$u(x,1)$")
-g += point((center, peak_height), color="red", size=35)
-g += text("$(" + latex(center) + "," + latex(peak_height) + ")$", (center, peak_height + 1), color="red")
+g0 = plot(8*exp(-x^2/4), (x, -10, 10), color="gray", legend_label=r"$u(x,0)$")
+g1 = plot(u_sol.subs(t=1), (x, -10, 10), color="blue", legend_label=r"$u(x,1)$")
+g = g0 + g1
 g.axes_labels([r"$x$", r"$u(x,t)$"])
 g.show()
 ```
 
-The initial peak is at $x=0$. At $t=1$, the solution’s peak is at $x=6$, and the profile is broader.
+The initial curve is centered at $x=0$. At $t=1$, the solution has moved right by $6$ and spread out, while its peak has decreased.
+
+```sage
+ANSWERS = [u_sol]
+show_step(r"Answer for blank $(1)$", ANSWERS[0])
+```
 
 ## Summary
 
-The moving coordinate is $y=x-6t$. In that coordinate, the equation becomes the heat equation, and transforming back gives
+The answer is
 $$
-\boxed{u(x,t)=\frac{8}{\sqrt{1+t}}\exp\!\left(-\frac{(x-6t)^2}{4(1+t)}\right)}.
+u(x,t)=\frac{8}{\sqrt{1+t}}\exp\!\left(-\frac{(x-6t)^2}{4(1+t)}\right).
 $$
 
 ### What you learned
 
-- A shift to a moving coordinate can remove a constant drift term.
-- A Fourier transform turns the heat equation into an equation for each frequency.
-- The inverse transform recovers the spreading Gaussian.
-- Replacing $y$ with $x-6t$ returns the solution to the original coordinate.
+- A moving coordinate can remove a constant drift term.
+- The Fourier transform turns the heat equation into a simple equation for each frequency.
+- The inverse transform gives a Gaussian whose width changes over time.
+- Substituting $t=0$ checks that the solution matches the initial condition.
 
 ### Watch out for
 
-The sign in the coordinate shift matters: here it is $y=x-6t$, not $y=x+6t$.
+The sign in the moving coordinate matters: use $y=x-6t$ here. Reversing that sign makes the profile move in the wrong direction.
 
-```sage
-pde_check = (diff(final, t) - diff(final, x, 2) + 6*diff(final, x)).simplify_full()
-ic_check = (final.subs(t=0) - 8*exp(-x^2/4)).simplify_full()
-ANSWERS = [final]
-show_step(r"Answer and checks", ANSWERS[0], pde_check, ic_check)
-```
-
-repair: accepted, verifier unverifiable, answers ['8*e^(-1/4*(6*t - x)^2/(t + 1))/sqrt(t + 1)'], error None
+repair: accepted, verifier unverifiable, answers ['8*e^(-9*t^2/(t + 1) + 3*t*x/(t + 1) - 1/4*x^2/(t + 1))/sqrt(t + 1)'], error None

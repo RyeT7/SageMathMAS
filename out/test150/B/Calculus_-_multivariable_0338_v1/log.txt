@@ -2,135 +2,116 @@
 
 ## What you will learn
 
-- You will be able to write a cost function from a product’s dimensions and material prices.
-- You will be able to use symmetry to simplify an optimization problem.
-- You will be able to use SageMath derivatives to find and check a minimum.
+- You will be able to turn material prices and dimensions into a cost function.
+- You will be able to use symmetry to reduce a three-dimension problem to one variable.
+- You will be able to find and check a minimum using a derivative.
 
-These skills are useful when a design must meet a fixed capacity while using as little material as possible.
+This skill is useful whenever you need to choose dimensions that balance a fixed capacity against the cost of materials.
 
 ## The big idea
 
-Think of packing the same number of floor tiles into a rectangular patch. A long, narrow patch takes more tape around its edge than a compact patch. For example, a patch that is $3$ tiles by $12$ tiles and one that is $6$ tiles by $6$ tiles both use $36$ tiles, but the second needs less tape.
+Imagine laying tiles for a rectangular patch of floor and choosing edging around it. A patch that is $2$ tiles by $8$ tiles and one that is $4$ by $4$ each cover $16$ tiles, but the square patch needs less edging.  
+Same floor area = the fixed base area $wl$; less edging = a smaller value of $w+l$.  
+This story does not account for the carton’s height or the different prices of its materials.
 
-- For a fixed height $h$, the tile count corresponds to $wl=\dfrac{526}{h}$.
-- The edge to wrap corresponds to $w+l$, which determines the sides’ cost $4h(w+l)$.
-
-This story does not describe the cost of the top and bottom or the choice of height.
-
-## Approach
+## The approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Write the material cost and the volume condition. | $C=4h(w+l)+8wl,\quad wlh=526$ |
-| 2 | Same tile count, less tape: find the least costly base shape for a fixed base area. | $w+l\geq 2\sqrt{wl}$, with equality when $w=l$ |
-| 3 | Reduce the cost to one variable and find its stationary point. | $C(t)=\dfrac{4208}{t}+8t^2$ |
-| 4 | Recover the dimensions and check that the stationary point is a minimum. | $w=l=t,\quad h=\dfrac{526}{t^2}$ |
+| 1. Same area, less edging | For a fixed base area, use the square base because it minimizes the side contribution to cost. | $w=l=a$ |
+| 2. Use the capacity | Express the height in terms of the square base width. | $a^2h=526$ |
+| 3. Minimize one variable | Differentiate the resulting cost and find its positive critical point. | $C(a)=8a^2+\dfrac{4208}{a}$ |
+| 4. Check and report | Check that the cost decreases before the critical point and increases after it, then state the dimensions. | $C'(a)=0$ |
 
-## Step 1: Write the cost and volume condition
+## Step 1: Build the cost and use a square base
 
-There are two side faces of area $wh$ and two of area $lh$. The top and bottom each have area $wl$. We will use $C$ for total cost, measured in cents.
+The side area is $2wh+2lh$, and the top and bottom together have area $2wl$. Apply the given price to each part. For a fixed value of $wl$, the inequality $w+l\geq 2\sqrt{wl}$ shows why making the base square gives the least side cost.
 
 ```sage
-var('w l h t')
-assume(w > 0, l > 0, h > 0, t > 0)
-def show_step(label, *values):
-    display(Markdown(label))
-    display(Math(r"\begin{gathered}" + r"\\ ".join(latex(value) for value in values) + r"\end{gathered}"))
-show_step(r"Positive dimensions", w, l, h, t)
+var('w l h a')
+base_area = w*l
+side_part = 2*(2*w*h + 2*l*h)
+top_bottom_part = 4*(2*w*l)
+total_cost = side_part + top_bottom_part
+show_step(r"Translate the material prices into cost", side_part, top_bottom_part, total_cost)
 ```
 
-The sides cost $2$ cents per square centimetre, and the top and bottom cost $4$ cents per square centimetre. The volume must be $526$ cubic centimetres.
+Now set $w=l=a$. This replaces the rectangular base with a square while keeping the base-area comparison in view.
 
 ```sage
-C = (2 * (2*w*h + 2*l*h) + 4 * (2*w*l)).expand()
-volume_condition = w*l*h == 526
-show_step(r"Cost and volume condition", C, volume_condition)
+edge_bound = w + l >= 2*sqrt(w*l)
+square_base_area = base_area.subs({w:a, l:a})
+square_cost = total_cost.subs({w:a, l:a})
+show_step(r"Use the square-base comparison", edge_bound, square_base_area, (w + l).subs({w:a, l:a}), square_cost)
 ```
 
-## Step 2: Use the least costly base shape for a fixed base area
+## Step 2: Use the volume to eliminate the height
 
-For a fixed product $wl$, the top-and-bottom cost stays fixed, and the height is fixed by the volume condition. The side cost is then least when $w+l$ is least. Since $w+l\geq 2\sqrt{wl}$, equality holds when the base is square: $w=l=t$.
-
-With this choice, the volume condition gives $h=\dfrac{526}{t^2}$. Substitute these dimensions into the cost.
+With a square base, the volume condition is $a^2h=526$. Solve this relation for $h$ and substitute it into the cost, so the cost depends only on $a$.
 
 ```sage
-fixed_base_cost = C.subs({w: t, l: t, h: QQ(526)/(t^2)}).simplify_full()
-show_step(r"Cost when $w=l=t$", fixed_base_cost)
+volume = QQ(526)
+volume_equation = a^2*h == volume
+height = volume/a^2
+reduced_cost = square_cost.subs(h=height).simplify_full()
+show_step(r"Use the volume to write cost in one variable", volume_equation, height, reduced_cost)
 ```
 
-## Step 3: Find the stationary point
+## Step 3: Find the critical point
 
-Differentiate the one-variable cost with respect to $t$. Since $t>0$, multiplying the derivative equation by $\dfrac{t^2}{16}$ does not change its solutions. The resulting equation gives the positive value of $t$.
+Differentiate the one-variable cost. For a positive base width, the derivative changes sign when its numerator changes sign; the code extracts the corresponding positive critical point.
 
 ```sage
-reduced_cost = fixed_base_cost
-first_derivative = diff(reduced_cost, t)
-scaled_stationary = (first_derivative * t^2 / 16).simplify_full() == 0
-constant = (-scaled_stationary.lhs().subs(t=0)).simplify_full()
-cube_relation = t^3 == constant
-tstar = constant^(QQ(1)/3)
-show_step(r"Differentiate and find the positive stationary value", reduced_cost, first_derivative, scaled_stationary, cube_relation, tstar)
+derivative = reduced_cost.diff(a).factor()
+numerator = derivative.numerator().factor()
+critical_cube = -numerator.subs(a=0)/numerator.coefficient(a, 3)
+candidate = critical_cube^(QQ(1)/3)
+show_step(r"Differentiate and identify the positive critical point", derivative, numerator, critical_cube, candidate)
 ```
 
-## Step 4: Recover the dimensions and check the minimum
+## Step 4: Check the minimum and read off the dimensions
 
-The second derivative is positive for every $t>0$, so the cost function is strictly convex on its allowed domain. Thus the stationary point gives the minimum. Use the volume condition to recover the height.
+The derivative is negative below the positive critical point and positive above it: its denominator is positive for $a>0$, and its numerator changes sign there. Also, the cost tends to infinity as $a$ approaches $0$ from above or grows without bound, so this critical point gives the global minimum.
+
+Use the volume relation to calculate the height and evaluate the cost at the minimizing width.
 
 ```sage
-wstar = tstar
-lstar = tstar
-hstar = (QQ(526)/(wstar*lstar)).simplify_full()
-second_derivative = diff(reduced_cost, t, 2)
-minimum_cost = reduced_cost.subs(t=tstar).simplify_full()
-show_step(r"Optimal dimensions, second derivative, and minimum cost", (wstar, lstar, hstar), second_derivative, minimum_cost)
+height_value = (volume/candidate^2).simplify_full()
+min_cost = reduced_cost.subs(a=candidate).simplify_full()
+show_step(r"Evaluate the dimensions and minimum cost", (candidate, candidate, height_value), min_cost)
 ```
 
-The next figure shows the reduced cost against the base side length $t$. Look for the marked point at the bottom of the curve.
+Look for the lowest point on the cost curve. The marked point is the minimizing base width and its corresponding cost.
 
 ```sage
-tstar_n = RDF(tstar)
-cost_n = RDF(minimum_cost)
-g = plot(reduced_cost, (t, tstar_n/5, 2*tstar_n), color="navy")
-g += point((tstar_n, cost_n), color="red", size=45)
-g += text(r"$t=\sqrt[3]{263}$", (tstar_n*1.15, cost_n*1.08), color="red")
-g.axes_labels([r"$t\ (\mathrm{cm})$", r"$C(t)\ (\mathrm{cent})$"])
-g.show()
+curve_plot = plot(reduced_cost, (a, 3, 12), color="navy", legend_label=r"$C(a)$")
+best_marker = point((candidate, min_cost), color="red", size=45, legend_label=r"$\mathrm{minimum}$")
+figure = curve_plot + best_marker
+figure.axes_labels([r"$a\ (\mathrm{cm})$", r"$C(a)\ (\mathrm{cent})$"])
+figure.show()
 ```
 
-The marked point is the minimum of the cost curve. The equal-width and equal-length base, together with the height from the volume condition, gives the carton dimensions.
-
-The exact dimensions and cost, followed by their decimal approximations, are:
+The marked point is the minimum of the reduced cost function. The first two dimensions of the answer are the square-base width, and the third is the height.
 
 ```sage
-dimensions = (wstar, lstar, hstar)
-dimensions_approx = tuple(value.n() for value in dimensions)
-minimum_cost_approx = minimum_cost.n()
-show_step(r"Exact and approximate dimensions; exact and approximate minimum cost", dimensions, dimensions_approx, minimum_cost, minimum_cost_approx)
+ANSWERS = [f"{candidate}, {candidate}, {height_value}"]
+FINAL_ANSWER = {'value': min_cost, 'points': [(candidate, candidate, height_value)]}
+show_step(r"Requested dimensions and minimum material cost", (candidate, candidate, height_value), min_cost)
 ```
 
 ## Summary
 
-The carton dimensions that minimize material cost are
-$$
-w=l=\sqrt[3]{263}\,\mathrm{cm},\qquad h=2\sqrt[3]{263}\,\mathrm{cm}.
-$$
-The minimum material cost is $24\sqrt[3]{263^2}$ cents.
+The requested comma-separated dimensions are the three entries shown in the final result cell, in the order width, length, height.
 
 ### What you learned
 
-- You will be able to write a cost function from surface areas and material prices.
-- You will be able to use the equal-base case to reduce the number of variables.
-- You will be able to use a derivative and a second-derivative check to find a minimum.
-- You will be able to use the volume condition to recover the remaining dimension.
+- You will be able to translate material prices into a cost function.
+- You will be able to use the fixed base area to justify a square base.
+- You will be able to use the volume condition to reduce the cost to one variable.
+- You will be able to use the derivative’s sign change to verify a global minimum.
 
 ### Watch out for
 
-Do not minimize the sides’ cost while forgetting that the top and bottom have a different price. Keep both parts in the cost function.
+A square base does not mean the entire carton is a cube. The square-base argument gives $w=l$; the height must still be determined from the volume condition.
 
-```sage
-ANSWERS = [", ".join(latex(value) for value in dimensions)]
-FINAL_ANSWER = {'value': minimum_cost, 'points': [dimensions]}
-show_step(r"Final dimensions and minimum cost", dimensions, minimum_cost)
-```
-
-baseline: accepted, verifier unverifiable, answers ['263^{\\frac{1}{3}}, 263^{\\frac{1}{3}}, 2 \\cdot 263^{\\frac{1}{3}}'], error None
+baseline: accepted, verifier unverifiable, answers ['263^(1/3), 263^(1/3), 2*263^(1/3)'], error None

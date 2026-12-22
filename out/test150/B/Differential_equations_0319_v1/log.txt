@@ -1,110 +1,111 @@
-# Finding Fourier Coefficients for a Vibrating Shaft
+# Finding Fourier Coefficients for a Mixed-Boundary Shaft
 
 ## What you will learn
 
-- You will be able to identify the mode shape used in a Fourier expansion.
-- You will be able to compute a mode’s coefficient by comparing it with the initial profile.
-- You will be able to use SageMath to evaluate the coefficient formula and check a sample mode visually.
+- You will be able to identify the sine modes that fit mixed boundary conditions.
+- You will be able to use integrals to find the coefficient of each mode.
+- You will be able to use SageMath to calculate and visualize a Fourier-series approximation.
 
-These skills are useful when a complicated vibration is described as a sum of simpler, independent patterns.
+This skill matters because Fourier series turn a complicated vibration into simpler modes that can be studied one at a time.
 
 ## The big idea
 
-Imagine comparing a phone recording with one reference tone: you add up how well they match, then divide by the reference tone’s own strength. If the total match is $6$ and the tone’s strength is $2$, its fitted volume is $3$.
+A music app can separate a sound into pure notes. Turning up one slider measures how much of that note is present; listening for one note leaves unrelated notes out of the measurement. For example, a recording with $2$ units of one note and $3$ units of another gives $2$ units when you listen only for the first note.
 
-- The recorded shape is $3x^2+x+1$; the reference mode is $\sin\!\left(\frac{2n-1}{2}\pi x\right)$.
-- The accumulated match is $\int_0^1(3x^2+x+1)\sin\!\left(\frac{2n-1}{2}\pi x\right)\,dx$; the mode’s strength is $\int_0^1\sin^2\!\left(\frac{2n-1}{2}\pi x\right)\,dx$.
-
-This matching idea finds the spatial coefficients; it does not explain the shaft’s time evolution or boundary conditions.
+The slider for the mode $\sin\!\left(\frac{2n-1}{2}\pi x\right)$ corresponds to its coefficient $A_n$.  
+The matching measurement uses $\int_0^1 (3x^2+x+1)\sin\!\left(\frac{2n-1}{2}\pi x\right)\,dx$, and dividing by the mode’s squared size normalizes that measurement.  
+The music-app story does not explain why the shaft’s boundary conditions select these particular sine modes.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Record the initial shape and the given spatial mode. | $f(x)=3x^2+x+1$, $\ \phi_n(x)=\sin\!\left(\frac{2n-1}{2}\pi x\right)$ |
-| 2 | Left or right of the reference tone? Compare the initial shape with the mode and normalize by the mode’s strength. | $A_n=\dfrac{\int_0^1 f(x)\phi_n(x)\,dx}{\int_0^1\phi_n(x)^2\,dx}$ |
-| 3 | Evaluate both integrals at the allowed mode frequencies. | $k_n=\frac{2n-1}{2}\pi$ |
-| 4 | Form the coefficient and check the first mode visually. | $\theta(x,t)=\sum_{n=1}^{\infty}A_n\cos(k_n a t)\sin(k_n x)$ |
+| 1 | One slider at a time: set up the matching measurements. | $\displaystyle A_n=\frac{\int_0^1(3x^2+x+1)\sin\!\left(\frac{2n-1}{2}\pi x\right)\,dx}{\int_0^1\sin^2\!\left(\frac{2n-1}{2}\pi x\right)\,dx}$ |
+| 2 | Evaluate the two integrals. | $\displaystyle \int_0^1(3x^2+x+1)\sin(kx)\,dx,\quad \int_0^1\sin^2(kx)\,dx$ |
+| 3 | Use the allowed mode values and divide. | $\displaystyle k=\frac{2n-1}{2}\pi,\quad A_n=\frac{\text{numerator}}{\text{denominator}}$ |
+| 4 | Compare the starting profile with a finite series approximation. | $\displaystyle \theta(x,0)=3x^2+x+1$ |
 
-## Step 1: Set up the initial shape and a spatial mode
+## Step 1: Set up the two measurements
 
-The initial displacement is the shape to be matched. The problem already gives the spatial modes, so we write one using a temporary frequency variable $k$.
+The boundary conditions select modes with wave numbers $k_n=\frac{2n-1}{2}\pi$. The numerator measures how much of one such mode is in the initial shape; the denominator accounts for the mode’s squared size.
 
 ```sage
 var('x n k')
-assume(n, 'integer')
-assume(n > 0)
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Symbols for the derivation", x, n, k)
+```
+
+```sage
 f = 3*x^2 + x + 1
-phi = sin(k*x)
-show_step(r"Initial shape and a spatial mode", f, phi)
-```
-
-## Step 2: Build the coefficient as a normalized match
-
-The numerator measures how much the initial shape matches the mode. The denominator accounts for the mode’s own strength, so modes with different sizes are compared consistently.
-
-```sage
-numerator = integral(f*phi, x, 0, 1)
-denominator = integral(phi^2, x, 0, 1).trig_reduce().simplify_full()
-show_step(r"Match integral and mode strength", numerator, denominator)
-```
-
-## Step 3: Evaluate the integrals at the allowed frequencies
-
-For the given modes, $k_n=\frac{2n-1}{2}\pi$. At these frequencies, $\cos(k_n)=0$, $\sin(k_n)=(-1)^{n-1}$, and $\sin(2k_n)=0$. We use these identities to evaluate the two integrals.
-
-```sage
 kn = (2*n - 1)*pi/2
-num_n = numerator.subs({cos(k): 0, sin(k): (-1)^(n-1)}).subs({k: kn}).simplify_full()
-den_n = denominator.subs({sin(2*k): 0}).subs({k: kn}).simplify_full()
-show_step(r"Allowed frequency and evaluated integrals", kn, num_n, den_n)
+mode = sin(kn*x)
+num_integrand = f*mode
+den_integrand = mode^2
+show_step(r"Set up the two measurements", num_integrand, den_integrand)
 ```
 
-## Step 4: Form the coefficient and check the first mode
+Thus the integrands for blanks (1) and (2) are displayed above.
 
-Divide the evaluated match by the evaluated mode strength to obtain $A_n$. The plot compares the initial shape with its first-mode contribution; the marked endpoint has height $A_1$ because $\sin(\frac{\pi}{2})=1$.
+## Step 2: Evaluate the integrals
+
+First evaluate each integral using a general wave number $k$. We will then apply the allowed values $k_n$.
 
 ```sage
-A_n = (num_n/den_n).simplify_full()
-A1 = A_n.subs({n: 1}).simplify_full()
-show_step(r"Mode coefficient and first coefficient", A_n, A1)
+num = integral(f*sin(k*x), x, 0, 1).simplify_full()
+den = integral(sin(k*x)^2, x, 0, 1).simplify_full()
+show_step(r"Evaluate the integrals", num, den)
 ```
 
-Look for the initial shape and the first-mode contribution on the same axes. The marked point labels the first coefficient.
+## Step 3: Apply the mode values and find $A_n$
+
+For the allowed values $k_n$, $\cos(k_n)=0$ and $\sin(k_n)=(-1)^{n-1}$. Substituting these into the integrals gives the coefficient in the series.
 
 ```sage
-g = plot(f, (x, 0, 1), color="blue", legend_label=r"$3x^2+x+1$")
-g += plot(A1*sin(pi*x/2), (x, 0, 1), color="red", legend_label=r"$A_1\sin(\pi x/2)$")
-g += point((1, A1), color="red", size=35, legend_label=r"$A_1$")
+mode_num = num.subs({cos(k): 0, sin(k): (-1)^(n-1)}).subs(k=kn).simplify_full()
+mode_den = den.subs({sin(2*k): 0}).subs(k=kn).simplify_full()
+coefficient = (mode_num/mode_den).simplify_full()
+show_step(r"Apply the allowed mode values and divide", mode_num, mode_den, coefficient)
+```
+
+The resulting coefficient is the expression for blank (3).
+
+## Step 4: Visualize the initial profile and a finite approximation
+
+The plot compares the prescribed starting shape with its approximation using the first eight modes. Look for how closely the finite sum follows the initial profile over the shaft.
+
+```sage
+approx = sum([coefficient.subs(n=j)*sin(((2*j - 1)*pi/2)*x) for j in range(1, 9)])
+g = plot(f, (x, 0, 1), color='black', legend_label=r"$3x^2+x+1$") + plot(approx, (x, 0, 1), color='blue', legend_label=r"$8$-mode answer")
 g.axes_labels([r"$x$", r"$\theta(x,0)$"])
 g.show()
 ```
 
-Because the initial velocity is zero, each mode has a cosine time factor. Thus the resulting expansion uses the computed coefficients $A_n$ in the series given in the problem.
+The blue curve is the finite Fourier-series approximation; the black curve is the prescribed initial profile.
+
+```sage
+ANSWERS = [num_integrand, den_integrand, coefficient]
+show_step(r"Answers for blanks (1), (2), and (3)", *ANSWERS)
+```
 
 ## Summary
 
-The first blank is the numerator integrand, $(3x^2+x+1)\sin\!\left(\frac{2n-1}{2}\pi x\right)$. The second is the denominator integrand, $\sin^2\!\left(\frac{2n-1}{2}\pi x\right)$. The coefficient is
-$$
-A_n=\frac{4}{(2n-1)\pi}
-+\frac{56(-1)^{n-1}}{(2n-1)^2\pi^2}
--\frac{96}{(2n-1)^3\pi^3}.
-$$
+The coefficient formula is the ratio of the initial shape’s measurement against a mode to that mode’s squared size.
 
-```sage
-ANSWERS = [f*sin(kn*x), sin(kn*x)^2, A_n]
-show_step(r"Answer entries in blank order", *ANSWERS)
-```
+- Blank (1): $\displaystyle (3x^2+x+1)\sin\!\left(\frac{2n-1}{2}\pi x\right)$
+- Blank (2): $\displaystyle \sin^2\!\left(\frac{2n-1}{2}\pi x\right)$
+- Blank (3): $\displaystyle A_n=\frac{4}{(2n-1)\pi}+\frac{56(-1)^{n-1}}{(2n-1)^2\pi^2}-\frac{96}{(2n-1)^3\pi^3}$
 
 ### What you learned
 
-- You will be able to identify the initial shape and the spatial mode from the series.
-- You will be able to construct the normalized-match formula for a mode coefficient.
-- You will be able to evaluate the coefficient using SageMath and the allowed frequencies.
-- You will be able to interpret the first mode’s coefficient in a plot.
+- You will be able to identify the sine modes that fit mixed boundary conditions.
+- You will be able to obtain Fourier coefficients by taking a matching measurement and normalizing it.
+- You will be able to use SageMath to evaluate the integrals and plot a finite approximation.
 
 ### Watch out for
 
-The denominator is the integral of the mode **squared**. Leaving it out gives a match integral, not the correctly normalized coefficient.
+Do not omit the denominator: it accounts for the squared size of the sine mode, so the coefficient is not just the numerator integral.
 
-baseline: accepted, verifier unverifiable, answers ['(3*x^2 + x + 1)*sin(pi*n*x - 1/2*pi*x)', 'sin(pi*n*x - 1/2*pi*x)^2', '4*(4*pi^2*n^2 + pi^2 + 14*pi*(-1)^n - 4*(pi^2 + 7*pi*(-1)^n)*n - 24)/(8*pi^3*n^3 - 12*pi^3*n^2 + 6*pi^3*n - pi^3)'], error None
+baseline: accepted, verifier unverifiable, answers ['(3*x^2 + x + 1)*sin(pi*n*x - 1/2*pi*x)', 'sin(pi*n*x - 1/2*pi*x)^2', '4*(4*pi^2*n^2 + pi^2 + 14*pi*(-1)^n - 4*(pi^2 + 7*pi*(-1)^n)*n - 24)/(8*pi^3*n^3 - 12*pi^3*n^2 + 6*pi^3*n - pi^3 + 2*(4*pi^2*n^2 - 4*pi^2*n + pi^2)*cos(pi*n)*sin(pi*n))'], error None

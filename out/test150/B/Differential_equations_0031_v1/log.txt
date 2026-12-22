@@ -3,109 +3,125 @@
 ## What you will learn
 
 - You will be able to check whether a differential equation is exact.
-- You will be able to build a potential function from its two differential terms.
-- You will be able to use an initial condition to determine the constant in an implicit solution.
+- You will be able to build a potential function from its differential terms.
+- You will be able to use an initial condition to select the solution curve.
 
-Exact differential equations are useful when the change in a quantity can be described by a single function of the variables. SageMath can check the derivatives and help keep the algebra organized.
+This skill is useful when a differential equation’s several rate terms come from one underlying quantity.
 
 ## The big idea
 
-Think of walking on a hiking trail: your elevation at a viewpoint depends on where you are, not on which trail you took to get there. For example, two trails that both end at a viewpoint $120$ meters above the start give the same elevation change.
+On a hiking map, every spot has a height. A trail along one contour keeps the same height; for example, a $200$-meter contour stays at $200$ meters.
 
-- Change for a horizontal move $=$ $(y^{2}\cos(x)-3x^{2}y-2x)\,dx$.
-- Change for a vertical move $=$ $(2y\sin(x)-x^{3}+\ln(y))\,dy$.
+- The expression $\left(y^{2}\cos(x)-3x^{2}y-2x\right)dx+\left(2y\sin(x)-x^{3}+\ln(y)\right)dy$ represents a small change in one height-like quantity, $dF$.
+- Staying on one contour means $dF=0$, so $F$ stays constant along a solution.
 
-The hiking story does not determine the particular elevation level; the initial condition will determine the constant.
+The map story does not show how to find $F$; we will use matching derivatives to build it.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Check whether the two changes fit one shared potential. | $M_y$ and $N_x$ |
-| 2 | Build the potential from the $dx$ term and correct it using the $dy$ term. | $F_x=M,\quad F_y=N$ |
-| 3 | Use the starting value to determine the potential’s level. | $F(0,e^4)=C$ |
-| 4 | State and view the solution curve. | $F(x,y)=C$ |
+| 1 | Check that the two coefficients fit together. | Compare $M_y$ and $N_x$. |
+| 2 | Build a potential function. | Find $F$ with $F_x=M$ and $F_y=N$. |
+| 3 | Stay on the contour selected by the starting value. | Use $F(0,e^4)$ to set the constant. |
+| 4 | Plot the solution curve and mark the starting point. | Plot $F(x,y)=F(0,e^4)$. |
 
 ## Step 1: Check exactness
 
-For the same elevation to be assigned consistently, the partial derivative of the $dx$ coefficient with respect to $y$ must match the partial derivative of the $dy$ coefficient with respect to $x$. We define the coefficients and compare those derivatives.
+Write the coefficients of $dx$ and $dy$ as $M$ and $N$. If their cross derivatives match, we can look for a function $F$ whose derivatives are those coefficients.
 
 ```sage
-x, y = var('x y')
-M = y^2*cos(x) - 3*x^2*y - 2*x
-N = 2*y*sin(x) - x^3 + log(y)
-show_step(r"Compare the partial derivatives", diff(M, y), diff(N, x))
+from IPython.display import display, Markdown, Math
+var('x y')
+assume(y > 0)
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Name the variables", x, y)
 ```
 
-The matching derivatives show that the differential equation is exact. Next, we construct a function whose partial derivatives are the two coefficients.
+```sage
+M = y^2*cos(x) - 3*x^2*y - 2*x
+N = 2*y*sin(x) - x^3 + log(y)
+show_step(r"Compare the cross derivatives", M.diff(y), N.diff(x))
+```
+
+The displayed derivatives match, so the equation is exact.
 
 ## Step 2: Build the potential function
 
-Integrate $M$ with respect to $x$. Since that integration can leave out terms depending only on $y$, compare its $y$-derivative with $N$ and add the missing part.
+Integrate $M$ with respect to $x$. This gives part of $F$; an additional term depending only on $y$ may still be needed. Use $F_y=N$ to find that term.
 
 ```sage
-P0 = integral(M, x)
-missing = N - diff(P0, y)
-F = P0 + integral(missing, y)
-show_step(r"Build the potential function", P0, missing, F)
+P = integrate(M, x)
+gprime = N - P.diff(y)
+g = integrate(gprime, y)
+show_step(r"Integrate in $x$, then recover the $y$-only term", P, gprime, g)
 ```
 
-Check that the resulting function has the required partial derivatives.
+Combine the pieces to form $F$, then check that its derivatives give back $M$ and $N$.
 
 ```sage
-show_step(r"Verify the potential", diff(F, x), M, diff(F, y), N)
+F = P + g
+show_step(r"Check the potential function", F, F.diff(x), F.diff(y))
 ```
 
 ## Step 3: Use the initial condition
 
-The potential stays constant along a solution curve. Substitute the given starting point to find that constant.
+The solution follows one contour, so $F$ has a constant value along it. Evaluate $F$ at the given starting point to determine that value.
 
 ```sage
-C = F.subs({x: 0, y: exp(4)}).simplify_full()
-show_step(r"Evaluate the potential at the initial point", C)
+C = F.subs({x: 0, y: exp(4)})
+solution = F == C
+Fy_at_start = F.diff(y).subs({x: 0, y: exp(4)})
+show_step(r"Set the contour using the initial condition", C, solution, Fy_at_start)
 ```
 
-## Step 4: State and view the solution
+Thus the solution is the local branch through $(0,e^4)$ of
+$$
+y^2\sin(x)-x^3y-x^2+y\ln(y)-y=3e^4.
+$$
+The nonzero value of $F_y$ at the starting point confirms that this equation defines a local solution branch there.
 
-The solution is naturally given implicitly: its points lie on the level curve $F(x,y)=C$. Because the equation includes $\ln(y)$, we consider $y>0$.
+## Step 4: Plot the solution and its starting point
 
-Before the figure, look for the marked starting point and the curve passing through it. The figure shows the initial-value solution as a level curve near that point.
+Look for the curve $F(x,y)=3e^4$ and the marked initial point. The plot shows the solution curve near that point.
 
 ```sage
-solution = (F == C)
-show_step(r"Implicit solution", solution)
+curve = implicit_plot(F - C, (x, -QQ(1)/25, QQ(1)/25), (y, 1, 100))
+start = point((0, exp(4)), color="red", size=45)
+tag = text(r"$y(0)=e^4$", (QQ(1)/500, exp(4) + 10), color="red")
+fig = curve + start + tag
+fig.axes_labels([r"$x$", r"$y$"])
+fig.show()
 ```
 
+The marked point is where the plotted contour meets the initial condition. The curve represents the local solution; the implicit equation is its exact description.
+
+## Record the answer
+
 ```sage
-g = implicit_plot(F - C, (x, -QQ(12)/1000, QQ(12)/1000), (y, 38, 72), color='navy')
-g += point((0, exp(4)), color='red', size=40)
-g += text(r"$(0,e^4)$", (QQ(2)/1000, 61), color='red')
-g.axes_labels([r"$x$", r"$y$"])
-g.show()
+ANSWERS = [solution]
+show_step(r"Implicit solution", ANSWERS[0])
 ```
 
 ## Summary
 
-The initial-value solution is the implicit curve
+The initial value problem’s solution is the local branch through $(0,e^4)$ of
 $$
-y^{2}\sin(x)-x^{3}y-x^{2}+y\ln(y)-y=3e^{4},\qquad y>0.
+y^2\sin(x)-x^3y-x^2+y\ln(y)-y=3e^4.
 $$
 
 ### What you learned
 
-- You checked exactness by comparing the two cross-partial derivatives.
-- You built a potential function whose partial derivatives match the differential equation.
-- You used the initial condition to find the constant level.
-- You represented the solution as an implicit curve and viewed it near the initial point.
+- You checked exactness by comparing $M_y$ and $N_x$.
+- You built a potential function by integrating one coefficient and recovering the missing $y$-dependent term.
+- You used the initial condition to choose the correct constant contour.
+- You plotted the implicit solution and marked its starting point.
 
 ### Watch out for
 
-When integrating $M$ with respect to $x$, do not assume the result is the whole potential: it may be missing a function of $y$. Check the result by differentiating with respect to both variables.
-
-```sage
-ANSWERS = [solution]
-FINAL_ANSWER = solution
-show_step(r"Initial-value solution", FINAL_ANSWER)
-```
+When integrating $M$ with respect to $x$, include a possible extra term depending only on $y$. Use $F_y=N$ to determine it.
 
 baseline: accepted, verifier unverifiable, answers ['-x^3*y + y^2*sin(x) - x^2 + y*log(y) - y == 3*e^4'], error None

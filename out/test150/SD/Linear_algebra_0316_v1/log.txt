@@ -2,249 +2,200 @@
 
 ## What you will learn
 
-- You will be able to read coordinates from a standard ordered basis.
-- You will be able to find coordinates when the basis vectors are reordered or reversed.
-- You will be able to use SageMath matrices to check that a coordinate vector represents the original vector.
+- You will be able to find a vector’s coordinates in an ordered basis.
+- You will be able to track how changing the order or direction of basis vectors changes the coordinates.
+- You will be able to verify coordinate vectors by multiplying by a basis matrix.
 
-This skill matters because the vector stays the same while its coordinate list can change with the ordered basis.
+These skills matter because coordinate lists depend on the basis being used, not just on the vector itself.
 
 ## The big idea
 
-Imagine a walking app that gives three signed distances, one for each direction listed on a route card. If the card says east, north, then up, a list of \(4,-4,-3\) means \(4\) steps east, \(4\) steps south, and \(3\) steps down.
+When you walk along three streets, the number of steps tells how far you go and which way. Three steps east and three steps west use the same number of steps, but go in opposite directions.  
+For example, walking $3$ steps east or $-3$ steps west describes the same distance with opposite directions.
 
-- The route-card order \((\vec e_3,\vec e_1,\vec e_2)\) is the order of the basis vectors in \(\mathcal C\).
-- The signed distances along \((-\vec e_2,-\vec e_1,\vec e_3)\) are the coordinates in \(\mathcal D\).
+$4\vec{i}-4\vec{j}-3\vec{k}=\langle 4,-4,-3\rangle$
 
-The route story does not tell us how to calculate the coordinate list when the basis changes.
+$[\langle 4,-4,-3\rangle]_{\mathcal{B}}=(4,-4,-3)^T$
 
-## The approach
+This walking picture explains signed amounts and their order; it does not do the coordinate conversion for reordered or reversed bases.
+
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Use the usual coordinate directions. | \(\left[\left\langle 4,-4,-3\right\rangle\right]_{\mathcal B}\) |
-| 2 | Keep the route-card order when reading the new coordinates. | \(\mathcal C=(\vec e_3,\vec e_1,\vec e_2)\) |
-| 3 | Account for both the order and the reversed directions. | \(\mathcal D=(-\vec e_2,-\vec e_1,\vec e_3)\) |
+| 1 | Use the standard basis directions. | $[\langle 4,-4,-3\rangle]_{\mathcal{B}}=(4,-4,-3)^T$ |
+| 2 | Reorder the coordinates to match $\mathcal{C}$. | $C\mathbf{c}_{\mathcal{C}}=\langle 4,-4,-3\rangle^T$ |
+| 3 | Match the reversed directions in $\mathcal{D}$, then verify. | $D\mathbf{c}_{\mathcal{D}}=\langle 4,-4,-3\rangle^T$ |
 
-We will put each ordered basis vector in a matrix column. Multiplying that matrix by a coordinate vector rebuilds the original vector.
+## Step 1: Read the coordinates in the standard basis
 
-```sage
-def show_step(label, *values):
-    display(Markdown(label))
-    display(Math(r"\begin{gathered}" + r"\\ ".join(latex(value) for value in values) + r"\end{gathered}"))
-show_step(r"\text{Display helper ready}", 0)
-```
-
-The first figure shows the given vector projected onto its first two coordinate directions. Its plotted endpoint is labelled with all three coordinates; the third coordinate is not visible in this two-dimensional view.
-
-```sage
-g = arrow((0, 0), (4, -4), color="navy") + point((4, -4), color="red", size=40) + text(r"$(4,-4,-3)$", (3.0, -3.1), color="red")
-g.axes_labels([r"$x_1$", r"$x_2$"])
-g.show()
-```
-
-## Step 1: Read the coordinates in \(\mathcal B\)
-
-The basis \(\mathcal B\) is the usual ordered basis, so its basis matrix is the identity matrix. We multiply the inverse basis matrix by the given vector to obtain the coordinates.
+The columns of a basis matrix are the basis vectors in their listed order. For $\mathcal{B}$, the basis matrix is the identity matrix, so its coordinates match the vector’s components.
 
 ```sage
 v = vector(QQ, [4, -4, -3])
-basisB = identity_matrix(QQ, 3)
-coordsB = basisB.inverse() * v
-show_step(r"Use the standard basis", basisB, basisB * coordsB, coordsB)
+B = identity_matrix(QQ, 3)
+coord_B = B.solve_right(v)
+show_step(r"\text{Use the standard basis matrix}", B, v, coord_B)
 ```
 
-## Step 2: Read the coordinates in \(\mathcal C\)
+### First figure
 
-The columns of the basis matrix follow the order \((\vec e_3,\vec e_1,\vec e_2)\). The coordinate entries must follow that same order.
+This component chart shows the three entries of the answer in basis order. The plotted marks are coordinate components, not a drawing of the vector in three-dimensional space.
 
 ```sage
-basisC = matrix(QQ, [[0, 1, 0], [0, 0, 1], [1, 0, 0]])
-coordsC = basisC.inverse() * v
-show_step(r"Use the ordered basis $\mathcal C$", basisC, basisC * coordsC, coordsC)
+chart = list_plot([(1, coord_B[0]), (2, coord_B[1]), (3, coord_B[2])], size=70, color="navy")
+chart += text(r'$\left[\langle 4,-4,-3\rangle\right]_{\mathcal{B}}=(4,-4,-3)$', (2, -5.4), fontsize=10)
+chart.axes_labels(["Basis position", "Coordinate value"])
+chart.show(xmin=0.5, xmax=3.5, ymin=-6.2, ymax=5)
 ```
 
-## Step 3: Read the coordinates in \(\mathcal D\)
+Look at the marks in positions $1$, $2$, and $3$. The labelled coordinate vector records their values in that order.
 
-Here the first two basis vectors point in reversed directions as well as appearing in a particular order. The basis matrix records both features in its columns.
+## Step 2: Reorder the coordinates for $\mathcal{C}$
+
+The columns of $C$ are $\vec{e}_3,\vec{e}_1,\vec{e}_2$, in that order. Find the coefficients that make the resulting linear combination equal the target vector.
 
 ```sage
-basisD = matrix(QQ, [[0, -1, 0], [-1, 0, 0], [0, 0, 1]])
-coordsD = basisD.inverse() * v
-show_step(r"Use the ordered basis $\mathcal D$", basisD, basisD * coordsD, coordsD)
+C = matrix(QQ, [[0, 1, 0], [0, 0, 1], [1, 0, 0]])
+coord_C = C.solve_right(v)
+show_step(r"\text{Solve using the ordered columns of }C", C, coord_C, C * coord_C)
 ```
 
-The middle value shown in each step is the vector rebuilt from the basis matrix and the calculated coordinates. Check that it matches the original vector.
+The product $C\mathbf{c}_{\mathcal{C}}$ reproduces the target vector, so the computed coefficients match the basis order.
+
+## Step 3: Account for the reversed directions in $\mathcal{D}$
+
+The columns of $D$ are $-\vec{e}_2,-\vec{e}_1,\vec{e}_3$. Solve using those columns, then multiply to check the result.
+
+```sage
+D = matrix(QQ, [[0, -1, 0], [-1, 0, 0], [0, 0, 1]])
+coord_D = D.solve_right(v)
+show_step(r"\text{Solve and verify using the ordered columns of }D", D, coord_D, D * coord_D)
+```
+
+The verification product equals the target vector. In particular, the negative directions in the first two basis vectors are already accounted for in the coefficients.
 
 ## Summary
 
-The three coordinate representations are
-\[
-\left[\left\langle 4,-4,-3\right\rangle\right]_{\mathcal B}
-=
-\begin{bmatrix}
-4\\
--4\\
--3
-\end{bmatrix},
-\qquad
-\left[\left\langle 4,-4,-3\right\rangle\right]_{\mathcal C}
-=
-\begin{bmatrix}
--3\\
-4\\
--4
-\end{bmatrix},
-\qquad
-\left[\left\langle 4,-4,-3\right\rangle\right]_{\mathcal D}
-=
-\begin{bmatrix}
-4\\
--4\\
--3
-\end{bmatrix}.
-\]
+The coordinate vectors, in the order requested, are
+
+$$
+[\langle 4,-4,-3\rangle]_{\mathcal{B}}=(4,-4,-3)^T,\qquad
+[\langle 4,-4,-3\rangle]_{\mathcal{C}}=(-3,4,-4)^T,\qquad
+[\langle 4,-4,-3\rangle]_{\mathcal{D}}=(4,-4,-3)^T.
+$$
 
 ### What you learned
 
-- In the standard basis, the vector’s usual components are its coordinates.
-- Reordering basis vectors reorders the coordinate entries.
-- Reversing a basis vector changes the sign of its coordinate.
-- A basis matrix lets you check coordinates by rebuilding the original vector.
+- You will be able to use the columns of a basis matrix to represent a basis.
+- You will be able to find coordinates by solving a matrix equation.
+- You will be able to check a coordinate vector by multiplying it by its basis matrix.
 
 ### Watch out for
 
-Coordinates must follow the basis vectors in their listed order. Do not assume that the entries always refer to \(\vec e_1,\vec e_2,\vec e_3\) in that order.
+The order of the basis vectors matters. Reordering or reversing a basis vector changes how the coordinate entries must be listed.
 
 ```sage
-ANSWERS = [coordsB, coordsC, coordsD]
-FINAL_ANSWER = ANSWERS
-show_step(r"\mathcal B", ANSWERS[0])
-show_step(r"\mathcal C", ANSWERS[1])
-show_step(r"\mathcal D", ANSWERS[2])
+ANSWERS = [coord_B, coord_C, coord_D]
+FINAL_ANSWER = coord_D
+show_step(r"\text{Coordinate vectors in the requested order}", *ANSWERS)
 ```
 # Coordinates in Different Ordered Bases
 
 ## What you will learn
 
-- You will be able to read coordinates from a standard ordered basis.
-- You will be able to find coordinates when basis vectors are reordered or reversed.
-- You will be able to use SageMath matrices to check that coordinate vectors represent the original vector.
+- You will be able to find a vector’s coordinates in an ordered basis.
+- You will be able to account for a change in the order or direction of basis vectors.
+- You will be able to verify coordinates by multiplying by a basis matrix.
 
-This skill matters because a vector stays the same while its coordinate list can change with the ordered basis.
+These skills matter because a vector’s coordinate list depends on the basis used to describe it.
 
 ## The big idea
 
-Imagine a walking app that gives three signed distances, one for each direction listed on a route card. If the card says east, north, then up, a list of \(4,-4,-3\) means \(4\) steps east, \(4\) steps south, and \(3\) steps down.
+When you walk along a street, the number of steps tells how far you go, and the direction tells which way. Walking $3$ steps east and $3$ steps west uses the same number of steps but goes in opposite directions.  
+For example, walking $3$ steps east or $-3$ steps west describes opposite directions.
 
-- The order on the route card corresponds to the order of the basis vectors in \(\mathcal C=(\vec e_3,\vec e_1,\vec e_2)\).
-- The signed distances along \((-\vec e_2,-\vec e_1,\vec e_3)\) are the coordinates in \(\mathcal D\).
+$4\vec{i}-4\vec{j}-3\vec{k}=\langle 4,-4,-3\rangle$
 
-The route story does not tell us how to calculate the coordinate list when the basis changes.
+$[\langle 4,-4,-3\rangle]_{\mathcal{B}}=(4,-4,-3)^T$
 
-## The approach
+This walking picture illustrates signed amounts; it does not explain the coordinate conversion for a reordered or reversed basis.
+
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Use the usual coordinate directions. | \(\left[\left\langle 4,-4,-3\right\rangle\right]_{\mathcal B}\) |
-| 2 | Keep the listed order when reading the new coordinates. | \(\mathcal C=(\vec e_3,\vec e_1,\vec e_2)\) |
-| 3 | Account for both the order and the reversed directions. | \(\mathcal D=(-\vec e_2,-\vec e_1,\vec e_3)\) |
+| 1 | Read the coordinates in the standard basis. | $[\langle 4,-4,-3\rangle]_{\mathcal{B}}=(4,-4,-3)^T$ |
+| 2 | Reorder the coordinates to match $\mathcal{C}$. | $C\mathbf{c}_{\mathcal{C}}=\langle 4,-4,-3\rangle^T$ |
+| 3 | Account for the reversed directions in $\mathcal{D}$ and verify. | $D\mathbf{c}_{\mathcal{D}}=\langle 4,-4,-3\rangle^T$ |
 
-We will put each ordered basis vector in a matrix column. Multiplying that matrix by a coordinate vector rebuilds the original vector.
+## Step 1: Read the coordinates in the standard basis
 
-```sage
-def show_step(label, *values):
-    display(Markdown(label))
-    display(Math(r"\begin{gathered}" + r"\\ ".join(latex(value) for value in values) + r"\end{gathered}"))
-show_step(r"\text{Display helper ready}", 0)
-```
-
-The first figure shows the given vector projected onto its first two coordinate directions. Its endpoint is marked and labelled with all three coordinates; the third coordinate is not visible in this two-dimensional view.
-
-```sage
-g = arrow((0, 0), (4, -4), color="navy") + point((4, -4), color="red", size=40) + text(r"$(4,-4,-3)$", (3.0, -3.1), color="red")
-g.axes_labels([r"$x_1$", r"$x_2$"])
-g.show()
-```
-
-## Step 1: Read the coordinates in \(\mathcal B\)
-
-The basis \(\mathcal B\) is the usual ordered basis, so its basis matrix is the identity matrix. Multiplying the inverse basis matrix by the given vector gives its coordinates.
+The columns of a basis matrix are the basis vectors in their listed order. For the standard basis $\mathcal{B}$, the basis matrix is the identity matrix.
 
 ```sage
 v = vector(QQ, [4, -4, -3])
-basisB = identity_matrix(QQ, 3)
-coordsB = basisB.inverse() * v
-show_step(r"Use the standard basis", basisB, basisB * coordsB, coordsB)
+B = identity_matrix(QQ, 3)
+coord_B = B.solve_right(v)
+show_step(r"\text{Use the standard basis matrix}", B, v, coord_B)
 ```
 
-## Step 2: Read the coordinates in \(\mathcal C\)
+### First figure
 
-The columns of the basis matrix follow the order \((\vec e_3,\vec e_1,\vec e_2)\). The coordinate entries must follow that same order.
+The figure compares the target vector’s components with its coordinates in $\mathcal{B}$. Since $\mathcal{B}$ is the standard basis, the target components and the coordinate entries coincide.
 
 ```sage
-basisC = matrix(QQ, [[0, 1, 0], [0, 0, 1], [1, 0, 0]])
-coordsC = basisC.inverse() * v
-show_step(r"Use the ordered basis $\mathcal C$", basisC, basisC * coordsC, coordsC)
+components = [(1, v[0]), (2, v[1]), (3, v[2])]
+coords = [(1, coord_B[0]), (2, coord_B[1]), (3, coord_B[2])]
+chart = list_plot(components, marker='s', size=75, color="gray", legend_label=r"Target components")
+chart += list_plot(coords, marker='o', size=35, color="red", legend_label=r"Basis coordinates")
+chart += text(r'$\mathbf{c}_{\mathcal{B}}=(4,-4,-3)$', (2, -5.2), fontsize=10)
+chart.axes_labels(["Component position", "Value"])
+chart.show(xmin=0.5, xmax=3.5, ymin=-6, ymax=5, legend_loc="upper right")
 ```
 
-## Step 3: Read the coordinates in \(\mathcal D\)
+The two sets of markers overlap: each component is also the corresponding coordinate in the standard basis.
 
-The first two basis vectors point in reversed directions, and their order matters too. The columns of the basis matrix record both features.
+## Step 2: Reorder the coordinates for $\mathcal{C}$
+
+The columns of $C$ represent $\vec{e}_3,\vec{e}_1,\vec{e}_2$, in that order. Solve the matrix equation using these ordered columns.
 
 ```sage
-basisD = matrix(QQ, [[0, -1, 0], [-1, 0, 0], [0, 0, 1]])
-coordsD = basisD.inverse() * v
-show_step(r"Use the ordered basis $\mathcal D$", basisD, basisD * coordsD, coordsD)
+C = matrix(QQ, [[0, 1, 0], [0, 0, 1], [1, 0, 0]])
+coord_C = C.solve_right(v)
+show_step(r"\text{Solve and verify using the ordered columns of }C", C, coord_C, C * coord_C)
 ```
 
-The middle value shown in each step is the vector rebuilt from the basis matrix and the calculated coordinates. It should match the original vector.
+The product $C\mathbf{c}_{\mathcal{C}}$ reproduces the target vector, confirming that the coefficients are in the correct basis order.
+
+## Step 3: Account for the reversed directions in $\mathcal{D}$
+
+The columns of $D$ represent $-\vec{e}_2,-\vec{e}_1,\vec{e}_3$. Solve with those columns, then verify by multiplying.
+
+```sage
+D = matrix(QQ, [[0, -1, 0], [-1, 0, 0], [0, 0, 1]])
+coord_D = D.solve_right(v)
+show_step(r"\text{Solve and verify using the ordered columns of }D", D, coord_D, D * coord_D)
+```
+
+The product $D\mathbf{c}_{\mathcal{D}}$ equals the target vector. The negative basis directions are already included in the matrix columns.
 
 ## Summary
 
-The coordinate representations are
-\[
-\left[\left\langle 4,-4,-3\right\rangle\right]_{\mathcal B}
-=
-\begin{bmatrix}
-4\\
--4\\
--3
-\end{bmatrix},
-\qquad
-\left[\left\langle 4,-4,-3\right\rangle\right]_{\mathcal C}
-=
-\begin{bmatrix}
--3\\
-4\\
--4
-\end{bmatrix},
-\qquad
-\left[\left\langle 4,-4,-3\right\rangle\right]_{\mathcal D}
-=
-\begin{bmatrix}
-4\\
--4\\
--3
-\end{bmatrix}.
-\]
-
 ### What you learned
 
-- In the standard basis, the vector’s usual components are its coordinates.
-- Reordering basis vectors reorders the coordinate entries.
-- Reversing a basis vector changes the sign of its coordinate.
-- A basis matrix lets you check coordinates by rebuilding the original vector.
+- You can find coordinates in a basis by using its vectors as the columns of a matrix.
+- You can account for a reordered basis by following its column order.
+- You can account for reversed basis directions and check coordinates by matrix multiplication.
 
 ### Watch out for
 
-Coordinates must follow the basis vectors in their listed order. Do not assume that the entries always refer to \(\vec e_1,\vec e_2,\vec e_3\) in that order.
+The order of the basis vectors matters. Reversing a basis vector also changes the coefficient needed to represent the same vector.
 
 ```sage
-ANSWERS = [coordsB, coordsC, coordsD]
-FINAL_ANSWER = [tuple(coordsB) + tuple(coordsC) + tuple(coordsD)]
-show_step(r"\mathcal B", ANSWERS[0])
-show_step(r"\mathcal C", ANSWERS[1])
-show_step(r"\mathcal D", ANSWERS[2])
+ANSWERS = [coord_B, coord_C, coord_D]
+FINAL_ANSWER = vector(QQ, list(coord_B) + list(coord_C) + list(coord_D))
+show_step(r"\text{Coordinate answers, followed by the combined 9-entry vector}", *ANSWERS, FINAL_ANSWER)
 ```
 
 repair: accepted, verifier verified, answers ['(4, -4, -3)', '(-3, 4, -4)', '(4, -4, -3)'], error None

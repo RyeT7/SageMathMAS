@@ -1,114 +1,113 @@
-# Computing a Jacobian Determinant
+# Finding the Jacobian of a Polar-to-Cartesian Map
 
 ## What you will learn
 
-- You will be able to differentiate the components of a two-variable map.
-- You will be able to arrange those derivatives into a Jacobian matrix.
-- You will be able to compute and interpret the Jacobian determinant.
+- You will be able to build a Jacobian matrix from the partial derivatives of a map.
+- You will be able to find and simplify the determinant of that matrix in SageMath.
+- You will be able to interpret the absolute value of the determinant as a local area scale.
 
-Jacobians matter when changing coordinates: they describe how a map changes small areas.
+This skill matters whenever a change of coordinates is used to calculate how areas or integrals transform.
 
 ## The big idea
 
-When a phone map stretches a tiny patch of streets, its grid can turn into a slanted patch. A patch measuring 2 blocks by 3 blocks covers 6 square blocks before the stretch. Comparing patch sizes tells us how much the map changes local area.
+A small tile on a stretchy mat is 2 inches by 3 inches. After a pull, the patch it covers is 2 inches by 6 inches: its size has doubled. The Jacobian tracks how a coordinate map changes the size of a tiny patch.
 
-- The tiny grid patch in the input maps through \(\Phi(r,\theta)=(8r\cos\theta,6r\sin\theta)\).
-- The local area-change factor is \(\lvert\mathrm{Jac}(\Phi)\rvert\).
+- The local area scale near \((r,\theta)\) is \(\left|\det D\Phi(r,\theta)\right|\).
+- The map \(\Phi(r,\theta)=(8r\cos\theta,6r\sin\theta)\) tells where each input \((r,\theta)\) goes.
 
-The story explains patch size, but not the determinant’s sign, which records orientation.
+This story captures local area scaling, but it does not explain how to calculate the partial derivatives.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Differentiate each output component with respect to each input. | \(\dfrac{\partial x}{\partial r},\dfrac{\partial x}{\partial\theta},\dfrac{\partial y}{\partial r},\dfrac{\partial y}{\partial\theta}\) |
-| 2 | Arrange the derivatives in a matrix, with inputs labeling the columns. | \(D\Phi=\begin{pmatrix}x_r&x_\theta\\y_r&y_\theta\end{pmatrix}\) |
-| 3 | How much did the patch stretch? Compute the determinant. | \(\mathrm{Jac}(\Phi)=\det(D\Phi)\) |
+| 1 | Write the map as two output functions. | \(\Phi(r,\theta)=(\Phi_1,\Phi_2)\) |
+| 2 | Differentiate each output with respect to each input. | \(D\Phi=\begin{pmatrix}\frac{\partial\Phi_1}{\partial r}&\frac{\partial\Phi_1}{\partial\theta}\\\frac{\partial\Phi_2}{\partial r}&\frac{\partial\Phi_2}{\partial\theta}\end{pmatrix}\) |
+| 3 | Tile size change: take the determinant, which gives the signed local area scale. | \(\det D\Phi\) |
+| 4 | Simplify the trigonometric expression. | \(\cos^2\theta+\sin^2\theta=1\) |
 
-## Step 1: Differentiate the output components
+## Step 1: Set up SageMath and write the map
 
-Call the two output components \(x\) and \(y\). Differentiate each one with respect to both inputs.
+We declare the input variables and define a helper to display each result as rendered mathematics. Then we store the two output functions in a vector.
 
 ```sage
-var('r theta u s')
+var('r theta t u')
 def show_step(label, *values):
     display(Markdown(label))
     for value in values:
         display(Math(latex(value)))
-show_step(r"Set up the symbolic inputs", r, theta)
+show_step(r"Setup complete", 1)
 ```
 
 ```sage
-xcoord, ycoord = 8*r*cos(theta), 6*r*sin(theta)
-dxdr, dxdtheta = diff(xcoord, r), diff(xcoord, theta)
-dydr, dydtheta = diff(ycoord, r), diff(ycoord, theta)
-show_step(r"Differentiate each output component", dxdr, dxdtheta, dydr, dydtheta)
+Phi = vector([8*r*cos(theta), 6*r*sin(theta)])
+show_step(r"The coordinate map", Phi)
 ```
 
-## Step 2: Assemble the Jacobian matrix
+## Step 2: Build the Jacobian matrix
 
-Put the derivatives with respect to \(r\) in the first column and those with respect to \(\theta\) in the second column.
+Differentiate each component of \(\Phi\) with respect to \(r\) and \(\theta\). Each row corresponds to one output component, and each column corresponds to one input variable.
 
 ```sage
-J = matrix([[dxdr, dxdtheta], [dydr, dydtheta]])
-show_step(r"Arrange the derivatives in the Jacobian matrix", J)
+Jmat = matrix([[diff(Phi[i], r), diff(Phi[i], theta)] for i in range(2)])
+show_step(r"The Jacobian matrix", Jmat)
 ```
 
-## Step 3: Compute the determinant
+## Step 3: Take the determinant
 
-For a \(2\times2\) matrix, the determinant is the product of the main diagonal entries minus the product of the other diagonal entries.
-
-$$
-\det(D\Phi)
-=
-\frac{\partial x}{\partial r}\frac{\partial y}{\partial\theta}
--
-\frac{\partial x}{\partial\theta}\frac{\partial y}{\partial r}.
-$$
-
-Have Sage compute that expression and simplify it.
+The determinant gives the signed local area scale. We calculate it directly from the matrix.
 
 ```sage
-det_expanded = J[0,0]*J[1,1] - J[0,1]*J[1,0]
-jac = det_expanded.simplify_full()
-show_step(r"Compute and simplify the determinant", det_expanded, jac)
+det_raw = Jmat.det()
+show_step(r"The determinant before trigonometric simplification", det_raw)
 ```
 
-## Step 4: View the mapped patch
+## Step 4: Simplify and inspect the map
 
-The plot shows a small patch in the \((r,\theta)\) input grid after it is mapped into the \((x,y)\) plane. The marked point lies on that patch, and the label gives the Jacobian computed above.
+The trigonometric identity \(\cos^2\theta+\sin^2\theta=1\) simplifies the determinant. The map sends circles of fixed \(r\) to ellipses; the red dot marks the image of the sample input \((1,0)\), and its label gives the Jacobian value there.
 
 ```sage
-r0, r1 = QQ(1), QQ(11)/10
-c1 = parametric_plot((8*r0*cos(u), 6*r0*sin(u)), (u, 0, pi/12), color="blue")
-c2 = parametric_plot((8*r1*cos(u), 6*r1*sin(u)), (u, 0, pi/12), color="blue")
-c3 = parametric_plot((8*s, 0), (s, r0, r1), color="blue")
-c4 = parametric_plot((8*s*cos(pi/12), 6*s*sin(pi/12)), (s, r0, r1), color="blue")
-tag = text("$\\mathrm{Jac}(\\Phi)=" + latex(jac) + "$", (7.2, 0.75), color="black")
-g = c1 + c2 + c3 + c4 + tag + point((8*r0*cos(pi/24), 6*r0*sin(pi/24)), color="red", size=30)
-g.axes_labels(["$x$", "$y$"])
-g.show(aspect_ratio=1)
+Jdet_final = det_raw.trig_reduce().simplify_full()
+show_step(r"The simplified Jacobian determinant", Jdet_final)
 ```
 
-The determinant gives the signed local area-change factor. In this problem the factor is nonnegative for \(r\geq 0\), as expected when \(r\) is a radius.
+```sage
+g = sum([parametric_plot((8*s*cos(t), 6*s*sin(t)), (t, 0, 2*pi), color="blue") for s in [QQ(1)/2, 1, QQ(3)/2]], Graphics())
+g += sum([parametric_plot((8*u*cos(a), 6*u*sin(a)), (u, 0, QQ(3)/2), color="gray") for a in [0, pi/4, pi/2, 3*pi/4]], Graphics())
+sample_input = {r: 1, theta: 0}
+sample_image = [expr.subs(sample_input) for expr in Phi]
+sample_det = Jdet_final.subs(sample_input)
+g += point(tuple(sample_image), color="red", size=35)
+g += text("$J=" + latex(sample_det) + "$", (5, 1), color="red")
+g.axes_labels([r"$x$", r"$y$"])
+g.show()
+```
+
+The ellipses and rays show how the coordinate grid is mapped into the plane. At the marked sample input, the Jacobian is \(48\); the formula above gives its value for general \(r\) and \(\theta\).
 
 ## Summary
 
-The requested Jacobian is \(\mathrm{Jac}(\Phi)=48r\), as computed above.
+The Jacobian determinant is
+
+$$
+\mathrm{Jac}(\Phi)=48r.
+$$
+
+Its absolute value, \(\lvert 48r\rvert\), is the local area scale. For the usual polar-coordinate convention \(r\geq 0\), this area scale is \(48r\).
 
 ### What you learned
 
-- You can differentiate each component of a map with respect to each input.
-- You can place those partial derivatives into the Jacobian matrix.
-- You can compute the determinant to find the signed local area-change factor.
+- You can differentiate each output component with respect to each input variable to form the Jacobian matrix.
+- You can take the determinant of that matrix to obtain the signed local area scale.
+- You can use SageMath’s trigonometric simplification to reduce the determinant.
 
 ### Watch out for
 
-The Jacobian matrix and the Jacobian determinant are different objects. The problem asks for the determinant.
+The determinant is signed, while an area scale cannot be negative. Use the absolute value of the determinant when interpreting area.
 
 ```sage
-ANSWERS = [jac]
-show_step(r"Answer", *ANSWERS)
+ANSWERS = [Jdet_final]
+show_step(r"Jacobian", *ANSWERS)
 ```
 
 baseline: accepted, verifier unverifiable, answers ['48*r'], error None

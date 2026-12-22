@@ -2,94 +2,98 @@
 
 ## What you will learn
 
-- You will be able to describe a cylinder using its distance from the central axis.
-- You will be able to find the mass of a thin cylindrical shell from its density and volume.
-- You will be able to add the masses of all the shells using an integral.
+- You will be able to describe a cylinder using cylindrical coordinates.
+- You will be able to combine a varying density with a volume element.
+- You will be able to use SageMath to evaluate a triple integral.
 
-This method is useful whenever density changes from place to place: instead of treating the whole object as uniform, we add up the contributions from small pieces.
+Adding up small contributions is useful whenever a quantity—such as mass—varies from place to place.
 
 ## The big idea
 
-When you cut a round cake into very thin rings, rings farther from the middle go around more cake. A ring 2 cm from the middle is about 12.6 cm around; one 4 cm from the middle is about 25.1 cm around.
+Think about walking around a circular fountain. A spot 2 steps from the middle is 2 steps away whether you reach it from the left or the right. The distance from the middle matters, not the direction you came from.
 
-- Distance from the cylinder’s axis = \(r\); density at that distance = \(\delta=4+r\).
-- A thin ring’s volume through the cylinder’s full height = \(2\pi r(4)\,dr\).
+- Distance from the fountain’s middle = $r=\sqrt{x^2+y^2}$
+- Material density at that distance = $\delta=(4+r)\,\mathrm{g/cm^3}$
 
-The cake picture explains how the ring’s size changes, but not why the density changes with \(r\).
+The fountain story does not explain how to add up contributions across the cylinder’s height and around its full circle.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1. Thin cake rings | Describe the cylinder using distance from its axis and height. | \(0\leq r\leq4,\quad 0\leq z\leq4\) |
-| 2. Find each shell’s mass | Multiply a thin shell’s volume by its density. | \(dm=(4+r)(2\pi r\,dz\,dr)\) |
-| 3. Add all shell masses | Integrate over the full height and all radii. | \(\displaystyle m=\int_0^4\int_0^4(4+r)2\pi r\,dz\,dr\) |
+| 1. Choose coordinates | Distance from the middle: describe the cylinder using radius, height, and angle. | $r=\sqrt{x^2+y^2}$, $0\le r\le 4$, $0\le z\le 4$, $0\le\theta\le 2\pi$ |
+| 2. Set up a small mass contribution | Multiply the density by the cylindrical volume element. | $\delta\,dV=(4+r)r\,dz\,dr\,d\theta$ |
+| 3. Add contributions through the height | Integrate the mass contribution over the full height. | $\displaystyle\int_0^4 (4+r)r\,dz$ |
+| 4. Add contributions over radius and angle | Integrate across the radius and all the way around. | $\displaystyle\int_0^{2\pi}\int_0^4\int_0^4 (4+r)r\,dz\,dr\,d\theta$ |
 
-## Step 1: Describe the cylinder
+## Step 1: Describe the radial distance and density
 
-Look for the shaded region in the figure: it shows the cylinder’s cross-section when distance from the axis is measured by \(r\). Rotating this region around the \(z\)-axis gives the cylinder.
-
-```sage
-from IPython.display import display, Markdown, Math
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-show_step(r"Notebook setup")
-```
+In cylindrical coordinates, $r$ measures the distance from the $z$-axis. The density depends on this distance.
 
 ```sage
-var('r z')
-delta = 4 + r
-g = region_plot((r >= 0) & (r <= 4) & (z >= 0) & (z <= 4), (r, 0, 4.5), (z, 0, 4.5), incol="lightblue")
-g += text(r"$0\leq r\leq4,\ 0\leq z\leq4$", (2, 3), fontsize=11)
-g += text(r"$\delta=4+r$", (2, 1), fontsize=11)
-g.axes_labels([r"$r\ (\mathrm{cm})$", r"$z\ (\mathrm{cm})$"])
-g.show()
+var('x y z r theta')
+distance = sqrt(x^2 + y^2)
+density = 4 + r
+show_step(r"Radial distance and density", distance, density)
 ```
 
-The shaded rectangle represents all the cylinder material. Its horizontal extent runs from the axis to radius \(4\), and its vertical extent runs from \(z=0\) to \(z=4\).
+## Step 2: Include the cylindrical volume factor
 
-## Step 2: Find the mass contribution from a thin shell
-
-At radius \(r\), a thin shell has circumference \(2\pi r\). A small piece of that shell has volume \(2\pi r\,dz\,dr\), so its mass contribution is that volume multiplied by the density \(4+r\).
+A small cylindrical volume has size $dV=r\,dz\,dr\,d\theta$. Multiplying by the density gives the mass contribution to integrate.
 
 ```sage
-shell_integrand = delta * 2 * pi * r
-vertical_integral = integral(shell_integrand, z, 0, 4)
-show_step(r"Multiply density by shell size, then integrate over height", shell_integrand, vertical_integral)
+volume_factor = r
+mass_contribution = density * volume_factor
+show_step(r"Density times cylindrical volume factor", density, volume_factor, mass_contribution)
 ```
 
-## Step 3: Add the shell masses
+## Step 3: Integrate through the height
 
-Now integrate the contribution over every radius from \(0\) to \(4\). Sage gives both the exact mass and a decimal approximation.
+For each radius and angle, integrate from the bottom of the cylinder to its top.
 
 ```sage
-mass = integral(vertical_integral, r, 0, 4).simplify_full()
-mass_decimal = mass.n(digits=6)
-show_step(r"Integrate over all radii", mass, mass_decimal)
+after_height = integral(mass_contribution, z, 0, 4)
+show_step(r"Integrate across the height", mass_contribution, after_height)
 ```
 
-Both values above are in grams.
+## Step 4: Integrate over the radius and angle
+
+Now add the contributions from every radius and from the full turn around the axis. The resulting value is the cylinder’s total mass.
 
 ```sage
-ANSWERS = [mass]
-FINAL_ANSWER = mass
-show_step(r"Record the exact mass", FINAL_ANSWER)
+after_radius = integral(after_height, r, 0, 4)
+mass = integral(after_radius, theta, 0, 2*pi)
+show_step(r"Integrate over radius and angle", after_radius, mass)
 ```
+
+The figure shows the cylinder’s radial-height cross-section. Look for the shaded region representing all allowed radii and heights, and the label giving the computed mass.
+
+```sage
+cross_section = region_plot((r >= 0) & (r <= 4) & (z >= 0) & (z <= 4), (r, 0, 4), (z, 0, 4), incol='lightblue')
+cross_section += text("$M = " + latex(mass) + r"\ \mathrm{g}$", (2, 2), color='darkred')
+cross_section.axes_labels([r"$r\ (\mathrm{cm})$", r"$z\ (\mathrm{cm})$"])
+cross_section.show()
+```
+
+The shaded rectangle represents the cylinder when described by radius and height. The label marks the total mass found by integrating over that region and around the cylinder.
 
 ## Summary
 
-The mass blank is \(\displaystyle \frac{1280\pi}{3}\,\mathrm{g}\), approximately \(1340.41\,\mathrm{g}\).
+The mass of the cylinder is $\displaystyle M=\frac{1280\pi}{3}\,\mathrm{g}$.
 
 ### What you learned
 
-- You can describe the cylinder using the radial coordinate \(r\).
-- You can calculate a thin shell’s volume using its circumference and thickness.
-- You can find total mass by integrating density times volume over the cylinder.
+- You used $r=\sqrt{x^2+y^2}$ to express distance from the $z$-axis.
+- You used the cylindrical volume factor $r$ in the mass contribution.
+- You integrated over height, radius, and angle to find total mass.
 
 ### Watch out for
 
-Do not treat the cylinder as having one constant density: the density changes with the radius, so each shell must use its own value \(4+r\).
+Remember the extra factor $r$ in the cylindrical volume element. Omitting it would give the wrong mass.
 
-baseline: rejected, verifier execution_error, answers None, error the notebook did not run to the end: TypeError: unsupported operand type(s) for &: 'sage.symbolic.expression.Expression' and 'sage.symbolic.expression.Expression'
+```sage
+ANSWERS = [mass]
+show_step(r"Mass", *ANSWERS)
+```
+
+baseline: rejected, verifier unverifiable, answers None, error the notebook did not run to the end: TypeError: unsupported operand type(s) for &: 'sage.symbolic.expression.Expression' and 'sage.symbolic.expression.Expression'

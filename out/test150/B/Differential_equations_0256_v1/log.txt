@@ -2,106 +2,111 @@
 
 ## What you will learn
 
-- You will be able to sketch a function that repeats at regular intervals.
-- You will be able to set up the Laplace transform of a periodic function using one period.
-- You will be able to use SageMath to evaluate the integral and assemble the transform.
+- You will be able to recognize one repeating interval of a periodic function.
+- You will be able to use one period to set up a Laplace transform.
+- You will be able to use SageMath to evaluate and simplify the resulting integral.
 
-This skill is useful when a signal or process repeats over time, such as a cycle in a machine or a repeating phone alert.
+This skill matters because it lets you handle an endlessly repeating function by working with just one period.
 
 ## The big idea
 
-A store gives the same coupon every three days, but for today's budget you count later coupons at a smaller weight. If the first coupon is worth 10 points and each later one is worth half as much, the total is 10, then 5, then 2.5, and so on.
+A bus follows the same timetable again after three hours. If one trip starts at 8:00, the matching trip starts at 11:00; 8:20 and 11:20 have the same place in the timetable.
 
-- One repeating round = \(f(t+3)=f(t)\).
-- The weight for each later round = \(e^{-3s}\).
+Same timetable repeating every three hours: $f(t+3)=f(t)$.  
+The rule during one timetable cycle: $f(t)=5-4e^{-3t}$ for $0\leq t<3$.
 
-The coupon story explains the repeated-round weighting, but it does not describe the shape of the function within one round.
+The timetable story explains the repetition, not the exponential weighting in a Laplace transform.
 
-## The approach
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Sketch several periods and mark where each repeat begins. | \(f(t+3)=f(t)\) |
-| 2 | Repeated rounds: combine the contributions from all periods. | \(\displaystyle \frac{1}{1-e^{-3s}}\int_0^3 e^{-st}f(t)\,dt\) |
-| 3 | Use the given formula over one period and set its bounds. | \(e^{-st}(5-4e^{-3t}),\quad 0\leq t\leq 3\) |
-| 4 | Evaluate the integral and form the transform. | \(\displaystyle F(s)=\frac{1}{1-e^{-3s}}\int_0^3e^{-st}(5-4e^{-3t})\,dt\) |
+| 1 | Sketch several repeats and mark one full period. | $f(t)=5-4e^{-3t}$ for $0\leq t<3$ |
+| 2 | Same schedule again: use the periodic-function Laplace formula. | $\displaystyle F(s)=\frac{1}{1-e^{-3s}}\int_0^3 e^{-st}f(t)\,dt$ |
+| 3 | Identify the integrand and the limits from one period. | $e^{-st}(5-4e^{-3t})$, with $A=0$ and $B=3$ |
+| 4 | Evaluate the integral and simplify the transform. | $\displaystyle \frac{1}{1-e^{-3s}}\int_0^3 e^{-st}(5-4e^{-3t})\,dt$ |
 
-### Step 1: Sketch several periods
+## Step 1: Sketch several periods
 
-Look for a rising piece in each period and a reset to the starting value at the next period. The marked points show where the repeated pieces begin.
+The red segment marks one full period; the blue segments repeat it. Watch for the reset to the value at $t=0$.
 
 ```sage
 var('t s')
+def show_step(label, *values):
+    display(Math(label))
+    for value in values:
+        display(Math(latex(value)))
+start = QQ(0)
+period = QQ(3)
+finish = start + period
+base = 5 - 4*exp(-3*t)
+show_step(r"\text{One-period endpoints}", start, finish)
+```
+
+```sage
 g = Graphics()
 for k in range(4):
-    g += plot(5 - 4*exp(-3*(t - 3*k)), (t, 3*k, 3*k + QQ(299)/100), plot_points=120, color="navy")
-starts = [(3*k, 1) for k in range(4)]
-g += list_plot(starts, size=35, color="red")
-g += text(r"$f(0)=f(3)=f(6)=f(9)=1$", (0.3, 1.5), color="red")
+    color = 'crimson' if k == 0 else 'steelblue'
+    g += plot(5 - 4*exp(-3*(t - 3*k)), (t, 3*k, 3*(k + 1)), color=color, thickness=2)
+g += point([(3*k, 1) for k in range(5)], color='black', size=25)
+g += text(r"$\text{one period }[0,3)$", (1.5, 5.55), color='crimson')
+g.set_axes_range(xmin=0, xmax=12, ymin=0, ymax=6)
 g.axes_labels([r"$t$", r"$f(t)$"])
-g.show(xmin=0, xmax=12, ymin=0, ymax=5.5)
+g.show()
 ```
 
-Each piece rises during its period, then the function resets to its starting value and repeats.
+At each multiple of $3$, the function returns to $1$. The red segment is the one-period interval used in the transform.
 
-### Step 2: Account for all repeated periods
+## Step 2: Set up the periodic-function formula
 
-Each period after the first is shifted three time units later, so its Laplace contribution is multiplied by \(e^{-3s}\). Adding the contributions gives a geometric series, whose multiplier is \(\frac{1}{1-e^{-3s}}\) for \(s>0\).
+Each repeated period contributes another copy of the one-period integral, weighted by the elapsed time. These repeated contributions give the factor $\frac{1}{1-e^{-3s}}$.
 
 ```sage
-q = exp(-3*s)
-period_factor = 1/(1 - q)
-show_step(r"Period discount and total multiplier", q, period_factor)
+kernel = exp(-s*t)*base
+periodic_multiplier = 1/(1 - exp(-3*s))
+one_period = integral(kernel, t, start, finish, hold=True)
+show_step(r"\text{Periodic-transform setup}", periodic_multiplier, one_period)
 ```
 
-### Step 3: Set up the one-period integral
+## Step 3: Read off the integrand and limits
 
-Over the first period, use the given formula for the function and multiply it by the Laplace weight \(e^{-st}\). The interval for this integral runs from \(0\) to \(3\).
+The integral uses the function from one period, multiplied by the Laplace weight $e^{-st}$. Its limits are the start and end of that period.
 
 ```sage
-period_kernel = exp(-s*t)*(5 - 4*exp(-3*t))
-lower = 0
-upper = 3
-show_step(r"One-period integrand and bounds", period_kernel, lower, upper)
+show_step(r"\text{Integrand and limits}", kernel, start, finish)
 ```
 
-### Step 4: Evaluate the integral and assemble the transform
+## Step 4: Evaluate and simplify
 
-Sage evaluates the integral over one period. Multiplying that result by the repeated-period factor gives the Laplace transform.
-
-```sage
-period_integral = integral(period_kernel, t, lower, upper)
-F = (period_factor*period_integral).simplify_full()
-show_step(r"One-period integral and transform", period_integral, F)
-```
+SageMath evaluates the one-period integral and simplifies the result after applying the periodic multiplier. The Laplace transform is understood for $\operatorname{Re}(s)>0$.
 
 ```sage
-ANSWERS = [period_factor, period_kernel, lower, upper, F]
-show_step(r"Answer list in blank order", ANSWERS)
+integral_value = integral(kernel, t, start, finish)
+transform = (periodic_multiplier*integral_value).simplify_full()
+show_step(r"\text{One-period integral and simplified transform}", integral_value, transform)
 ```
 
 ## Summary
 
-For \(s>0\), the graph repeats every \(3\) time units. The transform is
-
-\[
+The graph repeats the red one-period segment every $3$ units, with each reset taking the function back to $1$. The limits and integrand are $A=0$, $B=3$, and $e^{-st}(5-4e^{-3t})$. The completed transform is
+$$
 F(s)=\frac{1}{1-e^{-3s}}\int_0^3 e^{-st}(5-4e^{-3t})\,dt
-=\frac{1}{1-e^{-3s}}
-\left(
-\frac{5(1-e^{-3s})}{s}
--\frac{4(1-e^{-3(s+3)})}{s+3}
-\right).
-\]
+=\frac{5}{s}-\frac{4(1-e^{-3s-9})}{(s+3)(1-e^{-3s})}.
+$$
 
 ### What you learned
 
-- A periodic graph can be sketched by repeating one period and marking the reset points.
-- The contributions from later periods combine through the factor \(\frac{1}{1-e^{-3s}}\).
-- The integral for the transform uses just one period, from \(0\) to \(3\).
-- SageMath can evaluate that integral and assemble the final transform.
+- You will be able to identify one period of a repeating function.
+- You will be able to set up its Laplace transform using one-period data.
+- You will be able to evaluate and simplify that transform in SageMath.
 
 ### Watch out for
 
-Do not stop after integrating over one period: the factor \(\frac{1}{1-e^{-3s}}\) accounts for all the later repeats.
+- Do not integrate over several periods and then apply the periodic multiplier: the integral in the formula covers exactly one period.
+
+```sage
+ANSWERS = [periodic_multiplier, kernel, start, finish, transform]
+show_step(r"\text{Five answers, in order}", *ANSWERS)
+```
 
 baseline: rejected, verifier unverifiable, answers None, error the notebook did not run to the end: ValueError: Computation failed since Maxima requested additional constraints; using the 'assume' command before evaluation *may* help (example of legal syntax is 'assume(s/3-1>0)', see `assume?` for more details)

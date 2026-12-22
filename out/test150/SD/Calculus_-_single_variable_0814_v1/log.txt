@@ -1,122 +1,132 @@
-# Finding Probabilities from an Exponential Density
+# Probabilities from an Exponential Call-Duration Model
 
 ## What you will learn
 
-- You will be able to interpret probability as area under a density curve.
-- You will be able to use SageMath to calculate interval, lower-tail, and upper-tail probabilities.
-- You will be able to build a cumulative distribution function from a density.
+- You will be able to interpret probabilities from a density function.
+- You will be able to find probabilities for intervals and tails, then convert them to percentages.
+- You will be able to build a cumulative distribution function.
 
-These skills help turn a density model into answers about how often events occur.
+These skills are useful whenever you want to describe how often a measured quantity falls within a range, such as call durations or waiting times.
 
 ## The big idea
 
-When you check your phone’s call log, some calls are short and some are long. You might want to know how many calls fell within a particular stretch of time. If 18 out of 100 calls fell in that stretch, that is 18 calls out of every 100.
+Imagine a company sorting call slips into trays by call length. The slips in a tray for calls lasting from 2 to 3 minutes make up one share of all the slips. If 18 of 100 slips are in a tray, that share is 18%.
 
-A stretch from 2 to 3 minutes = the area under \(p(x)=0.7e^{-0.7x}\) from \(x=2\) to \(x=3\).  
-Calls lasting up to \(t\) minutes = the accumulated area \(P(t)\).
+Slips for calls lasting from 2 to 3 minutes correspond to the area under \(p(x)=0.7e^{-0.7x}\) from \(x=2\) to \(x=3\). The share of slips for calls lasting 2 minutes or less corresponds to the area from \(x=0\) to \(x=2\).
 
-This story does not explain why the company’s data is well-approximated by this particular density.
+This story explains what probability means here, but it does not show how to calculate the areas.
 
 ## The approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Calls in one stretch: find the probability between 2 and 3 minutes. | \(\displaystyle \int_2^3 p(x)\,\mathrm{d}x\) |
-| 2 | Find the probability of a call lasting 2 minutes or less. | \(\displaystyle \int_0^2 p(x)\,\mathrm{d}x\) |
-| 3 | Find the probability of a call lasting at least 5 minutes. | \(\displaystyle \int_5^\infty p(x)\,\mathrm{d}x\) |
-| 4 | Accumulate the density to get the cumulative distribution function. | \(\displaystyle P(t)=\int_0^t p(x)\,\mathrm{d}x\) for \(t\geq 0\) |
+| 1 | Check the model and the valid call durations. | \(p(x)=0.7e^{-0.7x}\), \(x\geq 0\) |
+| 2 | How many slips are in this duration range? Find the probability for the interval, then convert it to a percentage. | \(\displaystyle 100\int_2^3 p(x)\,dx\) |
+| 3 | Find the probabilities for the lower and upper tails, then convert them to percentages. | \(\displaystyle 100\int_0^2 p(x)\,dx,\quad 100\int_5^\infty p(x)\,dx\) |
+| 4 | Accumulate the probability up to \(t\), accounting for the fact that durations cannot be negative. | \(\displaystyle P(t)=\int_0^t p(x)\,dx\quad(t\geq 0)\) |
 
-## Step 1: Set up the density
+## Step 1: Check the density model
 
-We define the duration variable and the density in SageMath. The density describes how probability is distributed across call durations.
+Call durations cannot be negative, so the density applies for \(x\geq 0\). We also check that the total area under the density is \(1\), as required for a probability model.
 
 ```sage
-var('x t')
-p = QQ(7)/10 * exp(-QQ(7)/10*x)
-show_step(r"Call-duration density", p)
+var('x t y')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(value if isinstance(value, str) else latex(value)))
+show_step(r"\text{Symbols ready}", x, t, y)
 ```
 
-## Step 2: Find the percentage from 2 to 3 minutes
+```sage
+p = QQ(7)/10 * exp(-QQ(7)/10*x)
+total_probability = integral(p, x, 0, infinity)
+show_step(r"\text{Density and total probability}", p, total_probability)
+```
 
-The probability is the area under the density between the two durations. Multiplying by \(100\) converts that probability to a percentage.
+The total probability is \(1\), so the density is properly normalized.
+
+## Step 2: Find the percentage of calls lasting between 2 and 3 minutes
+
+The probability for this interval is the area under the density from \(2\) to \(3\). Multiply that probability by \(100\) to express it as a percentage.
 
 ```sage
 prob_23 = integral(p, x, 2, 3)
-pct_23 = 100 * prob_23
-show_step(r"Exact percentage, then decimal percentage", pct_23, n(pct_23, digits=6))
+percent_23 = 100 * prob_23
+percent_23_decimal = N(percent_23, digits=6)
+show_step(r"\text{Part (a): interval probability and percentage}", prob_23, percent_23, percent_23_decimal)
 ```
 
-The first figure shows the density curve and highlights the region for calls lasting from 2 to 3 minutes. The highlighted area is the probability used in part (a).
+The shaded area in the figure is the interval probability. Its label gives the corresponding percentage.
 
 ```sage
-g = plot(p, (x, 0, 10), color='black', legend_label=r"$p(x)$")
-g += plot(p, (x, 2, 3), fill='axis', fillcolor='orange', fillalpha=0.45, legend_label=r"$2\leq x\leq3$")
+shade = region_plot([y >= 0, y <= p, x >= 2, x <= 3], (x, 0, 8), (y, 0, QQ(7)/10), incol="lightblue", plot_points=100)
+g = shade + plot(p, (x, 0, 8), color="navy")
+g += line([(2, 0), (2, p.subs(x=2))], color="black")
+g += line([(3, 0), (3, p.subs(x=3))], color="black")
+interval_label = r"$P(2\leq X\leq3)=" + latex(N(percent_23, digits=4)) + r"\%$"
+g += text(interval_label, (QQ(5)/2, QQ(1)/5), color="navy")
 g.axes_labels([r"$x$ (minutes)", r"$p(x)$"])
 g.show()
 ```
 
-## Step 3: Find the percentage lasting 2 minutes or less
+Look for the shaded region between \(x=2\) and \(x=3\). It shows the probability for calls in that duration range.
 
-A call duration cannot be negative, so add the density from 0 to 2 minutes. Convert the resulting probability to a percentage.
+## Step 3: Find the two tail percentages
 
-```sage
-prob_2 = integral(p, x, 0, 2)
-pct_2 = 100 * prob_2
-show_step(r"Exact percentage, then decimal percentage", pct_2, n(pct_2, digits=6))
-```
-
-## Step 4: Find the percentage lasting 5 minutes or more
-
-For this upper tail, add the density from 5 minutes onward. The upper limit is infinity because the model allows arbitrarily long calls.
+For calls lasting 2 minutes or less, integrate from \(0\) to \(2\). For calls lasting 5 minutes or more, integrate from \(5\) to infinity.
 
 ```sage
-prob_5 = integral(p, x, 5, oo)
-pct_5 = 100 * prob_5
-show_step(r"Exact percentage, then decimal percentage", pct_5, n(pct_5, digits=6))
+prob_le2 = integral(p, x, 0, 2)
+percent_le2 = 100 * prob_le2
+percent_le2_decimal = N(percent_le2, digits=6)
+show_step(r"\text{Part (b): probability and percentage}", prob_le2, percent_le2, percent_le2_decimal)
 ```
-
-## Step 5: Build the cumulative distribution function
-
-For \(t\geq 0\), the cumulative distribution is the area from 0 to \(t\). For \(t<0\), a call cannot have that duration, so the cumulative probability is 0.
 
 ```sage
-cdf_integral = integral(p, x, 0, t)
-cdf_nonnegative = cdf_integral.simplify_full()
-show_step(r"Integral for $t\geq0$, then simplified formula", cdf_integral, cdf_nonnegative)
+prob_ge5 = integral(p, x, 5, infinity)
+percent_ge5 = 100 * prob_ge5
+percent_ge5_decimal = N(percent_ge5, digits=6)
+show_step(r"\text{Part (c): probability and percentage}", prob_ge5, percent_ge5, percent_ge5_decimal)
 ```
 
-The expression below combines the two cases into one SageMath expression: it is zero for negative \(t\), and equals the accumulated density for nonnegative \(t\).
+## Step 4: Find the cumulative distribution function
+
+For \(t\geq 0\), the cumulative distribution function adds up the probability from duration \(0\) through duration \(t\). For \(t<0\), the cumulative probability is \(0\), because a call cannot have a negative duration.
 
 ```sage
-P = max(0, cdf_nonnegative)
-show_step(r"Cumulative distribution function", P)
+cdf_positive = integral(p, x, 0, t)
+show_step(r"\text{Part (d): integrate from }0\text{ to }t", cdf_positive)
 ```
+
+Thus the cumulative distribution function is
+\[
+P(t)=
+\begin{cases}
+0, & t<0,\\
+1-e^{-0.7t}, & t\geq 0.
+\end{cases}
+\]
 
 ## Summary
 
-The percentages are shown exactly and as decimal percentages. For the cumulative distribution, the piecewise form makes the duration restriction explicit.
-
-- **(a)** \(\displaystyle 100\bigl(e^{-1.4}-e^{-2.1}\bigr)\approx 11.9213\%\)
-- **(b)** \(\displaystyle 100\bigl(1-e^{-1.4}\bigr)\approx 75.3422\%\)
-- **(c)** \(\displaystyle 100e^{-3.5}\approx 3.01974\%\)
-- **(d)** \(\displaystyle P(t)=\begin{cases}0,&t<0,\\1-e^{-0.7t},&t\geq0.\end{cases}\)
+The answers, in order, are the percentages for parts (a), (b), and (c), followed by the cumulative distribution function for part (d).
 
 ### What you learned
 
-- You will be able to interpret an area under a density as a probability.
-- You will be able to calculate interval probabilities with definite integrals in SageMath.
-- You will be able to convert probabilities to percentages.
-- You will be able to construct a cumulative distribution function.
+- You will be able to interpret a density’s area as a probability.
+- You will be able to turn interval probabilities into percentages.
+- You will be able to calculate probabilities for lower and upper tails.
+- You will be able to write a cumulative distribution function with its valid ranges.
 
 ### Watch out for
 
-The upper-tail probability is the area **after** 5 minutes, not the area from 0 to 5 minutes. Also, include the \(t<0\) case when writing the full cumulative distribution function.
+For a duration of at least 5 minutes, use the area to the right of \(5\), from \(5\) to infinity—not the area from \(0\) to \(5\).
 
 ```sage
-cdf_answer = piecewise([((-oo, 0), 0), ((0, oo), cdf_nonnegative)])
-ANSWERS = [pct_23, pct_2, pct_5, cdf_answer]
-FINAL_ANSWER = cdf_nonnegative
-show_step(r"Collected answers", pct_23, pct_2, pct_5, cdf_answer)
+cdf_latex = r"\begin{cases}0,&t<0,\\ " + latex(cdf_positive) + r",&t\geq 0.\end{cases}"
+ANSWERS = [percent_23_decimal, percent_le2_decimal, percent_ge5_decimal, cdf_latex]
+show_step(r"\text{Final answers: (a), (b), (c), (d)}", *ANSWERS)
 ```
 
-repair: accepted, verifier unverifiable, answers ['100*e^(-7/5) - 100*e^(-21/10)', '-100*e^(-7/5) + 100', '100*e^(-7/2)', 'piecewise(t|-->0 on (-oo, 0), t|-->(e^(7/10*t) - 1)*e^(-7/10*t) on (0, +oo); t)'], error None
+repair: accepted, verifier unverifiable, answers ['12.4141', '75.3403', '3.01974', '\\begin{cases}0,&t<0,\\\\ -e^{\\left(-\\frac{7}{10} \\, t\\right)} + 1 ,&t\\geq 0.\\end{cases}'], error None

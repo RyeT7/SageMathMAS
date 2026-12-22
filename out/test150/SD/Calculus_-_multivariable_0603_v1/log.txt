@@ -1,95 +1,95 @@
-# Finding Flux Through an Upper Hemisphere
+# Computing Flux Through a Hemisphere with SageMath
 
 ## What you will learn
 
-- You will be able to use the divergence theorem to find flux through a surface.
-- You will be able to check whether an added flat face contributes any flux.
-- You will be able to use SageMath to compute and display the result.
+- You will be able to use the divergence theorem to turn a surface-flux calculation into a volume integral.
+- You will be able to set up a volume integral in spherical coordinates.
+- You will be able to check how an added flat disk affects the flux.
 
-This skill is useful when a surface is part of a closed shape: a volume calculation can be simpler than adding up flow across the curved surface directly.
+This skill matters because a suitable volume integral can be easier to compute than a direct surface integral.
 
 ## The big idea
 
-Imagine water flowing out through the walls of a sealed tub while a small source adds water inside. The amount flowing out matches the amount added inside. If a source adds $3$ liters per minute in each of $2$ cubic meters, then $6$ liters per minute flow out.
+Imagine air being made inside a sealed tent and escaping through its fabric. If the same amount is made in each cubic meter, a tent with twice the space sends out twice as much air. For example, 3 liters a minute from each of 2 cubic meters means 6 liters a minute altogether.
 
-Water flowing out of a closed boundary = $\displaystyle \iint_{\partial V}\vec{F}\cdot\vec{n}\,dS = \iiint_V \nabla\cdot\vec{F}\,dV$  
-The curved hemisphere and its flat base together form the closed boundary; on the base, $4z\vec{k}=\vec{0}$ because $z=0$.  
-The story explains the total flow across a closed boundary, not how to calculate the hemisphere’s volume.
+Air made per unit volume corresponds to $\nabla\cdot\vec{F}=4$; air escaping through a closed boundary corresponds to the flux $\iint_{\partial V}\vec{F}\cdot\vec{n}\,dS$.  
+The hemisphere together with its base disk forms the closed boundary of the upper half-ball.  
+The story does not cover why the base disk contributes no flux; we check that separately.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Complete the closed shape and check the base. | $\Phi_{\text{hemisphere}}=\Phi_{\text{closed}}-\Phi_{\text{base}}$ |
-| 2 | Find the flow added per unit volume. | $\nabla\cdot(4z\vec{k})$ |
-| 3 | Multiply that rate by the half-ball volume. | $\Phi_{\text{closed}}=(\nabla\cdot\vec{F})\operatorname{Vol}(V)$ |
+| 1 | Count what is made inside. Add the base disk to close the surface. | $\displaystyle \iint_{\partial V}\vec{F}\cdot\vec{n}\,dS=\iiint_V\nabla\cdot\vec{F}\,dV$ |
+| 2 | Compute the flux across the closed boundary using a volume integral. | $\displaystyle \iiint_V(\nabla\cdot\vec{F})\,dV$ over $x^2+y^2+z^2\le 36,\ z\ge 0$ |
+| 3 | Remove the base disk’s flux to get the flux through the curved hemisphere. | $\displaystyle \Phi_S=\Phi_{\partial V}-\Phi_{\text{disk}}$ |
 
-## Step 1: Check the flat base
+## Step 1: Find the divergence
 
-Add the disk at $z=0$ to close the hemisphere. The field is zero there, so the base contributes no flux.
+The divergence measures the field’s net outward flow per unit volume. We calculate it by differentiating the components of the vector field.
 
 ```sage
-var('x y z')
-field = vector([0, 0, 4*z])
-base_field = vector([entry.subs(z=0) for entry in field])
-base_normal = vector([0, 0, -1])
-base_flux = base_field.dot_product(base_normal)
-show_step(r"Field on the base and its flux", field, base_field, base_flux)
+var('x y z r phi theta t')
+F = vector([0, 0, 4*z])
+divF = diff(F[0], x) + diff(F[1], y) + diff(F[2], z)
+show_step(r"\text{Divergence of the field}", divF)
 ```
 
-## Step 2: Find the divergence
+## Step 2: Integrate over the upper half-ball
 
-The divergence measures the field’s outward flow per unit volume. Here it is constant throughout the half-ball.
+Use spherical coordinates, where $r$ runs from $0$ to $6$, $\phi$ from $0$ to $\pi/2$, and $\theta$ from $0$ to $2\pi$. The volume element includes the factor $r^2\sin(\phi)$.
 
 ```sage
-divergence = diff(field[0], x) + diff(field[1], y) + diff(field[2], z)
-show_step(r"Divergence of the field", divergence)
+integrand = divF*r^2*sin(phi)
+radial = integral(integrand, r, 0, 6)
+polar = integral(radial, phi, 0, pi/2)
+closed_flux = integral(polar, theta, 0, 2*pi)
+show_step(r"\text{Spherical-coordinate integral, evaluated in order}", integrand, radial, polar, closed_flux)
 ```
 
-## Step 3: Use the half-ball volume
+## Step 3: Check the base disk
 
-The closed shape is half of a ball of radius $6$. Multiply its volume by the divergence, then subtract the base flux found in Step 1.
+The base disk lies in the plane $z=0$, where the field vanishes. Its flux is therefore zero, so the closed-boundary flux is also the curved-hemisphere flux.
 
 ```sage
-ball_volume = QQ(4)/3*pi*6^3
-hemisphere_volume = ball_volume/2
-closed_flux = divergence*hemisphere_volume
-hemisphere_flux = closed_flux - base_flux
-show_step(r"Ball volume, half-ball volume, and hemisphere flux", ball_volume, hemisphere_volume, hemisphere_flux)
+base_density = (-4*z).subs(z=0)
+base_area = pi*6^2
+base_flux = base_density*base_area
+curved_flux = closed_flux - base_flux
+show_step(r"\text{Base-disk check and curved-surface flux}", base_density, base_area, base_flux, curved_flux)
 ```
 
-The figure shows a cross-section through the hemisphere, with the field’s direction and the computed flux marked. Look for the curved upper boundary and the arrows pointing upward.
+Before the figure, look for the upper semicircle representing the curved hemisphere, its base, and the flux label. The figure shows the surface and the computed flux through its curved part.
 
 ```sage
-var('u')
-cross_section = region_plot([x^2 + z^2 <= 36, z >= 0], (x, -6, 6), (z, 0, 6), incol='lightblue', alpha=0.3)
-curved_edge = parametric_plot((6*cos(u), 6*sin(u)), (u, 0, pi), color='navy', thickness=3)
-arrows = plot_vector_field((0, 4*z), (x, -6, 6), (z, 0, 6), plot_points=7, color='darkgreen')
-g = cross_section + curved_edge + arrows + text(r"$\Phi="+latex(hemisphere_flux)+r"$", (0, 5.1), fontsize=14)
+arc = parametric_plot((6*cos(t), 6*sin(t)), (t, 0, pi), color="navy", thickness=4)
+diameter = line([(-6, 0), (6, 0)], color="gray", linestyle="--")
+g = arc + diameter + text(r"$S$", (0, 5.4), color="navy") + text(r"$\Phi = " + latex(curved_flux) + r"$", (0, 7), color="darkred")
 g.axes_labels([r"$x$", r"$z$"])
-g.show()
+g.show(aspect_ratio=1, xmin=-7, xmax=7, ymin=-1, ymax=8)
 ```
 
-The marked value is the outward flux through the curved hemisphere. The flat base adds nothing because the field vanishes there.
+## Final answer
+
+The blank asks for the flux through the curved upper hemisphere.
+
+```sage
+ANSWERS = [curved_flux]
+show_step(r"\text{Flux through the upper hemisphere}", ANSWERS[0])
+```
 
 ## Summary
 
-The outward flux through the upper hemisphere is $\boxed{576\pi}$.
+The flux through the upper hemisphere is $\boxed{576\pi}$.
 
 ### What you learned
 
-- You can close an open surface with an extra face and account for that face’s flux.
-- The divergence theorem turns total flux across a closed boundary into a volume integral.
-- A constant divergence makes the volume calculation especially direct.
+- The divergence theorem relates flux through a closed boundary to a volume integral.
+- Spherical coordinates make the upper half-ball integral straightforward to set up.
+- Adding the base disk lets us use the divergence theorem; checking its flux then gives the curved-surface flux.
 
 ### Watch out for
 
-The divergence theorem gives flux across the **entire closed boundary**. Check the added face’s flux before treating that total as the flux through the original surface.
+The divergence theorem applies to a **closed** surface. For an open hemisphere, first add the base disk, then account for the disk’s flux.
 
-```sage
-ANSWERS = [hemisphere_flux]
-FINAL_ANSWER = hemisphere_flux
-show_step(r"Final answer", FINAL_ANSWER)
-```
-
-repair: accepted, verifier verified, answers ['576*pi'], error None
+repair: accepted, verifier unverifiable, answers ['576*pi'], error None

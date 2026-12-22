@@ -1,113 +1,109 @@
-# Balancing a Chemical Equation with a Matrix
+# Balancing a Chemical Equation with SageMath
 
 ## What you will learn
 
-- You will be able to represent atom conservation with a matrix.
-- You will be able to find coefficient ratios using a matrix nullspace.
-- You will be able to turn those ratios into the smallest whole-number coefficients.
+- You will be able to turn atom counts into balance equations.
+- You will be able to use SageMath to find coefficient relationships.
+- You will be able to choose the smallest whole-number coefficients.
 
-Balancing equations is useful because it keeps track of what is conserved in a chemical reaction.
+Keeping track of conserved quantities is useful in chemistry and in many other settings where something is rearranged but not lost.
 
 ## The big idea
 
-At lunch, moving apple slices between plates does not make any disappear. If there are 5 apple slices before the move, there are still 5 afterward.
+When you sort a jar of colored beads into new bags, the beads may be grouped differently, but the number of each color stays the same. If there are $6$ blue beads before sorting, there must still be $6$ blue beads afterward.
 
-- Apple slices staying the same = atoms of $\mathrm{K}$ staying the same: $a\,\mathrm{KO}_4$ contributes $a$ atoms of $\mathrm{K}$, while $c\,\mathrm{K}_2\mathrm{C}_4\mathrm{O}_2$ contributes $2c$ atoms of $\mathrm{K}$.
-- This picture explains why atom counts must match, but not how to find the smallest whole-number coefficients.
+Beads of the same color before and after sorting = the same element count on each side; for potassium, this gives $a=2c$.
 
-## The approach
+The bead story explains why element counts must match; it does not tell us the coefficient values.
+
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Atoms stay put: write one balance condition for each element. | $\begin{bmatrix}1&0&-2&0\\0&1&-4&0\\4&4&-2&-4\end{bmatrix}\begin{bmatrix}a\\b\\c\\d\end{bmatrix}=\begin{bmatrix}0\\0\\0\end{bmatrix}$ |
-| 2 | Find coefficient ratios that satisfy all the conditions. | Find a basis for the nullspace of the atom-balance matrix. |
-| 3 | Clear any fractions and remove a shared factor. | Convert the ratio vector to primitive integers. |
-| 4 | Check the atom counts and report the coefficients. | Verify the matrix product is zero. |
+| 1 | Same count on both sides: write one equation for each element. | $a=2c,\quad b=4c,\quad 4a+4b=2c+4d$ |
+| 2 | Solve the potassium and carbon equations for their coefficients. | $a=2c,\quad b=4c$ |
+| 3 | Substitute those relationships into the oxygen equation and isolate its coefficient. | $4a+4b=2c+4d$ |
+| 4 | Choose the smallest integer scale and check that the coefficients share no common factor. | $\gcd(a,b,c,d)=1$ |
 
-First, define coefficient variables and a helper that displays results as rendered mathematics.
+## Step 1: Write the atom-count equations
 
-```sage
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-a, b, c, d = var('a b c d')
-show_step(r"Coefficient variables", a, b, c, d)
-```
-
-## Step 1: Write the atom-balance conditions
-
-Use one column for each coefficient in the equation, in order. Product-side atom counts get negative signs, so a zero result means the counts match.
+Let $a,b,c,d$ be the coefficients from left to right. Matching each element’s count on the two sides gives three equations.
 
 ```sage
-atoms = matrix(QQ, [[1, 0, -2, 0], [0, 1, -4, 0], [4, 4, -2, -4]])
-coeff_vector = vector([a, b, c, d])
-show_step(r"Atom-balance matrix and conditions", atoms, atoms * coeff_vector)
+var('a b c d')
+balance_eqs = [a == 2*c, b == 4*c, 4*a + 4*b == 2*c + 4*d]
+show_step(r"Match the counts of potassium, carbon, and oxygen", *balance_eqs)
 ```
 
-## Step 2: Find the coefficient ratios
+## Step 2: Express the potassium and carbon coefficients
 
-The nullspace contains the coefficient vectors that make every atom-balance condition equal zero. Its basis gives the ratios we need.
+The first two equations already give the potassium and carbon coefficients in terms of $c$.
 
 ```sage
-basis = atoms.right_kernel().basis()
-show_step(r"Coefficient ratio from the nullspace", basis[0])
+k_lines = isolate(balance_eqs[0], a)
+c_lines = isolate(balance_eqs[1], b)
+a_expr = k_lines[-1].rhs()
+b_expr = c_lines[-1].rhs()
+show_step(r"Isolate the potassium and carbon coefficients", *k_lines, *c_lines)
 ```
 
-## Step 3: Make the ratios the smallest whole numbers
+## Step 3: Use the oxygen equation
 
-Clear any denominators, then divide by the greatest common factor. This gives whole-number coefficients that do not all share a factor.
+Substitute those expressions into the oxygen equation, then isolate $d$. This determines how the oxygen coefficient depends on $c$.
 
 ```sage
-v = basis[0]
-denominator = lcm([q.denominator() for q in v])
-whole = vector(ZZ, [ZZ(denominator * q) for q in v])
-common = gcd(list(whole))
-coeffs = vector(ZZ, [n // common for n in whole])
-if coeffs[0] < 0:
-    coeffs = -coeffs
-show_step(r"Clear denominators and remove the common factor", whole, coeffs, gcd(list(coeffs)))
+oxygen_sub = balance_eqs[2].subs({a: a_expr, b: b_expr})
+d_lines = isolate(oxygen_sub, d)
+d_expr = d_lines[-1].rhs()
+show_step(r"Substitute into the oxygen equation", oxygen_sub, *d_lines)
 ```
 
-## Step 4: Verify and read the balanced equation
+## Step 4: Choose the smallest whole-number coefficients
 
-A zero vector confirms that every element has the same count on both sides. In the figure, the bold coefficients mark the balanced equation.
+The coefficient of $c$ in $d$ determines the smallest positive integer choice of $c$ that makes $d$ an integer. Then we check the common factor of the resulting coefficients.
 
 ```sage
-show_step(r"Atom-count check", atoms * coeffs)
+c_min = denominator(d_expr.coefficient(c))
+coeffs = [a_expr.subs(c=c_min), b_expr.subs(c=c_min), c_min, d_expr.subs(c=c_min)]
+common_factor = gcd(coeffs[0], gcd(coeffs[1], gcd(coeffs[2], coeffs[3])))
+show_step(r"Choose the smallest integer scale", d_expr, c_min)
+show_step(r"Check the lowest-terms coefficients", coeffs, common_factor)
 ```
 
-The figure displays the equation with the balanced coefficients marked in bold.
+The next figure compares the number of each element on the left and right for these coefficients. Look for the two markers at each element lining up horizontally; that shows the counts match.
 
 ```sage
-eq = r"$\mathbf{%s}\,\mathrm{KO}_4+\mathbf{%s}\,\mathrm{CO}_4\rightarrow\mathbf{%s}\,\mathrm{K}_2\mathrm{C}_4\mathrm{O}_2+\mathbf{%s}\,\mathrm{O}_4$" % tuple(latex(q) for q in coeffs)
-g = text(eq, (0, 0), fontsize=14)
-g.axes_labels([r"$\mathrm{Equation}$", r"$\mathrm{Balanced\ form}$"])
-g.set_axes_range(-1, 1, -1, 1)
-g.show(figsize=[10, 2])
+left_counts = [coeffs[0], coeffs[1], 4*coeffs[0] + 4*coeffs[1]]
+right_counts = [2*coeffs[2], 4*coeffs[2], 2*coeffs[2] + 4*coeffs[3]]
+g = list_plot([(1, left_counts[0]), (2, left_counts[1]), (3, left_counts[2])], marker='o', legend_label=r"$\mathrm{Left}$")
+g += list_plot([(1.08, right_counts[0]), (2.08, right_counts[1]), (3.08, right_counts[2])], marker='s', legend_label=r"$\mathrm{Right}$")
+g += text(r"$\mathrm{K}$", (1.04, -3)) + text(r"$\mathrm{C}$", (2.04, -3)) + text(r"$\mathrm{O}$", (3.04, -3))
+g += text(r"$\mathrm{Lowest\text{-}terms\ balance}$", (1.5, max(left_counts) + 5), fontsize=9)
+g.axes_labels([r"$\mathrm{Element}$", r"$\mathrm{Atom\ count}$"])
+g.set_axes_range(xmin=0.5, xmax=3.5, ymin=-6, ymax=max(left_counts) + 10)
+g.show()
 ```
 
-Here are the four coefficients in the order of the blanks.
-
-```sage
-ANSWERS = [coeffs[0], coeffs[1], coeffs[2], coeffs[3]]
-show_step(r"Coefficients in blank order", *ANSWERS)
-```
+The markers line up for potassium, carbon, and oxygen, so each element has the same count on both sides. The label marks the coefficient choice used for this check.
 
 ## Summary
 
-The coefficients are $4$, $8$, $2$, and $11$, respectively, so the balanced equation is
-$$4\,\mathrm{KO}_4+8\,\mathrm{CO}_4\longrightarrow 2\,\mathrm{K}_2\mathrm{C}_4\mathrm{O}_2+11\,\mathrm{O}_4.$$
+The coefficients, in order, are $4$, $8$, $2$, and $11$. They balance the equation, and their greatest common divisor is $1$.
 
 ### What you learned
 
-- You will be able to represent atom conservation with a matrix.
-- You will be able to use a matrix nullspace to find coefficient ratios.
-- You will be able to convert ratios into the smallest whole-number coefficients.
-- You will be able to check a balanced equation using atom counts.
+- You will be able to translate atom counts into equations.
+- You will be able to solve coefficient relationships using SageMath.
+- You will be able to select whole-number coefficients in lowest terms.
 
 ### Watch out for
 
-Do not stop at whole-number coefficients if they still share a common factor. Reduce them so the coefficients are in lowest terms.
+Do not stop as soon as the atom counts match: if all coefficients share a common factor, divide them by that factor to give the answer in lowest terms.
 
-baseline: accepted, verifier unverifiable, answers ['4', '8', '2', '11'], error None
+```sage
+ANSWERS = coeffs
+FINAL_ANSWER = coeffs
+show_step(r"Answers in blank order", ANSWERS, FINAL_ANSWER)
+```
+
+baseline: rejected, verifier format_error, answers ['4', '8', '2', '11'], error None

@@ -1,105 +1,107 @@
-# Work from Hauling an Anchor and Chain
+# Work Required to Haul an Anchor and Chain
 
 ## What you will learn
 
-- You will be able to describe how the pulling force changes as a chain is hauled up.
-- You will be able to represent work as the area under a force-versus-distance graph.
-- You will be able to calculate and combine work contributions in SageMath.
+- You will be able to model the work needed to lift a chain whose pieces travel different distances.
+- You will be able to calculate the work needed to lift a fixed load and combine the two amounts of work.
+- You will be able to interpret work as the area under a force-versus-distance graph.
 
-This method is useful whenever a force changes over the distance something is moved.
+This skill is useful whenever a load changes as it is moved, such as lifting a chain, rope, or cable.
 
 ## The big idea
 
-Imagine pulling a rope up from a well: at first, lots of rope hangs down, and later, less hangs down, so the pull becomes lighter. If each foot of rope weighs $2$ lb and $3$ ft hangs down, the rope weighs $6$ lb; after lifting $1$ ft, the remaining $2$ ft weigh $4$ lb.
+On a crowded elevator, people who get on lower down ride farther before reaching the lobby. Someone who gets on five floors below travels five floors; someone who gets on two floors below travels two. A chain piece deeper underwater must likewise be hauled farther than a piece nearer the surface.
 
-- Hanging chain length = $40-x$ ft, where $x$ is the distance hauled.
-- Chain’s pulling force = $4(40-x)$ lb.
-- This story describes the chain’s changing weight, not the anchor’s separate weight.
+A piece at depth $y$ travels $y\,\mathrm{ft}$ as it is hauled to the surface. The full chain extends from depth $0\,\mathrm{ft}$ to depth $40\,\mathrm{ft}$.
+
+This idea accounts for the chain’s changing lift distance, but not the anchor’s fixed weight.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Choose $x$ as the distance hauled and express the force. | $0\leq x\leq 40,\quad F(x)=115+4(40-x)$ |
-| 2 | As the rope comes up, less chain hangs down, so the force changes. | $F(x)=115+4(40-x)$ |
-| 3 | Find the area under the force curve to get the work. | $W=\displaystyle\int_0^{40}F(x)\,\mathrm{d}x$ |
+| 1 | Different depths, different lift distances: model the chain’s work. | $\displaystyle \int_0^{40}4y\,dy$ |
+| 2 | Evaluate the chain’s total work. | $\displaystyle \int_0^{40}4y\,dy$ |
+| 3 | Calculate the work for the anchor, which travels the full distance. | $\displaystyle 115\cdot 40$ |
+| 4 | Add the chain’s and anchor’s work. | $\displaystyle W=W_{\text{chain}}+W_{\text{anchor}}$ |
 
-First, we set up a small display helper for showing SageMath results as rendered mathematics.
+## Step 1: Model the chain’s work
 
-```sage
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-show_step(r"Notebook display tools are ready")
-```
-
-## Step 1: Express the force during the haul
-
-Let $x$ be the number of feet of chain already hauled up. Then $40-x$ ft of chain remains hanging, and the total pulling force includes both the anchor and the hanging chain.
-
-```sage
-var('x')
-hanging = 40 - x
-chain_force = 4*hanging
-total_force = 115 + chain_force
-show_step(r"Set up the force during the pull", x, hanging, chain_force, total_force)
-```
-
-## Step 2: Calculate the work contributions
-
-The chain’s weight changes as it is hauled, while the anchor’s weight stays constant. We calculate the work for each contribution and then combine them.
-
-```sage
-chain_work = integral(chain_force, x, 0, 40)
-anchor_work = 115*40
-show_step(r"Compute the chain and anchor contributions", integral(chain_force, x, 0, 40, hold=True), chain_work, anchor_work)
-```
-
-## Step 3: Combine the contributions
-
-Add the anchor’s work and the chain’s work to get the total.
-
-```sage
-total_work = chain_work + anchor_work
-show_step(r"Add the work contributions", chain_work, anchor_work, total_work)
-```
-
-Before viewing the figure, look for the force decreasing as more chain is hauled. The shaded area under the curve represents the total work.
+Let $y$ be a chain piece’s depth in feet. A small piece of length $dy$ weighs $4\,dy$ pounds and must be lifted $y$ feet, so its work contribution is represented by $4y\,dy$.
 
 ```sage
 var('y')
-shade = region_plot([y >= 0, y <= total_force], (x, 0, 40), (y, 0, 300), incol="lightblue", bordercol=None)
-curve = plot(total_force, (x, 0, 40), color="navy")
-figure = shade + curve + text("$W$", (20, 110), fontsize=16)
-figure.axes_labels(["Haul distance $x$ (ft)", "Pulling force (lb)"])
-figure.show()
+density = QQ(4)
+depth = 40
+chain_work_model = integral(density*y, y, 0, depth, hold=True)
+show_step(r"Model the chain work", density*y, chain_work_model)
 ```
 
-The shaded region shows the work accumulated over the full $40$ ft haul. Its area matches the total calculated above.
+## Step 2: Evaluate the chain’s work
+
+Add the work contributions from all depths, from the surface to the bottom of the chain.
+
+```sage
+chain_work = integral(density*y, y, 0, depth)
+show_step(r"Evaluate the chain integral", chain_work_model, chain_work)
+```
+
+The result is the work for the chain alone.
+
+## Step 3: Calculate the anchor’s work
+
+The anchor weighs $115\,\mathrm{lb}$ and travels the full $40\,\mathrm{ft}$ to the surface.
+
+```sage
+anchor_weight = 115
+anchor_work = anchor_weight*depth
+show_step(r"Calculate the anchor work", anchor_weight*depth, anchor_work)
+```
+
+## Step 4: Combine the work amounts
+
+The total work is the chain’s work plus the anchor’s work.
+
+```sage
+total_work = chain_work + anchor_work
+show_step(r"Add the chain and anchor work", chain_work + anchor_work, total_work)
+```
+
+### See the work on a graph
+
+Look for the pulling force as the chain is hauled upward. The shaded area under the curve represents the total work, and its label gives the computed result.
+
+```sage
+var('s')
+force = anchor_weight + density*(depth-s)
+area = polygon([(0, 0), (0, force.subs(s=0)), (depth, force.subs(s=depth)), (depth, 0)], color='lightblue', alpha=0.6)
+g = area + plot(force, (s, 0, depth), color='navy', thickness=3)
+g += point([(0, force.subs(s=0)), (depth, force.subs(s=depth))], color='red', size=35)
+g += text(r"$W="+latex(total_work)+r"\ \mathrm{lb}\cdot\mathrm{ft}$", (depth/2, anchor_weight+15), fontsize=12)
+g.axes_labels([r"Distance hauled $s$ (ft)", r"Pulling force (lb)"])
+g.show(ymin=0, xmax=depth+2)
+```
+
+The force decreases as less chain remains hanging, while the anchor’s weight stays constant. The area under the graph is the combined work.
 
 ## Summary
 
-The work required to haul the anchor and chain to the surface is
-$$
-7800\ \mathrm{lb\cdot ft}.
-$$
+The chain requires $\displaystyle 3200\,\mathrm{lb}\cdot\mathrm{ft}$ of work, and the anchor requires $\displaystyle 4600\,\mathrm{lb}\cdot\mathrm{ft}$. Therefore, the answer is $\displaystyle 7800\,\mathrm{lb}\cdot\mathrm{ft}$.
 
 ### What you learned
 
-- You will be able to describe the remaining hanging chain as the chain is hauled.
-- You will be able to write the total pulling force as a function of haul distance.
-- You will be able to calculate work from the area under a force-versus-distance curve.
-- You will be able to add separate work contributions for the anchor and chain.
+- You can represent each chain piece’s work using its weight and its own lift distance.
+- You can add the work contributions along the chain using a definite integral.
+- You can calculate the work for a fixed load and add it to the chain’s work.
+- You can interpret total work as the area under a force-versus-distance graph.
 
 ### Watch out for
 
-The chain’s pulling force is not constant: as the chain comes up, less of it hangs down.
+Do not assume every piece of chain travels $40\,\mathrm{ft}$. Pieces at different depths travel different distances.
 
 ```sage
-FINAL_ANSWER = total_work
-ANSWERS = [FINAL_ANSWER]
-show_step(r"Final work", FINAL_ANSWER)
+ANSWERS = [total_work]
+show_step(r"Final answer", ANSWERS[0])
 ```
 
-repair: accepted, verifier verified, answers ['7800'], error None
+repair: accepted, verifier unverifiable, answers ['7800'], error None

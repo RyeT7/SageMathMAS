@@ -1,121 +1,120 @@
-# Finding a Basis from a Linear Constraint
+# Finding a Basis from a Polynomial Condition
 
 ## What you will learn
 
-- You will be able to translate a condition on a polynomial into a condition on its coefficients.
-- You will be able to use the remaining free coefficients to build a basis.
-- You will be able to check that the proposed basis spans the space and is linearly independent.
+- You will be able to represent a polynomial using its coefficients.
+- You will be able to turn a condition on polynomials into a linear constraint on those coefficients.
+- You will be able to use a null space to find and check a basis.
 
-This skill is useful whenever a vector space is described by a rule: translating the rule into coefficient conditions makes its structure easier to see.
+This skill is useful whenever a condition restricts which vectors or polynomials are allowed: translating the condition into coefficients makes the full set of solutions easier to describe.
 
 ## The big idea
 
-Imagine choosing quantities for a shopping basket, with a store rule tying one quantity to another. If the rule says the first quantity must be nine times the third, choosing a third quantity of $1$ forces the first to be $9$.  
-The adjustable quantities correspond to the coefficients $a,b,c$; the store rule corresponds to $f'(5)=f(1)$, which will tie some of those coefficients together.  
-This story explains how a constraint reduces the number of free choices; it does not explain how to calculate $f'(5)$.
+A phone plan lets you choose a basic fee and an add-on, but the basic fee must be nine times the add-on amount. If the add-on is \$2, the basic fee must be \$18. One choice is fixed by the other.
 
-## Approach
+Basic fee = $a$; add-on amount = $c$; the plan rule = $a=9c$, the coefficient relation that will follow from $f'(5)=f(1)$.
+
+This story does not describe how the coefficient of $x$ can remain free.
+
+## The approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Write a general polynomial and evaluate both sides of the condition. | $f(x)=a+bx+cx^2$; calculate $f'(5)$ and $f(1)$. |
-| 2 | One store rule ties the coefficients together. | Set $f'(5)=f(1)$ and isolate one coefficient. |
-| 3 | Use the coefficients that remain free to form the basis. | Write $f(x)$ as a linear combination of two polynomials. |
-| 4 | Check that the polynomials satisfy the condition and are independent. | Verify the constraint and check that the coefficient matrix has rank $2$. |
+| 1 | Write a general polynomial allowed by the degree limit. | $f(x)=a+bx+cx^2$ |
+| 2 | Apply the condition and find the coefficient rule. The plan's rule ties two choices together. | $f'(5)=f(1)\ \Longrightarrow\ a=9c$ |
+| 3 | Find the coefficient vectors that satisfy the rule, then turn them back into polynomials. | $\operatorname{Null}(A)$ |
+| 4 | Check that the polynomials satisfy the condition and are independent. | $f'(5)=f(1)$; $\operatorname{rank}=2$ |
 
-## Step 1: Write a general polynomial and evaluate the condition
+## Step 1: Write a general polynomial
 
-Since the problem defines ${\mathbb P}_3[x]$ to contain polynomials of degree less than $3$, a general element has constant, linear, and quadratic terms. We will calculate each side of the condition using its coefficients.
+Since the problem specifies degree less than $3$, a general polynomial has constant, linear, and quadratic terms. We use $a$, $b$, and $c$ for their coefficients.
 
 ```sage
-x = var('x')
-a, b, c = var('a b c')
+var('x a b c')
 def show_step(label, *values):
     display(Markdown(label))
-    display(Math(r"\begin{aligned}" + r"\\ ".join(latex(v) for v in values) + r"\end{aligned}"))
-def isolate(rel, z):
-    d = (rel.lhs() - rel.rhs()).expand()
-    return [z == -d.subs(z=0) / d.coefficient(z)]
-show_step(r"Setup", x, a, b, c)
+    for value in values:
+        display(Math(latex(value)))
+f = a + b*x + c*x^2
+show_step(r"General polynomial of degree less than $3$", f)
 ```
 
+## Step 2: Turn the condition into a coefficient rule
+
+Evaluate the derivative at $5$ and the polynomial at $1$. Equating them gives a relation among the coefficients.
+
 ```sage
-f = a + b*x + c*x^2
 left = diff(f, x).subs(x=5)
 right = f.subs(x=1)
-show_step(r"General polynomial and condition values", f, left, right)
+relation = left == right
+difference = left - right
+zeroed = difference == 0
+rule = a == difference + a
+show_step(r"Apply the condition", left, right, relation, zeroed, rule)
 ```
 
-## Step 2: Translate the condition into a coefficient rule
+The condition reduces to $a=9c$. The coefficient $b$ does not appear in this rule, so it can vary freely.
 
-Set the two evaluated expressions equal, then isolate $a$. This is the coefficient rule that limits which polynomials belong to the space.
+The figure shows the allowed coefficient pairs $(a,c)$, with the two basis polynomials marked by their coefficient pairs. The vertical coordinate is $c$ and the horizontal coordinate is $a$.
 
 ```sage
-constraint = left == right
-lines = isolate(constraint, a)
-show_step(r"Set the condition equal and isolate $a$", constraint, *lines)
+g = plot(a/9, (a, -9, 9), color="navy", legend_label=r"$f'(5)=f(1)$")
+g += list_plot([(0, 0), (9, 1)], color="darkred", size=45)
+g += text(r"$p(x)=x$", (0, 0.35)) + text(r"$q(x)=x^2+9$", (6.4, 1.18))
+g.axes_labels([r"$a$", r"$c$"])
+g.show(legend_loc="upper left")
 ```
 
-The figure shows the resulting allowable relation between $c$ and $a$. The coefficient $b$ is unrestricted, so it is not shown on these axes; the marked point is one allowable choice with $c=1$.
+## Step 3: Find the coefficient vectors
+
+Use the coefficients of the condition to build a matrix in the order $(a,b,c)$. Its right null space contains exactly the coefficient vectors that satisfy the condition.
 
 ```sage
-a_expr = lines[-1].rhs()
-sample_c = QQ(1)
-sample_a = a_expr.subs(c=sample_c)
-g = plot(a_expr, (c, -2, 2), color="navy")
-g += point((sample_c, sample_a), color="red", size=35)
-g += text(r"$a=9c$", (QQ(3)/2, a_expr.subs(c=QQ(3)/2) + QQ(1)/2))
-g += text(r"$(1,9)$", (sample_c + QQ(1)/4, sample_a))
-g.axes_labels([r"$c$", r"$a$"])
-g.show()
+A = matrix(QQ, [[difference.coefficient(a), difference.coefficient(b), difference.coefficient(c)]])
+basis_vectors = A.right_kernel().basis()
+poly_basis = [v[0] + v[1]*x + v[2]*x^2 for v in basis_vectors]
+p, q = poly_basis
+show_step(r"Coefficient matrix and its null-space basis", A, basis_vectors)
+show_step(r"Corresponding polynomial basis", p, q)
 ```
 
-The line shows the coefficient choices allowed by the condition, and the marked point is one example on that line. The unrestricted coefficient $b$ gives an additional free choice.
+## Step 4: Check the basis
 
-## Step 3: Build the basis from the free coefficients
-
-Substitute the coefficient rule into the general polynomial. The coefficients $b$ and $c$ can vary freely, so the polynomials multiplying them give a basis candidate.
+Check that both polynomials satisfy the original condition. Their coefficient vectors must also be independent, so their rank must be $2$.
 
 ```sage
-reduced_f = f.subs(a=a_expr)
-p = reduced_f.coefficient(b, 1)
-q = reduced_f.coefficient(c, 1)
-show_step(r"Rewrite $f(x)$ using the free coefficients", reduced_f, p, q)
+checks = [diff(g, x).subs(x=5) == g.subs(x=1) for g in poly_basis]
+basis_rank = matrix(QQ, [list(v) for v in basis_vectors]).rank()
+show_step(r"Condition checks and coefficient-vector rank", checks, basis_rank)
 ```
 
-## Step 4: Verify the basis
+## Final answer variables
 
-First check that each polynomial satisfies the original condition. Then use their coefficient columns to check linear independence. The expression for a general polynomial from the previous step also shows that these polynomials span the space.
-
-```sage
-check_p = diff(p, x).subs(x=5) - p.subs(x=1)
-check_q = diff(q, x).subs(x=5) - q.subs(x=1)
-M = matrix([[p.coefficient(x, 0), q.coefficient(x, 0)],
-            [p.coefficient(x, 1), q.coefficient(x, 1)],
-            [p.coefficient(x, 2), q.coefficient(x, 2)]])
-show_step(r"Check the condition and independence", check_p, check_q, M, M.rank())
-```
-
-A zero difference verifies the condition for each polynomial. Since the coefficient matrix has rank $2$, the two polynomials are linearly independent; together with the expression for a general polynomial, this confirms they form a basis.
+The answer list follows the order of the blanks. `FINAL_ANSWER` records the coefficient vectors forming a basis of the null space.
 
 ```sage
 ANSWERS = [p, q]
-show_step(r"Basis answers", *ANSWERS)
+FINAL_ANSWER = A.right_kernel().basis()
+show_step(r"Basis polynomials", *ANSWERS)
+show_step(r"Null-space basis vectors", FINAL_ANSWER)
 ```
 
 ## Summary
 
-The coefficient condition leaves two free choices, and each free coefficient supplies one basis polynomial. Thus the answers are $p(x)=x$ and $q(x)=x^2+9$.
+A basis for the polynomial space is
+$$
+p(x)=x,\qquad q(x)=x^2+9.
+$$
 
 ### What you learned
 
-- You will be able to translate a polynomial condition into a coefficient equation.
-- You will be able to identify free coefficients after applying a constraint.
-- You will be able to build basis polynomials from those free coefficients.
-- You will be able to check spanning and linear independence.
+- You can represent every polynomial of degree less than $3$ using three coefficients.
+- A condition on a polynomial can become a linear constraint on its coefficients.
+- The null space of the coefficient matrix gives coefficient vectors for a basis.
+- You can verify a proposed basis by checking the condition and the vectors’ rank.
 
 ### Watch out for
 
-Do not confuse “degree less than $3$” with allowing a cubic term: here the general polynomial has only constant, linear, and quadratic terms.
+The problem specifies degree less than $3$, so the general polynomial does **not** include an $x^3$ term.
 
-baseline: rejected, verifier unverifiable, answers None, error the notebook did not run to the end: ValueError: Variable 'c' not found in ['a']
+baseline: accepted, verifier verified, answers ['1/9*x^2 + 1', 'x'], error None

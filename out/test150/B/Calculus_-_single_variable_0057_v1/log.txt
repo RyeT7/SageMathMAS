@@ -2,110 +2,119 @@
 
 ## What you will learn
 
-- You will be able to identify which terms control a rational function far to the left or right.
-- You will be able to use SageMath to calculate limits as $x$ approaches positive or negative infinity.
-- You will be able to check horizontal limits on a graph.
+- You will be able to identify which terms control a rational function’s behavior far to either side.
+- You will be able to use SageMath to calculate both horizontal limits.
+- You will be able to check the result on a graph.
 
-These skills are useful for understanding how a function behaves at its extremes, even when its graph is complicated near the middle.
+Horizontal limits describe what a function approaches at the far ends of its graph, which helps when sketching and interpreting functions.
 
 ## The big idea
 
-A very large grocery order is mostly shaped by the per-item charge; a small bag fee matters less and less compared with the main bill. For example, a $9-per-item total divided by a $5-per-item total approaches $\frac{9}{5}$ as the order gets huge.
+Imagine checking two account balances: one is \$30,002 and the other is a debt of \$20,001. The small extra dollars barely change the picture. For example, \$30,000 beside a \$20,000 debt is roughly like \$1.50 beside a \$1 debt.
 
-- The dominant contributions $9x^3$ and $-5x^3$ give the ratio $\frac{9x^3}{-5x^3}=-\frac{9}{5}$.
-- The lower-degree terms matter less as $x$ moves toward either infinity.
+Large-scale balances = the leading contributions \(9x^3\) and \(-5x^3\).  
+Their comparison = \(\dfrac{9x^3}{-5x^3}=-\dfrac{9}{5}\).
 
-The shopping scene does not explain negative $x$; the algebra checks both directions.
+This story does not describe what happens at finite values of \(x\), such as where the denominator is zero.
 
-## Approach
+## The approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Keep the fastest-growing terms in view. | Divide the numerator and denominator by $x^3$. |
-| 2 | Evaluate the limit to the right. | $x\to+\infty$ |
-| 3 | Evaluate the limit to the left. | $x\to-\infty$ |
-| 4 | Check both results on the graph. | Compare both tails with the horizontal line. |
+| 1 | Find the highest-power contributions in the numerator and denominator. | \(9x^3\) and \(-5x^3\) |
+| 2 | Divide both parts by \(x^3\) to see what remains important at either end. | \(\dfrac{9x^3-7x^2-8x}{x^3}\), \(\dfrac{9-5x-5x^3}{x^3}\) |
+| 3 | Calculate both limits and check the graph. | \(\displaystyle\lim_{x\to\infty}f(x)\), \(\displaystyle\lim_{x\to-\infty}f(x)\) |
 
-## Step 1: Divide by the highest power
-
-Dividing every term in the numerator and denominator by $x^3$ makes the dominant terms easy to see. The lower-degree terms then appear as fractions that approach zero at either end.
+We first set up a small display helper and declare the symbol used in the calculation.
 
 ```sage
-from IPython.display import display, Markdown, Math
 var('x')
 def show_step(label, *values):
     display(Markdown(label))
     for value in values:
         display(Math(latex(value)))
-show_step(r"Symbol for the input", x)
+show_step(r"Symbol", x)
 ```
 
+Now define the numerator, denominator, and function.
+
 ```sage
-num = 9*x^3 - 7*x^2 - 8*x
-den = 9 - 5*x - 5*x^3
-f = num / den
-num_scaled = num / x^3
-den_scaled = den / x^3
-show_step(r"Divide numerator and denominator by $x^3$", num_scaled, den_scaled)
+numerator = 9*x^3 - 7*x^2 - 8*x
+denominator = 9 - 5*x - 5*x^3
+f = numerator / denominator
+show_step(r"Function", f)
 ```
 
-## Step 2: Find the limit as $x\to+\infty$
+## Step 1: Find the leading contributions
 
-As $x$ increases without bound, the terms involving $\frac{1}{x}$, $\frac{1}{x^2}$, and $\frac{1}{x^3}$ approach zero. SageMath evaluates the resulting limit.
+The terms with the highest power of \(x\) are the ones that matter most far from zero. We ask SageMath to extract their coefficients.
 
 ```sage
-scaled_f = num_scaled / den_scaled
-limit_right = limit(scaled_f, x=oo)
-show_step(r"Limit as $x\to+\infty$", limit_right)
+lead_n = numerator.coefficient(x, 3)
+lead_d = denominator.coefficient(x, 3)
+show_step(r"Leading coefficients", lead_n, lead_d)
 ```
 
-## Step 3: Find the limit as $x\to-\infty$
+## Step 2: Divide through by \(x^3\)
 
-Now check the other direction separately. This matters because some functions behave differently on the left and right.
+Dividing the numerator and denominator by \(x^3\) makes the smaller contributions visible as terms with negative powers of \(x\). Those terms approach zero at both ends.
 
 ```sage
-limit_left = limit(scaled_f, x=-oo)
-show_step(r"Limit as $x\to-\infty$", limit_left)
+top_scaled = numerator / x^3
+bottom_scaled = denominator / x^3
+show_step(r"Divide the numerator and denominator by $x^3$", top_scaled, bottom_scaled)
 ```
 
-## Step 4: Check both limits on the graph
+## Step 3: Evaluate both ends
 
-Look for the function’s two tails and the marked horizontal line. The marked points label the values that the tails approach.
+The scaled numerator approaches the leading numerator coefficient, and the scaled denominator approaches the leading denominator coefficient, whether \(x\) goes to positive or negative infinity. SageMath calculates the limits and their ratio.
 
 ```sage
-g = plot(f, (x, -10, 10), ymin=-6, ymax=4, detect_poles=True)
-g += plot(limit_right, (x, -10, 10), color="red", linestyle="--")
-g += point([(-8, limit_left), (8, limit_right)], size=35, color="black")
-g += text("$L_-=" + str(limit_left) + "$", (-9, -1.0), color="black")
-g += text("$L_+=" + str(limit_right) + "$", (5, -1.0), color="black")
+top_pos = limit(top_scaled, x=oo)
+top_neg = limit(top_scaled, x=-oo)
+bottom_pos = limit(bottom_scaled, x=oo)
+bottom_neg = limit(bottom_scaled, x=-oo)
+lead_ratio = lead_n / lead_d
+show_step(r"Limits of the scaled parts and their ratio", top_pos, top_neg, bottom_pos, bottom_neg, lead_ratio)
+```
+
+The graph below shows the function and the horizontal line corresponding to the calculated limit. Look for the graph’s behavior at the far left and far right; both ends approach the same horizontal line.
+
+```sage
+g = plot(f, (x, -6, 6), ymin=-6, ymax=6, detect_poles=True)
+g += plot(lead_ratio, (x, -6, 6), color="red", linestyle="--")
+g += point((0, lead_ratio), color="red", size=35)
+g += text("$y=" + latex(lead_ratio) + "$", (-5, lead_ratio + 1), color="red")
 g.axes_labels([r"$x$", r"$f(x)$"])
 g.show()
 ```
 
-Both tails approach the same horizontal line, matching the two calculated limits.
-
-## Record the answers
-
-The list below puts the answers in the order of the two blanks: first the limit as $x\to+\infty$, then the limit as $x\to-\infty$.
+The dashed line marks the horizontal asymptote. The function may behave differently near points where its denominator is zero, but that does not change either horizontal limit.
 
 ```sage
-ANSWERS = [limit_right, limit_left]
-show_step(r"Answers in blank order", ANSWERS)
+positive_limit = limit(f, x=oo)
+negative_limit = limit(f, x=-oo)
+show_step(r"Horizontal limits", positive_limit, negative_limit)
+```
+
+```sage
+ANSWERS = [positive_limit, negative_limit]
+FINAL_ANSWER = positive_limit
+show_step(r"Answers in blank order", *ANSWERS)
 ```
 
 ## Summary
 
-The horizontal limits are $\displaystyle\lim_{x\to+\infty}f(x)=-\frac{9}{5}$ and $\displaystyle\lim_{x\to-\infty}f(x)=-\frac{9}{5}$.
+The limit as \(x\to\infty\) is \(-\dfrac{9}{5}\), and the limit as \(x\to-\infty\) is also \(-\dfrac{9}{5}\). Thus, the horizontal asymptote is \(y=-\dfrac{9}{5}\).
 
 ### What you learned
 
-- The highest-power terms control the behavior of this rational function at infinity.
-- Dividing the numerator and denominator by $x^3$ makes the terms that vanish easy to identify.
-- The limits at positive and negative infinity should be checked separately.
-- A graph can provide a visual check of the calculated horizontal limits.
+- The highest-power terms control the end behavior of this rational function.
+- Dividing the numerator and denominator by \(x^3\) reveals which terms vanish at either end.
+- SageMath can evaluate both horizontal limits and help check them with a graph.
 
 ### Watch out for
 
-Do not check only $x\to+\infty$. A function’s behavior can differ as $x\to-\infty$, so calculate both limits.
+Use the leading coefficients of the numerator and denominator, including their signs. The denominator’s leading coefficient is negative.
 
-baseline: accepted, verifier unverifiable, answers ['-9/5', '-9/5'], error None
+baseline: accepted, verifier verified, answers ['-9/5', '-9/5'], error None

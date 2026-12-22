@@ -1,105 +1,113 @@
-# Maximizing the Area of a Rectangle with Fixed Perimeter
+# Maximizing the Area of a Rectangle
 
 ## What you will learn
 
-- You will be able to use a perimeter condition to express one side of a rectangle in terms of the other.
-- You will be able to rewrite an area formula to identify its maximum.
-- You will be able to check that the dimensions satisfy the stated conditions.
+- You will be able to turn a fixed-perimeter condition into an area function of one variable.
+- You will be able to find and interpret the maximum of a quadratic function by completing the square.
+- You will be able to use SageMath to calculate and visualize an optimization result.
 
-These skills are useful whenever a fixed amount of material must be arranged to enclose as much space as possible.
+These skills are useful whenever a fixed amount of material or resources can be divided in different ways and you want to find the most efficient choice.
 
 ## The big idea
 
-A fixed ribbon can go around a garden. You might make the garden narrow or keep its sides even. With 20 meters of ribbon, a 5-meter-by-5-meter garden encloses 25 square meters.
+Imagine using a fixed length of edging around a rectangular garden. You can shift edging from one side to the other, but the total stays the same. With $10$ metres to divide between the side lengths, $5$ and $5$ covers $25$ square metres, while $4$ and $6$ covers $24$ square metres.
 
-- The ribbon around the garden = the perimeter \(2L+2W=88\).
-- The garden’s side lengths = \(L\) and \(W\), and its enclosed space = \(LW\).
+- The garden’s side lengths are $L$ and $W$, with $L+W=44$.
+- The garden’s covered space is $LW$.
 
-The story does not impose the extra condition \(W\leq L\); we will check that separately.
+The garden story does not derive the perimeter relation; that comes from the rectangle’s perimeter.
 
-## The approach
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Use the perimeter to express the width using the length. | \(2L+2W=88\) |
-| 2 | Keep the garden balanced: rewrite the area to see where it is largest. | \(LW=L(44-L)\) |
-| 3 | Check the side-length condition and report the dimensions and area. | \(W\leq L\), \(L>0\), \(W>0\) |
+| 1 | Translate the perimeter into a relation between the side lengths. | $2L+2W=88$ |
+| 2 | Express the area using one variable and restrict the possible widths. | $A(W)=W(44-W)$, with $0<W\leq 22$ |
+| 3 | Find where the area reaches its peak. A balanced garden is the key clue. | Complete the square for $A(W)$ |
+| 4 | Read off the dimensions and area, then check the graph. | $(L,W)$ and $A(W)$ at the maximum |
 
-## Step 1: Express the width in terms of the length
+## Step 1: Write the perimeter relation
 
-The perimeter includes two lengths and two widths. Isolating \(W\) gives an area formula that depends on just one variable.
+A rectangle has two sides of length $L$ and two of length $W$. Use the perimeter to express $L$ in terms of $W$.
 
 ```sage
 var('L W')
-perimeter = 2*L + 2*W
-width_lines = isolate(perimeter == 88, W)
-show_step(r"Use the perimeter equation to isolate $W$", *width_lines)
+def show_step(label, *vals):
+    display(Markdown(label))
+    for val in vals: display(Math(latex(val)))
+def isolate(rel, x):
+    e = rel.lhs() - rel.rhs(); a = e.coefficient(x)
+    return [rel, x == (-e.subs({x: 0}) / a).simplify_full()]
+show_step(r"Set up the symbolic variables", L, W)
 ```
 
-## Step 2: Rewrite the area to find its maximum
-
-Substitute the width expression into the area. Completing the square shows the largest possible area and the length where it occurs.
+The next cell writes the perimeter equation and isolates $L$.
 
 ```sage
-width_expr = width_lines[-1].rhs()
-area_expr = (L*width_expr).expand()
-center = -area_expr.coefficient(L, 1)/(2*area_expr.coefficient(L, 2))
-max_area = area_expr.subs(L=center)
-square_expr = area_expr.coefficient(L, 2)*(L-center)^2 + max_area
-show_step(r"Substitute for $W$ and complete the square", area_expr, square_expr)
+perimeter = 88
+lines = isolate(2*L + 2*W == perimeter, L)
+show_step(r"Translate the perimeter", *lines)
 ```
 
-In the completed-square form, the squared term is subtracted from the peak value. The peak occurs when that squared term is zero, at \(L=\) the displayed center.
+## Step 2: Make area a function of width
 
-## Step 3: Check the conditions and identify the dimensions
-
-The condition \(W\leq L\) gives a lower bound on \(L\). Positive side lengths give an upper bound, so we can check that the peak is allowed.
+Substitute the side-length relation into the area formula. Since $W\leq L$, the width cannot exceed half the sum of the side lengths.
 
 ```sage
-lower_lines = isolate(L >= width_expr, L)
-upper_lines = isolate(width_expr > 0, L)
-show_step(r"Apply $W\leq L$ and positive side lengths", *lower_lines, *upper_lines)
+side_sum = perimeter / 2
+width_cap = side_sum / 2
+area_expr = W * (side_sum - W)
+show_step(r"Express area and its feasible width range", area_expr, (W > 0, W <= width_cap))
 ```
 
-The lower bound includes the length at the peak, so the maximum is attainable. Now substitute that length into the width and area expressions.
+## Step 3: Find the maximum
+
+For a quadratic, completing the square makes its peak visible. SageMath computes the quadratic’s coefficients, the width at the peak, and the corresponding area.
 
 ```sage
-length_value = center
-width_value = width_expr.subs(L=length_value)
-show_step(r"Read off the maximizing dimensions and area", length_value, width_value, max_area)
+quadratic = area_expr.expand()
+a = quadratic.coefficient(W, 2)
+b = quadratic.coefficient(W, 1)
+best_W = -b / (2*a)
+best_area = area_expr.subs(W=best_W).simplify_full()
+peak_form = best_area + a*(W - best_W)^2
+show_step(r"Read the quadratic and complete the square", quadratic, a, peak_form, best_W, best_area)
 ```
 
-Before the figure, look for the area curve over the allowed lengths and the marked peak. The marked point shows the length and area where the maximum occurs; the right endpoint corresponds to a zero width and is not a valid rectangle.
+Because the squared term in the completed-square form has a negative coefficient, the peak is a maximum. The computed width and area are the values at that peak.
+
+## Step 4: Check the result on a graph
+
+Look for the highest point on the area curve over the feasible widths. The marked point shows where that maximum occurs.
 
 ```sage
-lower_bound = lower_lines[-1].rhs()
-upper_bound = upper_lines[-1].rhs()
-curve_plot = plot(area_expr, (L, lower_bound, upper_bound), color='navy')
-marker = point((length_value, max_area), color='red', size=45)
-tag = text("$(" + str(length_value) + "," + str(max_area) + ")$", (length_value + 1, max_area + 20), color='red')
-figure = curve_plot + marker + tag
-figure.axes_labels([r"$L$", r"$LW$"])
-figure.show()
+g = plot(area_expr, (W, 0, width_cap), color="navy", legend_label=r"$A(W)$")
+g += point((best_W, best_area), color="red", size=45, legend_label=r"$\mathrm{maximum}$")
+g.axes_labels([r"$W$", r"$A(W)$"])
+g.show()
+```
+
+The graph shows that the marked peak occurs at the width found by completing the square. Since $L$ is determined by the width, we can now report both dimensions and the maximum area.
+
+```sage
+best_L = lines[-1].rhs().subs(W=best_W)
+ANSWERS = [best_L, best_W, best_area]
+FINAL_ANSWER = {'value': best_area, 'points': [(best_L, best_W)]}
+show_step(r"Report the requested quantities", L == best_L, W == best_W, area_expr.subs(W=best_W) == best_area)
 ```
 
 ## Summary
 
-The maximizing dimensions are \(L=22\) and \(W=22\), and the maximum area is \(484\).
+The rectangle has $L=22$ and $W=22$, and its maximum area is $484$.
 
 ### What you learned
 
-- You will be able to use the perimeter equation to express one side in terms of the other.
-- You will be able to complete the square to identify the maximum area.
-- You will be able to check that the maximizing dimensions satisfy the side-length conditions.
+- You can use the perimeter relation to write one side length in terms of the other.
+- You can express the area as a one-variable quadratic and identify its feasible width range.
+- Completing the square reveals the maximum, and a graph provides a visual check.
 
 ### Watch out for
 
-The perimeter equation is \(2L+2W=88\), so the sum of the two different side lengths is \(44\), not \(88\).
-
-```sage
-ANSWERS = [length_value, width_value, max_area]
-FINAL_ANSWER = {'value': max_area, 'points': [(length_value, width_value)]}
-show_step(r"Final answers: $L$, $W$, and maximum area", *ANSWERS)
-```
+Remember to apply the condition $W\leq L$ when choosing the feasible range for the width.
 
 repair: accepted, verifier unverifiable, answers ['22', '22', '484'], error None

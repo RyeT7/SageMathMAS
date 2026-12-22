@@ -1,92 +1,95 @@
-# Building a Matrix for a Clockwise Rotation
+# Building a Rotation Matrix in SageMath
 
 ## What you will learn
 
-- You will be able to represent a rotation in the plane with a matrix.
-- You will be able to find the columns of a transformation matrix from the images of the standard basis vectors.
-- You will be able to use SageMath to calculate exact coordinates and visualize a transformation.
+- You will be able to represent a clockwise rotation using a signed angle.
+- You will be able to find where a transformation sends the standard basis vectors.
+- You will be able to build a matrix from those output vectors.
 
-These skills are useful in graphics, navigation, and any situation where coordinates need to be rotated.
+These skills are useful whenever a geometric transformation needs to be represented and applied using matrix operations.
 
 ## The big idea
 
-When you turn a phone map, its direction arrow points somewhere new but keeps the same length. If you face north and turn clockwise by $90^\circ$, you face east.
+At a three-way junction in a store, you push a cart toward one aisle. You turn it to the right so its front points toward another aisle. For example, a clockwise turn of $120^\circ$ carries it to the next aisle on the right.
 
-- Turning a phone pointer clockwise by $120^\circ$ = applying $T$.
-- The new coordinates of the two standard arrows = the columns of $A$.
+- A clockwise turn through $120^\circ$ = the transformation $T$ in the problem.
+- The cart's starting direction = an input vector in $\mathbb{R}^2$.
 
-The phone scene does not give the exact coordinates; we calculate those from the rotation angle.
+The story explains the direction of the turn, not how to find the four entries of the matrix.
 
-## The approach
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Choose the two standard coordinate directions. | $e_1=(1,0)$ and $e_2=(0,1)$ |
-| 2 | Which way does each arrow point? Find the rotated directions using the clockwise rotation rule. | $T(e_1)=(\cos 120^\circ,-\sin 120^\circ)$ and $T(e_2)=(\sin 120^\circ,\cos 120^\circ)$ |
-| 3 | Evaluate the trigonometric values exactly. | $\cos 120^\circ$ and $\sin 120^\circ$ |
-| 4 | Put the two image vectors into the columns of the matrix and visualize the result. | $A=\begin{bmatrix}T(e_1)&T(e_2)\end{bmatrix}$ |
+| 1 | Which way does the cart turn? Represent the clockwise direction with a negative angle. | $\theta=-120^\circ=-\frac{2\pi}{3}$ |
+| 2 | Find where each standard basis vector goes under the rotation. | $T(e_1)=(\cos\theta,\sin\theta)$; $T(e_2)=(-\sin\theta,\cos\theta)$ |
+| 3 | Put the output vectors into the columns of the matrix. | $A=\begin{bmatrix} \mid & \mid \\ T(e_1) & T(e_2) \\ \mid & \mid \end{bmatrix}$ |
 
-For a clockwise rotation by an angle $\theta$, the matrix is
-$$
-\begin{bmatrix}
-\cos\theta & \sin\theta\\
--\sin\theta & \cos\theta
-\end{bmatrix}.
-$$
-The negative sign in the lower-left entry makes the positive $x$-direction turn downward.
+This setup cell defines a helper for displaying SageMath results as rendered mathematics.
 
 ```sage
-var('theta')
-theta = 2*pi/3
-show_step(r"Clockwise angle in radians", theta)
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+var('x')
+show_step(r"Setup", x)
 ```
 
-SageMath uses radians for trigonometric functions. Now we evaluate the exact sine and cosine values.
+## Step 1: Represent the clockwise angle
+
+A clockwise turn has a negative signed angle. SageMath uses radians for trigonometric functions, so we represent the angle as $-\frac{2\pi}{3}$.
 
 ```sage
-c = cos(theta)
-s = sin(theta)
-show_step(r"Exact trigonometric values", c, s)
+theta = -2*pi/3
+show_step(r"Clockwise angle", theta, theta*180/pi)
 ```
 
-We use these values to build the rotation matrix. Its columns are the images of the standard basis vectors.
+## Step 2: Rotate the standard basis vectors
+
+A matrix is determined by where it sends the standard basis vectors $e_1=(1,0)$ and $e_2=(0,1)$. For a rotation by $\theta$, their images are $(\cos\theta,\sin\theta)$ and $(-\sin\theta,\cos\theta)$.
 
 ```sage
-A = matrix([[c, s], [-s, c]])
-e1 = vector([1, 0])
-e2 = vector([0, 1])
-show_step(r"Images of the standard basis and the matrix", A*e1, A*e2, A)
+u1 = vector([cos(theta), sin(theta)])
+u2 = vector([-sin(theta), cos(theta)])
+show_step(r"Images of the standard basis vectors", u1, u2)
 ```
 
-Before the figure, look for the original coordinate directions in gray and their rotated images in red. The marked red endpoints show where the two standard directions land.
+## Step 3: Assemble the matrix
+
+The images of $e_1$ and $e_2$ become the first and second columns of the matrix, respectively.
 
 ```sage
-var('u')
-g = parametric_plot((cos(u), sin(u)), (u, 0, 2*pi), color="lightgray")
-g += arrow((0, 0), tuple(e1), color="gray")
-g += arrow((0, 0), tuple(e2), color="gray")
-g += arrow((0, 0), tuple(A*e1), color="red", width=2)
-g += arrow((0, 0), tuple(A*e2), color="red", width=2)
-g += point(tuple(A*e1), color="red", size=35) + point(tuple(A*e2), color="red", size=35)
-g += text(r"$e_1$", (1.08, 0.03), color="gray") + text(r"$e_2$", (0.03, 1.08), color="gray")
-g += text(r"$T(e_1)$", tuple(A*e1), color="red") + text(r"$T(e_2)$", tuple(A*e2), color="red")
-g.axes_labels([r"$x$", r"$y$"])
-g.show(xmin=-1.3, xmax=1.3, ymin=-1.3, ymax=1.3, aspect_ratio=1)
+A = matrix([[u1[0], u2[0]], [u1[1], u2[1]]])
+show_step(r"Matrix of the transformation", A)
 ```
 
-The red arrows show both standard directions rotated clockwise. Their endpoints match the columns of the matrix.
-
-The four entries of the matrix give the four requested answers, in row order.
+The marked output vectors in the figure are the columns of $A$. Look for the original basis directions and their rotated endpoints; the two rotated endpoints show how the matrix acts on the basis vectors.
 
 ```sage
-ANSWERS = [A[0,0], A[0,1], A[1,0], A[1,1]]
-FINAL_ANSWER = [A]
-show_step(r"Final matrix", A)
+g = plot(sqrt(1-x^2), (x, -1, 1), color="gray") + plot(-sqrt(1-x^2), (x, -1, 1), color="gray")
+g += arrow((0, 0), (1, 0), color="blue") + arrow((0, 0), (0, 1), color="blue")
+g += arrow((0, 0), (u1[0], u1[1]), color="red") + arrow((0, 0), (u2[0], u2[1]), color="red")
+g += point((u1[0].n(), u1[1].n()), color="red", size=40) + point((u2[0].n(), u2[1].n()), color="red", size=40)
+g += text("$e_1$", (1.08, 0.08)) + text("$e_2$", (0.08, 1.08))
+g += text("$T(e_1)$", (u1[0].n()-0.35, u1[1].n()-0.18)) + text("$T(e_2)$", (u2[0].n()+0.08, u2[1].n()-0.18))
+g.axes_labels(["$x$", "$y$"])
+g.set_aspect_ratio(1)
+g.show(xmin=-1.5, xmax=1.5, ymin=-1.5, ymax=1.5)
 ```
+
+The red arrows show the rotated basis vectors. Their endpoints are the columns of the matrix.
 
 ## Summary
 
-The rotation matrix is
+The four entries, in row-major order, are
+$$
+(1)\;-\frac{1}{2},\qquad
+(2)\;\frac{\sqrt{3}}{2},\qquad
+(3)\;-\frac{\sqrt{3}}{2},\qquad
+(4)\;-\frac{1}{2}.
+$$
+Thus,
 $$
 A=
 \begin{bmatrix}
@@ -97,12 +100,18 @@ $$
 
 ### What you learned
 
-- A rotation can be represented by a matrix.
+- A clockwise rotation can be represented by a negative angle.
 - The columns of a transformation matrix are the images of the standard basis vectors.
-- SageMath can calculate exact trigonometric values and plot transformed vectors.
+- Rotating both standard basis vectors gives the full matrix of a rotation.
 
 ### Watch out for
 
-For a clockwise rotation, the signs differ from those for a counterclockwise rotation. Also, the images of the basis vectors go in the **columns** of the matrix.
+Using a positive angle for a clockwise rotation would give the counterclockwise rotation matrix instead.
 
-baseline: accepted, verifier unverifiable, answers ['-1/2', '1/2*sqrt(3)', '-1/2*sqrt(3)', '-1/2'], error None
+```sage
+ANSWERS = [A[0, 0], A[0, 1], A[1, 0], A[1, 1]]
+FINAL_ANSWER = [A]
+show_step(r"Final matrix", A)
+```
+
+baseline: rejected, verifier format_error, answers ['-1/2', '1/2*sqrt(3)', '-1/2*sqrt(3)', '-1/2'], error None

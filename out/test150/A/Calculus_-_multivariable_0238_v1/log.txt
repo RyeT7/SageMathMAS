@@ -1,4 +1,4 @@
-Initializing 5-Agent Step-by-Step SageMath Tutorial Pipeline (v4)...
+Initializing SageMath Tutorial Pipeline (v4)...
 
 Stage 1: Modeler — Formalizing mathematical structure...
 ┌───────────────────────────── 🤖 Agent Started ──────────────────────────────┐
@@ -13,6 +13,17 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │  [ANS]'                                                                     │
 │  The problem has 1 answer blank(s), shown as [ANS] and numbered (1) to (1)  │
 │  in the problem statement cell. Every blank must be answered.               │
+│  Include "blank_schema" in the JSON as a list of exactly 1 objects in       │
+│  [ANS] order. Infer only the requested format from the question. Never      │
+│  include solutions. Each object has "type": "scalar" (numeric),             │
+│  "expression" (may contain variables), "equation", "interval", "vector"     │
+│  (ordered components), "choice", "multiple_choice" (select all that         │
+│  apply), or "unordered_list" (any order). Use expression for symbolic       │
+│  combinations of named vectors, vector for coordinates. For both choice     │
+│  types include "choices" with all allowed string labels, e.g. ["T","F"].    │
+│  Use choice for categorical answers. Use optional "quantity" and "units"    │
+│  strings to identify the target. For vector and unordered_list include      │
+│  integer "length" only if known. Use no other fields.                       │
 │                                                                             │
 │  Identify the variables, equations or inequalities, domain constraints,     │
 │  the exact question, and                                                    │
@@ -109,54 +120,71 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │  Final Answer:                                                              │
 │  {                                                                          │
 │    "entities": {                                                            │
-│      "L": "tube length, fixed at 1 meter",                                  │
-│      "r": "nominal tube radius, 0.007 meters",                              │
-│      "Delta_r": "maximum radius uncertainty, 0.0002 meters",                │
-│      "p": "nominal pressure, 4*10^5 pascals",                               │
-│      "Delta_p": "maximum pressure uncertainty, 1750 pascals",               │
-│      "v": "fixed flow rate, 0.375*10^(-9) cubic meters per unit time",      │
-│      "eta": "viscosity defined by eta = (pi/8)*(p*r^4/v)"                   │
+│      "eta": "viscosity, defined by eta = (pi/8)*p*r^4/v",                   │
+│      "p": "pressure, nominal value 4*10^5 Pa with uncertainty ±1750 Pa",    │
+│      "r": "tube radius, nominal value 0.007 m with uncertainty ±0.0002 m",  │
+│      "v": "fluid volume rate, fixed at 0.375*10^-9 m^3 per unit time",      │
+│      "dp": "pressure perturbation, with -1750 <= dp <= 1750",               │
+│      "dr": "radius perturbation, with -0.0002 <= dr <= 0.0002"              │
 │    },                                                                       │
 │    "formal_model": [                                                        │
-│      "A fluid moves through a tube of length 1 meter and radius r=0.007 ±   │
-│  0.0002 meters under a pressure p=4*10^5 ± 1750 pascals, at a rate          │
-│  v=0.375*10^(-9) m^3 per unit time.",                                       │
-│      "eta = (pi/8)*(p*r^4/v)",                                              │
-│      "p is in [4*10^5 - 1750, 4*10^5 + 1750], r is in [0.007 - 0.0002,      │
-│  0.007 + 0.0002], and v is fixed.",                                         │
-│      "Use the total differential d(eta) = (partial eta/partial p)*dp +      │
-│  (partial eta/partial r)*dr and combine the absolute contributions from     │
-│  the stated maximum uncertainties.",                                        │
-│      "Exact question: Use differentials to estimate the maximum error in    │
-│  the viscosity eta. maximum error ≈ [ANS]"                                  │
+│      "A fluid moves through a tube of length 1 meter and radius r = 0.007   │
+│  ± 0.0002 meters under a pressure p = 4*10^5 ± 1750 pascals, at a rate v =  │
+│  0.375*10^-9 m^3 per unit time.",                                           │
+│      "eta = (pi/8)*p*r^4/v",                                                │
+│      "p0 = 4*10^5, r0 = 0.007, and v = 0.375*10^-9; v is treated as         │
+│  fixed.",                                                                   │
+│      "-1750 <= dp <= 1750 and -0.0002 <= dr <= 0.0002",                     │
+│      "The differential estimate is d_eta = (partial eta/partial p)*dp +     │
+│  (partial eta/partial r)*dr, evaluated at p0 and r0."                       │
 │    ],                                                                       │
-│    "implicit_question": "Using the differential approximation for           │
-│  eta=(pi/8)*(p*r^4/v), estimate the maximum absolute error in eta from the  │
-│  given maximum uncertainties in p and r, with v fixed.",                    │
+│    "implicit_question": "Using differentials, estimate the maximum          │
+│  absolute error in eta = (pi/8)*p*r^4/v for the stated uncertainties in p   │
+│  and r, with v fixed; report the estimate in the single answer blank.",     │
 │    "approach_candidates": [                                                 │
-│      "Differentiate eta with respect to p and r, take the absolute values   │
-│  of the two partial-derivative contributions, substitute the nominal        │
-│  values and uncertainty bounds, and add those contributions.",              │
-│      "Use the relative differential d(eta)/eta = dp/p + 4*dr/r for          │
-│  positive p and r, then apply the stated maximum relative uncertainties to  │
-│  the nominal viscosity."                                                    │
+│      "Differentiate eta with respect to p and r, evaluate the partial       │
+│  derivatives at their nominal values, then maximize the absolute            │
+│  differential over the independent uncertainty bounds.",                    │
+│      "Compute the first-order relative error contributions from pressure    │
+│  and radius, combine their maximum magnitudes, and convert to an absolute   │
+│  error using the nominal eta.",                                             │
+│      "Evaluate the first-order differential at the uncertainty-box corners  │
+│  and select the largest absolute value."                                    │
+│    ],                                                                       │
+│    "blank_schema": [                                                        │
+│      {                                                                      │
+│        "type": "scalar",                                                    │
+│        "quantity": "estimated maximum absolute error in viscosity",         │
+│        "units": "Pa·time"                                                   │
+│      }                                                                      │
 │    ],                                                                       │
 │    "formal_claim": {                                                        │
-│      "kind": "equality",                                                    │
+│      "kind": "optimum",                                                     │
 │      "domain": "real",                                                      │
-│      "vars": [],                                                            │
+│      "vars": [                                                              │
+│        "dp",                                                                │
+│        "dr"                                                                 │
+│      ],                                                                     │
 │      "assumptions": [],                                                     │
 │      "objects": {                                                           │
-│        "lhs_op": "evaluate",                                                │
-│        "expr": "pi/8 * ((7/1000)^4/(3/8*10^(-9))*1750 +                     │
-│  4*(4*10^5)*(7/1000)^3/(3/8*10^(-9))*(2/10000))"                            │
+│        "objective": "abs((pi/8)*((7/1000)^4/(3/8000000000))*dp +            │
+│  (pi/8)*(4*400000*(7/1000)^3/(3/8000000000))*dr)",                          │
+│        "sense": "max",                                                      │
+│        "constraints": [                                                     │
+│          "dp >= -1750",                                                     │
+│          "dp <= 1750",                                                      │
+│          "dr >= -1/5000",                                                   │
+│          "dr <= 1/5000"                                                     │
+│        ]                                                                    │
 │      }                                                                      │
 │    }                                                                        │
 │  }                                                                          │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-FormalClaim locked: equality (sha256 2968127dd332)
+Specification review: revise — The blank schema's units do not match the stated formula: with v in m³ per unit time, (p r⁴)/v has units Pa·m·(unit time), not Pa·time. Revise the units to match the formula, or clarify that the formula implicitly includes division by the 1 m tube length if Pa·time is intended. The time unit is unspecified, so do not imply a conversion to seconds.
+Specification not approved. Continuing without a deterministic claim.
+No deterministic claim. Independent mathematical review required.
 Stage 1 complete — Mathematical specification locked.
 
 Stage 2: Architect — Building step-by-step pedagogical scaffold...
@@ -175,7 +203,7 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: 2c824980-c37d-4ada-a949-267199a13aee                                   │
+│  ID: 926afa76-5a0e-40e3-880d-964c50931a38                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -183,29 +211,31 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 ┌────────────────────────────── 📋 Task Started ──────────────────────────────┐
 │                                                                             │
 │  Task Started                                                               │
-│  Name: Mathematical specification: {"entities": {"L": "tube length, fixed   │
-│  at 1 meter", "r": "nominal tube radius, 0.007 meters", "Delta_r":          │
-│  "maximum radius uncertainty, 0.0002 meters", "p": "nominal pressure,       │
-│  4*10^5 pascals", "Delta_p": "maximum pressure uncertainty, 1750 pascals",  │
-│  "v": "fixed flow rate, 0.375*10^(-9) cubic meters per unit time", "eta":   │
-│  "viscosity defined by eta = (pi/8)*(p*r^4/v)"}, "formal_model": ["A fluid  │
-│  moves through a tube of length 1 meter and radius r=0.007 ± 0.0002 meters  │
-│  under a pressure p=4*10^5 ± 1750 pascals, at a rate v=0.375*10^(-9) m^3    │
-│  per unit time.", "eta = (pi/8)*(p*r^4/v)", "p is in [4*10^5 - 1750,        │
-│  4*10^5 + 1750], r is in [0.007 - 0.0002, 0.007 + 0.0002], and v is         │
-│  fixed.", "Use the total differential d(eta) = (partial eta/partial p)*dp   │
-│  + (partial eta/partial r)*dr and combine the absolute contributions from   │
-│  the stated maximum uncertainties.", "Exact question: Use differentials to  │
-│  estimate the maximum error in the viscosity eta. maximum error ≈ [ANS]"],  │
-│  "implicit_question": "Using the differential approximation for             │
-│  eta=(pi/8)*(p*r^4/v), estimate the maximum absolute error in eta from the  │
-│  given maximum uncertainties in p and r, with v fixed.",                    │
-│  "approach_candidates": ["Differentiate eta with respect to p and r, take   │
-│  the absolute values of the two partial-derivative contributions,           │
-│  substitute the nominal values and uncertainty bounds, and add those        │
-│  contributions.", "Use the relative differential d(eta)/eta = dp/p +        │
-│  4*dr/r for positive p and r, then apply the stated maximum relative        │
-│  uncertainties to the nominal viscosity."]}                                 │
+│  Name: Mathematical specification: {"entities": {"eta": "viscosity,         │
+│  defined by eta = (pi/8)*p*r^4/v", "p": "pressure, nominal value 4*10^5 Pa  │
+│  with uncertainty ±1750 Pa", "r": "tube radius, nominal value 0.007 m with  │
+│  uncertainty ±0.0002 m", "v": "fluid volume rate, fixed at 0.375*10^-9 m^3  │
+│  per unit time", "dp": "pressure perturbation, with -1750 <= dp <= 1750",   │
+│  "dr": "radius perturbation, with -0.0002 <= dr <= 0.0002"},                │
+│  "formal_model": ["A fluid moves through a tube of length 1 meter and       │
+│  radius r = 0.007 ± 0.0002 meters under a pressure p = 4*10^5 ± 1750        │
+│  pascals, at a rate v = 0.375*10^-9 m^3 per unit time.", "eta =             │
+│  (pi/8)*p*r^4/v", "p0 = 4*10^5, r0 = 0.007, and v = 0.375*10^-9; v is       │
+│  treated as fixed.", "-1750 <= dp <= 1750 and -0.0002 <= dr <= 0.0002",     │
+│  "The differential estimate is d_eta = (partial eta/partial p)*dp +         │
+│  (partial eta/partial r)*dr, evaluated at p0 and r0."],                     │
+│  "implicit_question": "Using differentials, estimate the maximum absolute   │
+│  error in eta = (pi/8)*p*r^4/v for the stated uncertainties in p and r,     │
+│  with v fixed; report the estimate in the single answer blank.",            │
+│  "approach_candidates": ["Differentiate eta with respect to p and r,        │
+│  evaluate the partial derivatives at their nominal values, then maximize    │
+│  the absolute differential over the independent uncertainty bounds.",       │
+│  "Compute the first-order relative error contributions from pressure and    │
+│  radius, combine their maximum magnitudes, and convert to an absolute       │
+│  error using the nominal eta.", "Evaluate the first-order differential at   │
+│  the uncertainty-box corners and select the largest absolute value."],      │
+│  "blank_schema": [{"type": "scalar", "quantity": "estimated maximum         │
+│  absolute error in viscosity", "units": "Pa·time"}]}                        │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'A fluid moves through a tube of length 1 meter and radius        │
@@ -270,7 +300,7 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │    "steps_outline": [{"step_id": 1, "step_title": "Split into two cases",   │
 │  "math_operation": "A >= 0 and A < 0"}]                                     │
 │  }                                                                          │
-│  ID: eee84b32-a555-42f9-abf1-35d4861c76e6                                   │
+│  ID: bfe4a482-dc6d-4aa2-ac28-1c4a6ba1be23                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -279,29 +309,31 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Agent: Pedagogical Architect                                               │
 │                                                                             │
-│  Task: Mathematical specification: {"entities": {"L": "tube length, fixed   │
-│  at 1 meter", "r": "nominal tube radius, 0.007 meters", "Delta_r":          │
-│  "maximum radius uncertainty, 0.0002 meters", "p": "nominal pressure,       │
-│  4*10^5 pascals", "Delta_p": "maximum pressure uncertainty, 1750 pascals",  │
-│  "v": "fixed flow rate, 0.375*10^(-9) cubic meters per unit time", "eta":   │
-│  "viscosity defined by eta = (pi/8)*(p*r^4/v)"}, "formal_model": ["A fluid  │
-│  moves through a tube of length 1 meter and radius r=0.007 ± 0.0002 meters  │
-│  under a pressure p=4*10^5 ± 1750 pascals, at a rate v=0.375*10^(-9) m^3    │
-│  per unit time.", "eta = (pi/8)*(p*r^4/v)", "p is in [4*10^5 - 1750,        │
-│  4*10^5 + 1750], r is in [0.007 - 0.0002, 0.007 + 0.0002], and v is         │
-│  fixed.", "Use the total differential d(eta) = (partial eta/partial p)*dp   │
-│  + (partial eta/partial r)*dr and combine the absolute contributions from   │
-│  the stated maximum uncertainties.", "Exact question: Use differentials to  │
-│  estimate the maximum error in the viscosity eta. maximum error ≈ [ANS]"],  │
-│  "implicit_question": "Using the differential approximation for             │
-│  eta=(pi/8)*(p*r^4/v), estimate the maximum absolute error in eta from the  │
-│  given maximum uncertainties in p and r, with v fixed.",                    │
-│  "approach_candidates": ["Differentiate eta with respect to p and r, take   │
-│  the absolute values of the two partial-derivative contributions,           │
-│  substitute the nominal values and uncertainty bounds, and add those        │
-│  contributions.", "Use the relative differential d(eta)/eta = dp/p +        │
-│  4*dr/r for positive p and r, then apply the stated maximum relative        │
-│  uncertainties to the nominal viscosity."]}                                 │
+│  Task: Mathematical specification: {"entities": {"eta": "viscosity,         │
+│  defined by eta = (pi/8)*p*r^4/v", "p": "pressure, nominal value 4*10^5 Pa  │
+│  with uncertainty ±1750 Pa", "r": "tube radius, nominal value 0.007 m with  │
+│  uncertainty ±0.0002 m", "v": "fluid volume rate, fixed at 0.375*10^-9 m^3  │
+│  per unit time", "dp": "pressure perturbation, with -1750 <= dp <= 1750",   │
+│  "dr": "radius perturbation, with -0.0002 <= dr <= 0.0002"},                │
+│  "formal_model": ["A fluid moves through a tube of length 1 meter and       │
+│  radius r = 0.007 ± 0.0002 meters under a pressure p = 4*10^5 ± 1750        │
+│  pascals, at a rate v = 0.375*10^-9 m^3 per unit time.", "eta =             │
+│  (pi/8)*p*r^4/v", "p0 = 4*10^5, r0 = 0.007, and v = 0.375*10^-9; v is       │
+│  treated as fixed.", "-1750 <= dp <= 1750 and -0.0002 <= dr <= 0.0002",     │
+│  "The differential estimate is d_eta = (partial eta/partial p)*dp +         │
+│  (partial eta/partial r)*dr, evaluated at p0 and r0."],                     │
+│  "implicit_question": "Using differentials, estimate the maximum absolute   │
+│  error in eta = (pi/8)*p*r^4/v for the stated uncertainties in p and r,     │
+│  with v fixed; report the estimate in the single answer blank.",            │
+│  "approach_candidates": ["Differentiate eta with respect to p and r,        │
+│  evaluate the partial derivatives at their nominal values, then maximize    │
+│  the absolute differential over the independent uncertainty bounds.",       │
+│  "Compute the first-order relative error contributions from pressure and    │
+│  radius, combine their maximum magnitudes, and convert to an absolute       │
+│  error using the nominal eta.", "Evaluate the first-order differential at   │
+│  the uncertainty-box corners and select the largest absolute value."],      │
+│  "blank_schema": [{"type": "scalar", "quantity": "estimated maximum         │
+│  absolute error in viscosity", "units": "Pa·time"}]}                        │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'A fluid moves through a tube of length 1 meter and radius        │
@@ -376,95 +408,107 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Final Answer:                                                              │
 │  {                                                                          │
-│    "lesson_title": "Estimating viscosity error with differentials",         │
+│    "lesson_title": "Estimating maximum viscosity error with                 │
+│  differentials",                                                            │
 │    "learning_objectives": [                                                 │
-│      "You will be able to find the partial derivatives of a quantity that   │
-│  depends on pressure and radius.",                                          │
-│      "You will be able to estimate maximum error by adding the absolute     │
-│  contributions from each uncertainty.",                                     │
-│      "You will be able to check an error estimate using relative            │
-│  differentials."                                                            │
+│      "You will be able to differentiate a quantity that depends on          │
+│  pressure and radius.",                                                     │
+│      "You will be able to use uncertainty bounds to estimate the maximum    │
+│  absolute differential.",                                                   │
+│      "You will be able to report the estimate with appropriate units."      │
 │    ],                                                                       │
-│    "why_it_matters": "Differentials let you estimate how measurement        │
-│  uncertainties affect a calculated quantity without recalculating it for    │
-│  every possible measurement.",                                              │
+│    "why_it_matters": "Differentials give a quick first-order estimate of    │
+│  how measurement uncertainties affect a calculated physical quantity.",     │
 │    "intuition": {                                                           │
-│      "scene": "Maya is in her kitchen using a drinking straw; its radius    │
-│  is 0.007 m and may vary by 0.0002 m.",                                     │
-│      "analogy": "Maya estimates something about the straw using its         │
-│  measurements. If the radius changes a little, the estimate can change a    │
-│  lot when the formula uses the radius to the fourth power. A pressure       │
-│  change also affects the estimate, and the separate effects can be added    │
-│  for a maximum-error estimate.",                                            │
-│      "mapping": "The straw’s radius = r; the pressure of the fluid = p;     │
-│  the calculated estimate = η; each measurement’s allowed variation = its    │
-│  uncertainty.",                                                             │
-│      "limits": "The straw story illustrates sensitivity only; the           │
-│  calculation uses the given viscosity formula, with v fixed."               │
+│      "scene": "At a kitchen sink, Maya checks a hose with a 7 mm radius     │
+│  and a pressure gauge reading 400 kPa; the radius can vary by 0.2 mm and    │
+│  the pressure by 1.75 kPa.",                                                │
+│      "analogy": "Maya's hose estimate depends on both the gauge and the     │
+│  hose width. If small errors in both readings push the estimate the same    │
+│  way, their effects add. If they push in opposite ways, they can partly     │
+│  cancel.",                                                                  │
+│      "mapping": "The gauge reading is pressure $p$, the hose radius is      │
+│  $r$, and the calculated viscosity is $\\eta$. The two first-order effects  │
+│  are $\\frac{\\partial\\eta}{\\partial p}\\,dp$ and                         │
+│  $\\frac{\\partial\\eta}{\\partial r}\\,dr$.",                              │
+│      "limits": "This is a first-order estimate near the nominal values;     │
+│  the volume rate $v$ is fixed, and the maximum is taken over the stated     │
+│  independent uncertainty bounds."                                           │
 │    },                                                                       │
 │    "visualization": {                                                       │
-│      "what": "A 2D horizontal bar chart with one bar for the pressure       │
-│  contribution to the error and one for the radius contribution.",           │
-│      "notice": "The radius bar is much longer because the radius appears    │
-│  to the fourth power. The estimated maximum error is the sum of the two     │
-│  bar lengths."                                                              │
+│      "what": "Imagine a 2D plot with $dp$ on the horizontal axis and $dr$   │
+│  on the vertical axis. Draw the uncertainty rectangle and straight contour  │
+│  lines of the linearized error $d\\eta$.",                                  │
+│      "notice": "The largest absolute linearized error occurs at a corner    │
+│  where the pressure and radius contributions reinforce each other; the      │
+│  opposite corner gives the same magnitude with the opposite sign."          │
 │    },                                                                       │
 │    "primary_approach": "Differentiate with respect to pressure and radius,  │
-│  calculate the absolute error contributions, and add them.",                │
+│  evaluate at the nominal values, then maximize the absolute differential    │
+│  over the uncertainty bounds.",                                             │
 │    "steps_outline": [                                                       │
 │      {                                                                      │
 │        "step_id": 1,                                                        │
-│        "step_title": "Find how viscosity changes with each input",          │
-│        "markdown_cell": "With v fixed, differentiate η = (π/8)(pr⁴/v)       │
-│  separately with respect to p and r. The radius derivative includes a       │
-│  factor of 4 because of the fourth power.",                                 │
-│        "code_cell": "# Partial derivatives\n# ∂η/∂p = (π/8)(r⁴/v)\n# ∂η/∂r  │
-│  = (π/8)(4pr³/v)"                                                           │
+│        "step_title": "Calculate the nominal viscosity",                     │
+│        "markdown_cell": "First evaluate the formula at the nominal          │
+│  measurements. This gives the reference value whose sensitivity to small    │
+│  changes we will estimate: $\\eta_0=\\frac{\\pi}{8}\\frac{p_0r_0^4}{v}$.",  │
+│        "code_cell": "from math import pi\np0 = 4e5\nr0 = 0.007\nv =         │
+│  0.375e-9\neta0 = (pi / 8) * p0 * r0**4 / v\neta0"                          │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 2,                                                        │
-│        "step_title": "Calculate the nominal viscosity",                     │
-│        "markdown_cell": "Use the stated nominal values. The length is not   │
-│  needed because it does not appear in the given formula.",                  │
-│        "code_cell": "import math\np = 4e5\nr = 0.007\nv = 0.375e-9\neta0 =  │
-│  (math.pi / 8) * p * r**4 / v\n# eta0 ≈ 1.00573e6"                          │
+│        "step_title": "Differentiate with respect to both uncertain          │
+│  measurements",                                                             │
+│        "markdown_cell": "With $v$ fixed, differentiating gives              │
+│  $\\frac{\\partial\\eta}{\\partial p}=\\eta/p$ and                          │
+│  $\\frac{\\partial\\eta}{\\partial r}=4\\eta/r$. Therefore, at the nominal  │
+│  values, $d\\eta=\\eta_0\\left(\\frac{dp}{p_0}+4\\frac{dr}{r_0}\\right)$.   │
+│  The factor 4 shows that a small relative change in radius has four times   │
+│  that relative effect on viscosity.",                                       │
+│        "code_cell": "dp_bound = 1750\n dr_bound = 0.0002\n# The             │
+│  differential, evaluated at nominal values:\n# d_eta = eta0 * (dp / p0 + 4  │
+│  * dr / r0)"                                                                │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 3,                                                        │
-│        "step_title": "Add the maximum absolute contributions",              │
-│        "markdown_cell": "The total differential gives dη ≈ (∂η/∂p)dp +      │
-│  (∂η/∂r)dr. For a maximum absolute error, add the magnitudes of the         │
-│  contributions using Δp = 1750 and Δr = 0.0002. This gives the answer       │
-│  blank.",                                                                   │
-│        "code_cell": "Delta_p = 1750\nDelta_r = 0.0002\nerror_p =            │
-│  abs((math.pi / 8) * r**4 / v) * Delta_p\nerror_r = abs((math.pi / 8) * 4   │
-│  * p * r**3 / v) * Delta_r\nmax_error = error_p + error_r\n# error_p ≈      │
-│  4.40e3\n# error_r ≈ 1.1494e5\n# [ANS] ≈ 1.1934e5"                          │
+│        "step_title": "Choose the uncertainty signs for the maximum          │
+│  magnitude",                                                                │
+│        "markdown_cell": "For the largest absolute value, the two            │
+│  contributions can reinforce each other. Thus, use the sum of their         │
+│  maximum magnitudes:                                                        │
+│  $|d\\eta|_{\\max}=\\eta_0\\left(\\frac{1750}{400000}+4\\frac{0.0002}{0.00  │
+│  7}\\right)$. This follows from maximizing a linear expression over the     │
+│  independent uncertainty bounds.",                                          │
+│        "code_cell": "relative_error_bound = dp_bound / p0 + 4 * dr_bound /  │
+│  r0\nrelative_error_bound"                                                  │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 4,                                                        │
-│        "step_title": "Check the estimate using relative changes",           │
-│        "markdown_cell": "Since η is proportional to p r⁴, its relative      │
-│  differential is dη/η ≈ dp/p + 4dr/r. The maximum relative change is about  │
-│  0.11866, or 11.87%; multiplying the nominal viscosity by this gives the    │
-│  same error estimate.",                                                     │
-│        "code_cell": "relative_error = Delta_p / p + 4 * Delta_r /           │
-│  r\ncheck_error = eta0 * relative_error\n# relative_error ≈ 0.11866\n#      │
-│  check_error ≈ 1.1934e5"                                                    │
+│        "step_title": "Compute the estimate and check it",                   │
+│        "markdown_cell": "Multiplying by the nominal viscosity gives the     │
+│  estimated maximum absolute error. Since $v$ is volume per unit time, the   │
+│  viscosity and its error have units of $\\mathrm{Pa\\cdot time}$. Check:    │
+│  the relative error estimate is about $0.1187$, and the maximum comes from  │
+│  the corner where both contributions have the same sign. Thus, the answer   │
+│  blank is $\\boxed{[\\mathrm{ANS}]\\approx 1.19\\times10^5\\                │
+│  \\mathrm{Pa\\cdot time}}$.",                                               │
+│        "code_cell": "max_error = eta0 * relative_error_bound\nmax_error  #  │
+│  approximately 119340.5 Pa·time"                                            │
 │      }                                                                      │
 │    ],                                                                       │
 │    "summary_points": [                                                      │
-│      "Differentiate with respect to each uncertain input while holding the  │
-│  other inputs fixed.",                                                      │
-│      "For a maximum error estimate, use the absolute value of each          │
-│  derivative contribution.",                                                 │
-│      "Add the pressure and radius contributions; do not combine them by     │
-│  taking a square root of a sum of squares.",                                │
-│      "The radius contribution is larger because the formula contains r⁴."   │
+│      "Evaluate the nominal quantity before estimating its error.",          │
+│      "Use the differential to combine the first-order effects of each       │
+│  uncertain input.",                                                         │
+│      "For the maximum absolute error with independent bounds, add the       │
+│  maximum magnitudes of the contributions.",                                 │
+│      "Keep the volume rate fixed and report the error in                    │
+│  $\\mathrm{Pa\\cdot time}$."                                                │
 │    ],                                                                       │
-│    "common_mistake": "Forgetting the factor of 4 in the radius              │
-│  contribution, or combining the two maximum contributions in a way other    │
-│  than adding their absolute values."                                        │
+│    "common_mistake": "Combining the pressure and radius effects by          │
+│  subtraction or averaging them instead of adding their maximum              │
+│  magnitudes."                                                               │
 │  }                                                                          │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -472,29 +516,31 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 ┌──────────────────────────── 📋 Task Completion ─────────────────────────────┐
 │                                                                             │
 │  Task Completed                                                             │
-│  Name: Mathematical specification: {"entities": {"L": "tube length, fixed   │
-│  at 1 meter", "r": "nominal tube radius, 0.007 meters", "Delta_r":          │
-│  "maximum radius uncertainty, 0.0002 meters", "p": "nominal pressure,       │
-│  4*10^5 pascals", "Delta_p": "maximum pressure uncertainty, 1750 pascals",  │
-│  "v": "fixed flow rate, 0.375*10^(-9) cubic meters per unit time", "eta":   │
-│  "viscosity defined by eta = (pi/8)*(p*r^4/v)"}, "formal_model": ["A fluid  │
-│  moves through a tube of length 1 meter and radius r=0.007 ± 0.0002 meters  │
-│  under a pressure p=4*10^5 ± 1750 pascals, at a rate v=0.375*10^(-9) m^3    │
-│  per unit time.", "eta = (pi/8)*(p*r^4/v)", "p is in [4*10^5 - 1750,        │
-│  4*10^5 + 1750], r is in [0.007 - 0.0002, 0.007 + 0.0002], and v is         │
-│  fixed.", "Use the total differential d(eta) = (partial eta/partial p)*dp   │
-│  + (partial eta/partial r)*dr and combine the absolute contributions from   │
-│  the stated maximum uncertainties.", "Exact question: Use differentials to  │
-│  estimate the maximum error in the viscosity eta. maximum error ≈ [ANS]"],  │
-│  "implicit_question": "Using the differential approximation for             │
-│  eta=(pi/8)*(p*r^4/v), estimate the maximum absolute error in eta from the  │
-│  given maximum uncertainties in p and r, with v fixed.",                    │
-│  "approach_candidates": ["Differentiate eta with respect to p and r, take   │
-│  the absolute values of the two partial-derivative contributions,           │
-│  substitute the nominal values and uncertainty bounds, and add those        │
-│  contributions.", "Use the relative differential d(eta)/eta = dp/p +        │
-│  4*dr/r for positive p and r, then apply the stated maximum relative        │
-│  uncertainties to the nominal viscosity."]}                                 │
+│  Name: Mathematical specification: {"entities": {"eta": "viscosity,         │
+│  defined by eta = (pi/8)*p*r^4/v", "p": "pressure, nominal value 4*10^5 Pa  │
+│  with uncertainty ±1750 Pa", "r": "tube radius, nominal value 0.007 m with  │
+│  uncertainty ±0.0002 m", "v": "fluid volume rate, fixed at 0.375*10^-9 m^3  │
+│  per unit time", "dp": "pressure perturbation, with -1750 <= dp <= 1750",   │
+│  "dr": "radius perturbation, with -0.0002 <= dr <= 0.0002"},                │
+│  "formal_model": ["A fluid moves through a tube of length 1 meter and       │
+│  radius r = 0.007 ± 0.0002 meters under a pressure p = 4*10^5 ± 1750        │
+│  pascals, at a rate v = 0.375*10^-9 m^3 per unit time.", "eta =             │
+│  (pi/8)*p*r^4/v", "p0 = 4*10^5, r0 = 0.007, and v = 0.375*10^-9; v is       │
+│  treated as fixed.", "-1750 <= dp <= 1750 and -0.0002 <= dr <= 0.0002",     │
+│  "The differential estimate is d_eta = (partial eta/partial p)*dp +         │
+│  (partial eta/partial r)*dr, evaluated at p0 and r0."],                     │
+│  "implicit_question": "Using differentials, estimate the maximum absolute   │
+│  error in eta = (pi/8)*p*r^4/v for the stated uncertainties in p and r,     │
+│  with v fixed; report the estimate in the single answer blank.",            │
+│  "approach_candidates": ["Differentiate eta with respect to p and r,        │
+│  evaluate the partial derivatives at their nominal values, then maximize    │
+│  the absolute differential over the independent uncertainty bounds.",       │
+│  "Compute the first-order relative error contributions from pressure and    │
+│  radius, combine their maximum magnitudes, and convert to an absolute       │
+│  error using the nominal eta.", "Evaluate the first-order differential at   │
+│  the uncertainty-box corners and select the largest absolute value."],      │
+│  "blank_schema": [{"type": "scalar", "quantity": "estimated maximum         │
+│  absolute error in viscosity", "units": "Pa·time"}]}                        │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'A fluid moves through a tube of length 1 meter and radius        │
@@ -572,97 +618,109 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Completed                                                   │
 │  Name: crew                                                                 │
-│  ID: 2c824980-c37d-4ada-a949-267199a13aee                                   │
+│  ID: 926afa76-5a0e-40e3-880d-964c50931a38                                   │
 │  Final Output: {                                                            │
-│    "lesson_title": "Estimating viscosity error with differentials",         │
+│    "lesson_title": "Estimating maximum viscosity error with                 │
+│  differentials",                                                            │
 │    "learning_objectives": [                                                 │
-│      "You will be able to find the partial derivatives of a quantity that   │
-│  depends on pressure and radius.",                                          │
-│      "You will be able to estimate maximum error by adding the absolute     │
-│  contributions from each uncertainty.",                                     │
-│      "You will be able to check an error estimate using relative            │
-│  differentials."                                                            │
+│      "You will be able to differentiate a quantity that depends on          │
+│  pressure and radius.",                                                     │
+│      "You will be able to use uncertainty bounds to estimate the maximum    │
+│  absolute differential.",                                                   │
+│      "You will be able to report the estimate with appropriate units."      │
 │    ],                                                                       │
-│    "why_it_matters": "Differentials let you estimate how measurement        │
-│  uncertainties affect a calculated quantity without recalculating it for    │
-│  every possible measurement.",                                              │
+│    "why_it_matters": "Differentials give a quick first-order estimate of    │
+│  how measurement uncertainties affect a calculated physical quantity.",     │
 │    "intuition": {                                                           │
-│      "scene": "Maya is in her kitchen using a drinking straw; its radius    │
-│  is 0.007 m and may vary by 0.0002 m.",                                     │
-│      "analogy": "Maya estimates something about the straw using its         │
-│  measurements. If the radius changes a little, the estimate can change a    │
-│  lot when the formula uses the radius to the fourth power. A pressure       │
-│  change also affects the estimate, and the separate effects can be added    │
-│  for a maximum-error estimate.",                                            │
-│      "mapping": "The straw’s radius = r; the pressure of the fluid = p;     │
-│  the calculated estimate = η; each measurement’s allowed variation = its    │
-│  uncertainty.",                                                             │
-│      "limits": "The straw story illustrates sensitivity only; the           │
-│  calculation uses the given viscosity formula, with v fixed."               │
+│      "scene": "At a kitchen sink, Maya checks a hose with a 7 mm radius     │
+│  and a pressure gauge reading 400 kPa; the radius can vary by 0.2 mm and    │
+│  the pressure by 1.75 kPa.",                                                │
+│      "analogy": "Maya's hose estimate depends on both the gauge and the     │
+│  hose width. If small errors in both readings push the estimate the same    │
+│  way, their effects add. If they push in opposite ways, they can partly     │
+│  cancel.",                                                                  │
+│      "mapping": "The gauge reading is pressure $p$, the hose radius is      │
+│  $r$, and the calculated viscosity is $\\eta$. The two first-order effects  │
+│  are $\\frac{\\partial\\eta}{\\partial p}\\,dp$ and                         │
+│  $\\frac{\\partial\\eta}{\\partial r}\\,dr$.",                              │
+│      "limits": "This is a first-order estimate near the nominal values;     │
+│  the volume rate $v$ is fixed, and the maximum is taken over the stated     │
+│  independent uncertainty bounds."                                           │
 │    },                                                                       │
 │    "visualization": {                                                       │
-│      "what": "A 2D horizontal bar chart with one bar for the pressure       │
-│  contribution to the error and one for the radius contribution.",           │
-│      "notice": "The radius bar is much longer because the radius appears    │
-│  to the fourth power. The estimated maximum error is the sum of the two     │
-│  bar lengths."                                                              │
+│      "what": "Imagine a 2D plot with $dp$ on the horizontal axis and $dr$   │
+│  on the vertical axis. Draw the uncertainty rectangle and straight contour  │
+│  lines of the linearized error $d\\eta$.",                                  │
+│      "notice": "The largest absolute linearized error occurs at a corner    │
+│  where the pressure and radius contributions reinforce each other; the      │
+│  opposite corner gives the same magnitude with the opposite sign."          │
 │    },                                                                       │
 │    "primary_approach": "Differentiate with respect to pressure and radius,  │
-│  calculate the absolute error contributions, and add them.",                │
+│  evaluate at the nominal values, then maximize the absolute differential    │
+│  over the uncertainty bounds.",                                             │
 │    "steps_outline": [                                                       │
 │      {                                                                      │
 │        "step_id": 1,                                                        │
-│        "step_title": "Find how viscosity changes with each input",          │
-│        "markdown_cell": "With v fixed, differentiate η = (π/8)(pr⁴/v)       │
-│  separately with respect to p and r. The radius derivative includes a       │
-│  factor of 4 because of the fourth power.",                                 │
-│        "code_cell": "# Partial derivatives\n# ∂η/∂p = (π/8)(r⁴/v)\n# ∂η/∂r  │
-│  = (π/8)(4pr³/v)"                                                           │
+│        "step_title": "Calculate the nominal viscosity",                     │
+│        "markdown_cell": "First evaluate the formula at the nominal          │
+│  measurements. This gives the reference value whose sensitivity to small    │
+│  changes we will estimate: $\\eta_0=\\frac{\\pi}{8}\\frac{p_0r_0^4}{v}$.",  │
+│        "code_cell": "from math import pi\np0 = 4e5\nr0 = 0.007\nv =         │
+│  0.375e-9\neta0 = (pi / 8) * p0 * r0**4 / v\neta0"                          │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 2,                                                        │
-│        "step_title": "Calculate the nominal viscosity",                     │
-│        "markdown_cell": "Use the stated nominal values. The length is not   │
-│  needed because it does not appear in the given formula.",                  │
-│        "code_cell": "import math\np = 4e5\nr = 0.007\nv = 0.375e-9\neta0 =  │
-│  (math.pi / 8) * p * r**4 / v\n# eta0 ≈ 1.00573e6"                          │
+│        "step_title": "Differentiate with respect to both uncertain          │
+│  measurements",                                                             │
+│        "markdown_cell": "With $v$ fixed, differentiating gives              │
+│  $\\frac{\\partial\\eta}{\\partial p}=\\eta/p$ and                          │
+│  $\\frac{\\partial\\eta}{\\partial r}=4\\eta/r$. Therefore, at the nominal  │
+│  values, $d\\eta=\\eta_0\\left(\\frac{dp}{p_0}+4\\frac{dr}{r_0}\\right)$.   │
+│  The factor 4 shows that a small relative change in radius has four times   │
+│  that relative effect on viscosity.",                                       │
+│        "code_cell": "dp_bound = 1750\n dr_bound = 0.0002\n# The             │
+│  differential, evaluated at nominal values:\n# d_eta = eta0 * (dp / p0 + 4  │
+│  * dr / r0)"                                                                │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 3,                                                        │
-│        "step_title": "Add the maximum absolute contributions",              │
-│        "markdown_cell": "The total differential gives dη ≈ (∂η/∂p)dp +      │
-│  (∂η/∂r)dr. For a maximum absolute error, add the magnitudes of the         │
-│  contributions using Δp = 1750 and Δr = 0.0002. This gives the answer       │
-│  blank.",                                                                   │
-│        "code_cell": "Delta_p = 1750\nDelta_r = 0.0002\nerror_p =            │
-│  abs((math.pi / 8) * r**4 / v) * Delta_p\nerror_r = abs((math.pi / 8) * 4   │
-│  * p * r**3 / v) * Delta_r\nmax_error = error_p + error_r\n# error_p ≈      │
-│  4.40e3\n# error_r ≈ 1.1494e5\n# [ANS] ≈ 1.1934e5"                          │
+│        "step_title": "Choose the uncertainty signs for the maximum          │
+│  magnitude",                                                                │
+│        "markdown_cell": "For the largest absolute value, the two            │
+│  contributions can reinforce each other. Thus, use the sum of their         │
+│  maximum magnitudes:                                                        │
+│  $|d\\eta|_{\\max}=\\eta_0\\left(\\frac{1750}{400000}+4\\frac{0.0002}{0.00  │
+│  7}\\right)$. This follows from maximizing a linear expression over the     │
+│  independent uncertainty bounds.",                                          │
+│        "code_cell": "relative_error_bound = dp_bound / p0 + 4 * dr_bound /  │
+│  r0\nrelative_error_bound"                                                  │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 4,                                                        │
-│        "step_title": "Check the estimate using relative changes",           │
-│        "markdown_cell": "Since η is proportional to p r⁴, its relative      │
-│  differential is dη/η ≈ dp/p + 4dr/r. The maximum relative change is about  │
-│  0.11866, or 11.87%; multiplying the nominal viscosity by this gives the    │
-│  same error estimate.",                                                     │
-│        "code_cell": "relative_error = Delta_p / p + 4 * Delta_r /           │
-│  r\ncheck_error = eta0 * relative_error\n# relative_error ≈ 0.11866\n#      │
-│  check_error ≈ 1.1934e5"                                                    │
+│        "step_title": "Compute the estimate and check it",                   │
+│        "markdown_cell": "Multiplying by the nominal viscosity gives the     │
+│  estimated maximum absolute error. Since $v$ is volume per unit time, the   │
+│  viscosity and its error have units of $\\mathrm{Pa\\cdot time}$. Check:    │
+│  the relative error estimate is about $0.1187$, and the maximum comes from  │
+│  the corner where both contributions have the same sign. Thus, the answer   │
+│  blank is $\\boxed{[\\mathrm{ANS}]\\approx 1.19\\times10^5\\                │
+│  \\mathrm{Pa\\cdot time}}$.",                                               │
+│        "code_cell": "max_error = eta0 * relative_error_bound\nmax_error  #  │
+│  approximately 119340.5 Pa·time"                                            │
 │      }                                                                      │
 │    ],                                                                       │
 │    "summary_points": [                                                      │
-│      "Differentiate with respect to each uncertain input while holding the  │
-│  other inputs fixed.",                                                      │
-│      "For a maximum error estimate, use the absolute value of each          │
-│  derivative contribution.",                                                 │
-│      "Add the pressure and radius contributions; do not combine them by     │
-│  taking a square root of a sum of squares.",                                │
-│      "The radius contribution is larger because the formula contains r⁴."   │
+│      "Evaluate the nominal quantity before estimating its error.",          │
+│      "Use the differential to combine the first-order effects of each       │
+│  uncertain input.",                                                         │
+│      "For the maximum absolute error with independent bounds, add the       │
+│  maximum magnitudes of the contributions.",                                 │
+│      "Keep the volume rate fixed and report the error in                    │
+│  $\\mathrm{Pa\\cdot time}$."                                                │
 │    ],                                                                       │
-│    "common_mistake": "Forgetting the factor of 4 in the radius              │
-│  contribution, or combining the two maximum contributions in a way other    │
-│  than adding their absolute values."                                        │
+│    "common_mistake": "Combining the pressure and radius effects by          │
+│  subtraction or averaging them instead of adding their maximum              │
+│  magnitudes."                                                               │
 │  }                                                                          │
 │                                                                             │
 │                                                                             │
@@ -693,7 +751,7 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: 7114d544-810b-41ab-9a8a-7bc085cceed1                                   │
+│  ID: f6926de0-b44d-4f38-ac52-c97039e43d32                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -701,86 +759,98 @@ Technical Iteration 1/1
 ┌────────────────────────────── 📋 Task Started ──────────────────────────────┐
 │                                                                             │
 │  Task Started                                                               │
-│  Name: Lesson plan: {"lesson_title": "Estimating viscosity error with       │
-│  differentials", "learning_objectives": ["You will be able to find the      │
-│  partial derivatives of a quantity that depends on pressure and radius.",   │
-│  "You will be able to estimate maximum error by adding the absolute         │
-│  contributions from each uncertainty.", "You will be able to check an       │
-│  error estimate using relative differentials."], "why_it_matters":          │
-│  "Differentials let you estimate how measurement uncertainties affect a     │
-│  calculated quantity without recalculating it for every possible            │
-│  measurement.", "intuition": {"scene": "Maya is in her kitchen using a      │
-│  drinking straw; its radius is 0.007 m and may vary by 0.0002 m.",          │
-│  "analogy": "Maya estimates something about the straw using its             │
-│  measurements. If the radius changes a little, the estimate can change a    │
-│  lot when the formula uses the radius to the fourth power. A pressure       │
-│  change also affects the estimate, and the separate effects can be added    │
-│  for a maximum-error estimate.", "mapping": "The straw’s radius = r; the    │
-│  pressure of the fluid = p; the calculated estimate = η; each               │
-│  measurement’s allowed variation = its uncertainty.", "limits": "The straw  │
-│  story illustrates sensitivity only; the calculation uses the given         │
-│  viscosity formula, with v fixed."}, "visualization": {"what": "A 2D        │
-│  horizontal bar chart with one bar for the pressure contribution to the     │
-│  error and one for the radius contribution.", "notice": "The radius bar is  │
-│  much longer because the radius appears to the fourth power. The estimated  │
-│  maximum error is the sum of the two bar lengths."}, "primary_approach":    │
-│  "Differentiate with respect to pressure and radius, calculate the          │
-│  absolute error contributions, and add them.", "steps_outline":             │
-│  [{"step_id": 1, "step_title": "Find how viscosity changes with each        │
-│  input", "markdown_cell": "With v fixed, differentiate η = (π/8)(pr⁴/v)     │
-│  separately with respect to p and r. The radius derivative includes a       │
-│  factor of 4 because of the fourth power.", "code_cell": "# Partial         │
-│  derivatives\n# ∂η/∂p = (π/8)(r⁴/v)\n# ∂η/∂r = (π/8)(4pr³/v)"},             │
-│  {"step_id": 2, "step_title": "Calculate the nominal viscosity",            │
-│  "markdown_cell": "Use the stated nominal values. The length is not needed  │
-│  because it does not appear in the given formula.", "code_cell": "import    │
-│  math\np = 4e5\nr = 0.007\nv = 0.375e-9\neta0 = (math.pi / 8) * p * r**4 /  │
-│  v\n# eta0 ≈ 1.00573e6"}, {"step_id": 3, "step_title": "Add the maximum     │
-│  absolute contributions", "markdown_cell": "The total differential gives    │
-│  dη ≈ (∂η/∂p)dp + (∂η/∂r)dr. For a maximum absolute error, add the          │
-│  magnitudes of the contributions using Δp = 1750 and Δr = 0.0002. This      │
-│  gives the answer blank.", "code_cell": "Delta_p = 1750\nDelta_r =          │
-│  0.0002\nerror_p = abs((math.pi / 8) * r**4 / v) * Delta_p\nerror_r =       │
-│  abs((math.pi / 8) * 4 * p * r**3 / v) * Delta_r\nmax_error = error_p +     │
-│  error_r\n# error_p ≈ 4.40e3\n# error_r ≈ 1.1494e5\n# [ANS] ≈ 1.1934e5"},   │
-│  {"step_id": 4, "step_title": "Check the estimate using relative changes",  │
-│  "markdown_cell": "Since η is proportional to p r⁴, its relative            │
-│  differential is dη/η ≈ dp/p + 4dr/r. The maximum relative change is about  │
-│  0.11866, or 11.87%; multiplying the nominal viscosity by this gives the    │
-│  same error estimate.", "code_cell": "relative_error = Delta_p / p + 4 *    │
-│  Delta_r / r\ncheck_error = eta0 * relative_error\n# relative_error ≈       │
-│  0.11866\n# check_error ≈ 1.1934e5"}], "summary_points": ["Differentiate    │
-│  with respect to each uncertain input while holding the other inputs        │
-│  fixed.", "For a maximum error estimate, use the absolute value of each     │
-│  derivative contribution.", "Add the pressure and radius contributions; do  │
-│  not combine them by taking a square root of a sum of squares.", "The       │
-│  radius contribution is larger because the formula contains r⁴."],          │
-│  "common_mistake": "Forgetting the factor of 4 in the radius contribution,  │
-│  or combining the two maximum contributions in a way other than adding      │
-│  their absolute values."}                                                   │
-│  Mathematical specification: {"entities": {"L": "tube length, fixed at 1    │
-│  meter", "r": "nominal tube radius, 0.007 meters", "Delta_r": "maximum      │
-│  radius uncertainty, 0.0002 meters", "p": "nominal pressure, 4*10^5         │
-│  pascals", "Delta_p": "maximum pressure uncertainty, 1750 pascals", "v":    │
-│  "fixed flow rate, 0.375*10^(-9) cubic meters per unit time", "eta":        │
-│  "viscosity defined by eta = (pi/8)*(p*r^4/v)"}, "formal_model": ["A fluid  │
-│  moves through a tube of length 1 meter and radius r=0.007 ± 0.0002 meters  │
-│  under a pressure p=4*10^5 ± 1750 pascals, at a rate v=0.375*10^(-9) m^3    │
-│  per unit time.", "eta = (pi/8)*(p*r^4/v)", "p is in [4*10^5 - 1750,        │
-│  4*10^5 + 1750], r is in [0.007 - 0.0002, 0.007 + 0.0002], and v is         │
-│  fixed.", "Use the total differential d(eta) = (partial eta/partial p)*dp   │
-│  + (partial eta/partial r)*dr and combine the absolute contributions from   │
-│  the stated maximum uncertainties.", "Exact question: Use differentials to  │
-│  estimate the maximum error in the viscosity eta. maximum error ≈ [ANS]"],  │
-│  "implicit_question": "Using the differential approximation for             │
-│  eta=(pi/8)*(p*r^4/v), estimate the maximum absolute error in eta from the  │
-│  given maximum uncertainties in p and r, with v fixed.",                    │
-│  "approach_candidates": ["Differentiate eta with respect to p and r, take   │
-│  the absolute values of the two partial-derivative contributions,           │
-│  substitute the nominal values and uncertainty bounds, and add those        │
-│  contributions.", "Use the relative differential d(eta)/eta = dp/p +        │
-│  4*dr/r for positive p and r, then apply the stated maximum relative        │
-│  uncertainties to the nominal viscosity."]}                                 │
+│  Name: Lesson plan: {"lesson_title": "Estimating maximum viscosity error    │
+│  with differentials", "learning_objectives": ["You will be able to          │
+│  differentiate a quantity that depends on pressure and radius.", "You will  │
+│  be able to use uncertainty bounds to estimate the maximum absolute         │
+│  differential.", "You will be able to report the estimate with appropriate  │
+│  units."], "why_it_matters": "Differentials give a quick first-order        │
+│  estimate of how measurement uncertainties affect a calculated physical     │
+│  quantity.", "intuition": {"scene": "At a kitchen sink, Maya checks a hose  │
+│  with a 7 mm radius and a pressure gauge reading 400 kPa; the radius can    │
+│  vary by 0.2 mm and the pressure by 1.75 kPa.", "analogy": "Maya's hose     │
+│  estimate depends on both the gauge and the hose width. If small errors in  │
+│  both readings push the estimate the same way, their effects add. If they   │
+│  push in opposite ways, they can partly cancel.", "mapping": "The gauge     │
+│  reading is pressure $p$, the hose radius is $r$, and the calculated        │
+│  viscosity is $\\eta$. The two first-order effects are                      │
+│  $\\frac{\\partial\\eta}{\\partial p}\\,dp$ and                             │
+│  $\\frac{\\partial\\eta}{\\partial r}\\,dr$.", "limits": "This is a         │
+│  first-order estimate near the nominal values; the volume rate $v$ is       │
+│  fixed, and the maximum is taken over the stated independent uncertainty    │
+│  bounds."}, "visualization": {"what": "Imagine a 2D plot with $dp$ on the   │
+│  horizontal axis and $dr$ on the vertical axis. Draw the uncertainty        │
+│  rectangle and straight contour lines of the linearized error $d\\eta$.",   │
+│  "notice": "The largest absolute linearized error occurs at a corner where  │
+│  the pressure and radius contributions reinforce each other; the opposite   │
+│  corner gives the same magnitude with the opposite sign."},                 │
+│  "primary_approach": "Differentiate with respect to pressure and radius,    │
+│  evaluate at the nominal values, then maximize the absolute differential    │
+│  over the uncertainty bounds.", "steps_outline": [{"step_id": 1,            │
+│  "step_title": "Calculate the nominal viscosity", "markdown_cell": "First   │
+│  evaluate the formula at the nominal measurements. This gives the           │
+│  reference value whose sensitivity to small changes we will estimate:       │
+│  $\\eta_0=\\frac{\\pi}{8}\\frac{p_0r_0^4}{v}$.", "code_cell": "from math    │
+│  import pi\np0 = 4e5\nr0 = 0.007\nv = 0.375e-9\neta0 = (pi / 8) * p0 *      │
+│  r0**4 / v\neta0"}, {"step_id": 2, "step_title": "Differentiate with        │
+│  respect to both uncertain measurements", "markdown_cell": "With $v$        │
+│  fixed, differentiating gives $\\frac{\\partial\\eta}{\\partial             │
+│  p}=\\eta/p$ and $\\frac{\\partial\\eta}{\\partial r}=4\\eta/r$.            │
+│  Therefore, at the nominal values,                                          │
+│  $d\\eta=\\eta_0\\left(\\frac{dp}{p_0}+4\\frac{dr}{r_0}\\right)$. The       │
+│  factor 4 shows that a small relative change in radius has four times that  │
+│  relative effect on viscosity.", "code_cell": "dp_bound = 1750\n dr_bound   │
+│  = 0.0002\n# The differential, evaluated at nominal values:\n# d_eta =      │
+│  eta0 * (dp / p0 + 4 * dr / r0)"}, {"step_id": 3, "step_title": "Choose     │
+│  the uncertainty signs for the maximum magnitude", "markdown_cell": "For    │
+│  the largest absolute value, the two contributions can reinforce each       │
+│  other. Thus, use the sum of their maximum magnitudes:                      │
+│  $|d\\eta|_{\\max}=\\eta_0\\left(\\frac{1750}{400000}+4\\frac{0.0002}{0.00  │
+│  7}\\right)$. This follows from maximizing a linear expression over the     │
+│  independent uncertainty bounds.", "code_cell": "relative_error_bound =     │
+│  dp_bound / p0 + 4 * dr_bound / r0\nrelative_error_bound"}, {"step_id": 4,  │
+│  "step_title": "Compute the estimate and check it", "markdown_cell":        │
+│  "Multiplying by the nominal viscosity gives the estimated maximum          │
+│  absolute error. Since $v$ is volume per unit time, the viscosity and its   │
+│  error have units of $\\mathrm{Pa\\cdot time}$. Check: the relative error   │
+│  estimate is about $0.1187$, and the maximum comes from the corner where    │
+│  both contributions have the same sign. Thus, the answer blank is           │
+│  $\\boxed{[\\mathrm{ANS}]\\approx 1.19\\times10^5\\ \\mathrm{Pa\\cdot       │
+│  time}}$.", "code_cell": "max_error = eta0 *                                │
+│  relative_error_bound\nmax_error  # approximately 119340.5 Pa·time"}],      │
+│  "summary_points": ["Evaluate the nominal quantity before estimating its    │
+│  error.", "Use the differential to combine the first-order effects of each  │
+│  uncertain input.", "For the maximum absolute error with independent        │
+│  bounds, add the maximum magnitudes of the contributions.", "Keep the       │
+│  volume rate fixed and report the error in $\\mathrm{Pa\\cdot time}$."],    │
+│  "common_mistake": "Combining the pressure and radius effects by            │
+│  subtraction or averaging them instead of adding their maximum              │
+│  magnitudes."}                                                              │
+│  Mathematical specification: {"entities": {"eta": "viscosity, defined by    │
+│  eta = (pi/8)*p*r^4/v", "p": "pressure, nominal value 4*10^5 Pa with        │
+│  uncertainty ±1750 Pa", "r": "tube radius, nominal value 0.007 m with       │
+│  uncertainty ±0.0002 m", "v": "fluid volume rate, fixed at 0.375*10^-9 m^3  │
+│  per unit time", "dp": "pressure perturbation, with -1750 <= dp <= 1750",   │
+│  "dr": "radius perturbation, with -0.0002 <= dr <= 0.0002"},                │
+│  "formal_model": ["A fluid moves through a tube of length 1 meter and       │
+│  radius r = 0.007 ± 0.0002 meters under a pressure p = 4*10^5 ± 1750        │
+│  pascals, at a rate v = 0.375*10^-9 m^3 per unit time.", "eta =             │
+│  (pi/8)*p*r^4/v", "p0 = 4*10^5, r0 = 0.007, and v = 0.375*10^-9; v is       │
+│  treated as fixed.", "-1750 <= dp <= 1750 and -0.0002 <= dr <= 0.0002",     │
+│  "The differential estimate is d_eta = (partial eta/partial p)*dp +         │
+│  (partial eta/partial r)*dr, evaluated at p0 and r0."],                     │
+│  "implicit_question": "Using differentials, estimate the maximum absolute   │
+│  error in eta = (pi/8)*p*r^4/v for the stated uncertainties in p and r,     │
+│  with v fixed; report the estimate in the single answer blank.",            │
+│  "approach_candidates": ["Differentiate eta with respect to p and r,        │
+│  evaluate the partial derivatives at their nominal values, then maximize    │
+│  the absolute differential over the independent uncertainty bounds.",       │
+│  "Compute the first-order relative error contributions from pressure and    │
+│  radius, combine their maximum magnitudes, and convert to an absolute       │
+│  error using the nominal eta.", "Evaluate the first-order differential at   │
+│  the uncertainty-box corners and select the largest absolute value."],      │
+│  "blank_schema": [{"type": "scalar", "quantity": "estimated maximum         │
+│  absolute error in viscosity", "units": "Pa·time"}]}                        │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'A fluid moves through a tube of length 1 meter and radius        │
@@ -899,13 +969,15 @@ Technical Iteration 1/1
 │  every part, "### What you learned"                                         │
 │     and "### Watch out for".                                                │
 │  FINAL_ANSWER is built from values computed in earlier cells, never typed   │
-│  in. It must be a single Sage expression for the result (not a list,        │
-│  string or relation); for an antiderivative any constant is accepted.       │
+│  in.                                                                        │
 │  ANSWERS is a list of exactly 1 entries, one per blank in order: computed   │
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -931,7 +1003,7 @@ Technical Iteration 1/1
 │    {"cell_type": "markdown", "role": "summary", "source": "##               │
 │  Summary\n\n...\n\n### What you learned\n- ...\n\n### Watch out for\n..."}  │
 │  ]                                                                          │
-│  ID: 008c5843-2b5e-444c-aeb4-ea68397f9ed9                                   │
+│  ID: bae51dfd-96d7-488b-8169-7ce85ca30779                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -940,86 +1012,98 @@ Technical Iteration 1/1
 │                                                                             │
 │  Agent: Cell Writer and Assembler                                           │
 │                                                                             │
-│  Task: Lesson plan: {"lesson_title": "Estimating viscosity error with       │
-│  differentials", "learning_objectives": ["You will be able to find the      │
-│  partial derivatives of a quantity that depends on pressure and radius.",   │
-│  "You will be able to estimate maximum error by adding the absolute         │
-│  contributions from each uncertainty.", "You will be able to check an       │
-│  error estimate using relative differentials."], "why_it_matters":          │
-│  "Differentials let you estimate how measurement uncertainties affect a     │
-│  calculated quantity without recalculating it for every possible            │
-│  measurement.", "intuition": {"scene": "Maya is in her kitchen using a      │
-│  drinking straw; its radius is 0.007 m and may vary by 0.0002 m.",          │
-│  "analogy": "Maya estimates something about the straw using its             │
-│  measurements. If the radius changes a little, the estimate can change a    │
-│  lot when the formula uses the radius to the fourth power. A pressure       │
-│  change also affects the estimate, and the separate effects can be added    │
-│  for a maximum-error estimate.", "mapping": "The straw’s radius = r; the    │
-│  pressure of the fluid = p; the calculated estimate = η; each               │
-│  measurement’s allowed variation = its uncertainty.", "limits": "The straw  │
-│  story illustrates sensitivity only; the calculation uses the given         │
-│  viscosity formula, with v fixed."}, "visualization": {"what": "A 2D        │
-│  horizontal bar chart with one bar for the pressure contribution to the     │
-│  error and one for the radius contribution.", "notice": "The radius bar is  │
-│  much longer because the radius appears to the fourth power. The estimated  │
-│  maximum error is the sum of the two bar lengths."}, "primary_approach":    │
-│  "Differentiate with respect to pressure and radius, calculate the          │
-│  absolute error contributions, and add them.", "steps_outline":             │
-│  [{"step_id": 1, "step_title": "Find how viscosity changes with each        │
-│  input", "markdown_cell": "With v fixed, differentiate η = (π/8)(pr⁴/v)     │
-│  separately with respect to p and r. The radius derivative includes a       │
-│  factor of 4 because of the fourth power.", "code_cell": "# Partial         │
-│  derivatives\n# ∂η/∂p = (π/8)(r⁴/v)\n# ∂η/∂r = (π/8)(4pr³/v)"},             │
-│  {"step_id": 2, "step_title": "Calculate the nominal viscosity",            │
-│  "markdown_cell": "Use the stated nominal values. The length is not needed  │
-│  because it does not appear in the given formula.", "code_cell": "import    │
-│  math\np = 4e5\nr = 0.007\nv = 0.375e-9\neta0 = (math.pi / 8) * p * r**4 /  │
-│  v\n# eta0 ≈ 1.00573e6"}, {"step_id": 3, "step_title": "Add the maximum     │
-│  absolute contributions", "markdown_cell": "The total differential gives    │
-│  dη ≈ (∂η/∂p)dp + (∂η/∂r)dr. For a maximum absolute error, add the          │
-│  magnitudes of the contributions using Δp = 1750 and Δr = 0.0002. This      │
-│  gives the answer blank.", "code_cell": "Delta_p = 1750\nDelta_r =          │
-│  0.0002\nerror_p = abs((math.pi / 8) * r**4 / v) * Delta_p\nerror_r =       │
-│  abs((math.pi / 8) * 4 * p * r**3 / v) * Delta_r\nmax_error = error_p +     │
-│  error_r\n# error_p ≈ 4.40e3\n# error_r ≈ 1.1494e5\n# [ANS] ≈ 1.1934e5"},   │
-│  {"step_id": 4, "step_title": "Check the estimate using relative changes",  │
-│  "markdown_cell": "Since η is proportional to p r⁴, its relative            │
-│  differential is dη/η ≈ dp/p + 4dr/r. The maximum relative change is about  │
-│  0.11866, or 11.87%; multiplying the nominal viscosity by this gives the    │
-│  same error estimate.", "code_cell": "relative_error = Delta_p / p + 4 *    │
-│  Delta_r / r\ncheck_error = eta0 * relative_error\n# relative_error ≈       │
-│  0.11866\n# check_error ≈ 1.1934e5"}], "summary_points": ["Differentiate    │
-│  with respect to each uncertain input while holding the other inputs        │
-│  fixed.", "For a maximum error estimate, use the absolute value of each     │
-│  derivative contribution.", "Add the pressure and radius contributions; do  │
-│  not combine them by taking a square root of a sum of squares.", "The       │
-│  radius contribution is larger because the formula contains r⁴."],          │
-│  "common_mistake": "Forgetting the factor of 4 in the radius contribution,  │
-│  or combining the two maximum contributions in a way other than adding      │
-│  their absolute values."}                                                   │
-│  Mathematical specification: {"entities": {"L": "tube length, fixed at 1    │
-│  meter", "r": "nominal tube radius, 0.007 meters", "Delta_r": "maximum      │
-│  radius uncertainty, 0.0002 meters", "p": "nominal pressure, 4*10^5         │
-│  pascals", "Delta_p": "maximum pressure uncertainty, 1750 pascals", "v":    │
-│  "fixed flow rate, 0.375*10^(-9) cubic meters per unit time", "eta":        │
-│  "viscosity defined by eta = (pi/8)*(p*r^4/v)"}, "formal_model": ["A fluid  │
-│  moves through a tube of length 1 meter and radius r=0.007 ± 0.0002 meters  │
-│  under a pressure p=4*10^5 ± 1750 pascals, at a rate v=0.375*10^(-9) m^3    │
-│  per unit time.", "eta = (pi/8)*(p*r^4/v)", "p is in [4*10^5 - 1750,        │
-│  4*10^5 + 1750], r is in [0.007 - 0.0002, 0.007 + 0.0002], and v is         │
-│  fixed.", "Use the total differential d(eta) = (partial eta/partial p)*dp   │
-│  + (partial eta/partial r)*dr and combine the absolute contributions from   │
-│  the stated maximum uncertainties.", "Exact question: Use differentials to  │
-│  estimate the maximum error in the viscosity eta. maximum error ≈ [ANS]"],  │
-│  "implicit_question": "Using the differential approximation for             │
-│  eta=(pi/8)*(p*r^4/v), estimate the maximum absolute error in eta from the  │
-│  given maximum uncertainties in p and r, with v fixed.",                    │
-│  "approach_candidates": ["Differentiate eta with respect to p and r, take   │
-│  the absolute values of the two partial-derivative contributions,           │
-│  substitute the nominal values and uncertainty bounds, and add those        │
-│  contributions.", "Use the relative differential d(eta)/eta = dp/p +        │
-│  4*dr/r for positive p and r, then apply the stated maximum relative        │
-│  uncertainties to the nominal viscosity."]}                                 │
+│  Task: Lesson plan: {"lesson_title": "Estimating maximum viscosity error    │
+│  with differentials", "learning_objectives": ["You will be able to          │
+│  differentiate a quantity that depends on pressure and radius.", "You will  │
+│  be able to use uncertainty bounds to estimate the maximum absolute         │
+│  differential.", "You will be able to report the estimate with appropriate  │
+│  units."], "why_it_matters": "Differentials give a quick first-order        │
+│  estimate of how measurement uncertainties affect a calculated physical     │
+│  quantity.", "intuition": {"scene": "At a kitchen sink, Maya checks a hose  │
+│  with a 7 mm radius and a pressure gauge reading 400 kPa; the radius can    │
+│  vary by 0.2 mm and the pressure by 1.75 kPa.", "analogy": "Maya's hose     │
+│  estimate depends on both the gauge and the hose width. If small errors in  │
+│  both readings push the estimate the same way, their effects add. If they   │
+│  push in opposite ways, they can partly cancel.", "mapping": "The gauge     │
+│  reading is pressure $p$, the hose radius is $r$, and the calculated        │
+│  viscosity is $\\eta$. The two first-order effects are                      │
+│  $\\frac{\\partial\\eta}{\\partial p}\\,dp$ and                             │
+│  $\\frac{\\partial\\eta}{\\partial r}\\,dr$.", "limits": "This is a         │
+│  first-order estimate near the nominal values; the volume rate $v$ is       │
+│  fixed, and the maximum is taken over the stated independent uncertainty    │
+│  bounds."}, "visualization": {"what": "Imagine a 2D plot with $dp$ on the   │
+│  horizontal axis and $dr$ on the vertical axis. Draw the uncertainty        │
+│  rectangle and straight contour lines of the linearized error $d\\eta$.",   │
+│  "notice": "The largest absolute linearized error occurs at a corner where  │
+│  the pressure and radius contributions reinforce each other; the opposite   │
+│  corner gives the same magnitude with the opposite sign."},                 │
+│  "primary_approach": "Differentiate with respect to pressure and radius,    │
+│  evaluate at the nominal values, then maximize the absolute differential    │
+│  over the uncertainty bounds.", "steps_outline": [{"step_id": 1,            │
+│  "step_title": "Calculate the nominal viscosity", "markdown_cell": "First   │
+│  evaluate the formula at the nominal measurements. This gives the           │
+│  reference value whose sensitivity to small changes we will estimate:       │
+│  $\\eta_0=\\frac{\\pi}{8}\\frac{p_0r_0^4}{v}$.", "code_cell": "from math    │
+│  import pi\np0 = 4e5\nr0 = 0.007\nv = 0.375e-9\neta0 = (pi / 8) * p0 *      │
+│  r0**4 / v\neta0"}, {"step_id": 2, "step_title": "Differentiate with        │
+│  respect to both uncertain measurements", "markdown_cell": "With $v$        │
+│  fixed, differentiating gives $\\frac{\\partial\\eta}{\\partial             │
+│  p}=\\eta/p$ and $\\frac{\\partial\\eta}{\\partial r}=4\\eta/r$.            │
+│  Therefore, at the nominal values,                                          │
+│  $d\\eta=\\eta_0\\left(\\frac{dp}{p_0}+4\\frac{dr}{r_0}\\right)$. The       │
+│  factor 4 shows that a small relative change in radius has four times that  │
+│  relative effect on viscosity.", "code_cell": "dp_bound = 1750\n dr_bound   │
+│  = 0.0002\n# The differential, evaluated at nominal values:\n# d_eta =      │
+│  eta0 * (dp / p0 + 4 * dr / r0)"}, {"step_id": 3, "step_title": "Choose     │
+│  the uncertainty signs for the maximum magnitude", "markdown_cell": "For    │
+│  the largest absolute value, the two contributions can reinforce each       │
+│  other. Thus, use the sum of their maximum magnitudes:                      │
+│  $|d\\eta|_{\\max}=\\eta_0\\left(\\frac{1750}{400000}+4\\frac{0.0002}{0.00  │
+│  7}\\right)$. This follows from maximizing a linear expression over the     │
+│  independent uncertainty bounds.", "code_cell": "relative_error_bound =     │
+│  dp_bound / p0 + 4 * dr_bound / r0\nrelative_error_bound"}, {"step_id": 4,  │
+│  "step_title": "Compute the estimate and check it", "markdown_cell":        │
+│  "Multiplying by the nominal viscosity gives the estimated maximum          │
+│  absolute error. Since $v$ is volume per unit time, the viscosity and its   │
+│  error have units of $\\mathrm{Pa\\cdot time}$. Check: the relative error   │
+│  estimate is about $0.1187$, and the maximum comes from the corner where    │
+│  both contributions have the same sign. Thus, the answer blank is           │
+│  $\\boxed{[\\mathrm{ANS}]\\approx 1.19\\times10^5\\ \\mathrm{Pa\\cdot       │
+│  time}}$.", "code_cell": "max_error = eta0 *                                │
+│  relative_error_bound\nmax_error  # approximately 119340.5 Pa·time"}],      │
+│  "summary_points": ["Evaluate the nominal quantity before estimating its    │
+│  error.", "Use the differential to combine the first-order effects of each  │
+│  uncertain input.", "For the maximum absolute error with independent        │
+│  bounds, add the maximum magnitudes of the contributions.", "Keep the       │
+│  volume rate fixed and report the error in $\\mathrm{Pa\\cdot time}$."],    │
+│  "common_mistake": "Combining the pressure and radius effects by            │
+│  subtraction or averaging them instead of adding their maximum              │
+│  magnitudes."}                                                              │
+│  Mathematical specification: {"entities": {"eta": "viscosity, defined by    │
+│  eta = (pi/8)*p*r^4/v", "p": "pressure, nominal value 4*10^5 Pa with        │
+│  uncertainty ±1750 Pa", "r": "tube radius, nominal value 0.007 m with       │
+│  uncertainty ±0.0002 m", "v": "fluid volume rate, fixed at 0.375*10^-9 m^3  │
+│  per unit time", "dp": "pressure perturbation, with -1750 <= dp <= 1750",   │
+│  "dr": "radius perturbation, with -0.0002 <= dr <= 0.0002"},                │
+│  "formal_model": ["A fluid moves through a tube of length 1 meter and       │
+│  radius r = 0.007 ± 0.0002 meters under a pressure p = 4*10^5 ± 1750        │
+│  pascals, at a rate v = 0.375*10^-9 m^3 per unit time.", "eta =             │
+│  (pi/8)*p*r^4/v", "p0 = 4*10^5, r0 = 0.007, and v = 0.375*10^-9; v is       │
+│  treated as fixed.", "-1750 <= dp <= 1750 and -0.0002 <= dr <= 0.0002",     │
+│  "The differential estimate is d_eta = (partial eta/partial p)*dp +         │
+│  (partial eta/partial r)*dr, evaluated at p0 and r0."],                     │
+│  "implicit_question": "Using differentials, estimate the maximum absolute   │
+│  error in eta = (pi/8)*p*r^4/v for the stated uncertainties in p and r,     │
+│  with v fixed; report the estimate in the single answer blank.",            │
+│  "approach_candidates": ["Differentiate eta with respect to p and r,        │
+│  evaluate the partial derivatives at their nominal values, then maximize    │
+│  the absolute differential over the independent uncertainty bounds.",       │
+│  "Compute the first-order relative error contributions from pressure and    │
+│  radius, combine their maximum magnitudes, and convert to an absolute       │
+│  error using the nominal eta.", "Evaluate the first-order differential at   │
+│  the uncertainty-box corners and select the largest absolute value."],      │
+│  "blank_schema": [{"type": "scalar", "quantity": "estimated maximum         │
+│  absolute error in viscosity", "units": "Pa·time"}]}                        │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'A fluid moves through a tube of length 1 meter and radius        │
@@ -1138,13 +1222,15 @@ Technical Iteration 1/1
 │  every part, "### What you learned"                                         │
 │     and "### Watch out for".                                                │
 │  FINAL_ANSWER is built from values computed in earlier cells, never typed   │
-│  in. It must be a single Sage expression for the result (not a list,        │
-│  string or relation); for an antiderivative any constant is accepted.       │
+│  in.                                                                        │
 │  ANSWERS is a list of exactly 1 entries, one per blank in order: computed   │
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -1173,18 +1259,18 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-┌────────────────────── 🔧 Tool Execution Started (#5) ───────────────────────┐
+┌────────────────────── 🔧 Tool Execution Started (#8) ───────────────────────┐
 │                                                                             │
 │  Tool: notebook_writer_tool                                                 │
-│  Args: {'cells_json_str':                                                   │
-│  '[{"cell_type":"markdown","role":"purpose","source":"# Estimating          │
-│  viscosity error with differentials\\n\\n## What you will learn\\n- Find    │
-│  partial derivatives of a quantity depending...                             │
+│  Args: {'cells_json_str': '[\n                                              │
+│  {"cell_type":"markdown","role":"purpose","source":"# Estimating maximum    │
+│  viscosity error with differentials\\n\\n## What you will learn\\n- You     │
+│  will be able to differentiate a ...                                        │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-┌───────────────────── ✅ Tool Execution Completed (#5) ──────────────────────┐
+┌───────────────────── ✅ Tool Execution Completed (#8) ──────────────────────┐
 │                                                                             │
 │  Tool Completed                                                             │
 │  Tool: notebook_writer_tool                                                 │
@@ -1202,95 +1288,107 @@ Technical Iteration 1/1
 │  Agent: Cell Writer and Assembler                                           │
 │                                                                             │
 │  Final Answer:                                                              │
-│  The notebook was saved successfully. It includes the lesson explanations,  │
-│  SageMath calculations, error-contribution chart, and the computed answer:  │
-│  approximately \(1.1934\times10^5\).                                        │
+│  The notebook has been saved successfully. The estimated maximum absolute   │
+│  viscosity error is approximately \(1.19\times10^5\ \mathrm{Pa\cdot         │
+│  time}\).                                                                   │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
 ┌──────────────────────────── 📋 Task Completion ─────────────────────────────┐
 │                                                                             │
 │  Task Completed                                                             │
-│  Name: Lesson plan: {"lesson_title": "Estimating viscosity error with       │
-│  differentials", "learning_objectives": ["You will be able to find the      │
-│  partial derivatives of a quantity that depends on pressure and radius.",   │
-│  "You will be able to estimate maximum error by adding the absolute         │
-│  contributions from each uncertainty.", "You will be able to check an       │
-│  error estimate using relative differentials."], "why_it_matters":          │
-│  "Differentials let you estimate how measurement uncertainties affect a     │
-│  calculated quantity without recalculating it for every possible            │
-│  measurement.", "intuition": {"scene": "Maya is in her kitchen using a      │
-│  drinking straw; its radius is 0.007 m and may vary by 0.0002 m.",          │
-│  "analogy": "Maya estimates something about the straw using its             │
-│  measurements. If the radius changes a little, the estimate can change a    │
-│  lot when the formula uses the radius to the fourth power. A pressure       │
-│  change also affects the estimate, and the separate effects can be added    │
-│  for a maximum-error estimate.", "mapping": "The straw’s radius = r; the    │
-│  pressure of the fluid = p; the calculated estimate = η; each               │
-│  measurement’s allowed variation = its uncertainty.", "limits": "The straw  │
-│  story illustrates sensitivity only; the calculation uses the given         │
-│  viscosity formula, with v fixed."}, "visualization": {"what": "A 2D        │
-│  horizontal bar chart with one bar for the pressure contribution to the     │
-│  error and one for the radius contribution.", "notice": "The radius bar is  │
-│  much longer because the radius appears to the fourth power. The estimated  │
-│  maximum error is the sum of the two bar lengths."}, "primary_approach":    │
-│  "Differentiate with respect to pressure and radius, calculate the          │
-│  absolute error contributions, and add them.", "steps_outline":             │
-│  [{"step_id": 1, "step_title": "Find how viscosity changes with each        │
-│  input", "markdown_cell": "With v fixed, differentiate η = (π/8)(pr⁴/v)     │
-│  separately with respect to p and r. The radius derivative includes a       │
-│  factor of 4 because of the fourth power.", "code_cell": "# Partial         │
-│  derivatives\n# ∂η/∂p = (π/8)(r⁴/v)\n# ∂η/∂r = (π/8)(4pr³/v)"},             │
-│  {"step_id": 2, "step_title": "Calculate the nominal viscosity",            │
-│  "markdown_cell": "Use the stated nominal values. The length is not needed  │
-│  because it does not appear in the given formula.", "code_cell": "import    │
-│  math\np = 4e5\nr = 0.007\nv = 0.375e-9\neta0 = (math.pi / 8) * p * r**4 /  │
-│  v\n# eta0 ≈ 1.00573e6"}, {"step_id": 3, "step_title": "Add the maximum     │
-│  absolute contributions", "markdown_cell": "The total differential gives    │
-│  dη ≈ (∂η/∂p)dp + (∂η/∂r)dr. For a maximum absolute error, add the          │
-│  magnitudes of the contributions using Δp = 1750 and Δr = 0.0002. This      │
-│  gives the answer blank.", "code_cell": "Delta_p = 1750\nDelta_r =          │
-│  0.0002\nerror_p = abs((math.pi / 8) * r**4 / v) * Delta_p\nerror_r =       │
-│  abs((math.pi / 8) * 4 * p * r**3 / v) * Delta_r\nmax_error = error_p +     │
-│  error_r\n# error_p ≈ 4.40e3\n# error_r ≈ 1.1494e5\n# [ANS] ≈ 1.1934e5"},   │
-│  {"step_id": 4, "step_title": "Check the estimate using relative changes",  │
-│  "markdown_cell": "Since η is proportional to p r⁴, its relative            │
-│  differential is dη/η ≈ dp/p + 4dr/r. The maximum relative change is about  │
-│  0.11866, or 11.87%; multiplying the nominal viscosity by this gives the    │
-│  same error estimate.", "code_cell": "relative_error = Delta_p / p + 4 *    │
-│  Delta_r / r\ncheck_error = eta0 * relative_error\n# relative_error ≈       │
-│  0.11866\n# check_error ≈ 1.1934e5"}], "summary_points": ["Differentiate    │
-│  with respect to each uncertain input while holding the other inputs        │
-│  fixed.", "For a maximum error estimate, use the absolute value of each     │
-│  derivative contribution.", "Add the pressure and radius contributions; do  │
-│  not combine them by taking a square root of a sum of squares.", "The       │
-│  radius contribution is larger because the formula contains r⁴."],          │
-│  "common_mistake": "Forgetting the factor of 4 in the radius contribution,  │
-│  or combining the two maximum contributions in a way other than adding      │
-│  their absolute values."}                                                   │
-│  Mathematical specification: {"entities": {"L": "tube length, fixed at 1    │
-│  meter", "r": "nominal tube radius, 0.007 meters", "Delta_r": "maximum      │
-│  radius uncertainty, 0.0002 meters", "p": "nominal pressure, 4*10^5         │
-│  pascals", "Delta_p": "maximum pressure uncertainty, 1750 pascals", "v":    │
-│  "fixed flow rate, 0.375*10^(-9) cubic meters per unit time", "eta":        │
-│  "viscosity defined by eta = (pi/8)*(p*r^4/v)"}, "formal_model": ["A fluid  │
-│  moves through a tube of length 1 meter and radius r=0.007 ± 0.0002 meters  │
-│  under a pressure p=4*10^5 ± 1750 pascals, at a rate v=0.375*10^(-9) m^3    │
-│  per unit time.", "eta = (pi/8)*(p*r^4/v)", "p is in [4*10^5 - 1750,        │
-│  4*10^5 + 1750], r is in [0.007 - 0.0002, 0.007 + 0.0002], and v is         │
-│  fixed.", "Use the total differential d(eta) = (partial eta/partial p)*dp   │
-│  + (partial eta/partial r)*dr and combine the absolute contributions from   │
-│  the stated maximum uncertainties.", "Exact question: Use differentials to  │
-│  estimate the maximum error in the viscosity eta. maximum error ≈ [ANS]"],  │
-│  "implicit_question": "Using the differential approximation for             │
-│  eta=(pi/8)*(p*r^4/v), estimate the maximum absolute error in eta from the  │
-│  given maximum uncertainties in p and r, with v fixed.",                    │
-│  "approach_candidates": ["Differentiate eta with respect to p and r, take   │
-│  the absolute values of the two partial-derivative contributions,           │
-│  substitute the nominal values and uncertainty bounds, and add those        │
-│  contributions.", "Use the relative differential d(eta)/eta = dp/p +        │
-│  4*dr/r for positive p and r, then apply the stated maximum relative        │
-│  uncertainties to the nominal viscosity."]}                                 │
+│  Name: Lesson plan: {"lesson_title": "Estimating maximum viscosity error    │
+│  with differentials", "learning_objectives": ["You will be able to          │
+│  differentiate a quantity that depends on pressure and radius.", "You will  │
+│  be able to use uncertainty bounds to estimate the maximum absolute         │
+│  differential.", "You will be able to report the estimate with appropriate  │
+│  units."], "why_it_matters": "Differentials give a quick first-order        │
+│  estimate of how measurement uncertainties affect a calculated physical     │
+│  quantity.", "intuition": {"scene": "At a kitchen sink, Maya checks a hose  │
+│  with a 7 mm radius and a pressure gauge reading 400 kPa; the radius can    │
+│  vary by 0.2 mm and the pressure by 1.75 kPa.", "analogy": "Maya's hose     │
+│  estimate depends on both the gauge and the hose width. If small errors in  │
+│  both readings push the estimate the same way, their effects add. If they   │
+│  push in opposite ways, they can partly cancel.", "mapping": "The gauge     │
+│  reading is pressure $p$, the hose radius is $r$, and the calculated        │
+│  viscosity is $\\eta$. The two first-order effects are                      │
+│  $\\frac{\\partial\\eta}{\\partial p}\\,dp$ and                             │
+│  $\\frac{\\partial\\eta}{\\partial r}\\,dr$.", "limits": "This is a         │
+│  first-order estimate near the nominal values; the volume rate $v$ is       │
+│  fixed, and the maximum is taken over the stated independent uncertainty    │
+│  bounds."}, "visualization": {"what": "Imagine a 2D plot with $dp$ on the   │
+│  horizontal axis and $dr$ on the vertical axis. Draw the uncertainty        │
+│  rectangle and straight contour lines of the linearized error $d\\eta$.",   │
+│  "notice": "The largest absolute linearized error occurs at a corner where  │
+│  the pressure and radius contributions reinforce each other; the opposite   │
+│  corner gives the same magnitude with the opposite sign."},                 │
+│  "primary_approach": "Differentiate with respect to pressure and radius,    │
+│  evaluate at the nominal values, then maximize the absolute differential    │
+│  over the uncertainty bounds.", "steps_outline": [{"step_id": 1,            │
+│  "step_title": "Calculate the nominal viscosity", "markdown_cell": "First   │
+│  evaluate the formula at the nominal measurements. This gives the           │
+│  reference value whose sensitivity to small changes we will estimate:       │
+│  $\\eta_0=\\frac{\\pi}{8}\\frac{p_0r_0^4}{v}$.", "code_cell": "from math    │
+│  import pi\np0 = 4e5\nr0 = 0.007\nv = 0.375e-9\neta0 = (pi / 8) * p0 *      │
+│  r0**4 / v\neta0"}, {"step_id": 2, "step_title": "Differentiate with        │
+│  respect to both uncertain measurements", "markdown_cell": "With $v$        │
+│  fixed, differentiating gives $\\frac{\\partial\\eta}{\\partial             │
+│  p}=\\eta/p$ and $\\frac{\\partial\\eta}{\\partial r}=4\\eta/r$.            │
+│  Therefore, at the nominal values,                                          │
+│  $d\\eta=\\eta_0\\left(\\frac{dp}{p_0}+4\\frac{dr}{r_0}\\right)$. The       │
+│  factor 4 shows that a small relative change in radius has four times that  │
+│  relative effect on viscosity.", "code_cell": "dp_bound = 1750\n dr_bound   │
+│  = 0.0002\n# The differential, evaluated at nominal values:\n# d_eta =      │
+│  eta0 * (dp / p0 + 4 * dr / r0)"}, {"step_id": 3, "step_title": "Choose     │
+│  the uncertainty signs for the maximum magnitude", "markdown_cell": "For    │
+│  the largest absolute value, the two contributions can reinforce each       │
+│  other. Thus, use the sum of their maximum magnitudes:                      │
+│  $|d\\eta|_{\\max}=\\eta_0\\left(\\frac{1750}{400000}+4\\frac{0.0002}{0.00  │
+│  7}\\right)$. This follows from maximizing a linear expression over the     │
+│  independent uncertainty bounds.", "code_cell": "relative_error_bound =     │
+│  dp_bound / p0 + 4 * dr_bound / r0\nrelative_error_bound"}, {"step_id": 4,  │
+│  "step_title": "Compute the estimate and check it", "markdown_cell":        │
+│  "Multiplying by the nominal viscosity gives the estimated maximum          │
+│  absolute error. Since $v$ is volume per unit time, the viscosity and its   │
+│  error have units of $\\mathrm{Pa\\cdot time}$. Check: the relative error   │
+│  estimate is about $0.1187$, and the maximum comes from the corner where    │
+│  both contributions have the same sign. Thus, the answer blank is           │
+│  $\\boxed{[\\mathrm{ANS}]\\approx 1.19\\times10^5\\ \\mathrm{Pa\\cdot       │
+│  time}}$.", "code_cell": "max_error = eta0 *                                │
+│  relative_error_bound\nmax_error  # approximately 119340.5 Pa·time"}],      │
+│  "summary_points": ["Evaluate the nominal quantity before estimating its    │
+│  error.", "Use the differential to combine the first-order effects of each  │
+│  uncertain input.", "For the maximum absolute error with independent        │
+│  bounds, add the maximum magnitudes of the contributions.", "Keep the       │
+│  volume rate fixed and report the error in $\\mathrm{Pa\\cdot time}$."],    │
+│  "common_mistake": "Combining the pressure and radius effects by            │
+│  subtraction or averaging them instead of adding their maximum              │
+│  magnitudes."}                                                              │
+│  Mathematical specification: {"entities": {"eta": "viscosity, defined by    │
+│  eta = (pi/8)*p*r^4/v", "p": "pressure, nominal value 4*10^5 Pa with        │
+│  uncertainty ±1750 Pa", "r": "tube radius, nominal value 0.007 m with       │
+│  uncertainty ±0.0002 m", "v": "fluid volume rate, fixed at 0.375*10^-9 m^3  │
+│  per unit time", "dp": "pressure perturbation, with -1750 <= dp <= 1750",   │
+│  "dr": "radius perturbation, with -0.0002 <= dr <= 0.0002"},                │
+│  "formal_model": ["A fluid moves through a tube of length 1 meter and       │
+│  radius r = 0.007 ± 0.0002 meters under a pressure p = 4*10^5 ± 1750        │
+│  pascals, at a rate v = 0.375*10^-9 m^3 per unit time.", "eta =             │
+│  (pi/8)*p*r^4/v", "p0 = 4*10^5, r0 = 0.007, and v = 0.375*10^-9; v is       │
+│  treated as fixed.", "-1750 <= dp <= 1750 and -0.0002 <= dr <= 0.0002",     │
+│  "The differential estimate is d_eta = (partial eta/partial p)*dp +         │
+│  (partial eta/partial r)*dr, evaluated at p0 and r0."],                     │
+│  "implicit_question": "Using differentials, estimate the maximum absolute   │
+│  error in eta = (pi/8)*p*r^4/v for the stated uncertainties in p and r,     │
+│  with v fixed; report the estimate in the single answer blank.",            │
+│  "approach_candidates": ["Differentiate eta with respect to p and r,        │
+│  evaluate the partial derivatives at their nominal values, then maximize    │
+│  the absolute differential over the independent uncertainty bounds.",       │
+│  "Compute the first-order relative error contributions from pressure and    │
+│  radius, combine their maximum magnitudes, and convert to an absolute       │
+│  error using the nominal eta.", "Evaluate the first-order differential at   │
+│  the uncertainty-box corners and select the largest absolute value."],      │
+│  "blank_schema": [{"type": "scalar", "quantity": "estimated maximum         │
+│  absolute error in viscosity", "units": "Pa·time"}]}                        │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'A fluid moves through a tube of length 1 meter and radius        │
@@ -1409,13 +1507,15 @@ Technical Iteration 1/1
 │  every part, "### What you learned"                                         │
 │     and "### Watch out for".                                                │
 │  FINAL_ANSWER is built from values computed in earlier cells, never typed   │
-│  in. It must be a single Sage expression for the result (not a list,        │
-│  string or relation); for an antiderivative any constant is accepted.       │
+│  in.                                                                        │
 │  ANSWERS is a list of exactly 1 entries, one per blank in order: computed   │
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -1450,10 +1550,10 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Completed                                                   │
 │  Name: crew                                                                 │
-│  ID: 7114d544-810b-41ab-9a8a-7bc085cceed1                                   │
-│  Final Output: The notebook was saved successfully. It includes the lesson  │
-│  explanations, SageMath calculations, error-contribution chart, and the     │
-│  computed answer: approximately \(1.1934\times10^5\).                       │
+│  ID: f6926de0-b44d-4f38-ac52-c97039e43d32                                   │
+│  Final Output: The notebook has been saved successfully. The estimated      │
+│  maximum absolute viscosity error is approximately \(1.19\times10^5\        │
+│  \mathrm{Pa\cdot time}\).                                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1469,11 +1569,9 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
   MIDDLEWARE: Notebook clean.
-  FAILED: Embedded outputs in 1/7 code cells (0 figure(s)); the notebook raised an error:
+  FAILED: Embedded outputs in 5/7 code cells (0 figure(s)); the notebook raised an error:
   Lesson structure: notebook_did_not_run
-  ANSWERS: None — the notebook did not run to the end: SyntaxError: expression cannot contain assignment, perhaps you meant "=="?
-  Verifying FINAL_ANSWER against the Modeler's FormalClaim...
-  Math verification: execution_error
+  ANSWERS: None — the notebook did not run to the end: TypeError: ufunc 'isfinite' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''
 ┌────────────────────────── ✨ Update Available ✨ ───────────────────────────┐
 │                                                                             │
 │  A new version of CrewAI is available!                                      │
@@ -1489,7 +1587,7 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: 8ca5fce4-5ebe-4fb6-9c4e-c45efae85c9b                                   │
+│  ID: 6399cd83-359d-426c-8c4b-091eb4a8e75b                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1500,8 +1598,9 @@ Technical Iteration 1/1
 │  Name: Technical review of the SageMath notebook: its code and displayed    │
 │  outputs.                                                                   │
 │  The pipeline already ran it: the notebook did not run to the end:          │
-│  SyntaxError: expression cannot contain assignment, perhaps you meant       │
-│  "=="?.                                                                     │
+│  TypeError: ufunc 'isfinite' not supported for the input types, and the     │
+│  inputs could not be safely coerced to any supported types according to     │
+│  the casting rule ''safe''.                                                 │
 │  Banned calls found by the pipeline: none.                                  │
 │                                                                             │
 │  The notebook as JSON cells (code cells carry their displayed outputs,      │
@@ -1512,13 +1611,13 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
-│      "source": "# Estimating viscosity error with differentials\n\n## What  │
-│  you will learn\n- Find partial derivatives of a quantity depending on      │
-│  pressure and radius.\n- Estimate maximum error by adding the absolute      │
-│  contributions from each uncertainty.\n- Check an error estimate using      │
-│  relative differentials.\n\nDifferentials let us estimate how measurement   │
-│  uncertainties affect a calculated quantity without recalculating it for    │
-│  every possible measurement."                                               │
+│      "source": "# Estimating maximum viscosity error with                   │
+│  differentials\n\n## What you will learn\n- You will be able to             │
+│  differentiate a quantity that depends on pressure and radius.\n- You will  │
+│  be able to use uncertainty bounds to estimate the maximum absolute         │
+│  differential.\n- You will be able to report the estimate with appropriate  │
+│  units.\n\nDifferentials give a quick first-order estimate of how           │
+│  measurement uncertainties affect a calculated physical quantity."          │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -1558,153 +1657,173 @@ Technical Iteration 1/1
 │  ValueError(\"isolate needs a relation linear in x\")\n    a =              │
 │  d.coefficient(x)\n    collected = rel.operator()(a*x, -d.subs({x: 0}))\n   │
 │  return [rel, collected, scale(collected, 1/a)]",                           │
-│      "outputs": "SyntaxError: expression cannot contain assignment,         │
-│  perhaps you meant \"==\"? (2447306611.py, line 68)"                        │
+│      "outputs": ""                                                          │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 3,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nMaya is in her kitchen with a drinking   │
-│  straw whose radius is $0.007\\,\\mathrm{m}$, uncertain by                  │
-│  $0.0002\\,\\mathrm{m}$. We will use the same sensitivity idea for a tube:  │
-│  its radius is $r$, the pressure is $p$, and the calculated viscosity is    │
-│  $\\eta$. The flow rate $v$ is fixed, and each measurement's allowed        │
-│  variation is its uncertainty. Because the formula contains $r^4$, a small  │
-│  radius change can have a relatively strong effect; pressure has its own    │
-│  effect, and adding the magnitudes gives a maximum-error estimate. The      │
-│  straw story illustrates sensitivity only; we use the given viscosity       │
-│  formula, with $v$ fixed."                                                  │
+│      "source": "## The big idea\n\nAt a kitchen sink, Maya checks a hose    │
+│  with radius $7\\,\\mathrm{mm}$ and a pressure-gauge reading of             │
+│  $400\\,\\mathrm{kPa}$. The radius may vary by $0.2\\,\\mathrm{mm}$ and     │
+│  the pressure by $1.75\\,\\mathrm{kPa}$. The calculated viscosity is        │
+│  $\\eta$, pressure is $p$, and radius is $r$; the two first-order effects   │
+│  are $\\frac{\\partial\\eta}{\\partial p}\\,dp$ and                         │
+│  $\\frac{\\partial\\eta}{\\partial r}\\,dr$.\n\nWe hold the volume rate     │
+│  $v$ fixed and use a first-order estimate near the nominal readings. The    │
+│  uncertainties in pressure and radius vary independently within their       │
+│  stated bounds."                                                            │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe will differentiate with respect to each   │
-│  uncertain input, calculate its absolute contribution, and add the          │
-│  contributions. Then we check the result using relative changes.\n\n| Step  │
-│  | What we do | In math |\n|---|---|---|\n| 1 | Find sensitivity to         │
-│  pressure and radius | $\\partial_p\\eta$ and $\\partial_r\\eta$ |\n| 2 |   │
-│  Evaluate the nominal viscosity | $\\eta_0=\\frac{\\pi}{8}\\frac{pr^4}{v}$  │
-│  |\n| 3 | Add the maximum absolute contributions |                          │
-│  $|\\partial_p\\eta|\\Delta p+|\\partial_r\\eta|\\Delta r$ |\n| 4 | Check   │
-│  with relative differentials |                                              │
-│  $\\frac{d\\eta}{\\eta}\\approx\\frac{dp}{p}+4\\frac{dr}{r}$ |"             │
+│      "source": "## Our plan\n\nWe first find the nominal viscosity, then    │
+│  differentiate with respect to each uncertain measurement. Finally, we      │
+│  maximize the absolute linearized change over the uncertainty bounds and    │
+│  report it in $\\mathrm{Pa\\cdot time}$.\n\n| Step | What we do | In math   │
+│  |\n|---|---|---|\n| 1 | Evaluate the nominal viscosity |                   │
+│  $\\eta_0=\\frac{\\pi}{8}\\frac{p_0r_0^4}{v}$ |\n| 2 | Differentiate in     │
+│  pressure and radius |                                                      │
+│  $d\\eta=\\eta_0\\left(\\frac{dp}{p_0}+4\\frac{dr}{r_0}\\right)$ |\n| 3 |   │
+│  Maximize the absolute differential |                                       │
+│  $|d\\eta|_{\\max}=\\eta_0\\left(\\frac{|dp|_{\\max}}{p_0}+4\\frac{|dr|_{\  │
+│  \max}}{r_0}\\right)$ |\n| 4 | Compute and report the error estimate |      │
+│  $|d\\eta|_{\\max}$ in $\\mathrm{Pa\\cdot time}$ |"                         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Find how viscosity changes with each            │
-│  input\n\nWith $v$ fixed, differentiate                                     │
-│  $\\eta=\\frac{\\pi}{8}\\frac{pr^4}{v}$ separately with respect to $p$ and  │
-│  $r$. The radius derivative has a factor of $4$ from the fourth power."     │
+│      "source": "### Step 1: Calculate the nominal viscosity\n\nEvaluate     │
+│  the formula at Maya's nominal measurements to get the reference value for  │
+│  the error estimate."                                                       │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('p r v')\neta = (pi/8)*p*r^4/v\ndeta_dp = diff(eta,     │
-│  p)\ndeta_dr = diff(eta, r)\nshow_step(r\"Differentiate with respect to     │
-│  each input\", eta, deta_dp, deta_dr)",                                     │
-│      "outputs": ""                                                          │
+│      "source": "p0 = 4 * 10**5\nr0 = 7 / 1000\nv_rate = 375 / 10**12\neta0  │
+│  = (pi / 8) * p0 * r0**4 / v_rate\nshow_step(r\"Nominal viscosity           │
+│  $\\eta_0$ in $\\mathrm{Pa\\cdot time}$\", eta0)",                          │
+│      "outputs": "**Nominal viscosity $\\eta_0$ in $\\mathrm{Pa\\cdot        │
+│  time}$**\n$\\displaystyle \\frac{960400}{3} \\, \\pi$"                     │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 7,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Calculate the nominal viscosity\n\nSubstitute   │
-│  the nominal values. The tube length is not needed because it does not      │
-│  appear in the given formula."                                              │
+│      "source": "### Step 2: Differentiate with respect to both              │
+│  measurements\n\nWith $v$ fixed, the pressure sensitivity is $\\eta/p$ and  │
+│  the radius sensitivity is $4\\eta/r$. Thus a small relative radius change  │
+│  has four times its size as a relative effect on viscosity."                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "p0 = 4*10^5\nr0 = QQ(7)/1000\nv0 =                          │
-│  QQ(375)/1000*10^(-9)\neta0 = eta.subs({p:p0, r:r0,                         │
-│  v:v0})\nshow_step(r\"Evaluate the nominal viscosity\", eta0, N(eta0,       │
-│  digits=8))",                                                               │
-│      "outputs": ""                                                          │
+│      "source": "var('p r dp dr')\neta = (pi / 8) * p * r**4 /               │
+│  v_rate\ndeta_dp = diff(eta, p)\ndeta_dr = diff(eta, r)\ndifferential =     │
+│  (deta_dp.subs(p=p0, r=r0) * dp + deta_dr.subs(p=p0, r=r0) *                │
+│  dr)\nshow_step(r\"Partial derivatives $\\frac{\\partial\\eta}{\\partial    │
+│  p}$ and $\\frac{\\partial\\eta}{\\partial r}$\", deta_dp, deta_dr,         │
+│  r\"Nominal differential $d\\eta$\", differential)",                        │
+│      "outputs": "**Partial derivatives $\\frac{\\partial\\eta}{\\partial    │
+│  p}$ and $\\frac{\\partial\\eta}{\\partial r}$**\n$\\displaystyle           │
+│  \\frac{1000000000}{3} \\, \\pi r^{4}$\n$\\displaystyle                     │
+│  \\frac{4000000000}{3} \\, \\pi p r^{3}$\n$\\displaystyle \\text{Nominal    │
+│  differential \\$d\\textbackslash{}eta\\$}$\n$\\displaystyle                │
+│  \\frac{2401}{3000} \\, \\pi \\mathit{dp} + \\frac{548800000}{3} \\, \\pi   │
+│  \\mathit{dr}$"                                                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 9,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Add the maximum absolute contributions\n\nThe   │
-│  total differential is                                                      │
-│  $d\\eta\\approx(\\partial_p\\eta)dp+(\\partial_r\\eta)dr$. For maximum     │
-│  absolute error, add the magnitudes of the two contributions using          │
-│  $\\Delta p=1750$ and $\\Delta r=0.0002$."                                  │
+│      "source": "### Step 3: Choose the uncertainty signs for the            │
+│  maximum\n\nThe largest magnitude occurs when the pressure and radius       │
+│  contributions reinforce each other. Since the bounds are independent, add  │
+│  their maximum magnitudes."                                                 │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "Delta_p = 1750\nDelta_r = QQ(2)/10000\nerror_p =            │
-│  abs(deta_dp.subs({p:p0, r:r0, v:v0}))*Delta_p\nerror_r =                   │
-│  abs(deta_dr.subs({p:p0, r:r0, v:v0}))*Delta_r\nmax_error = error_p +       │
-│  error_r\nshow_step(r\"Add the absolute error contributions\", error_p,     │
-│  error_r, max_error, N(max_error, digits=8))",                              │
-│      "outputs": ""                                                          │
+│      "source": "dp_bound = 1750\ndr_bound = 2 /                             │
+│  10000\nrelative_error_bound = dp_bound / p0 + 4 * dr_bound /               │
+│  r0\nshow_step(r\"Maximum relative differential                             │
+│  $\\frac{|d\\eta|_{\\max}}{\\eta_0}$\", relative_error_bound)",             │
+│      "outputs": "**Maximum relative differential                            │
+│  $\\frac{|d\\eta|_{\\max}}{\\eta_0}$**\n$\\displaystyle                     │
+│  \\frac{1329}{11200}$"                                                      │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Check using relative changes\n\nSince $\\eta$   │
-│  is proportional to $pr^4$, its relative differential is                    │
-│  $d\\eta/\\eta\\approx dp/p+4dr/r$. Applying the maximum relative           │
-│  uncertainties should reproduce the differential estimate."                 │
+│      "source": "### Step 4: Compute the estimated maximum absolute          │
+│  error\n\nMultiply the relative bound by the nominal viscosity. Because     │
+│  $v$ is volume per unit time, viscosity and its error have units            │
+│  $\\mathrm{Pa\\cdot time}$."                                                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "relative_error = Delta_p/p0 + 4*Delta_r/r0\ncheck_error =   │
-│  eta0*relative_error\nshow_step(r\"Check the estimate with relative         │
-│  changes\", relative_error, N(relative_error, digits=6), check_error,       │
-│  N(check_error, digits=8))",                                                │
-│      "outputs": ""                                                          │
+│      "source": "max_error = eta0 *                                          │
+│  relative_error_bound\nshow_step(r\"Estimated maximum absolute error        │
+│  $|d\\eta|_{\\max}$ in $\\mathrm{Pa\\cdot time}$\", max_error)",            │
+│      "outputs": "**Estimated maximum absolute error $|d\\eta|_{\\max}$ in   │
+│  $\\mathrm{Pa\\cdot time}$**\n$\\displaystyle \\frac{151949}{4} \\, \\pi$"  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing the two contributions\n\nThe horizontal bars     │
-│  compare the pressure and radius contributions to the estimated maximum     │
-│  error. Look for the radius bar: it should be much longer because the       │
-│  formula contains $r^4$."                                                   │
+│      "source": "### Seeing the uncertainty rectangle\n\nThe graph shows     │
+│  the linearized differential over the uncertainty rectangle in the          │
+│  $(dp,dr)$ plane. Look for parallel straight contours and the corner where  │
+│  the two effects reinforce one another."                                    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "bars = bar_chart([N(error_p), N(error_r)], width=0.6,       │
-│  tick-labels=['Pressure', 'Radius'], axes_labels=['Contribution to          │
-│  viscosity error', 'Input'])\nbars.show()",                                 │
-│      "outputs": ""                                                          │
+│      "source": "dp_bound_plot = dp_bound\ndr_bound_plot =                   │
+│  dr_bound\nlinear_error = lambda pressure_change, radius_change: eta0 *     │
+│  (pressure_change / p0 + 4 * radius_change / r0)\ng = contour_plot(lambda   │
+│  pressure_change, radius_change: linear_error(pressure_change,              │
+│  radius_change), ( -dp_bound_plot, dp_bound_plot), (-dr_bound_plot,         │
+│  dr_bound_plot), contours=9, fill=False, axes_labels=[r'$dp$ (Pa)', r'$dr$  │
+│  (m)'])\ng += point([(dp_bound_plot, dr_bound_plot), (-dp_bound_plot,       │
+│  -dr_bound_plot)], color='red', size=35, legend_label=r'Maximum $|d\\eta|$  │
+│  corners')\ng.show()",                                                      │
+│      "outputs": "TypeError: ufunc 'isfinite' not supported for the input    │
+│  types, and the inputs could not be safely coerced to any supported types   │
+│  according to the casting rule ''safe''"                                    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 15,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "The radius bar is much longer than the pressure bar,        │
-│  showing that radius uncertainty dominates here. The sum of the two bar     │
-│  lengths is the maximum absolute differential estimate."                    │
+│      "source": "The straight contours show that the first-order error is    │
+│  linear in both perturbations. The red corners have equal and opposite      │
+│  extreme values: at one corner the pressure and radius contributions add,   │
+│  and at the opposite corner they both reverse, giving the same absolute     │
+│  error."                                                                    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 16,                                                           │
@@ -1712,8 +1831,8 @@ Technical Iteration 1/1
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
 │      "source": "FINAL_ANSWER = max_error\nANSWERS =                         │
-│  [FINAL_ANSWER]\nshow_step(r\"Estimated maximum error\", FINAL_ANSWER,      │
-│  N(FINAL_ANSWER, digits=8))",                                               │
+│  [max_error]\nshow_step(r\"Answer: estimated maximum absolute viscosity     │
+│  error in $\\mathrm{Pa\\cdot time}$\", FINAL_ANSWER)",                      │
 │      "outputs": ""                                                          │
 │    },                                                                       │
 │    {                                                                        │
@@ -1721,16 +1840,16 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\nThe estimated maximum error in viscosity is   │
-│  $\\boxed{\\text{ANSWERS[0]}\\approx 1.1934\\times10^5}$ in the viscosity   │
-│  units implied by the given formula.\n\n### What you learned\n-             │
-│  Differentiate with respect to each uncertain input while holding the       │
-│  other inputs fixed.\n- For a maximum-error estimate, take the absolute     │
-│  value of each derivative contribution and add them.\n- The relative        │
-│  differential gives the same estimate, and the radius contribution is       │
-│  larger because the formula contains $r^4$.\n\n### Watch out for\nDo not    │
-│  forget the factor of $4$ in the radius contribution, and do not combine    │
-│  maximum contributions using a root-sum-square."                            │
+│      "source": "## Summary\n\nThe estimated maximum absolute error is       │
+│  approximately $1.19\\times 10^5\\,\\mathrm{Pa\\cdot time}$.\n\n### What    │
+│  you learned\n- Evaluate the nominal quantity before estimating its         │
+│  error.\n- Use the differential to combine first-order effects from         │
+│  uncertain inputs.\n- With independent bounds, add the largest magnitudes   │
+│  of the contributions to obtain the maximum absolute differential.\n- Keep  │
+│  the volume rate fixed and report the error in $\\mathrm{Pa\\cdot           │
+│  time}$.\n\n### Watch out for\nDo not subtract or average the pressure and  │
+│  radius effects when seeking the maximum absolute error; the uncertainty    │
+│  signs can make the effects reinforce."                                     │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -1759,7 +1878,7 @@ Technical Iteration 1/1
 │  {"status": "technical_approved | needs_technical_revision",                │
 │  "execution_output": "...", "revision_instructions": "... or null",         │
 │  "prose_fixes": "... or null"}                                              │
-│  ID: 96ef69f3-85fa-4e76-9596-41f2241b75ea                                   │
+│  ID: 969ec369-b324-4d00-b8fd-6db98788c628                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1771,8 +1890,9 @@ Technical Iteration 1/1
 │  Task: Technical review of the SageMath notebook: its code and displayed    │
 │  outputs.                                                                   │
 │  The pipeline already ran it: the notebook did not run to the end:          │
-│  SyntaxError: expression cannot contain assignment, perhaps you meant       │
-│  "=="?.                                                                     │
+│  TypeError: ufunc 'isfinite' not supported for the input types, and the     │
+│  inputs could not be safely coerced to any supported types according to     │
+│  the casting rule ''safe''.                                                 │
 │  Banned calls found by the pipeline: none.                                  │
 │                                                                             │
 │  The notebook as JSON cells (code cells carry their displayed outputs,      │
@@ -1783,13 +1903,13 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
-│      "source": "# Estimating viscosity error with differentials\n\n## What  │
-│  you will learn\n- Find partial derivatives of a quantity depending on      │
-│  pressure and radius.\n- Estimate maximum error by adding the absolute      │
-│  contributions from each uncertainty.\n- Check an error estimate using      │
-│  relative differentials.\n\nDifferentials let us estimate how measurement   │
-│  uncertainties affect a calculated quantity without recalculating it for    │
-│  every possible measurement."                                               │
+│      "source": "# Estimating maximum viscosity error with                   │
+│  differentials\n\n## What you will learn\n- You will be able to             │
+│  differentiate a quantity that depends on pressure and radius.\n- You will  │
+│  be able to use uncertainty bounds to estimate the maximum absolute         │
+│  differential.\n- You will be able to report the estimate with appropriate  │
+│  units.\n\nDifferentials give a quick first-order estimate of how           │
+│  measurement uncertainties affect a calculated physical quantity."          │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -1829,153 +1949,173 @@ Technical Iteration 1/1
 │  ValueError(\"isolate needs a relation linear in x\")\n    a =              │
 │  d.coefficient(x)\n    collected = rel.operator()(a*x, -d.subs({x: 0}))\n   │
 │  return [rel, collected, scale(collected, 1/a)]",                           │
-│      "outputs": "SyntaxError: expression cannot contain assignment,         │
-│  perhaps you meant \"==\"? (2447306611.py, line 68)"                        │
+│      "outputs": ""                                                          │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 3,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nMaya is in her kitchen with a drinking   │
-│  straw whose radius is $0.007\\,\\mathrm{m}$, uncertain by                  │
-│  $0.0002\\,\\mathrm{m}$. We will use the same sensitivity idea for a tube:  │
-│  its radius is $r$, the pressure is $p$, and the calculated viscosity is    │
-│  $\\eta$. The flow rate $v$ is fixed, and each measurement's allowed        │
-│  variation is its uncertainty. Because the formula contains $r^4$, a small  │
-│  radius change can have a relatively strong effect; pressure has its own    │
-│  effect, and adding the magnitudes gives a maximum-error estimate. The      │
-│  straw story illustrates sensitivity only; we use the given viscosity       │
-│  formula, with $v$ fixed."                                                  │
+│      "source": "## The big idea\n\nAt a kitchen sink, Maya checks a hose    │
+│  with radius $7\\,\\mathrm{mm}$ and a pressure-gauge reading of             │
+│  $400\\,\\mathrm{kPa}$. The radius may vary by $0.2\\,\\mathrm{mm}$ and     │
+│  the pressure by $1.75\\,\\mathrm{kPa}$. The calculated viscosity is        │
+│  $\\eta$, pressure is $p$, and radius is $r$; the two first-order effects   │
+│  are $\\frac{\\partial\\eta}{\\partial p}\\,dp$ and                         │
+│  $\\frac{\\partial\\eta}{\\partial r}\\,dr$.\n\nWe hold the volume rate     │
+│  $v$ fixed and use a first-order estimate near the nominal readings. The    │
+│  uncertainties in pressure and radius vary independently within their       │
+│  stated bounds."                                                            │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe will differentiate with respect to each   │
-│  uncertain input, calculate its absolute contribution, and add the          │
-│  contributions. Then we check the result using relative changes.\n\n| Step  │
-│  | What we do | In math |\n|---|---|---|\n| 1 | Find sensitivity to         │
-│  pressure and radius | $\\partial_p\\eta$ and $\\partial_r\\eta$ |\n| 2 |   │
-│  Evaluate the nominal viscosity | $\\eta_0=\\frac{\\pi}{8}\\frac{pr^4}{v}$  │
-│  |\n| 3 | Add the maximum absolute contributions |                          │
-│  $|\\partial_p\\eta|\\Delta p+|\\partial_r\\eta|\\Delta r$ |\n| 4 | Check   │
-│  with relative differentials |                                              │
-│  $\\frac{d\\eta}{\\eta}\\approx\\frac{dp}{p}+4\\frac{dr}{r}$ |"             │
+│      "source": "## Our plan\n\nWe first find the nominal viscosity, then    │
+│  differentiate with respect to each uncertain measurement. Finally, we      │
+│  maximize the absolute linearized change over the uncertainty bounds and    │
+│  report it in $\\mathrm{Pa\\cdot time}$.\n\n| Step | What we do | In math   │
+│  |\n|---|---|---|\n| 1 | Evaluate the nominal viscosity |                   │
+│  $\\eta_0=\\frac{\\pi}{8}\\frac{p_0r_0^4}{v}$ |\n| 2 | Differentiate in     │
+│  pressure and radius |                                                      │
+│  $d\\eta=\\eta_0\\left(\\frac{dp}{p_0}+4\\frac{dr}{r_0}\\right)$ |\n| 3 |   │
+│  Maximize the absolute differential |                                       │
+│  $|d\\eta|_{\\max}=\\eta_0\\left(\\frac{|dp|_{\\max}}{p_0}+4\\frac{|dr|_{\  │
+│  \max}}{r_0}\\right)$ |\n| 4 | Compute and report the error estimate |      │
+│  $|d\\eta|_{\\max}$ in $\\mathrm{Pa\\cdot time}$ |"                         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Find how viscosity changes with each            │
-│  input\n\nWith $v$ fixed, differentiate                                     │
-│  $\\eta=\\frac{\\pi}{8}\\frac{pr^4}{v}$ separately with respect to $p$ and  │
-│  $r$. The radius derivative has a factor of $4$ from the fourth power."     │
+│      "source": "### Step 1: Calculate the nominal viscosity\n\nEvaluate     │
+│  the formula at Maya's nominal measurements to get the reference value for  │
+│  the error estimate."                                                       │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('p r v')\neta = (pi/8)*p*r^4/v\ndeta_dp = diff(eta,     │
-│  p)\ndeta_dr = diff(eta, r)\nshow_step(r\"Differentiate with respect to     │
-│  each input\", eta, deta_dp, deta_dr)",                                     │
-│      "outputs": ""                                                          │
+│      "source": "p0 = 4 * 10**5\nr0 = 7 / 1000\nv_rate = 375 / 10**12\neta0  │
+│  = (pi / 8) * p0 * r0**4 / v_rate\nshow_step(r\"Nominal viscosity           │
+│  $\\eta_0$ in $\\mathrm{Pa\\cdot time}$\", eta0)",                          │
+│      "outputs": "**Nominal viscosity $\\eta_0$ in $\\mathrm{Pa\\cdot        │
+│  time}$**\n$\\displaystyle \\frac{960400}{3} \\, \\pi$"                     │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 7,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Calculate the nominal viscosity\n\nSubstitute   │
-│  the nominal values. The tube length is not needed because it does not      │
-│  appear in the given formula."                                              │
+│      "source": "### Step 2: Differentiate with respect to both              │
+│  measurements\n\nWith $v$ fixed, the pressure sensitivity is $\\eta/p$ and  │
+│  the radius sensitivity is $4\\eta/r$. Thus a small relative radius change  │
+│  has four times its size as a relative effect on viscosity."                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "p0 = 4*10^5\nr0 = QQ(7)/1000\nv0 =                          │
-│  QQ(375)/1000*10^(-9)\neta0 = eta.subs({p:p0, r:r0,                         │
-│  v:v0})\nshow_step(r\"Evaluate the nominal viscosity\", eta0, N(eta0,       │
-│  digits=8))",                                                               │
-│      "outputs": ""                                                          │
+│      "source": "var('p r dp dr')\neta = (pi / 8) * p * r**4 /               │
+│  v_rate\ndeta_dp = diff(eta, p)\ndeta_dr = diff(eta, r)\ndifferential =     │
+│  (deta_dp.subs(p=p0, r=r0) * dp + deta_dr.subs(p=p0, r=r0) *                │
+│  dr)\nshow_step(r\"Partial derivatives $\\frac{\\partial\\eta}{\\partial    │
+│  p}$ and $\\frac{\\partial\\eta}{\\partial r}$\", deta_dp, deta_dr,         │
+│  r\"Nominal differential $d\\eta$\", differential)",                        │
+│      "outputs": "**Partial derivatives $\\frac{\\partial\\eta}{\\partial    │
+│  p}$ and $\\frac{\\partial\\eta}{\\partial r}$**\n$\\displaystyle           │
+│  \\frac{1000000000}{3} \\, \\pi r^{4}$\n$\\displaystyle                     │
+│  \\frac{4000000000}{3} \\, \\pi p r^{3}$\n$\\displaystyle \\text{Nominal    │
+│  differential \\$d\\textbackslash{}eta\\$}$\n$\\displaystyle                │
+│  \\frac{2401}{3000} \\, \\pi \\mathit{dp} + \\frac{548800000}{3} \\, \\pi   │
+│  \\mathit{dr}$"                                                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 9,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Add the maximum absolute contributions\n\nThe   │
-│  total differential is                                                      │
-│  $d\\eta\\approx(\\partial_p\\eta)dp+(\\partial_r\\eta)dr$. For maximum     │
-│  absolute error, add the magnitudes of the two contributions using          │
-│  $\\Delta p=1750$ and $\\Delta r=0.0002$."                                  │
+│      "source": "### Step 3: Choose the uncertainty signs for the            │
+│  maximum\n\nThe largest magnitude occurs when the pressure and radius       │
+│  contributions reinforce each other. Since the bounds are independent, add  │
+│  their maximum magnitudes."                                                 │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "Delta_p = 1750\nDelta_r = QQ(2)/10000\nerror_p =            │
-│  abs(deta_dp.subs({p:p0, r:r0, v:v0}))*Delta_p\nerror_r =                   │
-│  abs(deta_dr.subs({p:p0, r:r0, v:v0}))*Delta_r\nmax_error = error_p +       │
-│  error_r\nshow_step(r\"Add the absolute error contributions\", error_p,     │
-│  error_r, max_error, N(max_error, digits=8))",                              │
-│      "outputs": ""                                                          │
+│      "source": "dp_bound = 1750\ndr_bound = 2 /                             │
+│  10000\nrelative_error_bound = dp_bound / p0 + 4 * dr_bound /               │
+│  r0\nshow_step(r\"Maximum relative differential                             │
+│  $\\frac{|d\\eta|_{\\max}}{\\eta_0}$\", relative_error_bound)",             │
+│      "outputs": "**Maximum relative differential                            │
+│  $\\frac{|d\\eta|_{\\max}}{\\eta_0}$**\n$\\displaystyle                     │
+│  \\frac{1329}{11200}$"                                                      │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Check using relative changes\n\nSince $\\eta$   │
-│  is proportional to $pr^4$, its relative differential is                    │
-│  $d\\eta/\\eta\\approx dp/p+4dr/r$. Applying the maximum relative           │
-│  uncertainties should reproduce the differential estimate."                 │
+│      "source": "### Step 4: Compute the estimated maximum absolute          │
+│  error\n\nMultiply the relative bound by the nominal viscosity. Because     │
+│  $v$ is volume per unit time, viscosity and its error have units            │
+│  $\\mathrm{Pa\\cdot time}$."                                                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "relative_error = Delta_p/p0 + 4*Delta_r/r0\ncheck_error =   │
-│  eta0*relative_error\nshow_step(r\"Check the estimate with relative         │
-│  changes\", relative_error, N(relative_error, digits=6), check_error,       │
-│  N(check_error, digits=8))",                                                │
-│      "outputs": ""                                                          │
+│      "source": "max_error = eta0 *                                          │
+│  relative_error_bound\nshow_step(r\"Estimated maximum absolute error        │
+│  $|d\\eta|_{\\max}$ in $\\mathrm{Pa\\cdot time}$\", max_error)",            │
+│      "outputs": "**Estimated maximum absolute error $|d\\eta|_{\\max}$ in   │
+│  $\\mathrm{Pa\\cdot time}$**\n$\\displaystyle \\frac{151949}{4} \\, \\pi$"  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing the two contributions\n\nThe horizontal bars     │
-│  compare the pressure and radius contributions to the estimated maximum     │
-│  error. Look for the radius bar: it should be much longer because the       │
-│  formula contains $r^4$."                                                   │
+│      "source": "### Seeing the uncertainty rectangle\n\nThe graph shows     │
+│  the linearized differential over the uncertainty rectangle in the          │
+│  $(dp,dr)$ plane. Look for parallel straight contours and the corner where  │
+│  the two effects reinforce one another."                                    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "bars = bar_chart([N(error_p), N(error_r)], width=0.6,       │
-│  tick-labels=['Pressure', 'Radius'], axes_labels=['Contribution to          │
-│  viscosity error', 'Input'])\nbars.show()",                                 │
-│      "outputs": ""                                                          │
+│      "source": "dp_bound_plot = dp_bound\ndr_bound_plot =                   │
+│  dr_bound\nlinear_error = lambda pressure_change, radius_change: eta0 *     │
+│  (pressure_change / p0 + 4 * radius_change / r0)\ng = contour_plot(lambda   │
+│  pressure_change, radius_change: linear_error(pressure_change,              │
+│  radius_change), ( -dp_bound_plot, dp_bound_plot), (-dr_bound_plot,         │
+│  dr_bound_plot), contours=9, fill=False, axes_labels=[r'$dp$ (Pa)', r'$dr$  │
+│  (m)'])\ng += point([(dp_bound_plot, dr_bound_plot), (-dp_bound_plot,       │
+│  -dr_bound_plot)], color='red', size=35, legend_label=r'Maximum $|d\\eta|$  │
+│  corners')\ng.show()",                                                      │
+│      "outputs": "TypeError: ufunc 'isfinite' not supported for the input    │
+│  types, and the inputs could not be safely coerced to any supported types   │
+│  according to the casting rule ''safe''"                                    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 15,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "The radius bar is much longer than the pressure bar,        │
-│  showing that radius uncertainty dominates here. The sum of the two bar     │
-│  lengths is the maximum absolute differential estimate."                    │
+│      "source": "The straight contours show that the first-order error is    │
+│  linear in both perturbations. The red corners have equal and opposite      │
+│  extreme values: at one corner the pressure and radius contributions add,   │
+│  and at the opposite corner they both reverse, giving the same absolute     │
+│  error."                                                                    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 16,                                                           │
@@ -1983,8 +2123,8 @@ Technical Iteration 1/1
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
 │      "source": "FINAL_ANSWER = max_error\nANSWERS =                         │
-│  [FINAL_ANSWER]\nshow_step(r\"Estimated maximum error\", FINAL_ANSWER,      │
-│  N(FINAL_ANSWER, digits=8))",                                               │
+│  [max_error]\nshow_step(r\"Answer: estimated maximum absolute viscosity     │
+│  error in $\\mathrm{Pa\\cdot time}$\", FINAL_ANSWER)",                      │
 │      "outputs": ""                                                          │
 │    },                                                                       │
 │    {                                                                        │
@@ -1992,16 +2132,16 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\nThe estimated maximum error in viscosity is   │
-│  $\\boxed{\\text{ANSWERS[0]}\\approx 1.1934\\times10^5}$ in the viscosity   │
-│  units implied by the given formula.\n\n### What you learned\n-             │
-│  Differentiate with respect to each uncertain input while holding the       │
-│  other inputs fixed.\n- For a maximum-error estimate, take the absolute     │
-│  value of each derivative contribution and add them.\n- The relative        │
-│  differential gives the same estimate, and the radius contribution is       │
-│  larger because the formula contains $r^4$.\n\n### Watch out for\nDo not    │
-│  forget the factor of $4$ in the radius contribution, and do not combine    │
-│  maximum contributions using a root-sum-square."                            │
+│      "source": "## Summary\n\nThe estimated maximum absolute error is       │
+│  approximately $1.19\\times 10^5\\,\\mathrm{Pa\\cdot time}$.\n\n### What    │
+│  you learned\n- Evaluate the nominal quantity before estimating its         │
+│  error.\n- Use the differential to combine first-order effects from         │
+│  uncertain inputs.\n- With independent bounds, add the largest magnitudes   │
+│  of the contributions to obtain the maximum absolute differential.\n- Keep  │
+│  the volume rate fixed and report the error in $\\mathrm{Pa\\cdot           │
+│  time}$.\n\n### Watch out for\nDo not subtract or average the pressure and  │
+│  radius effects when seeking the maximum absolute error; the uncertainty    │
+│  signs can make the effects reinforce."                                     │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -2030,6 +2170,28 @@ Technical Iteration 1/1
 │  {"status": "technical_approved | needs_technical_revision",                │
 │  "execution_output": "...", "revision_instructions": "... or null",         │
 │  "prose_fixes": "... or null"}                                              │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌────────────────────── 🔧 Tool Execution Started (#1) ───────────────────────┐
+│                                                                             │
+│  Tool: sage_math_repl_tool                                                  │
+│  Args: {'code':                                                             │
+│  'print(float(pi))\nprint(float((151949/4)*pi))\nprint(float((960400/3)*pi  │
+│  ))\n'}                                                                     │
+│                                                                             │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌───────────────────── ✅ Tool Execution Completed (#1) ──────────────────────┐
+│                                                                             │
+│  Tool Completed                                                             │
+│  Tool: sage_math_repl_tool                                                  │
+│  Output: SUCCESS:                                                           │
+│  3.141592653589793                                                          │
+│  119340.46553007887                                                         │
+│  1005728.5281692124                                                         │
+│                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
@@ -2039,19 +2201,25 @@ Technical Iteration 1/1
 │  Agent: Evaluator and Technical QA Engineer                                 │
 │                                                                             │
 │  Final Answer:                                                              │
-│  {"status":"needs_technical_revision","execution_output":"Execution stops   │
-│  in code cell 2 with a SyntaxError. The later code cells have no displayed  │
-│  outputs because they were not run.","revision_instructions":"In code cell  │
-│  2, fix the syntax error in `isolate`. Replace `collected =                 │
-│  rel.operator()(a*x, -d.subs({x: 0}))` with `collected =                    │
-│  rel.operator()(a*x, -d.subs({x: 0}))` only if the actual notebook source   │
-│  differs from the supplied JSON; as supplied, that line is valid Python.    │
-│  The reported error refers to line 68 of the executed script, which is not  │
-│  present in the supplied cell text, so the exact failing source line        │
-│  cannot be identified from this JSON. Compare the executed cell 2 source    │
-│  with the supplied source and correct the malformed assignment or           │
-│  expression at line 68, then rerun the notebook. Verify the numerical       │
-│  outputs after it runs.","prose_fixes":null}                                │
+│  {"status":"needs_technical_revision","execution_output":"The notebook      │
+│  stops in cell 14 at `g.show()` with the reported `TypeError` from          │
+│  `numpy.isfinite`. The preceding displayed calculations are mathematically  │
+│  correct: the nominal viscosity is `(960400/3)π`, the maximum relative      │
+│  differential is `1329/11200`, and the absolute error is `(151949/4)π ≈     │
+│  119340.47 Pa·time`.","revision_instructions":"Cell 14: Sage's              │
+│  `contour_plot` is being given exact symbolic/rational values through the   │
+│  lambda, which leads to the `isfinite` type error in plotting. Convert the  │
+│  plotted bounds and the lambda's result to floating-point values. For       │
+│  example, replace the cell with:\n```python\ndp_bound_plot =                │
+│  float(dp_bound)\ndr_bound_plot = float(dr_bound)\nlinear_error = lambda    │
+│  pressure_change, radius_change: float(eta0) * (pressure_change /           │
+│  float(p0) + 4 * radius_change / float(r0))\ng =                            │
+│  contour_plot(linear_error, (-dp_bound_plot, dp_bound_plot),                │
+│  (-dr_bound_plot, dr_bound_plot), contours=9, fill=False,                   │
+│  axes_labels=[r'$dp$ (Pa)', r'$dr$ (m)'])\ng += point([(dp_bound_plot,      │
+│  dr_bound_plot), (-dp_bound_plot, -dr_bound_plot)], color='red', size=35,   │
+│  legend_label=r'Maximum $|d\\\\eta|$                                        │
+│  corners)\ng.show()\n```\n","prose_fixes":null}                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
@@ -2061,8 +2229,9 @@ Technical Iteration 1/1
 │  Name: Technical review of the SageMath notebook: its code and displayed    │
 │  outputs.                                                                   │
 │  The pipeline already ran it: the notebook did not run to the end:          │
-│  SyntaxError: expression cannot contain assignment, perhaps you meant       │
-│  "=="?.                                                                     │
+│  TypeError: ufunc 'isfinite' not supported for the input types, and the     │
+│  inputs could not be safely coerced to any supported types according to     │
+│  the casting rule ''safe''.                                                 │
 │  Banned calls found by the pipeline: none.                                  │
 │                                                                             │
 │  The notebook as JSON cells (code cells carry their displayed outputs,      │
@@ -2073,13 +2242,13 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
-│      "source": "# Estimating viscosity error with differentials\n\n## What  │
-│  you will learn\n- Find partial derivatives of a quantity depending on      │
-│  pressure and radius.\n- Estimate maximum error by adding the absolute      │
-│  contributions from each uncertainty.\n- Check an error estimate using      │
-│  relative differentials.\n\nDifferentials let us estimate how measurement   │
-│  uncertainties affect a calculated quantity without recalculating it for    │
-│  every possible measurement."                                               │
+│      "source": "# Estimating maximum viscosity error with                   │
+│  differentials\n\n## What you will learn\n- You will be able to             │
+│  differentiate a quantity that depends on pressure and radius.\n- You will  │
+│  be able to use uncertainty bounds to estimate the maximum absolute         │
+│  differential.\n- You will be able to report the estimate with appropriate  │
+│  units.\n\nDifferentials give a quick first-order estimate of how           │
+│  measurement uncertainties affect a calculated physical quantity."          │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -2119,153 +2288,173 @@ Technical Iteration 1/1
 │  ValueError(\"isolate needs a relation linear in x\")\n    a =              │
 │  d.coefficient(x)\n    collected = rel.operator()(a*x, -d.subs({x: 0}))\n   │
 │  return [rel, collected, scale(collected, 1/a)]",                           │
-│      "outputs": "SyntaxError: expression cannot contain assignment,         │
-│  perhaps you meant \"==\"? (2447306611.py, line 68)"                        │
+│      "outputs": ""                                                          │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 3,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nMaya is in her kitchen with a drinking   │
-│  straw whose radius is $0.007\\,\\mathrm{m}$, uncertain by                  │
-│  $0.0002\\,\\mathrm{m}$. We will use the same sensitivity idea for a tube:  │
-│  its radius is $r$, the pressure is $p$, and the calculated viscosity is    │
-│  $\\eta$. The flow rate $v$ is fixed, and each measurement's allowed        │
-│  variation is its uncertainty. Because the formula contains $r^4$, a small  │
-│  radius change can have a relatively strong effect; pressure has its own    │
-│  effect, and adding the magnitudes gives a maximum-error estimate. The      │
-│  straw story illustrates sensitivity only; we use the given viscosity       │
-│  formula, with $v$ fixed."                                                  │
+│      "source": "## The big idea\n\nAt a kitchen sink, Maya checks a hose    │
+│  with radius $7\\,\\mathrm{mm}$ and a pressure-gauge reading of             │
+│  $400\\,\\mathrm{kPa}$. The radius may vary by $0.2\\,\\mathrm{mm}$ and     │
+│  the pressure by $1.75\\,\\mathrm{kPa}$. The calculated viscosity is        │
+│  $\\eta$, pressure is $p$, and radius is $r$; the two first-order effects   │
+│  are $\\frac{\\partial\\eta}{\\partial p}\\,dp$ and                         │
+│  $\\frac{\\partial\\eta}{\\partial r}\\,dr$.\n\nWe hold the volume rate     │
+│  $v$ fixed and use a first-order estimate near the nominal readings. The    │
+│  uncertainties in pressure and radius vary independently within their       │
+│  stated bounds."                                                            │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe will differentiate with respect to each   │
-│  uncertain input, calculate its absolute contribution, and add the          │
-│  contributions. Then we check the result using relative changes.\n\n| Step  │
-│  | What we do | In math |\n|---|---|---|\n| 1 | Find sensitivity to         │
-│  pressure and radius | $\\partial_p\\eta$ and $\\partial_r\\eta$ |\n| 2 |   │
-│  Evaluate the nominal viscosity | $\\eta_0=\\frac{\\pi}{8}\\frac{pr^4}{v}$  │
-│  |\n| 3 | Add the maximum absolute contributions |                          │
-│  $|\\partial_p\\eta|\\Delta p+|\\partial_r\\eta|\\Delta r$ |\n| 4 | Check   │
-│  with relative differentials |                                              │
-│  $\\frac{d\\eta}{\\eta}\\approx\\frac{dp}{p}+4\\frac{dr}{r}$ |"             │
+│      "source": "## Our plan\n\nWe first find the nominal viscosity, then    │
+│  differentiate with respect to each uncertain measurement. Finally, we      │
+│  maximize the absolute linearized change over the uncertainty bounds and    │
+│  report it in $\\mathrm{Pa\\cdot time}$.\n\n| Step | What we do | In math   │
+│  |\n|---|---|---|\n| 1 | Evaluate the nominal viscosity |                   │
+│  $\\eta_0=\\frac{\\pi}{8}\\frac{p_0r_0^4}{v}$ |\n| 2 | Differentiate in     │
+│  pressure and radius |                                                      │
+│  $d\\eta=\\eta_0\\left(\\frac{dp}{p_0}+4\\frac{dr}{r_0}\\right)$ |\n| 3 |   │
+│  Maximize the absolute differential |                                       │
+│  $|d\\eta|_{\\max}=\\eta_0\\left(\\frac{|dp|_{\\max}}{p_0}+4\\frac{|dr|_{\  │
+│  \max}}{r_0}\\right)$ |\n| 4 | Compute and report the error estimate |      │
+│  $|d\\eta|_{\\max}$ in $\\mathrm{Pa\\cdot time}$ |"                         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Find how viscosity changes with each            │
-│  input\n\nWith $v$ fixed, differentiate                                     │
-│  $\\eta=\\frac{\\pi}{8}\\frac{pr^4}{v}$ separately with respect to $p$ and  │
-│  $r$. The radius derivative has a factor of $4$ from the fourth power."     │
+│      "source": "### Step 1: Calculate the nominal viscosity\n\nEvaluate     │
+│  the formula at Maya's nominal measurements to get the reference value for  │
+│  the error estimate."                                                       │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('p r v')\neta = (pi/8)*p*r^4/v\ndeta_dp = diff(eta,     │
-│  p)\ndeta_dr = diff(eta, r)\nshow_step(r\"Differentiate with respect to     │
-│  each input\", eta, deta_dp, deta_dr)",                                     │
-│      "outputs": ""                                                          │
+│      "source": "p0 = 4 * 10**5\nr0 = 7 / 1000\nv_rate = 375 / 10**12\neta0  │
+│  = (pi / 8) * p0 * r0**4 / v_rate\nshow_step(r\"Nominal viscosity           │
+│  $\\eta_0$ in $\\mathrm{Pa\\cdot time}$\", eta0)",                          │
+│      "outputs": "**Nominal viscosity $\\eta_0$ in $\\mathrm{Pa\\cdot        │
+│  time}$**\n$\\displaystyle \\frac{960400}{3} \\, \\pi$"                     │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 7,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Calculate the nominal viscosity\n\nSubstitute   │
-│  the nominal values. The tube length is not needed because it does not      │
-│  appear in the given formula."                                              │
+│      "source": "### Step 2: Differentiate with respect to both              │
+│  measurements\n\nWith $v$ fixed, the pressure sensitivity is $\\eta/p$ and  │
+│  the radius sensitivity is $4\\eta/r$. Thus a small relative radius change  │
+│  has four times its size as a relative effect on viscosity."                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "p0 = 4*10^5\nr0 = QQ(7)/1000\nv0 =                          │
-│  QQ(375)/1000*10^(-9)\neta0 = eta.subs({p:p0, r:r0,                         │
-│  v:v0})\nshow_step(r\"Evaluate the nominal viscosity\", eta0, N(eta0,       │
-│  digits=8))",                                                               │
-│      "outputs": ""                                                          │
+│      "source": "var('p r dp dr')\neta = (pi / 8) * p * r**4 /               │
+│  v_rate\ndeta_dp = diff(eta, p)\ndeta_dr = diff(eta, r)\ndifferential =     │
+│  (deta_dp.subs(p=p0, r=r0) * dp + deta_dr.subs(p=p0, r=r0) *                │
+│  dr)\nshow_step(r\"Partial derivatives $\\frac{\\partial\\eta}{\\partial    │
+│  p}$ and $\\frac{\\partial\\eta}{\\partial r}$\", deta_dp, deta_dr,         │
+│  r\"Nominal differential $d\\eta$\", differential)",                        │
+│      "outputs": "**Partial derivatives $\\frac{\\partial\\eta}{\\partial    │
+│  p}$ and $\\frac{\\partial\\eta}{\\partial r}$**\n$\\displaystyle           │
+│  \\frac{1000000000}{3} \\, \\pi r^{4}$\n$\\displaystyle                     │
+│  \\frac{4000000000}{3} \\, \\pi p r^{3}$\n$\\displaystyle \\text{Nominal    │
+│  differential \\$d\\textbackslash{}eta\\$}$\n$\\displaystyle                │
+│  \\frac{2401}{3000} \\, \\pi \\mathit{dp} + \\frac{548800000}{3} \\, \\pi   │
+│  \\mathit{dr}$"                                                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 9,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Add the maximum absolute contributions\n\nThe   │
-│  total differential is                                                      │
-│  $d\\eta\\approx(\\partial_p\\eta)dp+(\\partial_r\\eta)dr$. For maximum     │
-│  absolute error, add the magnitudes of the two contributions using          │
-│  $\\Delta p=1750$ and $\\Delta r=0.0002$."                                  │
+│      "source": "### Step 3: Choose the uncertainty signs for the            │
+│  maximum\n\nThe largest magnitude occurs when the pressure and radius       │
+│  contributions reinforce each other. Since the bounds are independent, add  │
+│  their maximum magnitudes."                                                 │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "Delta_p = 1750\nDelta_r = QQ(2)/10000\nerror_p =            │
-│  abs(deta_dp.subs({p:p0, r:r0, v:v0}))*Delta_p\nerror_r =                   │
-│  abs(deta_dr.subs({p:p0, r:r0, v:v0}))*Delta_r\nmax_error = error_p +       │
-│  error_r\nshow_step(r\"Add the absolute error contributions\", error_p,     │
-│  error_r, max_error, N(max_error, digits=8))",                              │
-│      "outputs": ""                                                          │
+│      "source": "dp_bound = 1750\ndr_bound = 2 /                             │
+│  10000\nrelative_error_bound = dp_bound / p0 + 4 * dr_bound /               │
+│  r0\nshow_step(r\"Maximum relative differential                             │
+│  $\\frac{|d\\eta|_{\\max}}{\\eta_0}$\", relative_error_bound)",             │
+│      "outputs": "**Maximum relative differential                            │
+│  $\\frac{|d\\eta|_{\\max}}{\\eta_0}$**\n$\\displaystyle                     │
+│  \\frac{1329}{11200}$"                                                      │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Check using relative changes\n\nSince $\\eta$   │
-│  is proportional to $pr^4$, its relative differential is                    │
-│  $d\\eta/\\eta\\approx dp/p+4dr/r$. Applying the maximum relative           │
-│  uncertainties should reproduce the differential estimate."                 │
+│      "source": "### Step 4: Compute the estimated maximum absolute          │
+│  error\n\nMultiply the relative bound by the nominal viscosity. Because     │
+│  $v$ is volume per unit time, viscosity and its error have units            │
+│  $\\mathrm{Pa\\cdot time}$."                                                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "relative_error = Delta_p/p0 + 4*Delta_r/r0\ncheck_error =   │
-│  eta0*relative_error\nshow_step(r\"Check the estimate with relative         │
-│  changes\", relative_error, N(relative_error, digits=6), check_error,       │
-│  N(check_error, digits=8))",                                                │
-│      "outputs": ""                                                          │
+│      "source": "max_error = eta0 *                                          │
+│  relative_error_bound\nshow_step(r\"Estimated maximum absolute error        │
+│  $|d\\eta|_{\\max}$ in $\\mathrm{Pa\\cdot time}$\", max_error)",            │
+│      "outputs": "**Estimated maximum absolute error $|d\\eta|_{\\max}$ in   │
+│  $\\mathrm{Pa\\cdot time}$**\n$\\displaystyle \\frac{151949}{4} \\, \\pi$"  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing the two contributions\n\nThe horizontal bars     │
-│  compare the pressure and radius contributions to the estimated maximum     │
-│  error. Look for the radius bar: it should be much longer because the       │
-│  formula contains $r^4$."                                                   │
+│      "source": "### Seeing the uncertainty rectangle\n\nThe graph shows     │
+│  the linearized differential over the uncertainty rectangle in the          │
+│  $(dp,dr)$ plane. Look for parallel straight contours and the corner where  │
+│  the two effects reinforce one another."                                    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "bars = bar_chart([N(error_p), N(error_r)], width=0.6,       │
-│  tick-labels=['Pressure', 'Radius'], axes_labels=['Contribution to          │
-│  viscosity error', 'Input'])\nbars.show()",                                 │
-│      "outputs": ""                                                          │
+│      "source": "dp_bound_plot = dp_bound\ndr_bound_plot =                   │
+│  dr_bound\nlinear_error = lambda pressure_change, radius_change: eta0 *     │
+│  (pressure_change / p0 + 4 * radius_change / r0)\ng = contour_plot(lambda   │
+│  pressure_change, radius_change: linear_error(pressure_change,              │
+│  radius_change), ( -dp_bound_plot, dp_bound_plot), (-dr_bound_plot,         │
+│  dr_bound_plot), contours=9, fill=False, axes_labels=[r'$dp$ (Pa)', r'$dr$  │
+│  (m)'])\ng += point([(dp_bound_plot, dr_bound_plot), (-dp_bound_plot,       │
+│  -dr_bound_plot)], color='red', size=35, legend_label=r'Maximum $|d\\eta|$  │
+│  corners')\ng.show()",                                                      │
+│      "outputs": "TypeError: ufunc 'isfinite' not supported for the input    │
+│  types, and the inputs could not be safely coerced to any supported types   │
+│  according to the casting rule ''safe''"                                    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 15,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "The radius bar is much longer than the pressure bar,        │
-│  showing that radius uncertainty dominates here. The sum of the two bar     │
-│  lengths is the maximum absolute differential estimate."                    │
+│      "source": "The straight contours show that the first-order error is    │
+│  linear in both perturbations. The red corners have equal and opposite      │
+│  extreme values: at one corner the pressure and radius contributions add,   │
+│  and at the opposite corner they both reverse, giving the same absolute     │
+│  error."                                                                    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 16,                                                           │
@@ -2273,8 +2462,8 @@ Technical Iteration 1/1
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
 │      "source": "FINAL_ANSWER = max_error\nANSWERS =                         │
-│  [FINAL_ANSWER]\nshow_step(r\"Estimated maximum error\", FINAL_ANSWER,      │
-│  N(FINAL_ANSWER, digits=8))",                                               │
+│  [max_error]\nshow_step(r\"Answer: estimated maximum absolute viscosity     │
+│  error in $\\mathrm{Pa\\cdot time}$\", FINAL_ANSWER)",                      │
 │      "outputs": ""                                                          │
 │    },                                                                       │
 │    {                                                                        │
@@ -2282,16 +2471,16 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\nThe estimated maximum error in viscosity is   │
-│  $\\boxed{\\text{ANSWERS[0]}\\approx 1.1934\\times10^5}$ in the viscosity   │
-│  units implied by the given formula.\n\n### What you learned\n-             │
-│  Differentiate with respect to each uncertain input while holding the       │
-│  other inputs fixed.\n- For a maximum-error estimate, take the absolute     │
-│  value of each derivative contribution and add them.\n- The relative        │
-│  differential gives the same estimate, and the radius contribution is       │
-│  larger because the formula contains $r^4$.\n\n### Watch out for\nDo not    │
-│  forget the factor of $4$ in the radius contribution, and do not combine    │
-│  maximum contributions using a root-sum-square."                            │
+│      "source": "## Summary\n\nThe estimated maximum absolute error is       │
+│  approximately $1.19\\times 10^5\\,\\mathrm{Pa\\cdot time}$.\n\n### What    │
+│  you learned\n- Evaluate the nominal quantity before estimating its         │
+│  error.\n- Use the differential to combine first-order effects from         │
+│  uncertain inputs.\n- With independent bounds, add the largest magnitudes   │
+│  of the contributions to obtain the maximum absolute differential.\n- Keep  │
+│  the volume rate fixed and report the error in $\\mathrm{Pa\\cdot           │
+│  time}$.\n\n### Watch out for\nDo not subtract or average the pressure and  │
+│  radius effects when seeking the maximum absolute error; the uncertainty    │
+│  signs can make the effects reinforce."                                     │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -2325,21 +2514,49 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-Technical loop exhausted — rejected; still failing: structure: notebook_did_not_run, answers: the notebook did not run to the end: SyntaxError: expression cannot contain assignment, perhaps you meant "=="?, verifier: execution_error, evaluator: needs_technical_revision
+┌────────────────────────────── Crew Completion ──────────────────────────────┐
+│                                                                             │
+│  Crew Execution Completed                                                   │
+│  Name: crew                                                                 │
+│  ID: 6399cd83-359d-426c-8c4b-091eb4a8e75b                                   │
+│  Final Output:                                                              │
+│  {"status":"needs_technical_revision","execution_output":"The notebook      │
+│  stops in cell 14 at `g.show()` with the reported `TypeError` from          │
+│  `numpy.isfinite`. The preceding displayed calculations are mathematically  │
+│  correct: the nominal viscosity is `(960400/3)π`, the maximum relative      │
+│  differential is `1329/11200`, and the absolute error is `(151949/4)π ≈     │
+│  119340.47 Pa·time`.","revision_instructions":"Cell 14: Sage's              │
+│  `contour_plot` is being given exact symbolic/rational values through the   │
+│  lambda, which leads to the `isfinite` type error in plotting. Convert the  │
+│  plotted bounds and the lambda's result to floating-point values. For       │
+│  example, replace the cell with:\n```python\ndp_bound_plot =                │
+│  float(dp_bound)\ndr_bound_plot = float(dr_bound)\nlinear_error = lambda    │
+│  pressure_change, radius_change: float(eta0) * (pressure_change /           │
+│  float(p0) + 4 * radius_change / float(r0))\ng =                            │
+│  contour_plot(linear_error, (-dp_bound_plot, dp_bound_plot),                │
+│  (-dr_bound_plot, dr_bound_plot), contours=9, fill=False,                   │
+│  axes_labels=[r'$dp$ (Pa)', r'$dr$ (m)'])\ng += point([(dp_bound_plot,      │
+│  dr_bound_plot), (-dp_bound_plot, -dr_bound_plot)], color='red', size=35,   │
+│  legend_label=r'Maximum $|d\\\\eta|$                                        │
+│  corners)\ng.show()\n```\n","prose_fixes":null}                             │
+│                                                                             │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+Technical loop exhausted — rejected; still failing: structure: notebook_did_not_run, answers: the notebook did not run to the end: TypeError: ufunc 'isfinite' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe'', evaluator: needs_technical_revision
 Stopping: the notebook failed the technical checks, so the pedagogical stage is skipped.
 
 ============================================================
   MAS PIPELINE STOPPED (rejected)
-  Technical Status       : rejected (failing: structure: notebook_did_not_run, answers: the notebook did not run to the end: SyntaxError: expression cannot contain assignment, perhaps you meant "=="?, verifier: execution_error, evaluator: needs_technical_revision)
-  Math Verification      : execution_error
+  Technical Status       : rejected (failing: structure: notebook_did_not_run, answers: the notebook did not run to the end: TypeError: ufunc 'isfinite' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe'', evaluator: needs_technical_revision)
+  Math Verification      : unverifiable
   Stated Answer Check    : not_run
   Pedagogical Status     : skipped
   Technical Iterations   : 1
   Pedagogical Iterations : 0
-  Answers                : None (the notebook did not run to the end: SyntaxError: expression cannot contain assignment, perhaps you meant "=="?)
-  Tokens                 : 15189 prompt, 6040 completion
-  Timings (s)            : modeler 19.2, architect 43.1, cell_writer 17.5, sagecell 2.5, evaluator 3.2, total 85.6
-  Output Notebook        : out/test150/A\Calculus_-_multivariable_0238_v1\notebook.ipynb
+  Answers                : None (the notebook did not run to the end: TypeError: ufunc 'isfinite' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe'')
+  Tokens                 : 21372 prompt, 8097 completion
+  Timings (s)            : modeler 25.1, spec_review 17.3, architect 48.9, cell_writer 23.5, sagecell 8.1, evaluator 9.3, total 132.3
+  Output Notebook        : out/test150/full_v6/A\Calculus_-_multivariable_0238_v1\notebook.ipynb
                            (as last written; outputs not embedded)
 ============================================================
 

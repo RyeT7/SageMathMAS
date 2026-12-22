@@ -1,99 +1,119 @@
-# Normalizing a Gaussian Function
+# Normalizing a Gaussian Integral in SageMath
 
 ## What you will learn
 
-- You will be able to find the total area under an unscaled Gaussian function.
-- You will be able to use a scale factor to make that area equal to a target.
-- You will be able to check the result with a graph and round it to three decimal places.
+- You will be able to recognize how a constant factor changes the total area under a curve.
+- You will be able to evaluate a Gaussian integral with SageMath.
+- You will be able to use the integral to find a normalization constant and round it to three decimal places.
 
-This skill is useful whenever a function must be scaled so that its total area, probability, or accumulated amount has a specified value.
+This skill is useful when a curve needs to represent a total amount of exactly one, as in probability models.
 
 ## The big idea
 
-A tap fills a jug. If it pours twice as fast at every moment, the jug gets twice as much water in the same time. For example, pouring at \(3\) cups per minute for \(4\) minutes adds \(12\) cups.
+Imagine filling a bottle from a tap: turning the tap up increases the amount collected. If the tap delivers $2$ cups per minute for $3$ minutes, the bottle receives $6$ cups.
 
-- Tap-speed multiplier \(=a\); total accumulated amount \(=\(\int_{-\infty}^{\infty}a e^{-x^2/6}\,dx\).
-- Desired amount \(=1\).
-- The story does not represent the Gaussian profile or its infinite range.
+The tap setting that scales the delivery profile = $a$ in $a e^{-x^2/6}$.  
+The whole amount collected = $\int_{-\infty}^{\infty} a e^{-x^2/6}\,dx$.  
+The bottle-filling story does not explain why this particular curve has its specific area.
 
-## The approach
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Find the area before scaling. | \(\int_{-\infty}^{\infty}e^{-x^2/6}\,dx\) |
-| 2 | Use the scaling idea: changing the multiplier changes the total area by the same factor. | \(a\int_{-\infty}^{\infty}e^{-x^2/6}\,dx=1\) |
-| 3 | Isolate \(a\), then round to three decimal places. | \(a=\dfrac{1}{\int_{-\infty}^{\infty}e^{-x^2/6}\,dx}\) |
+| 1 | Identify the scale factor. | $a e^{-x^2/6}$ |
+| 2 | Find the area before scaling. | $\int_{-\infty}^{\infty} e^{-x^2/6}\,dx$ |
+| 3 | Set the total area to one and isolate the factor. | $a\int_{-\infty}^{\infty} e^{-x^2/6}\,dx=1$ |
+| 4 | Round the factor and display the curve. | $a$ to three decimal places |
 
-## Step 1: Find the unscaled area
+## Step 1: Set up the symbols
 
-First, evaluate the integral without the factor \(a\). SageMath can calculate this improper Gaussian integral exactly.
+We will use $x$ for the integration variable and $a$ for the unknown scale factor. The helper functions below display results as math and scale both sides of a relation.
+
+```sage
+def show_step(label, *values):
+    display(Math(label)); [display(Math(latex(v))) for v in values]
+def scale(rel, c):
+    import operator
+    op = rel.operator()
+    if c < 0: op = {operator.lt: operator.gt, operator.le: operator.ge, operator.gt: operator.lt, operator.ge: operator.le}.get(op, op)
+    return op(rel.lhs()*c, rel.rhs()*c)
+show_step(r"\text{Ready to begin}")
+```
 
 ```sage
 var('x a')
-def show_step(label, *values):
-    display(Markdown(label))
-    display(Markdown("<br>".join("$" + latex(value) + "$" for value in values)))
-def isolate(rel, x):
-    e = (rel.lhs() - rel.rhs()).expand()
-    return [x == -e.subs({x: 0}) / e.coefficient(x)]
-base = integral(exp(-x^2/6), x, -oo, oo)
-show_step(r"Unscaled area", base)
+show_step(r"\text{Symbols}", x, a)
 ```
 
-## Step 2: Set up the normalization equation
+## Step 2: Find the area before scaling
 
-Multiplying the function by \(a\) multiplies its total area by \(a\). Set this scaled area equal to the required total, \(1\).
+First evaluate the integral without the factor $a$. SageMath returns its exact value, which we will use in the normalization equation.
 
 ```sage
-normalization = a * base == 1
-show_step(r"Scaled area equals $1$", normalization)
+base_area = integral(exp(-x^2/6), x, -oo, oo)
+show_step(r"\text{Area before scaling}", base_area)
 ```
 
-## Step 3: Isolate \(a\) and round
+## Step 3: Isolate the scale factor
 
-Now isolate \(a\) in the linear equation. The exact value is useful, and its decimal approximation gives the requested answer.
+The scaled area must equal one. Divide both sides by the area before scaling to isolate $a$.
 
 ```sage
-lines = isolate(normalization, a)
-show_step(r"Isolate $a$", *lines)
-a_exact = lines[-1].rhs()
-a_rounded = round(a_exact.n(digits=15), 3)
-show_step(r"Exact value, then value to three decimal places", a_exact, a_rounded)
+condition = a*base_area == 1
+show_step(r"\text{Normalization condition}", condition)
 ```
 
-## Check the result with a graph
-
-Look for the intersection of the scaled-area curve and the horizontal line at \(1\). The marked intersection shows the value of \(a\) that makes the area equal to \(1\).
-
 ```sage
-curve = plot(a * base, (a, 0, 2 * a_exact), color="blue", legend_label=r"$a\sqrt{6\pi}$")
-target = plot(1, (a, 0, 2 * a_exact), color="red", legend_label=r"$1$")
-marker = point((a_exact, 1), color="black", size=35)
-tag = text(r"$a={:.3f}$".format(float(a_rounded)), (a_exact, 1.18), fontsize=12)
-graph = curve + target + marker + tag
-graph.axes_labels([r"$a$", r"$\int_{-\infty}^{\infty} a e^{-x^2/6}\,dx$"])
-graph.show()
+isolated = scale(condition, 1/base_area)
+show_step(r"\text{Divide both sides by the unscaled area}", isolated)
 ```
 
-The curves meet at the marked point: there, the integral has value \(1\).
+## Step 4: Round the answer and inspect the curve
+
+The exact value is useful for understanding the result; the rounded value gives the requested answer. The figure shows the integrand for that rounded value, with its peak marked and labelled.
 
 ```sage
-ANSWERS = [a_rounded]
-show_step(r"Answer for blank (1)", *ANSWERS)
+answer_exact = isolated.rhs()
+show_step(r"\text{Exact value of }a", answer_exact)
+```
+
+```sage
+answer_3dp = round(answer_exact.n(), 3)
+show_step(r"\text{Value of }a\text{ to three decimal places}", answer_3dp)
+```
+
+Look for the curve representing the integrand and the marked peak labelled $a$. The equation on the figure indicates that the total area under the curve is one.
+
+```sage
+g = plot(answer_3dp*exp(-x^2/6), (x, -8, 8), color="navy")
+g += point((0, answer_3dp), color="red", size=40)
+g += text(r"$a$", (0.45, answer_3dp + 0.025), color="red")
+g += text(r"$\int_{-\infty}^{\infty} a e^{-x^2/6}\,dx=1$", (-7, 0.29), fontsize=11)
+g.axes_labels([r"$x$", r"$a e^{-x^2/6}$"])
+g.show()
+```
+
+```sage
+ANSWERS = [answer_3dp]
+show_step(r"\text{Answer for the blank}", ANSWERS[0])
 ```
 
 ## Summary
 
-The unscaled area is \(\sqrt{6\pi}\), so the multiplier is its reciprocal. To three decimal places, the answer is \(a=0.230\).
+The value that makes the integral equal to one is
+$$
+a=\frac{1}{\sqrt{6\pi}}\approx 0.230.
+$$
 
 ### What you learned
 
-- You evaluated the total area under the unscaled Gaussian.
-- You used the fact that multiplying a function by a constant multiplies its total area by that constant.
-- You isolated the multiplier and checked it with a graph.
+- A constant multiplying a curve also scales its total area.
+- SageMath can evaluate the Gaussian integral exactly.
+- Setting the scaled area equal to one gives the normalization constant.
+- The exact value can be rounded to the requested number of decimal places.
 
 ### Watch out for
 
-Do not confuse the unscaled area with the multiplier: to make the total area \(1\), use the reciprocal of the unscaled area.
+Do not assume the unscaled integral already equals one: the factor $a$ must compensate for its area.
 
 baseline: accepted, verifier unverifiable, answers ['0.23'], error None

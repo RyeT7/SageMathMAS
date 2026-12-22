@@ -1,100 +1,100 @@
-# Estimating a Derivative from Nearby Values
+# Estimating a Derivative with Nearby Values
 
 ## What you will learn
 
-- You will be able to estimate a derivative using function values near the input of interest.
-- You will be able to visualize the estimate with a graph.
-- You will be able to check whether an estimate meets a requested accuracy.
+- You will be able to estimate a derivative using function values near the input.
+- You will be able to use SageMath to calculate and visualize that estimate.
+- You will be able to check whether an estimate is accurate enough.
 
-Derivatives describe how quickly a quantity is changing at a particular input. Estimating one from nearby values is useful when you need a numerical answer or want to check a calculation.
+This skill is useful when you need to estimate how quickly something is changing at a particular moment, especially when an exact derivative is not immediately available.
 
 ## The big idea
 
-When you walk to class, your phone can tell how far you went during a short stretch. If you cover 6 meters in 2 seconds, you moved at 3 meters per second. A very short stretch gives a snapshot of how fast you are moving right there.
+When you walk, your phone can compare your location at two moments close together. If you travel 5 meters in 1 second, your average pace over that stretch is 5 meters per second.
 
-- Average speed over a short stretch = change in \(4^x\) divided by the change in \(x\).
-- The expression \(\dfrac{4^{4+h}-4^{4-h}}{2h}\) compares nearby inputs on both sides of \(4\).
-- The walking story does not describe the particular shape of the curve \(4^x\).
+For $f(x)=4^x$, the change in the function’s value is $4^{4+h}-4^{4-h}$, and the gap between the inputs is $2h$. Dividing the change by the gap estimates the rate of change near $x=4$.
+
+The walking story does not explain how to calculate powers such as $4^x$.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Left or right of the target? Choose nearby inputs on both sides of \(4\). | \(4-h\) and \(4+h\) |
-| 2 | Find the average change between those inputs. | \(\dfrac{4^{4+h}-4^{4-h}}{2h}\) |
-| 3 | View the curve and the nearby secant on a graph. | \(y=4^x\) and a line through nearby points |
-| 4 | Check the estimate against the derivative and the required accuracy. | \(\left\lvert\text{estimate}-f'(4)\right\rvert<0.1\) |
+| 1 | Choose a small distance around the input. | $h=\frac{1}{1000}$ |
+| 2 | Nearby changes reveal the local rate. | $\displaystyle \frac{4^{4+h}-4^{4-h}}{2h}$ |
+| 3 | Plot the curve and the estimated tangent line. | $y=f(4)+m(x-4)$ |
+| 4 | Check the estimate against the derivative and report the result. | $\displaystyle \lvert m-f'(4)\rvert<0.1$ |
 
-We will use a small, symmetric input change. The secant slope between the two nearby points estimates the slope at \(x=4\).
+## Step 1: Choose a small distance
+
+We will compare function values just below and just above $x=4$. A small spacing helps the average rate over that interval estimate the rate at the middle.
 
 ```sage
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
 var("x h")
-show_step(r"Symbols used", x, h)
-```
-
-## Step 1: Choose nearby inputs and calculate the estimate
-
-We use \(h=\frac{1}{1000}\), so the two inputs are just to either side of \(4\). The centered difference quotient gives the average slope across that short interval.
-
-```sage
 f = 4^x
-hval = QQ(1)/1000
+step = QQ(1)/1000
+show_step(r"Choose the spacing", step)
+```
+
+## Step 2: Estimate the rate from nearby values
+
+We use the change in the function values divided by the distance between their inputs. Sage evaluates this centered difference quotient at our chosen spacing.
+
+```sage
+q_h = (f.subs(x=4+h) - f.subs(x=4-h))/(2*h)
+m = numerical_approx(q_h.subs(h=step), digits=12)
+show_step(r"Form the centered difference quotient", q_h)
+show_step(r"Evaluate it at the chosen spacing", m)
+```
+
+## Step 3: Visualize the estimate
+
+Look for the curve, the estimated tangent line, and the marked point where $x=4$. The tangent line’s slope is our derivative estimate.
+
+```sage
 f4 = f.subs(x=4)
-q = (f.subs(x=4+hval) - f.subs(x=4-hval))/(2*hval)
-qnum = numerical_approx(q, digits=12)
-show_step(r"Centered-difference estimate", f, hval, qnum)
+tangent_est = f4 + m*(x-4)
+fig = plot(f, (x, 3.9, 4.1), legend_label=r"$f(x)=4^x$")
+fig += plot(tangent_est, (x, 3.9, 4.1), color="red", legend_label=r"$m_{\mathrm{estimate}}$")
+fig += point((4, f4), color="black", size=35, legend_label=r"$(4,f(4))$")
+fig.axes_labels([r"$x$", r"$y$"])
+fig.show()
 ```
 
-## Step 2: See the curve and the estimate
+The red line follows the curve closely near the marked point. Its slope is the estimate shown in the previous step.
 
-Look near \(x=4\): the secant line follows the curve closely there. The marked point is the input where we want the derivative.
+## Step 4: Check the accuracy
+
+We can check the estimate by differentiating the function and evaluating the derivative at the input. Then we compare that value with our estimate.
 
 ```sage
-curve_plot = plot(f, (x, QQ(19)/5, QQ(21)/5), color="navy", legend_label=r"$4^x$")
-secant_plot = plot(f4 + qnum*(x-4), (x, QQ(19)/5, QQ(21)/5), color="darkorange", legend_label=r"$s(x)$")
-mark = point((4, f4), color="darkred", size=35)
-label = text(r"$(4,4^4)$", (QQ(41)/10, f4+15), color="darkred")
-g = curve_plot + secant_plot + mark + label
-g.axes_labels([r"$x$", r"$f(x)$"])
-g.show()
+df = diff(f, x)
+actual = numerical_approx(df.subs(x=4), digits=12)
+err = abs(m-actual)
+show_step(r"Differentiate and evaluate at $x=4$", df, df.subs(x=4), actual)
+show_step(r"Find the absolute error", err)
 ```
 
-The secant line’s slope is the estimate calculated above. Because its endpoints are close to \(x=4\), its slope approximates the curve’s slope at the marked point.
-
-## Step 3: Check the accuracy
-
-For a check, differentiate \(4^x\) and evaluate the derivative at \(4\). Then compare that value with the estimate; the error must be less than \(0.1\).
+The displayed absolute error is less than $0.1$, so the estimate meets the requested accuracy.
 
 ```sage
-derivative = diff(f, x)
-actual = derivative.subs(x=4)
-actual_num = numerical_approx(actual, digits=12)
-error = abs(qnum - actual_num)
-show_step(r"Derivative and accuracy check", derivative, actual_num, error, error < QQ(1)/10)
+ANSWERS = [m]
+show_step(r"Estimate for $f'(4)$", ANSWERS[0])
 ```
 
 ## Summary
 
-For blank (1), use the estimate displayed in the first calculation cell and recorded as the sole entry of `ANSWERS` below. The accuracy check displays the error and whether it is less than \(0.1\).
+The final SageMath output gives the requested estimate for $f'(4)$. The error check confirms that it is accurate to within $0.1$.
 
 ### What you learned
 
-- A derivative can be estimated by calculating the average slope between nearby points.
-- Using inputs on both sides of the target gives the centered difference quotient.
-- A graph helps show how a nearby secant slope approximates the curve’s slope.
-- Comparing the estimate with the derivative checks the requested accuracy.
+- You can estimate a derivative using function values on either side of an input.
+- A centered difference quotient uses the change in output divided by the distance between inputs.
+- A plot can help show how the estimated tangent line matches the curve near the input.
+- Comparing with a derivative value provides an accuracy check.
 
 ### Watch out for
 
-A common mistake is to use function values that are far apart: their secant slope may not represent the slope at the target input very well.
-
-```sage
-ANSWERS = [qnum]
-show_step(r"Answer for blank (1)", *ANSWERS)
-```
+A spacing that is too large can make the average rate differ noticeably from the rate at the center. Use nearby inputs, then check the error when possible.
 
 repair: accepted, verifier unverifiable, answers ['354.891470112'], error None

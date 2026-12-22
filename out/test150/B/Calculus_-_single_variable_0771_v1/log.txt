@@ -1,121 +1,124 @@
-# Hydrostatic Forces on a Lobster Tank
+# Hydrostatic Forces on the Sides and Bottom of a Tank
 
 ## What you will learn
 
-- You will be able to connect water depth to pressure.
-- You will be able to calculate the force on a flat tank face.
-- You will be able to use SageMath to calculate and present exact results.
+- You will be able to convert measurements to SI units before calculating.
+- You will be able to find the force on a horizontal surface under water.
+- You will be able to add up the varying water force on a vertical surface.
 
-These skills are useful whenever a fluid presses on a surface, from tanks and pools to dams.
+These skills matter whenever a fluid pushes on a surface, such as in tanks, pools, and dams.
 
 ## The big idea
 
-In a swimming pool, water presses more strongly on your legs than on your shoulders. The push grows steadily as you go lower. For example, at 70 cm deep, the water presses twice as strongly as it does at 35 cm.
+In a swimming pool, your ears feel a stronger push the farther you swim down. At $1\ \mathrm{m}$ below the surface, the push is $9{,}800\ \mathrm{Pa}$; at $2\ \mathrm{m}$, it is twice as strong.
 
-Water's push per unit area at the tank bottom = $\rho g(0.70\,\mathrm{m})$.
+Depth below the water surface $h$ corresponds to distance below the pool surface, and pressure at that depth is $\rho gh$. On a larger tank side, a thin strip at depth $h$ has force $\rho gh(1.25\ \mathrm{m})\,dh$; on a smaller side, it has force $\rho gh(1\ \mathrm{m})\,dh$.
 
-Average push per unit area on a vertical tank side = $\rho g(0.70\,\mathrm{m})/2$.
-
-This explains how depth affects the push; the area of each face is handled separately when finding its total force.
+The pool scene explains why pressure changes with depth, but it does not calculate the force on the tank’s bottom.
 
 ## The approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Find the force on the bottom, where the depth is the same across the face. | $F_{\text{bottom}}=\rho gh(LW)$ |
-| 2 | Depth builds the push. Find the force on each larger vertical side using its average pressure. | $F_{\text{larger}}=(\rho gh/2)(1.25h)$ |
-| 3 | Use the smaller side's width to find its force the same way. | $F_{\text{smaller}}=(\rho gh/2)(1.00h)$ |
+| 1 | Convert all dimensions to metres. | $H=0.70\ \mathrm{m}$, $L=1.25\ \mathrm{m}$, $W=1\ \mathrm{m}$ |
+| 2 | Find the uniform pressure and force on the bottom. | $F_{\mathrm{bottom}}=\rho gH(LW)$ |
+| 3 | Pressure varies with depth on a vertical side, so add the strip forces. | $F_{\mathrm{side}}=\int_0^H \rho gh\,(\text{side width})\,dh$ |
+| 4 | Report the force for each type of side. | Larger side: width $L$; smaller side: width $W$ |
 
-The setup cell below defines a helper that displays SageMath results as rendered math.
+### Step 1: Set the quantities in SI units
+
+Convert the tank depth to metres, then record the dimensions and water properties. Sage will keep these quantities exact during the calculations.
 
 ```sage
 def show_step(label, *values):
-    display(Math(label))
+    display(Markdown(label))
     for value in values:
         display(Math(latex(value)))
-show_step(r"\text{Display helper}", 1)
+var('z')
+show_step(r"Setup: depth variable", z)
 ```
-
-## Step 1: Find the force on the bottom
-
-The bottom is at a constant depth, so the pressure is uniform across it. Multiply that pressure by the bottom area.
 
 ```sage
-rho_s, g_s, L_s, W_s, h_s = var('rho_s g_s L_s W_s h_s')
-rho_value, g_value = 1000, QQ(98)/10
-L_value, W_value, h_value = QQ(5)/4, 1, QQ(7)/10
-F_bottom_formula = rho_s*g_s*h_s*L_s*W_s
-F_bottom = F_bottom_formula.subs({rho_s: rho_value, g_s: g_value, h_s: h_value, L_s: L_value, W_s: W_value})
-show_step(r"Bottom-face force: uniform pressure times area", F_bottom_formula, F_bottom)
+rho = QQ(1000)
+gravity = QQ(98)/10
+length = QQ(5)/4
+width = QQ(1)
+depth = QQ(7)/10
+show_step(r"Inputs in the order $(\rho,g,L,W,H)$", (rho, gravity, length, width, depth))
 ```
 
-The first expression is the formula; the second is the resulting force in newtons.
+### Step 2: Find the force on the bottom
 
-## Step 2: Find the force on each larger side
-
-On a vertical side, pressure increases from the surface to the bottom. Its average over the side is half the pressure at the bottom. Each larger side has length $1.25\,\mathrm{m}$ and depth $h$.
+Every point on the bottom is at the same depth, so the pressure there is uniform. Multiply that pressure by the bottom area.
 
 ```sage
-p_side_avg_formula = rho_s*g_s*h_s/2
-F_large_formula = p_side_avg_formula*L_s*h_s
-F_large = F_large_formula.subs({rho_s: rho_value, g_s: g_value, h_s: h_value, L_s: L_value})
-show_step(r"Each larger side: average pressure times area", p_side_avg_formula, F_large_formula, F_large)
+pressure_bottom = rho * gravity * depth
+force_bottom = pressure_bottom * length * width
+show_step(r"Pressure at the bottom, in $\mathrm{Pa}$", pressure_bottom)
+show_step(r"Force on the bottom, in $\mathrm{N}$", force_bottom.n(digits=8))
 ```
 
-The larger-side force is for **each** side; there are two such sides, but the question asks for the force on each one.
+### Step 3: Add the forces on the vertical sides
 
-## Step 3: Find the force on each smaller side
-
-Use the same average pressure, but use the tank width, $1.00\,\mathrm{m}$, for the side's horizontal dimension.
+Deeper in the tank, the water pushes harder. Treat a thin horizontal strip at depth $z$ as having nearly uniform pressure, then integrate the strip forces over the full depth.
 
 ```sage
-F_small_formula = p_side_avg_formula*W_s*h_s
-F_small = F_small_formula.subs({rho_s: rho_value, g_s: g_value, h_s: h_value, W_s: W_value})
-show_step(r"Each smaller side: average pressure times area", F_small_formula, F_small)
+pressure_at_z = rho * gravity * z
+integrand_long = length * pressure_at_z
+held_long = integral(integrand_long, z, 0, depth, hold=True)
+force_long = integral(integrand_long, z, 0, depth)
+show_step(r"Force per unit depth on a larger side", integrand_long)
+show_step(r"Integral before evaluation", held_long)
+show_step(r"Force on each larger side, in $\mathrm{N}$", force_long.n(digits=8))
 ```
 
-The smaller-side force is also for **each** side.
-
-## Compare the forces in a diagram
-
-Look for the tank's length and depth, the arrows marking the directions of the forces, and the three force labels. The smaller-side value is included alongside the cross-section, even though that face is not visible in this view.
+The smaller sides use the same depth-dependent pressure, but their horizontal width is $1\ \mathrm{m}$.
 
 ```sage
-diagram = line([(0, 0), (L_value, 0), (L_value, -h_value), (0, -h_value), (0, 0)], color="black", thickness=2)
-diagram += arrow((0, -h_value/2), (-QQ(1)/4, -h_value/2), color="blue")
-diagram += arrow((L_value, -h_value/2), (L_value+QQ(1)/4, -h_value/2), color="blue")
-diagram += arrow((L_value/2, -h_value), (L_value/2, -h_value-QQ(1)/4), color="blue")
-diagram += text(r"$1.25\,\mathrm{m}$", (L_value/2, QQ(1)/10), fontsize=12)
-diagram += text(r"$0.70\,\mathrm{m}$", (-QQ(1)/10, -h_value/2), fontsize=12)
-diagram += text(r"$F_{\mathrm{bottom}} = " + latex(F_bottom) + r"\,\mathrm{N}$", (L_value+QQ(1)/2, 0))
-diagram += text(r"$F_{\mathrm{larger}} = " + latex(F_large) + r"\,\mathrm{N}$", (L_value+QQ(1)/2, -QQ(1)/5))
-diagram += text(r"$F_{\mathrm{smaller}} = " + latex(F_small) + r"\,\mathrm{N}$", (L_value+QQ(1)/2, -QQ(2)/5))
-diagram.axes_labels(["Tank length (m)", "Vertical position (m)"])
-diagram.show(xmin=-0.5, xmax=4.2, ymin=-1.1, ymax=0.4)
+integrand_short = width * pressure_at_z
+held_short = integral(integrand_short, z, 0, depth, hold=True)
+force_short = integral(integrand_short, z, 0, depth)
+show_step(r"Force per unit depth on a smaller side", integrand_short)
+show_step(r"Integral before evaluation", held_short)
+show_step(r"Force on each smaller side, in $\mathrm{N}$", force_short.n(digits=8))
 ```
 
-The arrows show the outward push on the tank faces. The side forces point sideways, while the bottom force points downward.
+### Step 4: Compare the three forces
+
+Look for the three tank surfaces and the outward or downward force arrows. The labels show the computed force on the bottom and on each side.
+
+```sage
+diagram = line([(0,1.4),(1.25,1.4),(1.25,2.4),(0,2.4),(0,1.4)]) + line([(2,1.4),(3.25,1.4),(3.25,2.1),(2,2.1),(2,1.4)]) + line([(4,1.4),(5,1.4),(5,2.1),(4,2.1),(4,1.4)])
+diagram += arrow((0.625,1.35),(0.625,1.05), color="red")
+diagram += arrow((3.25,1.75),(3.6,1.75), color="red") + arrow((5,1.75),(5.35,1.75), color="red")
+diagram += text(r"$F_{\mathrm{bottom}}=" + latex(force_bottom.n(digits=8)) + r"\ \mathrm{N}$", (0.625,2.65), fontsize=9)
+diagram += text(r"$F_{\mathrm{large}}=" + latex(force_long.n(digits=8)) + r"\ \mathrm{N}$ per side", (2.625,2.35), fontsize=9)
+diagram += text(r"$F_{\mathrm{small}}=" + latex(force_short.n(digits=8)) + r"\ \mathrm{N}$ per side", (4.5,2.35), fontsize=9)
+diagram.axes_labels(["schematic position", "schematic height"])
+diagram.show()
+```
+
+The bottom force is larger than the force on either vertical side because the whole bottom is at the tank’s maximum water depth. On a vertical side, pressure starts at zero at the surface and increases with depth.
+
+```sage
+ANSWERS = [force_bottom, force_long, force_short]
+FINAL_ANSWER = vector(ANSWERS)
+show_step(r"Answer vector: bottom, each larger side, each smaller side, in $\mathrm{N}$", FINAL_ANSWER)
+```
 
 ## Summary
 
-The final cell gives the forces in the order requested: bottom, each larger side, and each smaller side.
+The three entries of `FINAL_ANSWER`, in order, give the force on the bottom, on each larger side, and on each smaller side. Their numerical values are displayed in the labeled results above.
 
 ### What you learned
 
-- Water pressure at a given depth is $\rho gh$.
-- Pressure is uniform across a horizontal face at one depth.
-- For a vertical face, pressure increases with depth, so its average is half the bottom pressure.
-- Total force on a face is its average pressure multiplied by its area.
+- You will be able to convert measurements to SI units before calculating.
+- You will be able to use pressure times area for a horizontal bottom at constant depth.
+- You will be able to integrate strip forces when pressure changes with depth.
+- You will be able to distinguish the forces on the larger and smaller vertical sides.
 
 ### Watch out for
 
-Do not use the pressure at the bottom as though it acts uniformly over a vertical side. The pressure is smaller higher up, so use the average pressure for that face.
+Do not use the pressure at the tank’s deepest point uniformly over a vertical side. The pressure changes from the surface to the bottom, so the side force must account for that variation.
 
-```sage
-ANSWERS = [F_bottom, F_large, F_small]
-show_step(r"\text{Bottom}", ANSWERS[0])
-show_step(r"\text{Each larger side}", ANSWERS[1])
-show_step(r"\text{Each smaller side}", ANSWERS[2])
-```
-
-baseline: accepted, verifier unverifiable, answers ['8575', '12005/4', '2401'], error None
+baseline: rejected, verifier format_error, answers ['8575', '12005/4', '2401'], error None

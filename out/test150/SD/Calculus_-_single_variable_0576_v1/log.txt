@@ -1,168 +1,182 @@
-# Finding Area Between a Curve and the x-Axis
+# Finding Area Between a Curve and the Horizontal Axis
 
 ## What you will learn
 
-- You will be able to identify the vertical gap between a curve and the x-axis.
-- You will be able to use SageMath to evaluate an exact area integral.
-- You will be able to sketch and label the region being measured.
+- You will be able to sketch a region bounded by a curve and a horizontal axis.
+- You will be able to express the vertical gap between the boundaries.
+- You will be able to find the region’s area using a definite integral.
 
-This skill is useful whenever a region’s boundary is curved: the area comes from adding up the changing gaps across an interval.
+This skill is useful whenever you need to measure a region whose boundary changes from place to place.
 
 ## The big idea
 
-Imagine a strip of paper between a flat shelf and a curved line drawn below it. At each spot, the strip reaches from the line up to the shelf. If one spot has a gap of $5$ cm, the strip is $5$ cm tall there.
+Imagine painting a strip on a sign: its top edge is straight, and its bottom edge follows a curved trim. At one spot the gap is $3$ cm; at another it is $5$ cm.
 
-- The flat shelf = the x-axis, $y=0$.
-- The gap from the curve to the shelf over $[-3,-2]$ = $0-\frac{x^3}{4}$.
-- The story does not explain how to add all the changing gaps across the interval; the integral will do that.
+- The straight top edge is $y=0$, and the curved bottom edge is $y=\frac{x^3}{4}$.
+- The gap between the edges is $0-\frac{x^3}{4}$ for $-3\le x\le -2$.
+
+The painting scene helps explain the changing gap; it does not explain how an integral combines all the gaps into an area.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Shelf to curve? Identify the upper boundary and the gap. | $0-\frac{x^3}{4}$ |
-| 2 | Add the gaps across the interval to get the area. | $\displaystyle\int_{-3}^{-2}\left(0-\frac{x^3}{4}\right)\,dx$ |
-| 3 | Sketch and label the region. | $-3\le x\le -2,\quad \frac{x^3}{4}\le y\le 0$ |
+| 1 | Sketch the boundaries over the given interval. | $y=0,\quad y=\frac{x^3}{4},\quad -3\le x\le -2$ |
+| 2 | Between the two edges, find the vertical gap. | $0-\frac{x^3}{4}$ |
+| 3 | Add the gaps across the interval to get the area. | $\displaystyle\int_{-3}^{-2}\left(0-\frac{x^3}{4}\right)\,dx$ |
 
-## Step 1: Find the vertical gap
-
-The x-axis is above the curve throughout the interval, so the gap is the x-axis height minus the curve height. SageMath will represent that difference exactly.
+We first set up the symbols and a helper to display results as rendered mathematics.
 
 ```sage
-x, y = var('x y')
-curve = x^3/4
-upper = 0
-gap = upper - curve
-show_step(r"Identify the upper boundary and the vertical gap", upper, curve, gap)
+var('x y')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Set up the symbols", x, y)
 ```
 
-## Step 2: Add the gaps across the interval
+### Step 1: Sketch the region
 
-A definite integral adds the vertical gaps over the whole interval. SageMath displays the integral and evaluates it exactly.
-
-```sage
-area_integral = integral(gap, x, -3, -2, hold=True)
-area = integral(gap, x, -3, -2)
-show_step(r"Integrate the gap over the interval", gap, area_integral, area)
-```
-
-## Step 3: Sketch the region
-
-Look for the curve, the x-axis, and the shaded region between them from $x=-3$ to $x=-2$. The label on the shaded region gives the exact area calculated above.
+The curve lies below the horizontal axis on the given interval. The shaded region between them is the region whose area we want.
 
 ```sage
-shade = region_plot((y >= curve) & (y <= upper), (x, -3, -2), (y, -7, 1), incol='lightblue', bordercol='lightblue')
-g = shade + plot(curve, (x, -3.4, -1.6), color='darkblue') + plot(upper, (x, -3.4, -1.6), color='black')
-g += line([(-3, curve.subs(x=-3)), (-3, upper)], color='gray', linestyle='dashed')
-g += line([(-2, curve.subs(x=-2)), (-2, upper)], color='gray', linestyle='dashed')
-g += text(r"$A=" + latex(area) + r"$", (-2.55, -3), color='navy')
+shade = region_plot((y >= x^3/4) & (y <= 0) & (x >= -3) & (x <= -2), (x, -3.5, -1.5), (y, -7, 1), incol='lightblue', alpha=0.6)
+curve = plot(x^3/4, (x, -3.5, -1.5), color='blue')
+axis = plot(0, (x, -3.5, -1.5), color='black')
+g = shade + curve + axis + text(r"$A$", (-2.5, -3.2), fontsize=14)
 g.axes_labels([r"$x$", r"$y$"])
 g.show()
 ```
 
-The shaded region lies below the x-axis and above the curve. Its area is $\frac{65}{16}$ square units.
+### Step 2: Find the vertical gap
+
+The horizontal axis is above the curve, so the gap is the height of the axis minus the height of the curve.
+
+```sage
+gap = 0 - x^3/4
+show_step(r"Vertical gap between the boundaries", gap)
+```
+
+### Step 3: Integrate the gap
+
+A definite integral adds the changing vertical gaps across the interval. Sage evaluates the antiderivative at both endpoints and subtracts the left-endpoint value from the right-endpoint value.
+
+```sage
+anti = integral(gap, x)
+at_right = anti.subs(x=-2)
+at_left = anti.subs(x=-3)
+area = at_right - at_left
+show_step(r"Integrate and evaluate", integral(gap, x, -3, -2, hold=True), anti, at_right, at_left, area)
+```
 
 ## Summary
 
-The area of the region is $\frac{65}{16}$ square units.
+The sketch is the shaded region between $y=0$ and $y=\frac{x^3}{4}$ for $-3\le x\le -2$. Its area is $\frac{65}{16}$ square units.
 
 ### What you learned
 
-- You can find the gap between the x-axis and a curve by subtracting the curve’s height from $0$.
-- You can use a definite integral to add those gaps across an interval.
-- You can use a plot to check that the correct region is being measured.
+- You can sketch the region bounded by the curve and the horizontal axis.
+- You can find the vertical gap by subtracting the lower boundary from the upper boundary.
+- You can integrate that gap over the given interval to obtain the area.
 
 ### Watch out for
 
-The curve is below the x-axis on this interval, so integrating the curve by itself gives a negative signed area. For the region’s positive area, use the gap $0-\frac{x^3}{4}$.
+The curve is below the horizontal axis on this interval. For area, use the positive vertical gap, not the curve’s signed height by itself.
 
 ```sage
 ANSWERS = [area]
-FINAL_ANSWER = area
-show_step(r"Final area", FINAL_ANSWER)
+show_step(r"Answer for the blank", *ANSWERS)
 ```
-# Finding Area Between a Curve and the x-Axis
+# Finding Area Between a Curve and the Horizontal Axis
 
 ## What you will learn
 
-- You will be able to identify the vertical gap between a curve and the x-axis.
-- You will be able to use SageMath to evaluate an exact area integral.
-- You will be able to sketch and label the region being measured.
+- You will be able to sketch a region bounded by a curve and a horizontal axis.
+- You will be able to find the vertical gap between the boundaries.
+- You will be able to calculate area by integrating that gap.
 
-This skill is useful whenever a region has a curved boundary: its area comes from adding up the changing gaps across an interval.
+These skills are useful for finding the area of regions whose boundaries include curves.
 
 ## The big idea
 
-Imagine a strip of paper between a flat shelf and a curved line drawn below it. At each spot, the strip reaches from the line up to the shelf. If one spot has a gap of $5$ cm, the strip is $5$ cm tall.
+Imagine painting a strip on a sign: its top edge is straight, and its bottom edge follows a curved trim. At one spot the gap is $3$ cm; at another it is $5$ cm.
 
-- The flat shelf = the x-axis, $y=0$.
-- The gap from the curve to the shelf over $[-3,-2]$ = $0-\frac{x^3}{4}$.
-- The story does not explain how to add all the changing gaps across the interval; the integral will do that.
+- The straight top edge is $y=0$, and the curved bottom edge is $y=\frac{x^3}{4}$.
+- The gap between the edges is $0-\frac{x^3}{4}$ for $-3\le x\le -2$.
+
+The painting scene helps explain the changing gap; it does not explain how an integral combines all the gaps into an area.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Shelf to curve? Identify the upper boundary and the gap. | $0-\frac{x^3}{4}$ |
-| 2 | Add the gaps across the interval to get the area. | $\displaystyle\int_{-3}^{-2}\left(0-\frac{x^3}{4}\right)\,dx$ |
-| 3 | Sketch and label the region. | $-3\le x\le -2,\quad \frac{x^3}{4}\le y\le 0$ |
+| 1 | Sketch the boundaries over the given interval. | $y=0,\quad y=\frac{x^3}{4},\quad -3\le x\le -2$ |
+| 2 | Find the vertical gap between the edges. | $0-\frac{x^3}{4}$ |
+| 3 | Add the gaps across the interval to get the area. | $\displaystyle\int_{-3}^{-2}\left(0-\frac{x^3}{4}\right)\,dx$ |
 
-## Step 1: Find the vertical gap
-
-The x-axis is above the curve throughout the interval, so the gap is the x-axis height minus the curve height. SageMath will represent that difference exactly.
+We set up the symbols and a helper that displays results as rendered mathematics.
 
 ```sage
-x, y = var('x y')
-curve = x^3/4
-upper = 0
-gap = upper - curve
-show_step(r"Identify the upper boundary and the vertical gap", upper, curve, gap)
+var('x y')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Set up the symbols", x, y)
 ```
 
-## Step 2: Add the gaps across the interval
+### Step 1: Sketch the region
 
-A definite integral adds the vertical gaps over the whole interval. SageMath displays the integral and evaluates it exactly.
-
-```sage
-area_integral = integral(gap, x, -3, -2, hold=True)
-area = integral(gap, x, -3, -2)
-show_step(r"Integrate the gap over the interval", gap, area_integral, area)
-```
-
-## Step 3: Sketch the region
-
-Look for the curve, the x-axis, and the shaded region between them from $x=-3$ to $x=-2$. The label on the shaded region gives its exact area.
+The curve lies below the horizontal axis on the given interval. The shaded region between them is the region whose area we want.
 
 ```sage
-shade = region_plot([y >= curve, y <= upper], (x, -3, -2), (y, -7, 1), incol='lightblue', bordercol='lightblue')
-g = shade + plot(curve, (x, -3.4, -1.6), color='darkblue') + plot(upper, (x, -3.4, -1.6), color='black')
-g += line([(-3, curve.subs(x=-3)), (-3, upper)], color='gray', linestyle='dashed')
-g += line([(-2, curve.subs(x=-2)), (-2, upper)], color='gray', linestyle='dashed')
-g += text(r"$A=" + latex(area) + r"$", (-2.55, -3), color='navy')
+shade = region_plot(lambda a, b: (-3 <= a <= -2) and (a^3/4 <= b <= 0), (x, -3.5, -1.5), (y, -7, 1), incol='lightblue', alpha=0.6)
+curve = plot(x^3/4, (x, -3.5, -1.5), color='blue')
+axis = plot(0, (x, -3.5, -1.5), color='black')
+g = shade + curve + axis + text(r"$A$", (-2.5, -3.2), fontsize=14)
 g.axes_labels([r"$x$", r"$y$"])
 g.show()
 ```
 
-The shaded region lies below the x-axis and above the curve. Its area is $\frac{65}{16}$ square units.
+### Step 2: Find the vertical gap
+
+The horizontal axis is above the curve, so the gap is the height of the axis minus the height of the curve.
+
+```sage
+gap = 0 - x^3/4
+show_step(r"Vertical gap between the boundaries", gap)
+```
+
+### Step 3: Integrate the gap
+
+The definite integral adds the changing vertical gaps across the interval. Sage evaluates the antiderivative at the endpoints and subtracts the left-endpoint value from the right-endpoint value.
+
+```sage
+anti = integral(gap, x)
+at_right = anti.subs(x=-2)
+at_left = anti.subs(x=-3)
+area = at_right - at_left
+show_step(r"Integrate and evaluate", integral(gap, x, -3, -2, hold=True), anti, at_right, at_left, area)
+```
 
 ## Summary
 
-The area of the region is $\frac{65}{16}$ square units.
+The sketch shows the region between $y=0$ and $y=\frac{x^3}{4}$ for $-3\le x\le -2$. Its area is $\frac{65}{16}$ square units.
 
 ### What you learned
 
-- You can find the gap between the x-axis and a curve by subtracting the curve’s height from $0$.
-- You can use a definite integral to add those gaps across an interval.
-- You can use a plot to check which region is being measured.
+- You can sketch a region bounded by a curve and a horizontal axis.
+- You can find the vertical gap by subtracting the lower boundary from the upper boundary.
+- You can integrate that gap over the interval to calculate area.
 
 ### Watch out for
 
-The curve is below the x-axis on this interval, so integrating the curve by itself gives a negative signed area. For the region’s positive area, use the gap $0-\frac{x^3}{4}$.
+The curve is below the horizontal axis on this interval. For area, use the positive vertical gap, not the curve’s signed height by itself.
 
 ```sage
 ANSWERS = [area]
-FINAL_ANSWER = area
-show_step(r"Final area", FINAL_ANSWER)
+show_step(r"Answer for the blank", *ANSWERS)
 ```
 
-repair: accepted, verifier verified, answers ['65/16'], error None
+repair: accepted, verifier unverifiable, answers ['65/16'], error None

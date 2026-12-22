@@ -4,239 +4,108 @@
 
 - You will be able to find where a derivative is zero or undefined.
 - You will be able to distinguish critical points from stationary points.
-- You will be able to use SageMath to check your algebra and visualize the results.
+- You will be able to use SageMath to check and display your results.
 
-These skills help you analyze where a function may flatten or change sharply, even when its derivative is not defined everywhere.
+This distinction matters in optimization: a function can have an important point even when its derivative is undefined there.
 
 ## The big idea
 
-On a walk, a path may flatten at a lookout, or have a sharp corner where there is no single direction. For example, a path that rises $2$ metres in $1$ metre is steeper than one that rises $1$ metre in $1$ metre.
+On a bike ride, you might pause or reach a sharp corner where the tracker cannot give one exact direction. A reading of $0$ km/h means you are stopped; a reading of $4$ km/h means you are moving.  
+A pause corresponds to $f'(x)=0$.  
+A missing instantaneous reading corresponds to $f'(x)$ being undefined even though $f(x)=x^2(x-9)^{2/3}$ is defined.  
+The bike scene does not explain how to factor this particular derivative.
 
-- A flat spot on the graph of $f(x)=x^2(x-9)^{2/3}$ corresponds to $f'(x)=0$.
-- A critical point is a point in the function’s domain where $f'(x)=0$ or $f'(x)$ does not exist.
-
-This picture helps describe how a graph changes, but it does not determine the relevant $x$-values; differentiation does that.
-
-## Approach
+## The approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Differentiate and factor the derivative. | Find and factor $f'(x)$ |
-| 2 | Find the $x$-values where the derivative is zero. | Solve $f'(x)=0$ |
-| 3 | Check where the derivative is undefined, then collect the critical values. | Find where $f'(x)$ is undefined; include points in the domain |
-| 4 | Identify which critical values make the derivative zero. | Stationary points satisfy $f'(x)=0$ |
+| 1 | Differentiate and factor. | Find and factor $f'(x)$. |
+| 2 | Find where the derivative is zero. | Set the zero factors of $f'(x)$ equal to zero. |
+| 3 | Stopped or tracker fails? Classify the candidates. | Critical: $f'(x)=0$ or is undefined; stationary: $f'(x)=0$. |
+| 4 | Mark the points and report both lists. | Graph $f(x)$ and list the critical and stationary $x$-values. |
 
-## Step 1: Differentiate and factor
-
-We will treat the fractional power as a real-valued function: the cube root is defined for every real number. First, differentiate the function and factor the result to make its important factors clear.
+We interpret the fractional power as the real cube root raised to the second power. SageMath will differentiate the expression; the resulting derivative formula applies away from $x=9$.
 
 ```sage
 var('x')
-from sage.misc.latex import latex
 def show_step(label, *values):
     display(Math(label))
     for value in values:
         display(Math(latex(value)))
-def isolate(rel, x):
-    expr = rel.lhs() - rel.rhs()
-    coeff = expr.coefficient(x)
-    const = expr.subs({x: 0})
-    return [x == -const/coeff]
-show_step(r"\text{Notebook helpers are ready}", 1)
+show_step(r"\text{Ready to work with}", x)
 ```
-
-```sage
-f = x^2*(x-9)^(QQ(2)/3)
-df = f.diff(x)
-show_step(r"\text{Derivative, then its factored form}", df, df.factor())
-```
-
-The factored form shows the factors that can make the derivative zero. It also shows a denominator that can make the derivative undefined.
-
-## Step 2: Find where the derivative is zero
-
-Set each factor in the numerator equal to zero. These values are stationary-point candidates because the derivative is zero there.
-
-```sage
-zero_lines = isolate(x == 0, x)
-other_lines = isolate(4*x - 27 == 0, x)
-stationary_x = [zero_lines[-1].rhs(), other_lines[-1].rhs()]
-show_step(r"\text{Solve the zero factors}", *zero_lines, *other_lines, stationary_x)
-```
-
-## Step 3: Check where the derivative is undefined
-
-The derivative’s denominator is zero at $x=9$. The function itself is defined there, so this value is also a critical point. Now look at the graph: the red markers show critical points, and the blue markers show stationary points.
-
-```sage
-singular_lines = isolate(x - 9 == 0, x)
-critical_x = stationary_x + [singular_lines[-1].rhs()]
-show_step(r"\text{Derivative undefined and critical }x\text{-values}", *singular_lines, critical_x)
-```
-
-```sage
-exp = QQ(2)/3
-critical_pts = [(a, a^2*abs(a-9)^exp) for a in critical_x]
-stationary_pts = [(a, a^2*abs(a-9)^exp) for a in stationary_x]
-g = plot(lambda z: z^2*abs(z-9)^exp, (x, -2, 11), color="navy", legend_label=r"$f(x)=x^2|x-9|^{2/3}$")
-g += point(critical_pts, color="red", size=35, legend_label=r"$\mathrm{critical}$")
-g += point(stationary_pts, color="blue", size=45, marker="s", legend_label=r"$\mathrm{stationary}$")
-offset = max(y for a, y in critical_pts)/20
-g += text("$x={}$".format(latex(critical_x[0])), (critical_pts[0][0], critical_pts[0][1] + offset))
-g += text("$x={}$".format(latex(critical_x[1])), (critical_pts[1][0], critical_pts[1][1] + offset))
-g += text("$x={}$".format(latex(critical_x[2])), (critical_pts[2][0], critical_pts[2][1] + offset))
-g.axes_labels([r"$x$", r"$f(x)$"])
-g.show(legend_loc="upper left")
-```
-
-Look for the red markers to see all critical points, and the blue markers to see the stationary points. The blue markers identify the critical points where the derivative is zero; the remaining red marker is where the derivative is undefined.
-
-## Step 4: Identify the stationary points
-
-A stationary point must have derivative zero. The values found in Step 2 meet this condition, while $x=9$ does not because the derivative is undefined there.
-
-```sage
-show_step(r"\text{Stationary }x\text{-values}", stationary_x)
-```
-
-## Summary
-
-The critical point $x$-values are $0,\frac{27}{4},9$. The stationary point $x$-values are $0,\frac{27}{4}$.
-
-### What you learned
-
-- You can find critical points by checking where the derivative is zero or undefined.
-- You can distinguish stationary points, where the derivative is zero, from other critical points.
-- You can use a graph to visualize and compare these points.
-
-### Watch out for
-
-A point where the derivative is undefined can still be a critical point if the original function is defined there.
-
-```sage
-ANSWERS = [critical_x, stationary_x]
-FINAL_ANSWER = [critical_x, stationary_x]
-show_step(r"\text{Final answers: critical }x\text{-values, then stationary }x\text{-values}", ANSWERS, FINAL_ANSWER)
-```
-# Finding Critical and Stationary Points
-
-## What you will learn
-
-- You will be able to find where a derivative is zero or undefined.
-- You will be able to distinguish critical points from stationary points.
-- You will be able to use SageMath to check your algebra and visualize the results.
-
-These skills help you analyze where a function may flatten or change sharply, even when its derivative is not defined everywhere.
-
-## The big idea
-
-A walking path can flatten at a lookout or make a sharp turn. For example, you might stop after walking three steps at a flat lookout, or after three steps at a sharp bend.
-
-- A flat spot corresponds to $f'(x)=0$.
-- A critical point occurs where $f'(x)=0$ or $f'(x)$ does not exist, provided the function is defined there.
-
-This story illustrates the distinction, but differentiation is what identifies the relevant $x$-values.
-
-## Approach
-
-| Step | What we do (plain words) | In math |
-|---|---|---|
-| 1 | Differentiate and factor the derivative. | Find and factor $f'(x)$ |
-| 2 | Find the $x$-values where the derivative is zero. | Solve $f'(x)=0$ |
-| 3 | Check where the derivative is undefined and collect the critical values. | Find where $f'(x)$ is undefined; include points in the domain |
-| 4 | Identify which critical values make the derivative zero. | Stationary points satisfy $f'(x)=0$ |
 
 ## Step 1: Differentiate and factor
 
-Interpret the fractional power as a real-valued function, so the cube root is defined for every real number. Differentiate and factor to make the important factors visible.
-
-```sage
-var('x')
-from sage.misc.latex import latex
-def show_step(label, *values):
-    display(Math(label))
-    for value in values:
-        display(Math(latex(value)))
-def isolate(rel, x):
-    expr = rel.lhs() - rel.rhs()
-    coeff = expr.coefficient(x)
-    const = expr.subs({x: 0})
-    return [x == -const/coeff]
-show_step(r"\text{Notebook helpers are ready}", 1)
-```
+Factoring the derivative makes it easier to see its zero factors. The factor with a negative power also signals where the derivative formula is undefined.
 
 ```sage
 f = x^2*(x-9)^(QQ(2)/3)
-df = f.diff(x)
-show_step(r"\text{Derivative, then its factored form}", df, df.factor())
+fp = diff(f, x)
+show_step(r"\text{Derivative, then factored form}", fp, factor(fp))
 ```
-
-In the factored derivative, the numerator factors can make the derivative zero. The denominator can make the derivative undefined.
 
 ## Step 2: Find where the derivative is zero
 
-Set the numerator factors equal to zero. These values are stationary-point candidates because the derivative is zero there.
+Set each zero factor in the factored derivative equal to zero. SageMath isolates $x$ in each linear equation.
 
 ```sage
 zero_lines = isolate(x == 0, x)
 other_lines = isolate(4*x - 27 == 0, x)
-stationary_x = [zero_lines[-1].rhs(), other_lines[-1].rhs()]
-show_step(r"\text{Solve the zero factors}", *zero_lines, *other_lines, stationary_x)
+zero_x = zero_lines[-1].rhs()
+other_x = other_lines[-1].rhs()
+show_step(r"\text{Solve the zero-factor equations}", *zero_lines, *other_lines)
 ```
 
-## Step 3: Check where the derivative is undefined
+## Step 3: Classify the candidates
 
-The denominator is zero at $x=9$. The function is defined there, so this value is also a critical point. The graph marks critical points in red and stationary points in blue.
+The derivative is zero at the values found in Step 2, so both are stationary points. At $x=9$, the function is defined, but the derivative is undefined because the factored derivative contains $(x-9)^{-1/3}$.
 
 ```sage
-singular_lines = isolate(x - 9 == 0, x)
-critical_x = stationary_x + [singular_lines[-1].rhs()]
-show_step(r"\text{Derivative undefined and critical }x\text{-values}", *singular_lines, critical_x)
+derivative_at_roots = [fp.subs(x=zero_x).simplify_full(), fp.subs(x=other_x).simplify_full()]
+nine_function_value = f.subs(x=9)
+show_step(r"\text{Derivative values at the zero-factor roots}", *derivative_at_roots)
+show_step(r"\text{Function value at }x=9", nine_function_value)
 ```
 
+## Step 4: Plot and report the points
+
+Look for the marked points on the graph: the two stationary points and the point where the derivative is undefined.
+
 ```sage
-exp = QQ(2)/3
-critical_pts = [(a, a^2*abs(a-9)^exp) for a in critical_x]
-stationary_pts = [(a, a^2*abs(a-9)^exp) for a in stationary_x]
-g = plot(lambda z: z^2*abs(z-9)^exp, (x, -2, 11), color="navy", legend_label=r"$f(x)=x^2|x-9|^{2/3}$")
-g += point(critical_pts, color="red", size=35, legend_label=r"$\mathrm{critical}$")
-g += point(stationary_pts, color="blue", size=45, marker="s", legend_label=r"$\mathrm{stationary}$")
-offset = max(y for a, y in critical_pts)/20
-g += text("$x={}$".format(latex(critical_x[0])), (critical_pts[0][0], critical_pts[0][1] + offset))
-g += text("$x={}$".format(latex(critical_x[1])), (critical_pts[1][0], critical_pts[1][1] + offset))
-g += text("$x={}$".format(latex(critical_x[2])), (critical_pts[2][0], critical_pts[2][1] + offset))
-g.axes_labels([r"$x$", r"$f(x)$"])
-g.show(legend_loc="upper left")
+critical_values = sorted([zero_x, QQ(9), other_x])
+stationary_values = sorted([zero_x, other_x])
+curve = plot(x^2*abs(x-9)^(QQ(2)/3), (x, -2, 11), ymin=0, ymax=100, color="navy")
+coords = [(v, (x^2*abs(x-9)^(QQ(2)/3)).subs(x=v)) for v in critical_values]
+curve += list_plot(coords, color="red", size=45)
+curve += text(r"$x=0$", (zero_x, 7), color="red")
+curve += text(r"$x=9$", (QQ(9), 7), color="red")
+curve += text(r"$x=27/4$", (other_x, 88), color="red")
+curve.axes_labels([r"$x$", r"$f(x)$"])
+curve.show()
 ```
 
-Look for the red markers to see all critical points and the blue markers to see the stationary points. The red marker that is not blue is where the derivative is undefined.
-
-## Step 4: Identify the stationary points
-
-A stationary point must have derivative zero. Thus the stationary values come from Step 2, not from the value where the derivative is undefined.
+The graph marks all three critical $x$-values. The points at $x=0$ and $x=27/4$ are stationary; the point at $x=9$ is critical but not stationary.
 
 ```sage
-show_step(r"\text{Stationary }x\text{-values}", stationary_x)
+ANSWERS = [critical_values, stationary_values]
+show_step(r"\text{Critical }x\text{-values; stationary }x\text{-values}", *ANSWERS)
 ```
 
 ## Summary
 
-The critical point $x$-values are $0,\frac{27}{4},9$. The stationary point $x$-values are $0,\frac{27}{4}$.
+- **Critical point(s), answer (1):** $\boxed{0,\ 9,\ \frac{27}{4}}$
+- **Stationary point(s), answer (2):** $\boxed{0,\ \frac{27}{4}}$
 
 ### What you learned
 
-- You can find critical points by checking where the derivative is zero or undefined.
-- You can distinguish stationary points, where the derivative is zero, from other critical points.
-- You can use a graph to visualize and compare these points.
+- You can factor a derivative to find its zero factors.
+- A critical point can occur where the derivative is zero or undefined.
+- A stationary point specifically requires the derivative to be zero.
+- SageMath can help calculate and visualize these points.
 
 ### Watch out for
 
-A point where the derivative is undefined can still be a critical point if the original function is defined there.
+Do not miss $x=9$: the function is defined there, but its derivative is not.
 
-```sage
-ANSWERS = [critical_x, stationary_x]
-FINAL_ANSWER = critical_x
-show_step(r"\text{Answers: critical }x\text{-values, then stationary }x\text{-values}", ANSWERS, FINAL_ANSWER)
-```
-
-repair: accepted, verifier verified, answers ['[0, 27/4, 9]', '[0, 27/4]'], error None
+repair: accepted, verifier unverifiable, answers ['[0, 27/4, 9]', '[0, 27/4]'], error None

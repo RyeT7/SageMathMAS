@@ -2,96 +2,106 @@
 
 ## What you will learn
 
-- You will be able to parameterize a directed line segment.
-- You will be able to find the component of a vector field that contributes along a path.
-- You will be able to use SageMath to evaluate a line integral and sketch the field.
+- You will be able to sketch a vector field and mark a directed path.
+- You will be able to parameterize a line segment from its endpoints.
+- You will be able to calculate a line integral using a dot product and a definite integral.
 
-These skills help connect a vector field’s picture to the total effect it has along a chosen path.
+These skills help connect a field’s direction at each point to its accumulated effect along a path.
 
 ## The big idea
 
-On a walk, a breeze can push across your route or along it. If you walk north, a breeze pushing east with strength \(5\) does not help you move north, while a northward push with strength \(5\) does. Only the push along your route adds to your progress.
+Imagine pushing a cart while a fan blows. When you roll in the same direction as the breeze, it helps; when you roll against it, it slows you down. A breeze pushing east with strength $3$ while you roll $2$ steps east gives $6$ units of help.
 
-Here, the vertical route \(x=6\) has \(dx=0\), and the field along it is \(\vec{F}=(6,y)\). Thus \(\vec{F}\cdot d\vec{r}=6\,dx+y\,dy=y\,dy\): the horizontal push does not contribute along this route. The story does not explain how the push changes along the route; the integral adds up those changing contributions.
+The breeze’s push at a location = $\vec{F}(x,y)=x\vec{i}+y\vec{j}$  
+The accumulated help along the segment = $\int_C \vec{F}\cdot d\vec{r}$
+
+The story does not explain why the push changes from one location to another.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Parameterize the directed segment. | \(\vec{r}(t)=(6,t),\quad 5\le t\le 8\) |
-| 2 | Along the route, find the field’s contribution in the direction of motion. | \(\vec{F}(\vec{r}(t))\cdot\vec{r}'(t)\) |
-| 3 | Add that contribution over the segment. | \(\displaystyle\int_5^8 \vec{F}(\vec{r}(t))\cdot\vec{r}'(t)\,dt\) |
+| 1 | Sketch the field and directed segment. | $\vec{F}(x,y)=x\vec{i}+y\vec{j}$ and $C:(6,5)\to(6,8)$ |
+| 2 | Parameterize the segment from start to finish. | $\vec{r}(t)$, $0\leq t\leq 1$ |
+| 3 | How much push helps along the walk? Find the field’s contribution in the direction of travel. | $\vec{F}(\vec{r}(t))\cdot\vec{r}\,'(t)$ |
+| 4 | Integrate that contribution over the segment. | $\int_0^1 \vec{F}(\vec{r}(t))\cdot\vec{r}\,'(t)\,dt$ |
 
-## Step 1: Parameterize the segment
+## Step 1: Sketch the field and the directed segment
 
-Let \(t\) run from the starting \(y\)-coordinate to the ending \(y\)-coordinate. Since \(x\) stays fixed, the path is \(\vec{r}(t)=(6,t)\).
+Look for arrows pointing away from the origin, and for the red segment directed from $(6,5)$ to $(6,8)$. The segment is labelled $C$.
 
 ```sage
 var('x y t')
 def show_step(label, *values):
-    display(Markdown(label))
+    display(Math(label))
     for value in values:
         display(Math(latex(value)))
-show_step(r"Symbols", x, y, t)
+show_step(r"\text{Symbols ready}", x, y, t)
 ```
 
 ```sage
-r = vector([6, t])
-drdt = vector([diff(r[0], t), diff(r[1], t)])
-show_step(r"Path and direction of motion", r, drdt)
+g = plot_vector_field((x, y), (x, -1, 9), (y, -1, 10), plot_points=9, color='gray')
+g += arrow((6, 5), (6, 8), color='red', width=2)
+g += point([(6, 5), (6, 8)], color='red', size=35)
+g += text(r'$(6,5)$', (5.3, 4.7), color='red')
+g += text(r'$(6,8)$', (5.3, 8.3), color='red')
+g += text(r'$C$', (6.4, 6.5), color='red')
+g.axes_labels([r'$x$', r'$y$'])
+g.show(aspect_ratio=1)
 ```
 
-## Step 2: Find the contribution along the path
+The red arrow marks the path and its direction. The field arrows point away from the origin, matching the location-based rule in $\vec{F}(x,y)$.
 
-Substitute the path into the field, then take the dot product with the path’s direction of motion. This keeps only the field component along the route.
+## Step 2: Parameterize the segment
+
+The $x$-coordinate stays at $6$, while the $y$-coordinate increases from $5$ to $8$. Letting $t$ run from $0$ to $1$ gives the start and end points.
 
 ```sage
-F = vector([x, y])
-F_path = F.subs({x: r[0], y: r[1]})
-integrand = F_path.dot(drdt)
-show_step(r"Field on the path, direction, and contribution", F_path, drdt, integrand)
+r = vector([6, 5]) + t*vector([0, 3])
+show_step(r"\text{Segment parameterization}", r, r.subs(t=0), r.subs(t=1))
 ```
 
-## Step 3: Evaluate the line integral
+## Step 3: Find the field’s contribution along the path
 
-Integrate the contribution from the starting parameter value to the ending one.
+Along the path, the field is $\vec{F}(\vec{r}(t))$. The tangent $\vec{r}\,'(t)$ gives the direction and rate of travel, so their dot product gives the contribution at each value of $t$.
 
 ```sage
-I = integral(integrand, t, 5, 8)
-show_step(r"Integral before and after evaluation", integral(integrand, t, 5, 8, hold=True), I)
+F_path = vector([r[0], r[1]])
+dr = vector([diff(r[0], t), diff(r[1], t)])
+integrand = F_path.dot_product(dr)
+show_step(r"\text{Field along the path, tangent, and contribution}", F_path, dr, integrand)
 ```
 
-Look for arrows pointing away from the origin, and for the directed vertical segment marked from its lower endpoint to its upper endpoint. The segment label gives the computed line integral.
+## Step 4: Integrate the contribution
+
+Integrate the contribution from $t=0$ to $t=1$. Sage also evaluates the antiderivative at both endpoints so you can see how the definite integral is formed.
 
 ```sage
-field_plot = plot_vector_field((x, y), (x, -1, 8), (y, -1, 10), plot_points=10)
-route_plot = line([(6, 5), (6, 8)], color="red", thickness=4)
-endpoint_marks = point([(6, 5), (6, 8)], color="red", size=35)
-figure = field_plot + route_plot + endpoint_marks + text(r"$\int_C \vec{F}\cdot d\vec{r}=" + latex(I) + r"$", (0.5, 8.8), color="darkred")
-figure.axes_labels([r"$x$", r"$y$"])
-figure.show()
+anti = integral(integrand, t)
+upper = anti.subs(t=1)
+lower = anti.subs(t=0)
+value = upper - lower
+show_step(r"\text{Integrate over the segment}", integrand, anti, upper, lower, value)
 ```
 
-The arrows show the field \(\vec{F}(x,y)=(x,y)\), and the red segment marks the path. The label on the figure reports the integral along that directed segment.
-
 ```sage
-ANSWERS = [I]
-FINAL_ANSWER = I
-show_step(r"Final value", FINAL_ANSWER)
+ANSWERS = [value]
+show_step(r"\text{Answer stored for the blank}", ANSWERS[0])
 ```
 
 ## Summary
 
-The sketch is the outward-pointing field \(\vec{F}(x,y)=(x,y)\), with the directed segment from \((6,5)\) to \((6,8)\) marked. The line integral is \(\displaystyle\frac{39}{2}\).
+The sketch shows the field pointing away from the origin and the segment directed upward from $(6,5)$ to $(6,8)$. The line integral is $\frac{39}{2}$.
 
 ### What you learned
 
-- Parameterize a vertical segment using its changing coordinate.
-- Use a dot product to keep the field’s contribution along the motion.
-- Use SageMath to evaluate a line integral and display a vector field.
+- You can sketch a vector field and mark a directed path.
+- You can parameterize a line segment using a parameter from $0$ to $1$.
+- You can use a dot product to find the field’s contribution along the path.
+- You can evaluate a line integral by integrating that contribution.
 
 ### Watch out for
 
-The field’s horizontal component is \(6\) along this path, but it contributes nothing to the line integral because the motion is vertical and \(dx=0\).
+The direction of the segment matters: reversing the endpoints reverses the sign of the line integral.
 
-baseline: rejected, verifier execution_error, answers None, error the notebook did not run to the end: AttributeError: 'FreeModule_ambient_field_with_category.element_class' object has no attribute 'dot'
+baseline: accepted, verifier unverifiable, answers ['39/2'], error None

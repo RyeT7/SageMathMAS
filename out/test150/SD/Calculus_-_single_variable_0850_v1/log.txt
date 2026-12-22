@@ -1,104 +1,114 @@
-# Taylor Polynomials Near a Point
+# Taylor Polynomials Near a Center
 
 ## What you will learn
 
-- You will be able to use derivatives at a point to build Taylor polynomials.
-- You will be able to calculate the first four Taylor polynomials in SageMath.
+- You will be able to shift a Taylor-polynomial problem so the center is easy to work with.
+- You will be able to compute Taylor coefficients from derivatives.
 - You will be able to graph a function and its Taylor polynomials together.
 
-Taylor polynomials are useful when you want to approximate a function near a particular input using information about its local behavior.
+This skill helps you approximate a function near a chosen input and see how adding terms improves the approximation.
 
 ## The big idea
 
-On a familiar walk, a short stretch of road can look almost straight even though it bends farther along. If it climbs $2$ meters in the first block, extending that same climb predicts another $2$ meters for the next nearby block. The farther you go, the less reliable that quick picture may become.
+On a phone map, a curved road can look straight when you zoom in close. For example, over a short stretch, a road that rises $2$ meters in $10$ meters can be sketched by a straight segment with that rise.
 
-- Nearby road profile $=$ the behavior of $\ln(x+7)$ near $x=-6$.
-- Local slope and bending clues $=$ the derivatives of $\ln(x+7)$ evaluated at $x=-6$.
+- A zoomed-in view near $x=-6$ = the behavior of $\ln(x+7)$ near $x=-6$.
+- Successively richer local sketches = $p_0(x), p_1(x), p_2(x), p_3(x)$.
 
-This walking picture does not explain why the function is defined only for $x>-7$.
+The road story does not explain how to calculate the polynomial terms; derivatives will do that.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Find the function’s value and first three derivatives at the center. | $f^{(k)}(-6)$ for $k=0,1,2,3$ |
-| 2 | Nearby stretch: use those values to build the polynomials, one degree at a time. | $p_n(x)=\displaystyle\sum_{k=0}^{n}\frac{f^{(k)}(-6)}{k!}(x+6)^k$ |
-| 3 | Graph the function and all four polynomials on the same axes. | $f(x),p_0(x),p_1(x),p_2(x),p_3(x)$ |
+| 1 | Zoom in at the center by shifting the input. | $u=x+6$, so $x+7=1+u$ |
+| 2 | Find the function's derivatives and evaluate them at the center. | $f^{(k)}(-6)$ for $0\leq k\leq 3$ |
+| 3 | Assemble the polynomials using the derivative values. | $p_n(x)=\displaystyle\sum_{k=0}^{n}\frac{f^{(k)}(-6)}{k!}(x+6)^k$ |
+| 4 | Graph the function and all four polynomials together. | Compare $\ln(x+7)$ with $p_0(x),p_1(x),p_2(x),p_3(x)$ |
 
-## Step 1: Find the derivative values at the center
+## Step 1: Shift the center
 
-We need the function’s value and its first three derivatives at $x=-6$. These values will become the coefficients in the Taylor polynomials.
+Let $u=x+6$. Then the center $x=-6$ becomes $u=0$, and the logarithm becomes $\ln(1+u)$.
 
 ```sage
-x = var('x')
-x0 = -6
+var('x')
+u = var('u')
 f = log(x + 7)
-d1 = f.diff(x)
-d2 = f.diff(x, 2)
-d3 = f.diff(x, 3)
-f0, d1_0, d2_0, d3_0 = [g.subs(x=x0) for g in [f, d1, d2, d3]]
-show_step(r"Derivatives and their values at $x_0$", f, d1, d2, d3, f0, d1_0, d2_0, d3_0)
+f_shifted = f.subs(x=u - 6)
+show_step(r"Shift the center to zero", f, f_shifted)
 ```
 
-The displayed values are in this order: the function and its first three derivatives, followed by their values at the center.
+## Step 2: Find derivative values at the center
 
-## Step 2: Build the four Taylor polynomials
-
-Use the derivative values from the previous step. Each new polynomial adds one more term, giving a better local approximation near the center.
+For each degree, the Taylor polynomial uses the corresponding derivative at $x=-6$. We will compute through the third derivative.
 
 ```sage
-h = x - x0
-p0 = f0
-p1 = p0 + d1_0*h
-p2 = p1 + d2_0*h^2/factorial(2)
-p3 = p2 + d3_0*h^3/factorial(3)
-show_step(r"Taylor polynomials about $x_0$", p0, p1, p2, p3)
+derivs = [f, diff(f, x), diff(f, x, 2), diff(f, x, 3)]
+at_center = [expr.subs(x=-6) for expr in derivs]
+show_step(r"Derivatives", *derivs)
+show_step(r"Values at $x=-6$", *at_center)
 ```
 
-## Step 3: Graph the function and polynomials
-
-The graph uses an interval around $x=-6$, where we can compare how the approximations follow the function. Look for the marked center and notice how the higher-degree polynomials track the function nearby.
+The coefficient of $(x+6)^k$ is the $k$th derivative value divided by $k!$.
 
 ```sage
-g = plot(f, (x, -6.8, -5.2), color='black', legend_label=r"$f(x)=\ln(x+7)$")
-g += plot(p0, (x, -6.8, -5.2), color='gray', legend_label=r"$p_0(x)=0$")
-g += plot(p1, (x, -6.8, -5.2), color='blue', legend_label=r"$p_1(x)=x+6$")
-g += plot(p2, (x, -6.8, -5.2), color='green', legend_label=r"$p_2(x)=x+6-\frac{(x+6)^2}{2}$")
-g += plot(p3, (x, -6.8, -5.2), color='purple', legend_label=r"$p_3(x)=x+6-\frac{(x+6)^2}{2}+\frac{(x+6)^3}{3}$")
-g += line([(-6, -1.8), (-6, 1)], color='red', linestyle='--')
-g += point([(-6, 0)], size=35, color='red', legend_label=r"$x_0=-6,\ f(x_0)=0$")
+coefficients = [at_center[k] / factorial(k) for k in range(4)]
+show_step(r"Taylor coefficients", *coefficients)
+```
+
+## Step 3: Build the first four Taylor polynomials
+
+Use the first coefficient for $p_0$, the first two for $p_1$, and so on. Sage constructs each polynomial from the coefficients we just computed.
+
+```sage
+polys = [sum(coefficients[k] * (x + 6)^k for k in range(n + 1)) for n in range(4)]
+p0, p1, p2, p3 = polys
+show_step(r"Taylor polynomials in order $p_0,p_1,p_2,p_3$", *polys)
+```
+
+## Step 4: Graph the function and the polynomials
+
+Look near the marked center $x=-6$: each polynomial should follow the function there, while higher-degree polynomials can capture more of its local shape. The figure shows all four polynomials and the original function on the same axes.
+
+```sage
+g = plot(f, (x, -6.9, -5.1), color="black", legend_label=r"$\ln(x+7)$")
+g += plot(p0, (x, -6.9, -5.1), legend_label=r"$p_0(x)$")
+g += plot(p1, (x, -6.9, -5.1), legend_label=r"$p_1(x)$")
+g += plot(p2, (x, -6.9, -5.1), legend_label=r"$p_2(x)$")
+g += plot(p3, (x, -6.9, -5.1), legend_label=r"$p_3(x)$")
+g += point((-6, 0), color="black", size=35, legend_label=r"$x_0=-6$")
 g.axes_labels([r"$x$", r"$y$"])
 g.show()
 ```
 
-The marked point is where the function and all four Taylor polynomials agree. Near that point, the higher-degree polynomials generally follow the function more closely.
+The curves agree at the marked center. The higher-degree polynomials generally track the function more closely nearby.
+
+```sage
+ANSWERS = [p0, p1, p2, p3]
+show_step(r"Answers in blank order", *ANSWERS)
+```
 
 ## Summary
 
-The four Taylor polynomials are:
-
+The four answers are
 $$
 \begin{aligned}
 p_0(x)&=0,\\
 p_1(x)&=x+6,\\
-p_2(x)&=x+6-\frac{(x+6)^2}{2},\\
-p_3(x)&=x+6-\frac{(x+6)^2}{2}+\frac{(x+6)^3}{3}.
+p_2(x)&=(x+6)-\frac{(x+6)^2}{2},\\
+p_3(x)&=(x+6)-\frac{(x+6)^2}{2}+\frac{(x+6)^3}{3}.
 \end{aligned}
 $$
 
 ### What you learned
 
-- Use the function’s value and derivatives at the center to build Taylor polynomials.
-- Add one derivative-based term for each increase in degree.
-- Use a graph to compare the function and its Taylor approximations near the center.
+- Shift a Taylor-polynomial center to zero using $u=x+6$.
+- Evaluate derivatives at the center to find Taylor coefficients.
+- Assemble polynomials of degrees $0$ through $3$.
+- Graph the function and its Taylor polynomials to compare their behavior near the center.
 
 ### Watch out for
 
-The term of degree $k$ uses the $k$th derivative divided by $k!$. Leaving out the factorial gives the wrong coefficient.
-
-```sage
-ANSWERS = [p0, p1, p2, p3]
-show_step(r"Answers for blanks $(1)$ through $(4)$", *ANSWERS)
-```
+For the term of degree $k$, divide the $k$th derivative at the center by $k!$. Forgetting the factorial gives incorrect coefficients.
 
 repair: accepted, verifier unverifiable, answers ['0', 'x + 6', '-1/2*(x + 6)^2 + x + 6', '1/3*(x + 6)^3 - 1/2*(x + 6)^2 + x + 6'], error None

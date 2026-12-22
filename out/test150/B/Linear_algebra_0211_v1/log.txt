@@ -2,148 +2,141 @@
 
 ## What you will learn
 
-- You will be able to connect each row operation to an elementary matrix.
-- You will be able to check a sequence of row operations with SageMath.
-- You will be able to reverse the row operations and write the original matrix as a product.
+- You will be able to identify the elementary matrix for a row operation.
+- You will be able to reverse a row operation by inverting its elementary matrix.
+- You will be able to check a matrix factorization by multiplying the factors.
 
-This skill matters because it turns a row-reduction process into a matrix factorization that can be checked and reused.
+This skill is useful because it turns a sequence of row operations into a product of matrices, which can be checked and reused.
 
 ## The big idea
 
-Imagine organizing three trays: you can swap two trays, change the amount in one tray, or move some items from one tray to another. To undo a move, reverse that move; for example, if you move \(2\) apples from one tray to another, move those same \(2\) apples back.  
-A row operation = left multiplication by its elementary matrix: \(E_1A\) swaps rows \(2\) and \(3\), and \(E_2E_1A\) scales row \(2\) by \(\frac{1}{5}\).  
-The remaining row changes are \(E_3E_2E_1A\), where row \(2\) becomes row \(2-2\cdot\text{row }1\), and \(E_4E_3E_2E_1A\), where row \(1\) becomes row \(1-2\cdot\text{row }3\).  
-The tray story does not explain why the order of matrix multiplication matters, so we will check the order directly.
+A shopping spreadsheet has three lines of quantities. Swapping two lines rearranges every column in the same way, and undoing a sequence of edits means reversing the edits in reverse order. For example, if the second line has $5$ and the third has $8$, swapping them puts $8$ second and $5$ third.
+
+- Editing the list from $A$ to $E_1A$ = multiplying on the left by $E_1$.
+- Undoing the four edits to recover $A$ = $E_1^{-1}E_2^{-1}E_3^{-1}E_4^{-1}$.
+
+The spreadsheet picture does not determine the numerical entries of the edits; the displayed matrices do.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Identify the first row change and its elementary matrix. | \(E_1A\) swaps rows \(2\) and \(3\). |
-| 2 | Identify the next row change and update the matrix. | \(E_2E_1A\) scales row \(2\) by \(\frac{1}{5}\). |
-| 3 | Identify the third row change and update the matrix. | \(E_3E_2E_1A\) replaces row \(2\) by row \(2-2\cdot\text{row }1\). |
-| 4 | Identify the final row change, then reverse the operations. | \(E_4E_3E_2E_1A=I\), so \(A=E_1^{-1}E_2^{-1}E_3^{-1}E_4^{-1}\). |
+| 1 | Swap two lines and encode that edit. | $E_1A$ |
+| 2 | Scale the second row to match the next stage. | $E_2(E_1A)$ |
+| 3 | Clear the first entry in the second row. | $E_3(E_2E_1A)$ |
+| 4 | Clear the last entry in the first row, then reverse the edits. | $E_4(E_3E_2E_1A)=I$ and $A=E_1^{-1}E_2^{-1}E_3^{-1}E_4^{-1}$ |
 
-## Step 1: Swap rows \(2\) and \(3\)
+The diagram shows the reduction path. Look for the highlighted endpoint: it is the identity matrix, reached by the four labelled row edits.
 
-The first transition swaps the second and third rows. The elementary matrix is the identity matrix with those same rows swapped.
+```sage
+def show_step(label, *values):
+    display(Math(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"\text{Exact arithmetic}", QQ(1)/5)
+```
 
 ```sage
 A = matrix(QQ, [[1, 0, 2], [0, 0, 1], [10, 5, 20]])
-E1 = matrix(QQ, [[1, 0, 0], [0, 0, 1], [0, 1, 0]])
-A1 = E1*A
-show_step(r"First row swap", E1, A1)
+show_step(r"\text{Starting matrix }A", A)
 ```
 
-The displayed product \(E_1A\) matches the first matrix after \(A\) in the reduction.
-
-## Step 2: Scale row \(2\) by \(\frac{1}{5}\)
-
-The second transition changes \([10,5,20]\) into \([2,1,4]\). Scaling row \(2\) by \(\frac{1}{5}\) is represented by placing \(\frac{1}{5}\) in position \((2,2)\) of the identity matrix.
-
 ```sage
-E2 = diagonal_matrix(QQ, [1, QQ(1)/5, 1])
-A2 = E2*A1
-show_step(r"Scale row $2$ by $\frac{1}{5}$", E2, A2)
+diagram = line([(0, 0), (4, 0)], color="gray", thickness=2)
+diagram += point([(0, 0), (1, 0), (2, 0), (3, 0)], color="navy", size=50)
+diagram += point([(4, 0)], color="red", size=85)
+diagram += text(r"$A$", (0, -0.18)) + text(r"$E_1A$", (1, -0.18)) + text(r"$E_2E_1A$", (2, -0.18))
+diagram += text(r"$E_3E_2E_1A$", (3, -0.18)) + text(r"$I\;(\mathrm{target})$", (4, -0.18))
+diagram += text(r"$R_2\leftrightarrow R_3$", (0.5, 0.25)) + text(r"$R_2\mapsto R_2/5$", (1.5, 0.25))
+diagram += text(r"$R_2\mapsto R_2-2R_1$", (2.5, 0.25)) + text(r"$R_1\mapsto R_1-2R_3$", (3.5, 0.25))
+diagram.axes_labels(["Reduction step", ""])
+diagram.show(figsize=[10, 3], xticks=[0, 1, 2, 3, 4], yticks=[])
 ```
 
-The displayed product \(E_2E_1A\) matches the second reduced matrix.
+## Step 1: Encode the row swap
 
-## Step 3: Replace row \(2\) by row \(2-2\cdot\text{row }1\)
-
-The third transition removes the \(2\) in the first entry of row \(2\). The corresponding elementary matrix has \(-2\) in position \((2,1)\).
+The first edit swaps the second and third rows. The same swap applied to the identity matrix gives the elementary matrix $E_1$.
 
 ```sage
-E3 = matrix(QQ, [[1, 0, 0], [-2, 1, 0], [0, 0, 1]])
-A3 = E3*A2
-show_step(r"Replace row $2$ by row $2-2\cdot\text{row }1$", E3, A3)
+E1 = identity_matrix(QQ, 3)
+E1.swap_rows(1, 2)
+B1 = E1*A
+show_step(r"\text{Row swap: }E_1\text{ and }E_1A", E1, B1)
 ```
 
-The displayed product \(E_3E_2E_1A\) matches the third reduced matrix.
+## Step 2: Encode the row scaling
 
-## Step 4: Replace row \(1\) by row \(1-2\cdot\text{row }3\)
-
-The last transition removes the \(2\) in position \((1,3)\). The corresponding elementary matrix has \(-2\) in position \((1,3)\).
+The second row has a $5$ in its second position, so scaling it by its reciprocal makes that entry $1$. Applying the resulting elementary matrix gives the next displayed stage.
 
 ```sage
-E4 = matrix(QQ, [[1, 0, -2], [0, 1, 0], [0, 0, 1]])
-A4 = E4*A3
-show_step(r"Replace row $1$ by row $1-2\cdot\text{row }3$", E4, A4)
+s2 = 1/B1[1, 1]
+E2 = diagonal_matrix(QQ, [1, s2, 1])
+B2 = E2*B1
+show_step(r"\text{Scale row 2: factor, }E_2\text{, and }E_2B_1", s2, E2, B2)
 ```
 
-The result is the identity matrix, so the four elementary matrices reproduce the given reduction.
+## Step 3: Clear the first entry in row 2
 
-Look for the matrix stages in order and the row-operation labels on the arrows. The diagram shows the reduction from \(A\) to \(I\), with each arrow labelled by its elementary matrix.
+Subtract a suitable multiple of row 1 from row 2 to make its first entry zero. Sage computes the required multiple from the current matrix entries.
 
 ```sage
-g = Graphics()
-g += line([(0, 0), (1, 0)], color="gray")
-g += line([(1, 0), (2, 0)], color="gray")
-g += line([(2, 0), (3, 0)], color="gray")
-g += line([(3, 0), (4, 0)], color="gray")
-g += point([(0, 0), (1, 0), (2, 0), (3, 0), (4, 0)], size=45, color="navy")
-g += text(r"$A$", (0, 0.22)) + text(r"$E_1A$", (1, 0.22)) + text(r"$E_2E_1A$", (2, 0.22))
-g += text(r"$E_3E_2E_1A$", (3, 0.22)) + text(r"$I$", (4, 0.22))
-g += text(r"$E_1$", (0.5, -0.22)) + text(r"$E_2$", (1.5, -0.22))
-g += text(r"$E_3$", (2.5, -0.22)) + text(r"$E_4$", (3.5, -0.22))
-g.axes_labels(["Reduction stage", "Matrix stage"])
-g.show()
+c3 = -B2[1, 0]/B2[0, 0]
+E3 = identity_matrix(QQ, 3)
+E3[1, 0] = c3
+B3 = E3*B2
+show_step(r"\text{Clear the first entry of row 2: factor, }E_3\text{, and }E_3B_2", c3, E3, B3)
 ```
 
-## Reverse the operations
+## Step 4: Clear the last entry in row 1
 
-To express \(A\) as a product, undo the row operations in reverse order. Sage computes each inverse, and multiplying those inverses in the required order should reconstruct \(A\).
+Now subtract a suitable multiple of row 3 from row 1. The resulting matrix is the identity.
 
 ```sage
-F1 = E1.inverse()
-F2 = E2.inverse()
-F3 = E3.inverse()
-F4 = E4.inverse()
-show_step(r"Reverse each row operation", F1, F2, F3, F4)
+c4 = -B3[0, 2]/B3[2, 2]
+E4 = identity_matrix(QQ, 3)
+E4[0, 2] = c4
+B4 = E4*B3
+show_step(r"\text{Clear the last entry of row 1: factor, }E_4\text{, and }E_4B_3", c4, E4, B4)
 ```
 
-Check the reconstruction and the completed reduction by multiplication.
+To recover $A$, invert each row-operation matrix. Because the original operations were applied in the order $E_1,E_2,E_3,E_4$, the inverse factors appear in the order $E_1^{-1},E_2^{-1},E_3^{-1},E_4^{-1}$.
 
 ```sage
-A_rebuilt = F1*F2*F3*F4
-A_reduced = E4*E3*E2*E1*A
-show_step(r"Check the product and the reduction", A_rebuilt, A_reduced)
+E1i = E1.inverse()
+E2i = E2.inverse()
+E3i = E3.inverse()
+E4i = E4.inverse()
+show_step(r"\text{Inverse elementary matrices}", E1i, E2i, E3i, E4i)
 ```
 
-## Record all 72 entries
+```sage
+A_recovered = E1i*E2i*E3i*E4i
+show_step(r"\text{Reconstructed product }E_1^{-1}E_2^{-1}E_3^{-1}E_4^{-1}", A_recovered)
+```
 
-The list stores the entries row by row: first \(E_1,E_2,E_3,E_4\), then \(E_1^{-1},E_2^{-1},E_3^{-1},E_4^{-1}\).
+The product matches the given matrix $A$. The following list stores the entries in order: the four elementary matrices first, followed by their four inverses, each read row by row.
 
 ```sage
-ANSWERS = [
-    1, 0, 0, 0, 0, 1, 0, 1, 0,
-    1, 0, 0, 0, QQ(1)/5, 0, 0, 0, 1,
-    1, 0, 0, -2, 1, 0, 0, 0, 1,
-    1, 0, -2, 0, 1, 0, 0, 0, 1,
-    1, 0, 0, 0, 0, 1, 0, 1, 0,
-    1, 0, 0, 0, 5, 0, 0, 0, 1,
-    1, 0, 0, 2, 1, 0, 0, 0, 1,
-    1, 0, 2, 0, 1, 0, 0, 0, 1
-]
-show_step(r"Recorded matrix entries", ANSWERS)
+ANSWERS = [*E1.list(), *E2.list(), *E3.list(), *E4.list(), *E1i.list(), *E2i.list(), *E3i.list(), *E4i.list()]
+show_step(r"\text{Number of entries and answers }(1)\text{--}(72)", len(ANSWERS), ANSWERS)
 ```
 
 ## Summary
 
-The displayed Sage results give the four requested elementary matrices \(E_1,E_2,E_3,E_4\) and their inverses. The reconstruction check confirms
-\[
+The elementary matrices are $E_1,E_2,E_3,E_4$ as displayed in Steps 1–4. Their inverse matrices are displayed above, and they give the requested factorization
+$$
 A=E_1^{-1}E_2^{-1}E_3^{-1}E_4^{-1}.
-\]
+$$
 
 ### What you learned
 
-- An elementary matrix represents a single row operation by left multiplication.
-- Applying the matrices in order reproduces the row-reduction steps.
-- Reversing each operation gives its inverse.
-- The inverse matrices reconstruct \(A\) in the order \(E_1^{-1}E_2^{-1}E_3^{-1}E_4^{-1}\).
+- You can encode a row swap, a row scaling, or a row replacement with an elementary matrix.
+- You can find the needed row-replacement factor from the entries of the current matrix.
+- You can invert the elementary matrices to reconstruct the original matrix.
+- You can verify the factorization by multiplying the inverse factors.
 
 ### Watch out for
 
-When undoing a sequence of row operations, reverse the order as well as inverting each operation.
+- Matrix multiplication order matters: the inverse factors here stay in the order $E_1^{-1}E_2^{-1}E_3^{-1}E_4^{-1}$.
 
-baseline: accepted, verifier unverifiable, answers ['1', '0', '0', '0', '0', '1', '0', '1', '0', '1', '0', '0', '0', '1/5', '0', '0', '0', '1', '1', '0', '0', '-2', '1', '0', '0', '0', '1', '1', '0', '-2', '0', '1', '0', '0', '0', '1', '1', '0', '0', '0', '0', '1', '0', '1', '0', '1', '0', '0', '0', '5', '0', '0', '0', '1', '1', '0', '0', '2', '1', '0', '0', '0', '1', '1', '0', '2', '0', '1', '0', '0', '0', '1'], error None
+baseline: rejected, verifier unverifiable, answers None, error the notebook did not run to the end: TypeError: Graphics.matplotlib() got an unexpected keyword argument 'xticks'. Did you mean 'ticks'?

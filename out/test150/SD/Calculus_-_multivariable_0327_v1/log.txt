@@ -2,131 +2,120 @@
 
 ## What you will learn
 
-- You will be able to use a fixed production quota to reduce a cost model to one variable.
-- You will be able to find and verify the least-cost production split.
-- You will be able to compare minimum costs when the quota changes.
+- You will be able to rewrite a cost function using a fixed production quota.
+- You will be able to find and check the least-cost production mix.
+- You will be able to compare the minimum costs for nearby quotas.
 
-This skill is useful when a business needs to meet a production target while keeping costs as low as possible.
+This skill is useful when a company must meet a production target while choosing how much of each item to make.
 
 ## The big idea
 
-At a cafeteria, 10 rolls are split between two trays. Five on each tray is balanced; a split of 4 and 6 is uneven. When the total stays fixed, moving a roll changes the split, not the total.
+At a snack counter, you are asked to pack a fixed number of two kinds of snacks. You can move pieces between the two piles without changing the total. For example, if you need $6$ snacks, a $3$-and-$3$ split is the even mix.
 
-The two tray counts correspond to $x$ and $y$, with the production quota $x+y=22$. A balanced split corresponds to $x=y$; the expression $6x^2+3xy+6y^2+900$ determines which split has the lowest cost. The story does not explain how that cost expression changes when the split changes.
+Fixed total = $x+y=22$; even split = $x=y$.
+
+This story captures keeping the quota fixed, but it does not describe the dollar-cost formula.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Write the fixed quota as a constraint. | $x+y=22$ |
-| 2 | Use the constraint to write the cost in one variable. | $y=q-x$ |
-| 3 | Balanced split? Find the minimum of the one-variable cost and check it is a minimum. | $\dfrac{dC}{dx}=0$ |
-| 4 | Compare minimum costs at the three quotas. | $C_{\min}(22),\ C_{\min}(23),\ C_{\min}(21)$ |
+| 1 | Use the fixed quota to write one production amount in terms of the other. | $y=22-x$ |
+| 2 | Check the even split and find the least-cost mix. | $\dfrac{d}{dx}C(x,22-x)=0$ |
+| 3 | Find the minimum cost for the quota of $22$. | $C_{\min}(22)$ |
+| 4 | Compare the minimum costs for quotas of $23$ and $21$ with the baseline. | $C_{\min}(23)-C_{\min}(22)$ and $C_{\min}(22)-C_{\min}(21)$ |
 
-## Set up the calculation
+## Step 1: Express cost using one production amount
 
-We define the variables and a helper that displays Sage results as rendered mathematics. The helper `isolate` is used below to rearrange a linear equation.
-
-```sage
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-def isolate(rel, x):
-    d = (rel.lhs() - rel.rhs()).expand()
-    return [x == -d.subs({x: 0}) / d.coefficient(x)]
-var("x y q")
-show_step(r"Variables", x, y, q)
-```
-
-## Step 1: Use the quota to write one variable in terms of the other
-
-For a quota of $q$ items, the constraint is $x+y=q$. Substituting $y=q-x$ into the cost keeps the total fixed while allowing us to vary the split.
+The quota fixes the total number of items. Substitute $y=22-x$ into the cost function so the cost depends on just $x$.
 
 ```sage
+var('x y q')
 C = 6*x^2 + 3*x*y + 6*y^2 + 900
-reduced = C.subs(y=q-x).expand()
-show_step(r"Original cost and cost after substitution", C, reduced)
+cost_on_quota = C.subs(y=q-x).expand()
+show_step(r"Rewrite the cost using the quota", cost_on_quota)
 ```
 
-## Step 2: Find the least-cost split
+## Step 2: Find the least-cost mix
 
-We find where the one-variable cost has slope zero. The positive coefficient of $x^2$ confirms that this point is a minimum.
+Differentiate the cost along a fixed quota and set the derivative equal to zero. A positive second derivative confirms that this critical point is a minimum.
 
 ```sage
-slope = diff(reduced, x)
-lines = isolate(slope == 0, x)
-show_step(r"Cost, derivative, stationary point, and quadratic coefficient", reduced, slope, *lines, reduced.coefficient(x, 2))
+slope = diff(cost_on_quota, x)
+critical_lines = isolate(slope == 0, x)
+show_step(r"Differentiate and isolate", slope, *critical_lines, diff(cost_on_quota, x, 2))
 ```
 
-## Step 3: Express the minimum cost for any quota
+The critical point gives an even split: $x=y$. The second derivative is positive, so this is the least-cost mix for a fixed quota.
 
-At the stationary point, the two production amounts are equal. Substituting that split into the cost gives a formula for the minimum cost at any quota $q$.
+## Step 3: Evaluate the quota of $22$
+
+Substitute the critical production amount into the cost expression. Then evaluate the production mix and its minimum cost at the quota of $22$.
 
 ```sage
-x_star = lines[-1].rhs()
-y_star = (q - x_star).simplify_full()
-c_star = reduced.subs(x=x_star).factor()
-show_step(r"Least-cost production amounts and minimum-cost formula", x_star, y_star, c_star)
+x_best = critical_lines[-1].rhs()
+y_best = q - x_best
+minimum_cost = cost_on_quota.subs(x=x_best).simplify_full()
+x22 = x_best.subs(q=22)
+y22 = y_best.subs(q=22)
+cost22 = minimum_cost.subs(q=22)
+show_step(r"Find the general least-cost expression", x_best, y_best, minimum_cost)
+show_step(r"Evaluate the quota of $22$", x22, y22, cost22)
 ```
 
-## Step 4: Evaluate the original quota and show the minimum
-
-The plot shows the cost along the feasible production splits for the quota of $22$. Look for the lowest point on the curve; it marks the least-cost split.
+Before the figure, look for the cost curve along the quota of $22$ and the marked point where that curve is lowest.
 
 ```sage
-q0 = QQ(22)
-x22 = x_star.subs(q=q0)
-y22 = y_star.subs(q=q0)
-c22 = c_star.subs(q=q0)
-curve = plot(reduced.subs(q=q0), (x, 0, q0), color="navy", title=r"Cost subject to $x+y=22$")
-mark = point((x22, c22), color="red", size=45)
-label = text(r"$(" + latex(x22) + r"," + latex(c22) + r")$", (x22+1, c22+30), fontsize=12)
-fig = curve + mark + label
-fig.axes_labels([r"$x$", r"$C(x,22-x)$"])
-fig.show()
+curve = plot(cost_on_quota.subs(q=22), (x, 0, 22), color="navy")
+marker = point((x22, cost22), color="red", size=55)
+tag = text(r"$\mathrm{minimum}$", (x22 + 2, cost22 + 100), color="red")
+g = curve + marker + tag
+g.axes_labels([r"$x$", r"$C$"])
+g.show()
 ```
 
-The marked point gives the least-cost split and its cost.
+The marked point is the minimum on the quota curve. It corresponds to producing $11$ units of each item, at a cost of $\$2715$.
+
+## Step 4: Compare the nearby quotas
+
+Find each quota’s minimum cost using the same least-cost expression. Comparing those costs with the quota of $22$ gives the increase or savings.
 
 ```sage
-show_step(r"Minimum cost at quota $22$: production amounts and cost", x22, y22, c22)
+cost23 = minimum_cost.subs(q=23)
+cost21 = minimum_cost.subs(q=21)
+show_step(r"Evaluate the minimum cost at quota $23$", cost23)
+show_step(r"Evaluate the minimum cost at quota $21$", cost21)
 ```
 
-## Step 5: Compare the neighboring quotas
+```sage
+increase = cost23 - cost22
+saving = cost22 - cost21
+show_step(r"Compare quota $23$ with quota $22$", increase)
+show_step(r"Compare quota $21$ with quota $22$", saving)
+```
 
-We compare the minimum cost at each changed quota with the minimum cost at $22$. The changes give the additional cost for raising the quota and the savings for lowering it.
+## Record the requested answers
+
+The first entry is the minimum cost for the quota of $22$. The second entry contains, in order, the added cost when the quota rises and the savings when it falls.
 
 ```sage
-q23 = QQ(23)
-q21 = QQ(21)
-c23 = c_star.subs(q=q23)
-c21 = c_star.subs(q=q21)
-increase = c23 - c22
-savings = c22 - c21
-show_step(r"Minimum costs at quotas $23$ and $21$", c23, c21)
-show_step(r"Increase at $23$ and savings at $21$", increase, savings)
+ANSWERS = [cost22, (increase, saving)]
+show_step(r"Record the requested answers", cost22, increase, saving)
 ```
 
 ## Summary
 
-The least production cost at quota $22$ is $\$2715$, attained by producing $11$ units of each item. Raising the quota to $23$ adds $\$168.75$ to the minimum cost; lowering it to $21$ saves $\$161.25$.
+- **(a)** The minimum production cost is $\$2715$, achieved by producing $11$ units of each item.
+- **(b)** Raising the quota to $23$ adds $\$168.75$ to the minimum cost. Lowering it to $21$ saves $\$161.25$.
 
 ### What you learned
 
-- Use a fixed quota to express one production amount in terms of the other.
-- Reduce the cost model to one variable and check that the stationary point is a minimum.
-- Evaluate the minimum-cost formula at different quotas and compare the results.
+- You can use a fixed quota to express one production amount in terms of the other.
+- You can use a derivative and a positive second derivative to identify a minimum.
+- You can compare optimized costs to measure the effect of changing a quota.
 
 ### Watch out for
 
-When comparing quotas, compare the minimum costs at each quota. Do not hold one production amount fixed, because that would change the split without respecting the new total quota.
-
-```sage
-ANSWERS = [c22, (increase, savings)]
-FINAL_ANSWER = {'value': c22, 'points': [(x22, y22)]}
-show_step(r"Minimum cost and attaining production", FINAL_ANSWER['value'], FINAL_ANSWER['points'])
-show_step(r"Quota changes: increase at $23$, savings at $21$", *ANSWERS[1])
-```
+When comparing quotas, compare their **minimum costs**. Do not compare costs from production mixes that are not least-cost mixes for their quotas.
 
 repair: accepted, verifier unverifiable, answers ['2715', '(675/4, 645/4)'], error None

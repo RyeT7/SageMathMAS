@@ -2,122 +2,143 @@
 
 ## What you will learn
 
-- You will be able to identify the order of a differential equation.
-- You will be able to check whether a differential equation is linear.
+- You will be able to distinguish linear dependence on an unknown function and its derivatives from nonlinear dependence.
+- You will be able to check whether a differential equation is first order.
 - You will be able to use SageMath to organize and verify a classification.
 
-These checks help you choose the right method for solving a differential equation.
+This skill matters because recognizing an equation’s type helps you choose an appropriate method for solving it.
 
 ## The big idea
 
-At a cafe, a bill can have a fixed fee plus a price for each sandwich. The price per sandwich may depend on the time, but the number of sandwiches is not squared or multiplied by itself. Two sandwiches at $3 each cost $6.
+On a phone plan, the balance and how quickly it changes can both affect the daily charge. A $10 balance and a $2-per-day change can each enter the plan’s rule once.
 
-- The amount and its rate correspond to \(y\) and \(\frac{dy}{dx}\) in C and D, or \(P\) and \(\frac{dP}{dt}\) in E.
-- A squared amount or rate, such as \(y^2\) in A or \(\left(\frac{dy}{dx}\right)^2\) in B, breaks the “one price per sandwich” pattern.
-- The cafe story does not tell us the order of a derivative, so we check the highest derivative separately.
+- Balance = \(y\); how quickly it changes = \(\frac{dy}{dx}\).
+- Using these once fits terms such as \(x\frac{dy}{dx}-4y\) and \(\sin(x)\frac{dy}{dx}-3y\); terms such as \(y^2\) or \(\left(\frac{dy}{dx}\right)^2\) do not.
+- The phone-plan story does not tell us whether the highest derivative is first or second.
 
-## Approach
+## The approach
 
-| Step | What we do (plain words) | In math (LaTeX) |
+| Step | What we do (plain words) | In math (\(\LaTeX\)) |
 |---|---|---|
-| 1 | Find the highest derivative in each option. | First order means the highest derivative is \(\frac{dy}{dx}\) or \(\frac{dP}{dt}\). |
-| 2 | One sandwich at a time? Check whether the dependent quantity and its first derivative appear linearly. | \(a_1(x)y' + a_0(x)y = g(x)\) |
-| 3 | Rearrange E to show its linear form. | \(\frac{dP}{dt} + (2t-1)P = 4t-2\) |
-| 4 | Keep the options that pass both checks. | First order and linear |
+| 1 | One copy or a square? Check whether the unknown and its first derivative enter linearly. | Candidates \(A\) and \(B\) |
+| 2 | Check the order and linearity of candidates \(C\) and \(D\). | \(x\frac{dy}{dx}-4y\), \(\sin(x)\frac{dy}{dx}-3y\) |
+| 3 | Rearrange candidate \(E\) to collect the terms involving \(P\). | \(\frac{dP}{dt}+(2t-1)P=4t-2\) |
+| 4 | Check the highest derivative in candidate \(F\), then gather the results. | \(\frac{d^2y}{dx^2}\) |
 
-## Step 1: Enter the equations in SageMath
+## Step 1: Check candidates \(A\) and \(B\)
 
-We will represent each differential equation symbolically. SageMath will keep the equations in a form that we can inspect.
+A first-order linear equation must depend linearly on the unknown function and its first derivative. A nonzero second partial derivative with respect to either one shows that the dependence is not linear.
 
 ```sage
-var('x t A B C D E F')
-y = function('y')
-P = function('P')
-odeA = diff(y(x), x) == y(x)^2 - 3*y(x)
-odeB = diff(y(x), x)^2 + cos(x)*y(x) == 5
-odeC = x*diff(y(x), x) - 4*y(x) == x^6*exp(x)
-odeD = sin(x)*diff(y(x), x) - 3*y(x) == 0
-show_step(r"Enter options A through D", odeA, odeB, odeC, odeD)
+var("x t u P d1 d2")
+eqA = d1 - (u^2 - 3*u)
+eqB = d1^2 + cos(x)*u - 5
+eqC = x*d1 - 4*u - x^6*exp(x)
+eqD = sin(x)*d1 - 3*u
+eqE = d1 + 2*t*P - (P + 4*t - 2)
+eqF = d2 + sin(x)*d1 - cos(x)
+show_step(r"Formal variables", u, d1, d2)
 ```
 
-Now enter the remaining two options.
+Here \(u\) stands for an unknown function, \(d1\) for its first derivative, and \(d2\) for its second derivative. Sage uses these formal symbols so that we can test how each equation depends on the unknown and its derivatives.
 
 ```sage
-odeE = diff(P(t), t) + 2*t*P(t) == P(t) + 4*t - 2
-odeF = diff(y(x), x, 2) + sin(x)*diff(y(x), x) == cos(x)
-show_step(r"Enter options E and F", odeE, odeF)
+a_check = diff(eqA, u, 2).simplify_full()
+b_check = diff(eqB, d1, 2).simplify_full()
+show_step(r"Second partial derivatives testing linearity", a_check, b_check)
 ```
 
-## Step 2: Check linearity and order
+Both checks are nonzero: candidate \(A\) contains \(u^2\), and candidate \(B\) contains \(d1^2\). So neither is linear.
 
-A first-order linear equation has no squared dependent quantity or squared first derivative. It also must not contain a second derivative as its highest derivative. In these options, \(y^2\) flags A, \(\left(\frac{dy}{dx}\right)^2\) flags B, and \(\frac{d^2y}{dx^2}\) flags F.
+## Step 2: Check candidates \(C\) and \(D\)
+
+For these candidates, check that the unknown and first derivative enter linearly. Also check that no second derivative occurs.
 
 ```sage
-show_step(r"Features to check", y(x)^2, diff(y(x), x)^2, diff(y(x), x, 2))
+c_checks = [diff(eqC, u, 2), diff(eqC, u, d1), diff(eqC, d1, u), diff(eqC, d1, 2)]
+d_checks = [diff(eqD, u, 2), diff(eqD, u, d1), diff(eqD, d1, u), diff(eqD, d1, 2)]
+show_step(r"Candidate $C$: second partial derivatives", c_checks)
+show_step(r"Candidate $D$: second partial derivatives", d_checks)
 ```
 
-## Step 3: Put E in standard form
+All the displayed partial derivatives are zero, so both equations are linear in the unknown and its first derivative. Their highest derivative is first order.
 
-Move \(P\) from the right side to the left. Collecting the terms involving \(P\) makes the linear form visible.
+## Step 3: Rearrange candidate \(E\)
+
+Collecting the terms involving \(P\) makes it easier to see whether the equation is linear.
 
 ```sage
-relE = odeE - P(t)
-odeE_standard = relE.lhs().collect(P(t)) == relE.rhs()
-options = [odeA, odeB, odeC, odeD, odeE_standard, odeF]
-show_step(r"Rearrange E", odeE, relE, odeE_standard)
+e_rewritten = eqE.collect(P)
+show_step(r"Collect the terms involving $P$", eqE, e_rewritten)
 ```
 
-## Step 4: Apply both checks
-
-The next SageMath cell checks the specific features appearing in these options: squared dependent quantities, squared first derivatives, and second derivatives. It then collects the option labels that pass the checks.
+Now check the dependence on \(P\) and its first derivative.
 
 ```sage
-residuals = [eq.lhs() - eq.rhs() for eq in options]
-unknowns = [y(x), y(x), y(x), y(x), P(t), y(x)]
-rates = [diff(y(x), x), diff(y(x), x), diff(y(x), x), diff(y(x), x), diff(P(t), t), diff(y(x), x)]
-accelerations = [diff(y(x), x, 2), diff(y(x), x, 2), diff(y(x), x, 2), diff(y(x), x, 2), diff(P(t), t, 2), diff(y(x), x, 2)]
-accepted = [not (r.has(u^2) or r.has(v^2) or r.has(a)) for r, u, v, a in zip(residuals, unknowns, rates, accelerations)]
-answer = [label for label, keep in zip([A, B, C, D, E, F], accepted) if keep]
-show_step(r"Options passing both checks", answer)
+e_checks = [diff(eqE, P, 2), diff(eqE, P, d1), diff(eqE, d1, P), diff(eqE, d1, 2)]
+show_step(r"Candidate $E$: second partial derivatives", e_checks)
 ```
 
-The first figure lists all six equations. Look for the equations marked in the “Yes” column.
+The second partial derivatives are zero, and the equation contains no second derivative. Thus candidate \(E\) is first-order linear.
+
+## Step 4: Check candidate \(F\) and gather the results
+
+A nonzero second derivative means that an equation is not first order.
 
 ```sage
-no_points = [(0, 5-i) for i in range(6) if not accepted[i]]
-yes_points = [(1, 5-i) for i in range(6) if accepted[i]]
-g = list_plot(no_points, color="firebrick", size=70) + list_plot(yes_points, color="seagreen", size=70)
-g += text(r"$\mathrm{No}$", (0, 5.55), fontsize=11) + text(r"$\mathrm{Yes}$", (1, 5.55), fontsize=11)
-g += text(r"$\mathrm{A}$", (-0.25, 5)) + text(r"$y' = y^2 - 3y$", (1.3, 5))
-g += text(r"$\mathrm{B}$", (-0.25, 4)) + text(r"$(y')^2 + \cos(x)y = 5$", (1.3, 4))
-g += text(r"$\mathrm{C}$", (-0.25, 3)) + text(r"$xy' - 4y = x^6e^x$", (1.3, 3))
-g += text(r"$\mathrm{D}$", (-0.25, 2)) + text(r"$\sin(x)y' - 3y = 0$", (1.3, 2))
-g += text(r"$\mathrm{E}$", (-0.25, 1)) + text(r"$P' + 2tP = P + 4t - 2$", (1.3, 1))
-g += text(r"$\mathrm{F}$", (-0.25, 0)) + text(r"$y'' + \sin(x)y' = \cos(x)$", (1.3, 0))
-g.axes_labels(["Classification", "Option"])
-g.show(xmin=-0.5, xmax=5.5, ymin=-0.5, ymax=5.8, figsize=[12, 6])
+f_order_check = diff(eqF, d2)
+show_step(r"Candidate $F$: coefficient of the second derivative", f_order_check)
 ```
 
-The “Yes” markers identify the options that meet both requirements. A and B fail the linearity check, while F fails the first-order check.
+The second derivative occurs, so candidate \(F\) is second order.
+
+We can now test all six candidates consistently. The test checks for a first derivative, rules out a second derivative, and checks that the unknown and first derivative enter linearly.
 
 ```sage
-ANSWERS = [answer]
-show_step(r"Answer for the blank", answer)
+def affine_in(expr, deps):
+    return all(diff(expr, a, b).simplify_full() == 0 for a in deps for b in deps)
+def first_order_linear(expr, dep):
+    return expr.has(d1) and not expr.has(d2) and affine_in(expr, [dep, d1])
+checks = [first_order_linear(eqA, u), first_order_linear(eqB, u), first_order_linear(eqC, u), first_order_linear(eqD, u), first_order_linear(eqE, P), first_order_linear(eqF, u)]
+show_step(r"First-order linear test, in candidate order $A$ through $F$", checks)
+```
+
+The entries that pass correspond to candidates \(C\), \(D\), and \(E\).
+
+Before the figure, look for which candidate labels are at the “yes” level. The figure summarizes the test: the labels at that level identify the first-order linear equations.
+
+```sage
+yes_pts = [(i+1, 1) for i, ok in enumerate(checks) if ok]
+no_pts = [(i+1, 0) for i, ok in enumerate(checks) if not ok]
+chart = list_plot(yes_pts, size=80, color="darkgreen") + list_plot(no_pts, size=80, color="firebrick")
+for i, letter in enumerate("ABCDEF"):
+    chart += text(r"$\mathrm{%s}$" % letter, (i+1, int(checks[i]) + 0.14), fontsize=12)
+chart += text(r"$\mathrm{No}$", (0.35, 0), fontsize=10) + text(r"$\mathrm{Yes}$", (0.35, 1), fontsize=10)
+chart.set_axes_range(xmin=0, xmax=6.5, ymin=-0.35, ymax=1.4)
+chart.axes_labels([r"$\mathrm{Candidate}$", r"$\mathrm{Passes\ the\ test}$"])
+chart.show()
+```
+
+The candidates marked “yes” are \(C\), \(D\), and \(E\).
+
+```sage
+ANSWERS = ["C, D, E"]
+show_step(r"Answer to blank $(1)$", ANSWERS[0])
 ```
 
 ## Summary
 
-The first-order linear differential equations are \(\mathrm{C}\), \(\mathrm{D}\), and \(\mathrm{E}\). Options A and B are nonlinear because they contain a squared dependent quantity or a squared first derivative. Option F is not first order because it contains a second derivative.
+The first-order linear differential equations are \(\boxed{\mathrm{C,\ D,\ E}}\).
 
 ### What you learned
 
-- You identified the order of an equation by checking its highest derivative.
-- You checked linearity by looking for squared dependent quantities or derivatives.
-- You rearranged an equation to make its linear form visible.
-- You used SageMath to apply the checks and display the selected options.
+- A first-order linear equation has the unknown function and its first derivative entering linearly.
+- A nonzero second partial derivative with respect to the unknown or its first derivative signals nonlinear dependence.
+- The highest derivative determines the order of a differential equation.
+- SageMath can check these features consistently across a list of equations.
 
 ### Watch out for
 
-A first derivative alone does not make an equation linear: a squared first derivative, as in B, makes the equation nonlinear.
+A coefficient such as \(\sin(x)\) may vary with the independent variable and the equation can still be linear. Do not confuse a variable coefficient with a power such as \(y^2\) or \(\left(\frac{dy}{dx}\right)^2\).
 
-baseline: accepted, verifier unverifiable, answers ['[C, D, E, F]'], error None
+baseline: accepted, verifier unverifiable, answers ['C, D, E'], error None

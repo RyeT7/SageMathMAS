@@ -1,142 +1,116 @@
-# Finding Exact Cutoffs for a Sequence
+# Finding How Far a Sequence Is from Its Limit
 
 ## What you will learn
 
-- You will be able to turn a sequence’s distance from its limit into a simple inequality.
-- You will be able to find the smallest integer cutoff for a given tolerance.
-- You will be able to use an arbitrary positive tolerance to prove a sequence converges.
+- You will be able to rewrite an absolute difference as a distance from a target.
+- You will be able to find an index cutoff for a given tolerance.
+- You will be able to use a cutoff to verify a limit definition.
 
-These skills are useful when you need to make “eventually close” precise, as in the definition of a limit.
+Knowing how quickly a sequence gets close to a target helps turn a limit statement into a concrete bound on the index.
 
 ## The big idea
 
-At a bus stop, you might be a few steps before the sign or a few steps past it. If you are 5 steps away on either side, you are still 5 steps away. The direction changes, but the distance does not.
+At a bus stop, you might be five steps to the left of the sign or five steps to the right. Either way, you are five steps from it.  
+For example, five steps in either direction is a distance of five steps.
 
-- Distance from \(a_n\) to \(1\) = \(\lvert a_n-1\rvert\).
-- Staying within a tolerance of \(1\) = requiring \(\lvert a_n-1\rvert\) to be at most that tolerance.
+- Distance from the sign $= \lvert a_n-1\rvert$, the distance from the sequence term to the target $1$.
+- This story explains distance, but not how changing $n$ changes that distance.
 
-This story explains distance, but it does not tell us how the distance changes as \(n\) changes.
-
-## The approach
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Simplify the distance from the sequence terms to \(1\). | \(\lvert a_n-1\rvert\) |
-| 2 | Find the cutoffs for the two given tolerances. | \(\lvert a_n-1\rvert\leq 0.001\), then \(\lvert a_n-1\rvert\leq 0.00001\) |
-| 3 | Use an arbitrary positive tolerance and account for integer indices. | \(\lvert a_n-1\rvert<t\), where \(t>0\) |
+| 1 | Find the distance from the target. | $\lvert a_n-1\rvert$ |
+| 2 | Find the cutoff for each stated tolerance. | $\lvert a_n-1\rvert\leq \frac{1}{1000}$ and $\lvert a_n-1\rvert\leq \frac{1}{100000}$ |
+| 3 | Mark one cutoff on a graph. | The error curve and the level $\frac{1}{1000}$ |
+| 4 | Use a positive tolerance to prove the limit condition. | $\lvert a_n-1\rvert<t$ |
 
-The setup cell below defines a helper for displaying SageMath results as rendered mathematics and a helper for isolating a variable in a linear relation.
+## 1. Find the distance from the target
+
+For positive indices, $a_n<1$, so $\lvert a_n-1\rvert=1-a_n$. Sage simplifies this difference.
 
 ```sage
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(value if isinstance(value, str) else latex(value)))
-def isolate(rel, x):
-    d = (rel.lhs() - rel.rhs()).expand(); c = d.coefficient(x); q = -d.subs({x: 0})/c; op = rel.operator().__name__
-    if op == "ge": out = x >= q
-    elif op == "gt": out = x > q
-    elif op == "le": out = x <= q
-    else: out = x < q
-    return [rel, out]
 var('n t')
-show_step(r"Symbols declared", n, t)
+a = (n + 3)/(n + 5)
+err = (1 - a).simplify_full()
+show_step(r"Rewrite the distance from the target", a - 1, 1 - a, err)
 ```
 
-## Step 1: Simplify the distance
+The simplified distance is $\lvert a_n-1\rvert=\frac{2}{n+5}$. As $n$ increases, this distance decreases.
 
-First we subtract \(1\) from \(a_n\). Since \(n\) is a positive integer, \(n+5\) is positive, so the distance is the positive version of that difference.
+## 2. Find the cutoffs for the two tolerances
+
+For each part, the denominator is positive, so we can compare by clearing it. The resulting relation is linear in $n$, and `isolate` puts $n$ on the left.
 
 ```sage
-a_expr = (n + 3)/(n + 5)
-difference = (a_expr - 1).simplify_full()
-distance = -difference
-show_step(r"Subtract $1$ and take the distance", a_expr, difference, distance)
+cut_a = 2/(QQ(1)/1000)
+lines_a = isolate(cut_a <= n + 5, n)
+Ma = lines_a[-1].rhs()
+show_step(r"Part (a): isolate $n$", *lines_a)
+show_step(r"Part (a) cutoff", Ma)
 ```
 
-The distance is now simple enough to compare directly with each tolerance.
-
-## Step 2: Find the cutoff for the first tolerance
-
-Here, “left or right of the sign” means we use the distance, not its direction. Because \(n+5>0\), the condition on the distance is equivalent to a linear inequality in \(n\).
+The least index is $M=1995$.
 
 ```sage
-eps_a = QQ(1)/1000
-linear_a = n + 5 >= 2/eps_a
-lines_a = isolate(linear_a, n)
-M_a = lines_a[-1].rhs()
-show_step(r"Part (a): use the positive denominator and isolate $n$", *lines_a)
+cut_b = 2/(QQ(1)/100000)
+lines_b = isolate(cut_b <= n + 5, n)
+Mb = lines_b[-1].rhs()
+show_step(r"Part (b): isolate $n$", *lines_b)
+show_step(r"Part (b) cutoff", Mb)
 ```
 
-The first figure shows the distance and the tolerance. Look for where the curve reaches the tolerance: to the right of that point, the distance stays at or below the tolerance.
+The least index is $M=199995$.
+
+## 3. See the first cutoff on a graph
+
+Look for where the error curve meets the tolerance level. The marked point shows the cutoff for part (a).
 
 ```sage
-var('x')
-curve_a = plot(abs((x + 3)/(x + 5) - 1), (x, M_a - 7, M_a + 10), color="blue")
-bound_a = plot(eps_a, (x, M_a - 7, M_a + 10), color="red", linestyle="--")
-mark_a = point((M_a, eps_a), color="black", size=35)
-fig_a = curve_a + bound_a + mark_a + text(r"$M$", (M_a + 1, eps_a*1.15), color="black")
-fig_a.axes_labels([r"$n$", r"$|a_n-1|$"])
-fig_a.show()
+g = plot(err, (n, 1500, 2500), color="navy", legend_label=r"$|a_n-1|$")
+g += plot(QQ(1)/1000, (n, 1500, 2500), color="orange", legend_label=r"$0.001$")
+g += point((Ma, err.subs(n=Ma)), color="red", size=45)
+g += text(r"$M_a=" + latex(Ma) + r"$", (Ma + 80, QQ(1)/1000 + QQ(1)/5000), color="red")
+g.axes_labels([r"$n$", r"$|a_n-1|$"])
+g.show(xmin=1500, xmax=2500, ymin=QQ(1)/2000, ymax=QQ(1)/500)
 ```
 
-The marked point is where equality first holds. All integer indices at or beyond that cutoff satisfy the required bound.
+At the marked point, the error equals the tolerance. For larger indices, the error is smaller.
 
-## Step 3: Find the cutoff for the second tolerance
+## 4. Use a positive tolerance to prove the limit condition
 
-We use the same distance, but compare it with the smaller tolerance. The denominator is still positive, so the inequality again reduces to a linear one.
-
-```sage
-eps_b = QQ(1)/100000
-linear_b = n + 5 >= 2/eps_b
-lines_b = isolate(linear_b, n)
-M_b = lines_b[-1].rhs()
-show_step(r"Part (b): use the positive denominator and isolate $n$", *lines_b)
-```
-
-## Step 4: Prove the limit using an arbitrary tolerance
-
-Let \(t>0\). The strict condition on the distance becomes a strict lower bound on \(n\). The display shows the threshold that every index greater than it must pass.
+Let $t>0$. Starting from $\frac{2}{n+5}<t$, use the positivity of $t$ and $n+5$ to rearrange the inequality. The resulting cutoff is the boundary beyond which the strict inequality holds.
 
 ```sage
 assume(t > 0)
-linear_c = n + 5 > 2/t
-lines_c = isolate(linear_c, n)
-cutoff_c = lines_c[-1].rhs()
-show_step(r"Part (c): assume $t>0$ and isolate $n$", *lines_c)
+lines_c = isolate(2 < t*(n + 5), n)
+Mc = lines_c[-1].rhs()
+show_step(r"Isolate $n$ in the strict inequality", *lines_c)
+show_step(r"Cutoff for a positive tolerance", Mc)
 ```
 
-For a limit proof, it is enough to choose any positive integer cutoff at least as large as the threshold. The question asks for the *smallest* positive integer cutoff. Since \(n\) only takes integer values and the condition is \(n>M\), that exact cutoff is the larger of \(1\) and the greatest integer not exceeding the threshold. The lower bound \(1\) uses the usual convention that the sequence starts at \(n=1\) and the cutoff is positive.
+Thus the cutoff boundary is $M=\frac{2}{t}-5$. If $n>M$, then $n+5>\frac{2}{t}$, so $\frac{2}{n+5}<t$. Therefore $\lvert a_n-1\rvert<t$ for every $n>M$, which proves that the limit is $1$.
 
-Here is the integer-cutoff formula assembled from the computed threshold:
-
-```sage
-cutoff_tex = latex(cutoff_c)
-answer_c = r"\max\left\{1,\left\lfloor " + cutoff_tex + r"\right\rfloor\right\}"
-show_step(r"Smallest positive integer cutoff for part (c)", answer_c)
-```
-
-With this cutoff, every integer \(n>M\) is strictly greater than the threshold, so \(\lvert a_n-1\rvert<t\). Since this works for every \(t>0\), the sequence converges to \(1\).
+For a sequence indexed by integers, $\frac{2}{t}-5$ is the real-valued boundary from the inequality. If a problem additionally requires the *smallest integer* cutoff, the strict condition and the allowed index range can affect that integer choice.
 
 ## Summary
 
-The first two cutoffs come from comparing the distance with the specified tolerances. For an arbitrary tolerance, isolating \(n\) gives the threshold \(2/t-5\); integer indices determine the smallest positive integer cutoff.
+The answers are $1995$, $199995$, and the cutoff boundary $\frac{2}{t}-5$.
 
 ### What you learned
 
-- You simplified the distance \(\lvert a_n-1\rvert\).
-- You found the first cutoff by isolating \(n\) in the tolerance inequality.
-- You found the second cutoff using the same method.
-- You used an arbitrary \(t>0\) to establish the limit and accounted for the integer-index cutoff.
+- You can interpret an absolute difference as distance from a target.
+- You can simplify the distance to $\frac{2}{n+5}$.
+- You can find cutoffs by rearranging the tolerance inequality.
+- You can use the resulting bound to verify a limit definition.
 
 ### Watch out for
 
-The condition \(n>M\) is strict. With integer indices, the smallest integer cutoff is not always the same as the real threshold \(2/t-5\).
+- Keep track of whether an inequality is strict or non-strict, and whether the cutoff must be an integer.
 
 ```sage
-ANSWERS = [M_a, M_b, answer_c]
-FINAL_ANSWER = RealSet(t > 0)
-show_step(r"Answers for parts (a), (b), and (c)", *ANSWERS)
+ANSWERS = [Ma, Mb, 2/t - 5]
+show_step(r"Answers for the three blanks", *ANSWERS)
 ```
 
-baseline: accepted, verifier unverifiable, answers ['1995', '199995', '\\max\\left\\{1,\\left\\lfloor \\frac{2}{t} - 5 \\right\\rfloor\\right\\}'], error None
+baseline: accepted, verifier unverifiable, answers ['1995', '199995', '2/t - 5'], error None

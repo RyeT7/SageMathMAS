@@ -1,106 +1,101 @@
-# Using Ratios to Test Whether a Sequence Is Monotone
+# Using Consecutive-Term Ratios to Test Monotonicity
 
 ## What you will learn
 
-- You will be able to form the ratio of consecutive terms in SageMath.
-- You will be able to compare that ratio with $1$ to determine how the terms change.
-- You will be able to use a plot to check the pattern of a sequence.
+- You will be able to form and simplify a ratio of consecutive sequence terms.
+- You will be able to use that ratio to decide whether a sequence is monotone.
+- You will be able to check the conclusion by plotting sequence values.
 
-Comparing consecutive terms is a useful way to study sequences whose terms involve powers.
+Comparing consecutive terms is useful whenever a formula makes it hard to see how a sequence changes from one index to the next.
 
 ## The big idea
 
-When you check a phone’s remaining charge on two successive mornings, today’s charge can be compared with yesterday’s. For example, if yesterday’s charge was $80\%$ and today’s is $40\%$, today’s charge is half of yesterday’s, so it has gone down.
+You check a jar of cookies after lunch each day. If tomorrow’s amount is smaller than today’s, the pile is going down. For example, 8 cookies today and 6 tomorrow means fewer cookies the next day.
 
-- Yesterday’s and today’s charges = $s_n$ and $s_{n+1}$.
-- Today’s charge divided by yesterday’s charge = $\dfrac{s_{n+1}}{s_n}$.
+- Today’s amount = \(s_n=\dfrac{10^n}{5^{n^2}}\)
+- Tomorrow’s amount compared with today’s = \(\dfrac{s_{n+1}}{s_n}\)
 
-This comparison tells us how consecutive terms relate; it does not show how to simplify the powers in the given sequence.
+This story does not explain how to simplify the powers in the ratio.
 
 ## Approach
 
-We use the standard convention that the sequence is indexed by $n \geq 1$.
+We use the standard convention that the sequence starts at \(n=1\).
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Form the ratio of consecutive terms. | $\dfrac{s_{n+1}}{s_n}$ |
-| 2 | Compare that ratio with $1$. Left or right of the shop? | $\dfrac{s_{n+1}}{s_n} < 1$ |
-| 3 | Use the comparison to describe the sequence and check the terms visually. | $s_{n+1} < s_n$ |
+| 1 | Form the ratio of consecutive terms and simplify it. | \(\dfrac{s_{n+1}}{s_n}\) |
+| 2 | Tomorrow or today? Compare the ratio with \(1\) for \(n\geq 1\). | \(\dfrac{s_{n+1}}{s_n}<1\) |
+| 3 | Use the comparison to identify the sequence’s direction. | \(\text{monotone nonincreasing}\) |
 
-The setup cell defines a helper for showing SageMath results as rendered mathematics.
+## Step 1: Form and simplify the ratio
+
+Substitute \(n+1\) into the formula for the next term, divide by the current term, and simplify. The SageMath output shows the ratio before and after simplification.
 
 ```sage
+var('n')
 def show_step(label, *values):
     display(Markdown(label))
     for value in values:
         display(Math(latex(value)))
-show_step(r"Setup", 1)
+s_n = 10^n / 5^(n^2)
+s_next = 10^(n + 1) / 5^((n + 1)^2)
+ratio_raw = s_next / s_n
+ratio = ratio_raw.simplify_full()
+show_step(r"Form and simplify $\dfrac{s_{n+1}}{s_n}$", ratio_raw, ratio)
 ```
 
-## Step 1: Form the ratio
+The simplified ratio is \(\dfrac{2}{5^{2n}}\). For \(n\geq 1\), the denominator is at least \(25\), so the ratio is less than \(1\).
 
-Write the term with index $n+1$ over the term with index $n$, then simplify. The sequence starts at $n=1$.
+## Step 2: Check the ratio at the first index
+
+The ratio gets smaller as \(n\) increases, because its denominator \(5^{2n}\) increases. So it is enough to check its value at the first index, \(n=1\).
 
 ```sage
-var('n')
-s = lambda k: 10^k / 5^(k^2)
-s_n = s(n)
-s_next = s(n + 1)
-ratio = (s_next / s_n).simplify_full()
-show_step(r"Consecutive terms and their simplified ratio", s_n, s_next, ratio)
+ratio_at_start = ratio.subs(n=1)
+show_step(r"Ratio at the first index $n=1$", ratio_at_start)
 ```
 
-The simplified ratio is the first answer. To decide whether the sequence decreases, we now check whether this ratio is less than $1$ for every $n \geq 1$.
+This gives \(\dfrac{2}{25}<1\). Thus every ratio of consecutive terms is less than \(1\).
 
-## Step 2: Compare the ratio with $1$
+## Step 3: Check the sequence visually
 
-For $n \geq 1$, we have $5^{2n} \geq 25$. Thus the ratio is at most $\dfrac{2}{25}$, which is less than $1$.
+Look for each plotted term to be no larger than the one before it. The points show the sequence dropping from its first term onward, matching the ratio test.
 
 ```sage
-first_index = 1
-minimum_denominator = 5^(2 * first_index)
-ratio_bound = 2 / minimum_denominator
-show_step(r"Minimum denominator and resulting ratio bound", minimum_denominator, ratio_bound)
+seq_values = [(k, RR(s_n.subs(n=k))) for k in range(1, 9)]
+seq_plot = list_plot(seq_values, plotjoined=True, marker='o', color='navy')
+seq_plot += text(r"$\mathrm{monotone\ nonincreasing}$", (4, 1.5), color='red')
+seq_plot.axes_labels([r"$n$", r"$s_n$"])
+seq_plot.show()
 ```
 
-Because the terms are positive and each consecutive-term ratio is less than $1$, every next term is smaller than the previous one.
+The plotted values decrease, just as the ratio comparison predicts.
 
-## Step 3: State the conclusion and inspect the terms
+## Answers
 
-Look for the plotted terms to move downward as $n$ increases. The figure shows the first seven terms, with the conclusion labelled.
+The first blank is the simplified ratio, the second records its comparison with \(1\), and the third gives the matching choice.
 
 ```sage
-values = [(k, s(k)) for k in range(1, 8)]
-g = list_plot(values, plotjoined=True, marker='o', ymin=0, ymax=0.42)
-g += text(r"$s_n$ is nonincreasing", (3, 0.30), color="red")
-g.axes_labels([r"$n$", r"$s_n$"])
-g.show()
+ANSWERS = [ratio, ratio < 1, "monotone nonincreasing"]
+show_step(r"Answers for blanks (1), (2), and (3)", *ANSWERS)
 ```
-
-The plotted terms go down from left to right, matching the ratio comparison. The ratio argument establishes the behavior for every $n \geq 1$, not just the terms shown.
 
 ## Summary
 
-For the standard indexing $n \geq 1$:
+For the standard indexing \(n\geq 1\):
 
-- Blank (1): $\dfrac{2}{5^{2n}}$, equivalently $\dfrac{10}{5^{2n+1}}$.
-- Blank (2): $<$.
-- Blank (3): $\text{monotone nonincreasing}$.
+- Blank (1): \(\dfrac{2}{5^{2n}}\)
+- Blank (2): \(<1\)
+- Blank (3): \(\text{monotone nonincreasing}\)
 
 ### What you learned
 
-- You can form the ratio $\dfrac{s_{n+1}}{s_n}$ in SageMath.
-- You can use a bound on that ratio to compare it with $1$.
-- A ratio below $1$ means each positive term is smaller than the preceding term.
-- A plot can help check the pattern, while the ratio argument establishes it for all indices.
+- You can form a ratio by dividing the next term by the current term.
+- You can simplify the ratio to reveal how consecutive terms compare.
+- If every ratio is less than \(1\), each term is smaller than the previous term.
 
 ### Watch out for
 
-The starting index matters. If the sequence were instead indexed from $n=0$, its first step would increase, since $\dfrac{s_1}{s_0}=2$; it would then decrease. The answer above uses the standard positive indexing $n \geq 1$.
+Check where the indexing starts. If the sequence were instead indexed from \(n=0\), its first ratio would be \(2\), so the conclusion for \(n\geq 1\) would not apply.
 
-```sage
-ANSWERS = [ratio, "<", "monotone nonincreasing"]
-show_step(r"Blank (1)", ANSWERS[0])
-```
-
-repair: accepted, verifier unverifiable, answers ['2/5^(2*n)', '<', 'monotone nonincreasing'], error None
+repair: accepted, verifier unverifiable, answers ['2/5^(2*n)', '2/5^(2*n) < 1', 'monotone nonincreasing'], error None

@@ -1,133 +1,105 @@
-# Exact Line Integrals Along a Piecewise Path
+# Line Integrals Along a Piecewise Path
 
 ## What you will learn
 
-- You will be able to parameterize a path made of line segments.
-- You will be able to calculate a vector line integral along each directed segment.
-- You will be able to combine segment contributions to find an exact total.
+- You will be able to parameterize a path made of straight-line segments.
+- You will be able to compute a vector line integral one segment at a time.
+- You will be able to add the segment contributions to get the integral around the full path.
 
-These skills matter when a quantity accumulates along a route, such as the work done by a force as an object moves.
+This skill matters whenever you want to measure the total effect of a changing push, flow, or force along a route.
 
 ## The big idea
 
-On a walk, a steady breeze can help your movement on one stretch and resist it on another. If it gives $5$ units of help on one stretch and takes away $2$ on another, the total is $3$ units of help.  
-Wind’s directed accumulated push = $\int_C \vec F\cdot d\vec r$ or $\int_C \vec G\cdot d\vec r$.  
-Contributions from the three route legs are added in the direction the path is traveled.  
-The breeze story does not explain how to integrate the particular field components; SageMath will help with those calculations.
+On a shopping trip, a moving walkway can carry you along or resist you, depending on which way you walk. Walking $5$ steps with it and $5$ steps against it uses equal distances but gives opposite contributions.
 
-## Approach
+The push along each tiny part of the directed route, accumulated around the path, is $\int_C \vec F\cdot d\vec r$ or $\int_C \vec G\cdot d\vec r$. The walkway example captures direction and accumulation, not the formulas defining $\vec F$ and $\vec G$.
+
+## The approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Describe the three directed legs. | $(0,0)\to(7,0)\to(7,3)\to(0,0)$ |
-| 2 | Find each field’s contribution on the first leg. | $\int_{C_1}\vec F\cdot d\vec r,\quad \int_{C_1}\vec G\cdot d\vec r$ |
-| 3 | Find each field’s contribution on the second leg. | $\int_{C_2}\vec F\cdot d\vec r,\quad \int_{C_2}\vec G\cdot d\vec r$ |
-| 4 | Find each field’s contribution on the last leg. | $\int_{C_3}\vec F\cdot d\vec r,\quad \int_{C_3}\vec G\cdot d\vec r$ |
-| 5 | Add the signed contributions from every leg. | $\int_C\vec F\cdot d\vec r=\sum_{k=1}^3\int_{C_k}\vec F\cdot d\vec r,\quad \int_C\vec G\cdot d\vec r=\sum_{k=1}^3\int_{C_k}\vec G\cdot d\vec r$ |
+| 1 | With or against the push? Parameterize the three directed legs and find each contribution for $\vec F$. | $\vec r_1(t)=(7t,0)$, $\vec r_2(t)=(7,3t)$, $\vec r_3(t)=(7(1-t),3(1-t))$ |
+| 2 | Add the three contributions for $\vec F$. | $\int_C \vec F\cdot d\vec r=\sum_{k=1}^{3}\int_{\text{leg }k}\vec F\cdot d\vec r$ |
+| 3 | Repeat the segment calculations for $\vec G$. | $\int_{\text{leg }k}\vec G\cdot d\vec r$ for $k=1,2,3$ |
+| 4 | Add the contributions for $\vec G$ and report both exact answers. | $\int_C \vec G\cdot d\vec r=\sum_{k=1}^{3}\int_{\text{leg }k}\vec G\cdot d\vec r$ |
 
-### Step 1: Set up the fields and path
+## The path and the exact answers
 
-We use a parameter $t$ that runs from $0$ to $1$ on each leg. The direction of each parametrization follows the direction in which the path is traveled.
+The arrows show the direction of travel around $C$. The labels mark the exact values of the two integrals; we will derive them segment by segment below.
 
 ```sage
 var('x y t')
-Fx, Fy = 12*x*exp(y), 6*x^2*exp(y)
-Gx, Gy = 12*(x-y), 6*(x+y)
-r1 = vector([7*t, 0])
-r2 = vector([7, 3*t])
-r3 = vector([7*(1-t), 3*(1-t)])
-show_step(r"Path parametrizations", r1, r2, r3)
+fplot = (integral(588*t, t, 0, 1) + integral(882*exp(3*t), t, 0, 1) + integral(-588*(1-t)*exp(3*(1-t))-882*(1-t)^2*exp(3*(1-t)), t, 0, 1)).simplify_full()
+gplot = (integral(588*t, t, 0, 1) + integral(18*(7+3*t), t, 0, 1) + integral(-516*(1-t), t, 0, 1)).simplify_full()
+route = arrow((0,0),(7,0)) + arrow((7,0),(7,3)) + arrow((7,3),(0,0))
+route += point([(0,0),(7,0),(7,3)], color='black', size=35)
+route += text("$I_F = "+latex(fplot)+"$", (0.4,4.2), fontsize=12)
+route += text("$I_G = "+latex(gplot)+"$", (0.4,3.7), fontsize=12)
+route.axes_labels([r"$x$", r"$y$"])
+route.show()
 ```
 
-### Step 2: Calculate the contributions on the first leg
+## Step 1: Find the three contributions for $\vec F$
 
-On the first leg, $x=7t$ and $y=0$, so the movement is in the $x$-direction. We substitute these coordinates into each field and take its dot product with the leg’s direction.
+Use $0\le t\le 1$ on each segment, following the given direction. On each leg, substitute its parameterization into $\vec F$ and dot the result with the leg’s velocity.
 
 ```sage
-f1 = Fx.subs({x: 7*t, y: 0})*7 + Fy.subs({x: 7*t, y: 0})*0
-F1 = integral(f1, t, 0, 1)
-g1 = Gx.subs({x: 7*t, y: 0})*7 + Gy.subs({x: 7*t, y: 0})*0
-G1 = integral(g1, t, 0, 1)
-show_step(r"Field $\vec F$ on the first leg: integrand, integral", f1, F1)
-show_step(r"Field $\vec G$ on the first leg: integrand, integral", g1, G1)
+f1 = integral(588*t, t, 0, 1)
+f2 = integral(882*exp(3*t), t, 0, 1)
+f3 = integral(-588*(1-t)*exp(3*(1-t))-882*(1-t)^2*exp(3*(1-t)), t, 0, 1)
+show_step(r"Contributions to $\int_C \vec F\cdot d\vec r$", f1, f2, f3)
 ```
 
-### Step 3: Calculate the contributions on the second leg
+## Step 2: Add the contributions for $\vec F$
 
-On the second leg, $x=7$ and $y=3t$, so the movement is in the $y$-direction. We calculate both contributions along this directed segment.
+The integral over the whole path is the sum of its three segment contributions.
 
 ```sage
-f2 = Fx.subs({x: 7, y: 3*t})*0 + Fy.subs({x: 7, y: 3*t})*3
-F2 = integral(f2, t, 0, 1)
-g2 = Gx.subs({x: 7, y: 3*t})*0 + Gy.subs({x: 7, y: 3*t})*3
-G2 = integral(g2, t, 0, 1)
-show_step(r"Field $\vec F$ on the second leg: integrand, integral", f2, F2)
-show_step(r"Field $\vec G$ on the second leg: integrand, integral", g2, G2)
+Ftotal = (f1 + f2 + f3).simplify_full()
+show_step(r"Add the three segment contributions for $\vec F$", Ftotal)
 ```
 
-### Step 4: Calculate the contributions on the last leg
+## Step 3: Find the three contributions for $\vec G$
 
-The last leg returns from $(7,3)$ to $(0,0)$. Its coordinate changes are negative, so its direction must be included in the dot product.
+Use the same directed segments and parameter range. Only the vector field changes.
 
 ```sage
-x3, y3 = 7*(1-t), 3*(1-t)
-f3 = Fx.subs({x: x3, y: y3})*(-7) + Fy.subs({x: x3, y: y3})*(-3)
-F3 = integral(f3, t, 0, 1)
-g3 = Gx.subs({x: x3, y: y3})*(-7) + Gy.subs({x: x3, y: y3})*(-3)
-G3 = integral(g3, t, 0, 1)
-show_step(r"Field $\vec F$ on the last leg: integrand, integral", f3, F3)
-show_step(r"Field $\vec G$ on the last leg: integrand, integral", g3, G3)
+g1 = integral(588*t, t, 0, 1)
+g2 = integral(18*(7+3*t), t, 0, 1)
+g3 = integral(-516*(1-t), t, 0, 1)
+show_step(r"Contributions to $\int_C \vec G\cdot d\vec r$", g1, g2, g3)
 ```
 
-### Step 5: Add the three contributions for each field
+## Step 4: Add the contributions for $\vec G$
 
-The line integral over the whole path is the sum of the integrals over its three directed legs. We add the contributions separately for $\vec F$ and $\vec G$.
+Add the three segment contributions to obtain the integral around the full path.
 
 ```sage
-IF = (F1 + F2 + F3).simplify_full()
-IG = (G1 + G2 + G3).simplify_full()
-show_step(r"Total for $\vec F$", IF)
-show_step(r"Total for $\vec G$", IG)
+Gtotal = (g1 + g2 + g3).simplify_full()
+show_step(r"Add the three segment contributions for $\vec G$", Gtotal)
 ```
 
-## Visual check
-
-Look for the three directed legs, the return to the starting point, and the two computed integral values marked beside the route.
+The following list stores the answers in the order of the blanks.
 
 ```sage
-g = line([(0, 0), (7, 0)], color="navy", thickness=3)
-g += line([(7, 0), (7, 3)], color="navy", thickness=3)
-g += line([(7, 3), (0, 0)], color="navy", thickness=3)
-g += point([(0, 0), (7, 0), (7, 3)], size=35, color="darkred")
-g += text(r"$C$", (3, 1.5), fontsize=14)
-g += text(r"$\int_C \vec F\cdot d\vec r = " + latex(IF) + r"$", (1.2, 3.8), fontsize=12)
-g += text(r"$\int_C \vec G\cdot d\vec r = " + latex(IG) + r"$", (1.2, 3.3), fontsize=12)
-g.axes_labels([r"$x$", r"$y$"])
-g.show()
+ANSWERS = [Ftotal, Gtotal]
+show_step(r"Final answers for parts (a) and (b)", *ANSWERS)
 ```
-
-The route returns to its starting point, and the plotted labels show the computed totals for both fields.
 
 ## Summary
 
-### Answers
-
-The computed values for the two blanks are shown below in order.
+The exact answers are:
+- (a) $\displaystyle \int_C \vec F\cdot d\vec r=0$
+- (b) $\displaystyle \int_C \vec G\cdot d\vec r=189$
 
 ### What you learned
 
-- You can describe each line segment with a parameter.
-- You can include direction by using the segment’s coordinate changes in the dot product.
-- You can find a line integral on a piecewise path by adding the integrals on its segments.
+- You can describe each straight segment with a parameter that follows the path’s direction.
+- You can compute a line integral on a segment by dotting the field with the segment’s velocity and integrating.
+- You can find the integral over a piecewise path by adding the segment contributions.
 
 ### Watch out for
 
-The last leg travels back toward the origin. Forgetting its negative coordinate changes would give incorrect contributions.
+Reversing a segment changes the direction of its velocity, and therefore can change the sign of its contribution.
 
-```sage
-ANSWERS = [IF, IG]
-FINAL_ANSWER = IG
-show_step(r"Answers in blank order", *ANSWERS)
-```
-
-baseline: rejected, verifier incorrect, answers ['0', '189'], error None
+baseline: accepted, verifier unverifiable, answers ['0', '189'], error None

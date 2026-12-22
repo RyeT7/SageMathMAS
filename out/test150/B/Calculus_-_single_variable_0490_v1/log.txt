@@ -1,96 +1,97 @@
-# Related Rates: How Fast Is an Angle Changing?
+# Related Rates for an Angle in a Right Triangle
 
 ## What you will learn
 
-- You will be able to connect the sides of a right triangle to its angle.
-- You will be able to use changing side lengths to find an angular rate.
-- You will be able to interpret the sign and units of a rate.
+- You will be able to express an angle using the lengths of two sides.
+- You will be able to differentiate that relationship with respect to time.
+- You will be able to substitute exact rates and interpret the sign of the result.
 
-This skill is useful whenever changing distances affect a direction or angle, such as tracking a moving object.
+Related-rates problems appear whenever changing measurements affect something harder to measure directly, such as an angle. SageMath can help keep the differentiation and exact arithmetic organized.
 
 ## The big idea
 
-Imagine watching a friend walk across a gym from your seat. As their position changes, so does the direction you look. At \(3\) meters to the side and \(4\) meters ahead, those two distances determine the direction.
+When you walk up a ramp, its tilt depends on how much it rises compared with how far it runs forward. A ramp that rises $3$ feet while you move $4$ feet forward has the same tilt whenever those two amounts stay in the same proportion.
 
-- The sideways distance compared with the forward distance corresponds to \(\tan(\theta)=\dfrac{y}{x}\).
-- The viewing direction corresponds to the angle \(\theta\).
+- The ramp’s rise and forward run correspond to the opposite and adjacent side lengths: $\tan(\theta)=y/x$.
+- The ramp’s tilt corresponds to $\theta=\arctan(y/x)$.
 
-This picture explains how the side lengths determine the angle, but not how quickly those lengths change over time.
+The ramp picture does not tell us how quickly $x$ and $y$ change; we will account for that using time.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Use the side lengths to describe the angle. | \(\tan(\theta)=\dfrac{y}{x}\) |
-| 2 | Differentiate the relationship to connect the rates. | \(\dfrac{d\theta}{dt}=\dfrac{x\dfrac{dy}{dt}-y\dfrac{dx}{dt}}{x^2+y^2}\) |
-| 3 | Substitute the values at the instant and simplify. | \(x=7,\ y=6,\ \dfrac{dx}{dt}=6,\ \dfrac{dy}{dt}=-\dfrac{1}{7}\) |
+| 1 | Left or right of the ramp’s rise/run comparison? Relate the angle to the side lengths. | $\theta=\arctan(y/x)$ |
+| 2 | Differentiate the relationship with respect to time. | $\displaystyle\frac{d\theta}{dt}=\frac{x\,\frac{dy}{dt}-y\,\frac{dx}{dt}}{x^2+y^2}$ |
+| 3 | Substitute the instant’s measurements and rates, then interpret the sign. | Evaluate $\displaystyle\frac{d\theta}{dt}$ at the given instant. |
 
-## Step 1: Relate the angle to the side lengths
+### Step 1: Relate the angle to the side lengths
 
-For the angle \(\theta\), \(x\) is the adjacent side and \(y\) is the opposite side. The tangent ratio gives us a relationship between the changing side lengths and the angle.
-
-```sage
-var("x y theta xdot ydot thetadot t")
-ratio = tan(theta) == y/x
-show_step(r"Relate the sides to the angle", ratio)
-```
-
-## Step 2: Differentiate the relationship
-
-Differentiate with respect to time. Then use \(\sec^2(\theta)=1+\tan^2(\theta)\) and \(\tan(\theta)=y/x\) to write the angular rate in terms of the side lengths and their rates.
+The side lengths determine the angle through their ratio. We write that relationship first so it can be differentiated.
 
 ```sage
-tangent_rate = sec(theta)^2*thetadot == (x*ydot - y*xdot)/x^2
-angular_rate = thetadot == (x*ydot - y*xdot)/(x^2 + y^2)
-show_step(r"Differentiate and rewrite using the side lengths", tangent_rate, angular_rate)
+var('t')
+x = function('x')
+y = function('y')
+theta = function('theta')
+angle_relation = theta(t) == arctan(y(t)/x(t))
+show_step(r"Relate the angle to the side lengths", angle_relation)
 ```
 
-## Step 3: Substitute the rates at the instant
+### Step 2: Differentiate with respect to time
 
-Since \(y\) is decreasing, its rate is negative: \(\dfrac{dy}{dt}=-\dfrac{1}{7}\). Substitute all four instant values into the angular-rate formula.
+As the side lengths change, the angle changes too. Differentiating the relationship gives a formula for the angle’s rate of change.
 
 ```sage
-x0, y0 = QQ(7), QQ(6)
-xdot0, ydot0 = QQ(6), -QQ(1)/7
-omega = (x0*ydot0 - y0*xdot0)/(x0^2 + y0^2)
-show_step(r"Substitute the instant data and simplify", omega)
+rate_relation = diff(angle_relation.lhs(), t) == diff(angle_relation.rhs(), t)
+rate_formula = rate_relation.rhs().simplify_full()
+show_step(r"Differentiate with respect to time", rate_relation, rate_formula)
 ```
 
-The value is negative, so the angle is decreasing at that instant. Its rate is measured in radians per second.
+### Step 3: Substitute the instant’s values
 
-## A local picture of the changing angle
-
-For a local picture, continue each side at its current rate over a very small time interval. The curve shows the angle, and its tangent at the marked instant has the calculated slope.
+Now substitute the side lengths and their rates at the specified instant. A negative result means the angle is decreasing.
 
 ```sage
-theta0 = arctan(y0/x0)
-angle_curve = plot(arctan((y0 + ydot0*t)/(x0 + xdot0*t)), (t, -QQ(1)/100, QQ(1)/100), legend_label=r"$\theta(t)$")
-tangent_curve = plot(theta0 + omega*t, (t, -QQ(1)/100, QQ(1)/100), color="orange", legend_label=r"$\mathrm{tangent}$")
-g = angle_curve + tangent_curve + point((0, theta0), color="red", size=45, legend_label=r"$d\theta/dt=" + latex(omega) + r"\,\mathrm{rad/s}$")
-g.axes_labels([r"$t\ (\mathrm{s})$", r"$\theta\ (\mathrm{rad})$"])
-g.show(legend_loc="upper right")
+rate_value = rate_formula.subs({x(t): 7, y(t): 6, diff(x(t), t): 6, diff(y(t), t): -QQ(1)/7}).simplify_full()
+show_step(r"Evaluate the rate in radians per second", rate_value)
 ```
 
-Look for the red point at the instant \(t=0\) and the tangent line there. Its negative slope shows that \(\theta\) is decreasing, and the legend gives the angular rate.
+The figure uses the given rates as a local model for the side lengths near the instant. Look at the marked point, where $t=0$: the tangent there represents the instantaneous rate of change of the angle.
+
+```sage
+tau = var('tau')
+theta_model = arctan((6-tau/7)/(7+6*tau))
+theta_zero = arctan(QQ(6)/7)
+curve = plot(theta_model, (tau, -QQ(1)/5, QQ(1)/5), color="blue")
+tangent_graph = plot(theta_zero + rate_value*tau, (tau, -QQ(1)/5, QQ(1)/5), color="red", linestyle="--")
+mark = point((0, theta_zero), color="black", size=35)
+g = curve + tangent_graph + mark + text(r"$\theta'(0)$", (QQ(1)/30, theta_zero+QQ(1)/50), fontsize=12)
+g.axes_labels([r"$t$ (s)", r"$\theta(t)$ (rad)"])
+g.show()
+```
+
+The angle curve slopes downward at the marked instant, matching the negative rate calculated above.
 
 ## Summary
 
-The angle is changing at \(\displaystyle -\frac{37}{85}\) radians per second.
+The angle’s rate of change is the value displayed in the final cell, in radians per second. Its negative sign means that the angle is decreasing at that instant.
 
 ### What you learned
 
-- You can relate a right-triangle angle to its opposite and adjacent sides using \(\tan(\theta)=\dfrac{y}{x}\).
-- Differentiating that relationship gives a formula for the angle’s rate of change.
-- A negative angular rate means the angle is decreasing.
+- You expressed the angle using the opposite and adjacent side lengths.
+- You differentiated the angle relationship with respect to time.
+- You used exact SageMath substitutions to evaluate the rate.
+- You interpreted a negative rate as a decreasing angle.
 
 ### Watch out for
 
-A decreasing quantity has a negative rate. Here, the correct rate for \(y\) is \(\displaystyle -\frac{1}{7}\), not \(\displaystyle \frac{1}{7}\).
+When differentiating a quotient of changing side lengths, both side lengths depend on time. Remember to include both rates of change.
 
 ```sage
-FINAL_ANSWER = omega
-ANSWERS = [FINAL_ANSWER]
-show_step(r"Final answer", FINAL_ANSWER)
+ANSWERS = [rate_value]
+FINAL_ANSWER = [rate_value]
+show_step(r"Answer for the blank, in radians per second", ANSWERS[0])
 ```
 
-baseline: rejected, verifier incorrect, answers ['-37/85'], error None
+baseline: accepted, verifier unverifiable, answers ['-37/85'], error None

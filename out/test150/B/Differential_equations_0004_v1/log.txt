@@ -1,102 +1,97 @@
-# Testing Candidate Solutions to a Differential System
+# Testing Pairs of Functions in a Differential System
 
 ## What you will learn
 
-- You will be able to check a proposed pair of functions in a system of differential equations.
-- You will be able to use SageMath to calculate and compare the two sides.
-- You will be able to identify which choices satisfy both equations.
+- You will be able to write a coupled system of differential equations in matrix form.
+- You will be able to test a proposed pair of functions by differentiating both components.
+- You will be able to use SageMath to compare the proposed rates with the rates required by the system.
 
-This skill matters because checking a few proposed solutions can be much simpler than finding every possible solution to a differential system.
+This checking method is useful when solving a whole differential system would take more work than checking a list of proposed solutions.
 
 ## The big idea
 
-A fitness app tracks two readings as they change during a walk. The watch reports how quickly each reading changes, while the app predicts those rates from the current readings. For example, if both say $4$ units per minute for one reading, they agree at that moment.
+Imagine two phone displays whose levels change over time. The rules say how quickly each level changes based on both displayed levels, so a proposed pair of display histories has to follow both rules at every moment. For example, if one display is at \(40\) and rising by \(5\) units per minute, its proposed history must be rising by \(5\) units per minute right then.
 
-- The watch’s rate for the first reading = $y_1'$; the app’s predicted rate = $y_1-2y_2$.
-- The watch’s rate for the second reading = $y_2'$; the app’s predicted rate = $3y_1-4y_2$.
+Displayed levels \(=\ y_1,\ y_2\); their instant rates \(=\ y_1',\ y_2'\).
 
-This picture explains how to check a proposed pair; it does not show how to find every possible pair of functions.
+The two rate rules are \(y_1'=y_1-2y_2\) and \(y_2'=3y_1-4y_2\).
+
+This scene explains how to check a proposed pair, not how to find every possible solution.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Enter the seven candidate pairs. | $(y_1,y_2)$ for choices $A$ through $G$ |
-| 2 | Compare the rates for one candidate. Do the reports match? | Compare $y_1'$ with $y_1-2y_2$ and $y_2'$ with $3y_1-4y_2$ |
-| 3 | Check both differences for every candidate and keep the pairs where both are zero. | $y_1'-(y_1-2y_2)=0$ and $y_2'-(3y_1-4y_2)=0$ |
+| 1 | Put the two rate rules into one matrix rule. | \(\begin{bmatrix}y_1'\\y_2'\end{bmatrix}=\begin{bmatrix}1&-2\\3&-4\end{bmatrix}\begin{bmatrix}y_1\\y_2\end{bmatrix}\) |
+| 2 | Does each claimed rate match? Differentiate each pair and subtract the required rates. | \(\mathbf r=\begin{bmatrix}y_1'-(y_1-2y_2)\\y_2'-(3y_1-4y_2)\end{bmatrix}\) |
+| 3 | Keep the choices whose two residuals stay zero for every \(x\). | \(\mathbf r=\begin{bmatrix}0\\0\end{bmatrix}\) |
 
-## Step 1: Enter the candidate pairs
+## Step 1: Write the rate rules in matrix form
 
-We store each choice as a pair of expressions in $x$. The list is ordered from $A$ through $G$.
+The matrix collects the coefficients that multiply \(y_1\) and \(y_2\) in each rate rule.
 
 ```sage
-x = var('x')
-choices = [(sin(x), cos(x)), (exp(x), exp(x)), (cos(x), -sin(x)),
-           (2*exp(-2*x), 3*exp(-2*x)), (sin(x)+cos(x), cos(x)-sin(x)),
-           (exp(4*x), exp(4*x)), (exp(-x), exp(-x))]
-show_step(r"Candidate pairs $(y_1,y_2)$, in order from $A$ to $G$", *choices)
+var('x')
+def show_step(label, *vals):
+    display(Markdown(label))
+    rendered = [r"\text{" + v + "}" if isinstance(v, str) else latex(v) for v in vals]
+    display(Math(r"\begin{aligned}" + r"\\&".join(rendered) + r"\end{aligned}"))
+show_step(r"Independent variable", x)
 ```
 
-## Step 2: Compare both sides for one candidate
+```sage
+M = matrix([[1, -2], [3, -4]])
+show_step(r"Coefficient matrix", M)
+```
 
-First, look at candidate $D$. The figure plots the derivatives and the right-hand sides of the system for this pair. Look for each derivative trace lying on top of its corresponding right-hand-side trace.
+## Step 2: Differentiate each pair and compare rates
+
+For each option, SageMath differentiates both functions and subtracts the rates required by the system. The rows of the displayed matrix are options \(A\) through \(G\), in that order; its two columns are the two residuals.
 
 ```sage
-a, b = choices[3]
-lhs1, rhs1 = diff(a, x), a - 2*b
-lhs2, rhs2 = diff(b, x), 3*a - 4*b
-g = plot(lhs1, (x, -1, 1), color="blue", legend_label=r"$\mathrm{D\ accepted}: y_1'$") + plot(rhs1, (x, -1, 1), color="blue", linestyle="--", legend_label=r"$y_1-2y_2$") + plot(lhs2, (x, -1, 1), color="red", legend_label=r"$y_2'$") + plot(rhs2, (x, -1, 1), color="red", linestyle="--", legend_label=r"$3y_1-4y_2$")
-g.axes_labels([r"$x$", r"$\mathrm{rate}$"])
+candidates = [vector([sin(x), cos(x)]), vector([exp(x), exp(x)]), vector([cos(x), -sin(x)]), vector([2*exp(-2*x), 3*exp(-2*x)]), vector([sin(x)+cos(x), cos(x)-sin(x)]), vector([exp(4*x), exp(4*x)]), vector([exp(-x), exp(-x)])]
+residuals = matrix([[(vector([diff(q, x) for q in c]) - M*c)[j].simplify_full() for j in range(2)] for c in candidates])
+show_step(r"Residuals, with rows $A$ through $G$ and columns $1$ and $2$", residuals)
+```
+
+A choice satisfies the system only if both of its residuals are zero for every \(x\). The residuals for options \(D\) and \(G\) are:
+
+```sage
+show_step(r"Residuals for options $D$ and $G$", residuals[3, 0], residuals[3, 1], residuals[6, 0], residuals[6, 1])
+```
+
+## Step 3: View the residuals and identify the choices
+
+Look for options whose residual curves remain at zero across the whole plotted interval; meeting zero at just one point would not be enough.
+
+```sage
+g = sum([plot(residuals[i, j], (x, -1, 1), color='gray', thickness=1) for i in range(7) for j in range(2)])
+g += plot(0, (x, -1, 1), color='green', thickness=4)
+g += text(r"$D,G:\ \mathbf{r}=\mathbf{0}$", (0.25, 8), color='green', fontsize=12)
+g.axes_labels([r"$x$", r"$r_1(x),r_2(x)$"])
 g.show()
 ```
 
-For candidate $D$, the two traces for each equation lie on top of each other. This visual check suggests that $D$ works; the next step checks every candidate exactly.
-
-## Step 3: Calculate the differences for every choice
-
-For each pair, SageMath calculates the derivative minus the corresponding right-hand side. A candidate satisfies the system precisely when both differences simplify to zero.
+The gray curves are the residuals for all choices. The thick green zero line marks options \(D\) and \(G\), whose two residuals vanish throughout the interval.
 
 ```sage
-residuals = [(diff(a, x) - (a - 2*b)).simplify_full(),
-             (diff(b, x) - (3*a - 4*b)).simplify_full()]
-residuals = [(diff(a, x) - (a - 2*b)).simplify_full(),
-             (diff(b, x) - (3*a - 4*b)).simplify_full()] if False else residuals
-show_step(r"Residual pairs for choices $A$ through $G$: $(y_1'-(y_1-2y_2),\,y_2'-(3y_1-4y_2))$", *residuals)
-```
-
-## Step 4: Keep the choices with two zero residuals
-
-Now check which rows have the pair $(0,0)$. Since the choices were entered in order from $A$ to $G$, row $1$ corresponds to $A$, row $2$ to $B$, and so on.
-
-```sage
-valid_rows = [i + 1 for i, pair in enumerate(residuals) if pair == (0, 0)]
-show_step(r"Rows with both residuals equal to zero", *valid_rows)
-```
-
-Rows $4$ and $7$ correspond to choices $D$ and $G$. Each of those pairs makes both differential equations hold.
-
-## Final answer
-
-The pairs that satisfy the system are $D$ and $G$.
-
-```sage
-ANSWERS = ["D, G"]
-show_step(r"Answer", ANSWERS[0])
+ANSWERS = ["D and G"]
+show_step(r"Answer to the blank", ANSWERS[0])
 ```
 
 ## Summary
 
-The answer is $D$ and $G$: $y_1=2e^{-2x}$ with $y_2=3e^{-2x}$, and $y_1=e^{-x}$ with $y_2=e^{-x}$.
+The pairs that satisfy both differential equations are \(\boxed{\text{D and G}}\).
 
 ### What you learned
 
-- You can test a proposed pair by differentiating each function.
-- You can compare each derivative with its matching right-hand side.
-- You can use zero residuals to check whether both equations hold.
-- You can organize candidate pairs in SageMath and check them in order.
+- Write coupled rate rules using a coefficient matrix.
+- Differentiate both functions in a proposed pair.
+- Check each pair by subtracting the system's required rates.
+- Use SageMath to organize and visualize the residual checks.
 
 ### Watch out for
 
-A pair must satisfy **both** differential equations. Matching just one derivative to its right-hand side is not enough.
+A pair must satisfy **both** differential equations for every \(x\). Checking only one equation, or checking the rates at just one value of \(x\), is not enough.
 
-baseline: accepted, verifier unverifiable, answers ['D, G'], error None
+baseline: accepted, verifier unverifiable, answers ['D and G'], error None

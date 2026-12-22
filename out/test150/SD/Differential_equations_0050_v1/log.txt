@@ -2,271 +2,126 @@
 
 ## What you will learn
 
-- You will be able to separate the variables in a first-order differential equation.
-- You will be able to use SageMath to find the antiderivatives and form a general solution.
-- You will be able to use an initial condition to find a particular solution.
-- You will be able to check and plot the particular solution.
+- You will be able to separate the dependent-variable and independent-variable factors in a differential equation.
+- You will be able to find and check antiderivatives with SageMath.
+- You will be able to use an initial condition to determine the constant in a particular solution.
+- You will be able to compare a solution curve with the equation’s direction field.
 
-These skills are useful when a changing quantity has a rate that can be separated into a part involving the quantity and a part involving the independent variable.
+These skills help turn certain differential equations into familiar integration problems.
 
 ## The big idea
 
-At a campus café, staff keep drink orders in one tray and sandwich orders in another. If three drinks go in one tray and two sandwiches go in the other, each pile can be handled separately.
+A phone’s displayed charge is pulled toward a target of 8 bars, while a repeating power schedule can push it up or down. If the gap is 3 bars and the schedule’s effect is 2, their combined effect is 6.
 
-The part involving $y$ is $\frac{1}{8-y}$, and the part involving $x$ is $\cos(x)$. Separating the variables puts these parts on opposite sides before we integrate.  
-The café story does not explain how to integrate or use an initial condition.
+- The gap from the target level = $8-y$.
+- The schedule’s changing effect = $\cos x$.
+
+This story explains why the two factors can be separated; it does not determine the starting value $y(0)=2$.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Separate the two piles: put the $y$ and $x$ parts on different sides. | $\frac{1}{8-y}\,dy=\cos(x)\,dx$ |
-| 2 | Integrate each side. | $\int \frac{1}{8-y}\,dy=-\ln\lvert 8-y\rvert,\quad \int\cos(x)\,dx=\sin(x)$ |
-| 3 | Rearrange to get the general solution, using $k$ as the constant. | $y=8-k e^{-\sin(x)}$ |
-| 4 | Use the initial condition and check the result. | $y(0)=2,\quad y(x)=8-6e^{-\sin(x)}$ |
+| 1 | Keep the two influences apart. | $\displaystyle \frac{dy}{8-y}=\cos x\,dx$ |
+| 2 | Integrate each side separately. | $\displaystyle \int\frac{1}{8-y}\,dy=-\ln\lvert 8-y\rvert,\qquad \int\cos x\,dx=\sin x$ |
+| 3 | Add a constant and isolate $y$. | $\displaystyle -\ln\lvert 8-y\rvert=\sin x+C\quad\Longrightarrow\quad y=8+k e^{-\sin x}$ |
+| 4 | Use the initial value to find the particular solution. | $\displaystyle y(0)=2\quad\Longrightarrow\quad k=-6$ |
 
 ## Step 1: Separate the variables
 
-Move the terms involving $y$ together, and put the terms involving $x$ on the other side. This separation is valid when $y\ne 8$; we will include the constant solution $y=8$ in the general formula later.
+Dividing by $8-y$ separates the factors, but temporarily excludes the constant solution $y=8$. We will include that solution in the general formula by allowing $k=0$.
 
 ```sage
-var('x y k C')
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-def isolate(rel, z):
-    expr = rel.lhs() - rel.rhs()
-    coeff = expr.coefficient(z)
-    rest = expr.subs(z=0)
-    return [rel, z == -rest/coeff]
-show_step(r"Symbols for the calculation", x, y, k, C)
-```
-
-The separated equation below shows the two factors that will be integrated. The differentials $dy$ and $dx$ are shown in the text and in the approach table.
-
-```sage
-separated = 1/(8-y) == cos(x)
-show_step(r"Separate the variables", separated)
+var('x y k c')
+Y = function('Y')
+ode = diff(Y(x), x) + Y(x)*cos(x) == 8*cos(x)
+separated = diff(Y(x), x)/(8 - Y(x)) == cos(x)
+show_step(r"Rewrite the equation and separate its factors", ode, separated)
 ```
 
 ## Step 2: Integrate both sides
 
-Integrate the $y$ expression with respect to $y$, and the $x$ expression with respect to $x$. Sage may display the logarithm using a branch-specific form; over the reals, the antiderivative is written with an absolute value.
+The left integral uses $y$ as its integration variable, while the right uses $x$. For a real-valued antiderivative on either side of $y=8$, the logarithm on the left uses an absolute value.
 
 ```sage
-I_y = integrate(1/(8-y), y)
-I_x = integrate(cos(x), x)
-show_step(r"Integrate each side", I_y, I_x)
+left_integrand = 1/(8 - y)
+left_antiderivative = -log(abs(8 - y))
+right_integrand = cos(x)
+right_antiderivative = integral(right_integrand, x)
+show_step(r"Find the antiderivatives and check their derivatives", left_integrand, left_antiderivative, diff(left_antiderivative, y), right_integrand, right_antiderivative, diff(right_antiderivative, x))
 ```
 
-In real-variable notation, the two antiderivatives are $-\ln\lvert 8-y\rvert$ and $\sin(x)$. Adding the integration constants together gives one constant, so we can write the integrated relation as $-\ln\lvert 8-y\rvert=\sin(x)+C$.
+The derivative checks confirm the antiderivatives: differentiating the left result with respect to $y$ gives $\dfrac{1}{8-y}$, and differentiating the right result with respect to $x$ gives $\cos x$.
 
-## Step 3: Rearrange to find the general solution
+## Step 3: Find the general solution
 
-Exponentiating the integrated relation gives an exponential factor involving $-\sin(x)$. We absorb the sign and the constant factor into the arbitrary constant $k$.
+After integration, include an arbitrary constant. Exponentiating the logarithmic relation and combining the constant factors and sign into one arbitrary constant gives the general solution.
 
 ```sage
-integrated_relation = I_y == I_x + C
-general = 8 - k*exp(-sin(x))
-show_step(r"Integrated relation and general solution", integrated_relation, general)
+integrated_relation = left_antiderivative == right_antiderivative + c
+exponentiated_relation = abs(8 - y) == exp(-sin(x) - c)
+general_solution = 8 + k*exp(-sin(x))
+show_step(r"Integrate, exponentiate, and write the general solution", integrated_relation, exponentiated_relation, general_solution)
 ```
 
-The separated calculation assumed $y\ne 8$. The formula includes the constant solution $y=8$ when $k=0$.
+## Step 4: Use the initial condition
 
-## Step 4: Apply the initial condition
-
-Substitute $x=0$ into the general solution and set the result equal to the given initial value. Then use SageMath to isolate $k$.
+Substitute $x=0$ into the general solution and use $y(0)=2$ to isolate $k$. Then substitute the resulting constant back into the general solution.
 
 ```sage
-initial_equation = general.subs(x=0) == 2
-lines = isolate(initial_equation, k)
-show_step(r"Apply the initial condition and isolate $k$", *lines)
-```
-
-Use the resulting constant to form the particular solution.
-
-```sage
+initial_relation = general_solution.subs(x=0) == 2
+lines = isolate(initial_relation, k)
 k_value = lines[-1].rhs()
-particular = general.subs(k=k_value)
-show_step(r"Substitute the constant", particular)
+particular_solution = general_solution.subs(k=k_value).simplify_full()
+show_step(r"Apply the initial condition and substitute the constant", initial_relation, *lines, particular_solution)
 ```
 
-Look for the solution curve passing through the marked initial point. The figure shows the particular solution over a range of $x$-values.
+The direction field represents the differential equation, and the red curve shows the particular solution. Look for the curve passing through the marked initial point.
 
 ```sage
-g = plot(particular, (x, -pi, pi), color="navy")
-g += point((0, particular.subs(x=0)), color="red", size=40)
-g += text(r"$(0,2)$", (0, 2.35), color="red")
+field = plot_vector_field([1, (8 - y)*cos(x)], (x, -4, 4), (y, -2, 10), plot_points=13, color='gray')
+curve = plot(particular_solution, (x, -4, 4), color='red', legend_label=r"$y(x)=8-6e^{-\sin x}$")
+g = field + curve + point((0, 2), color='black', size=40, legend_label=r"$(0,2)$")
 g.axes_labels([r"$x$", r"$y$"])
 g.show()
 ```
 
-The marked point is the initial value, and the curve is the particular solution.
-
-Finally, check the equation by substituting the particular solution into its left-hand side and simplifying. Also check its value at $x=0$.
-
-```sage
-residual = (diff(particular, x) + particular*cos(x) - 8*cos(x)).simplify_full()
-initial_check = particular.subs(x=0)
-show_step(r"Check the differential equation and initial value", residual, initial_check)
-```
+The red curve passes through $(0,2)$ and follows the direction field, as expected for the particular solution.
 
 ## Summary
 
-The integrals are $\int \frac{1}{8-y}\,dy=-\ln\lvert 8-y\rvert$ and $\int\cos(x)\,dx=\sin(x)$. The general solution is $y=8-k e^{-\sin(x)}$, and the solution satisfying the initial condition is $y(x)=8-6e^{-\sin(x)}$.
+The two integrals are
+$$
+\int\frac{1}{8-y}\,dy=-\ln\lvert 8-y\rvert,
+\qquad
+\int\cos x\,dx=\sin x.
+$$
+
+The general solution, using $k$ as the arbitrary constant, is
+$$
+y=8+k e^{-\sin x}.
+$$
+
+Using $y(0)=2$ gives $k=-6$, so the particular solution is
+$$
+y(x)=8-6e^{-\sin x}.
+$$
 
 ### What you learned
 
-- You can separate the $y$-dependent and $x$-dependent parts before integrating.
-- You can use SageMath to compute and display antiderivatives.
-- You can use an initial condition to determine the arbitrary constant.
-- You can verify a solution by substitution and inspect it with a plot.
+- You separated the factors involving $y$ and $x$.
+- You found antiderivatives and checked them by differentiating.
+- You used the initial condition to determine the arbitrary constant.
+- You compared the particular solution with the direction field.
 
 ### Watch out for
 
-Dividing by $8-y$ excludes the constant solution $y=8$ during separation. The general formula still includes it when $k=0$.
+Dividing by $8-y$ excludes the constant solution $y=8$ during separation. It is included in the general formula when $k=0$.
 
 ```sage
-ANSWERS = [1/(8-y), -log(abs(8-y)), cos(x), sin(x), general, particular]
-FINAL_ANSWER = particular
-show_step(r"Answers for blanks (1)--(3)", *ANSWERS[:3])
-show_step(r"Answers for blanks (4)--(6)", *ANSWERS[3:])
-show_step(r"Final particular solution", FINAL_ANSWER)
-```
-# Solving a Separable Differential Equation with SageMath
-
-## What you will learn
-
-- You will be able to separate the variables in a first-order differential equation.
-- You will be able to use SageMath to find antiderivatives and form a general solution.
-- You will be able to use an initial condition to find a particular solution.
-- You will be able to check and plot the particular solution.
-
-These skills are useful when a changing quantity can be described by separating the effects of the quantity itself from the effects of an independent variable.
-
-## The big idea
-
-At a campus café, staff keep drink orders in one tray and sandwich orders in another. For example, three drinks go in one tray and two sandwiches go in the other, so each pile can be handled separately.
-
-Here, the part involving $y$ is $\frac{1}{8-y}$, and the part involving $x$ is $\cos(x)$. Separating the variables puts these parts on opposite sides before we integrate.  
-The café story does not explain how to integrate or use an initial condition.
-
-## Approach
-
-| Step | What we do (plain words) | In math |
-|---|---|---|
-| 1 | Separate the two piles: put the $y$ and $x$ parts on different sides. | $\frac{1}{8-y}\,dy=\cos(x)\,dx$ |
-| 2 | Integrate each side. | $\int \frac{1}{8-y}\,dy=-\ln\lvert 8-y\rvert,\quad \int\cos(x)\,dx=\sin(x)$ |
-| 3 | Rearrange to get the general solution, using $k$ as the constant. | $y=8-k e^{-\sin(x)}$ |
-| 4 | Use the initial condition and check the result. | $y(0)=2,\quad y(x)=8-6e^{-\sin(x)}$ |
-
-## Step 1: Separate the variables
-
-Rearrange the differential equation so that the expression involving $y$ is on one side and the expression involving $x$ is on the other. This step divides by $8-y$, so we will check the constant solution $y=8$ as well.
-
-```sage
-x = SR.var("x")
-y = SR.var("y")
-k = SR.var("k")
-C = SR.var("C")
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-show_step(r"Symbols for the calculation", x, y, k, C)
+ANSWERS = [left_integrand, left_antiderivative, right_integrand, right_antiderivative, general_solution, particular_solution]
+FINAL_ANSWER = particular_solution
+show_step(r"Collected answers", ANSWERS, FINAL_ANSWER)
 ```
 
-The separated equation has one factor involving $y$ and one involving $x$.
-
-```sage
-separated = 1/(8-y) == cos(x)
-show_step(r"Separate the variables", separated)
-```
-
-## Step 2: Integrate both sides
-
-Integrate the left-hand expression with respect to $y$ and the right-hand expression with respect to $x$. Over the reals, the first antiderivative is written using an absolute value.
-
-```sage
-I_y = integrate(1/(8-y), y)
-I_x = integrate(cos(x), x)
-show_step(r"Integrate each side", I_y, I_x)
-```
-
-Thus the integrated relation is $-\ln\lvert 8-y\rvert=\sin(x)+C$. Combining the integration constants gives a single arbitrary constant.
-
-## Step 3: Rearrange to find the general solution
-
-Exponentiating the integrated relation produces an exponential factor involving $-\sin(x)$. We absorb the constant factor and the sign into the arbitrary constant $k$.
-
-```sage
-integrated_relation = -log(abs(8-y)) == sin(x) + C
-general = 8 - k*exp(-sin(x))
-show_step(r"Integrated relation and general solution", integrated_relation, general)
-```
-
-The separation step excluded $y=8$. The general formula includes that constant solution when $k=0$.
-
-## Step 4: Apply the initial condition
-
-Substitute the given initial values into the general solution to determine $k$.
-
-```sage
-x0 = 0
-y0 = 2
-k_value = (8-y0)/exp(-sin(x0))
-show_step(r"Apply the initial condition", k_value)
-```
-
-Now use that value of $k$ to construct the particular solution.
-
-```sage
-particular = 8 - k_value*exp(-sin(x))
-show_step(r"Substitute the constant", particular)
-```
-
-Look for the curve passing through the marked initial point. The plot shows the particular solution over a range of $x$-values.
-
-```sage
-g = plot(particular, (x, -pi, pi), color="navy")
-g += point((x0, y0), color="red", size=40)
-g += text(r"$(0,2)$", (x0, y0 + 0.35), color="red")
-g.axes_labels([r"$x$", r"$y$"])
-g.show()
-```
-
-The curve passes through the marked initial point, as required.
-
-Check the result by substituting the particular solution into the differential equation and evaluating the initial condition.
-
-```sage
-residual = (diff(particular, x) + particular*cos(x) - 8*cos(x)).simplify_full()
-initial_check = particular.subs(x=x0)
-show_step(r"Check the differential equation and initial value", residual, initial_check)
-```
-
-## Summary
-
-The two integrals are $\int \frac{1}{8-y}\,dy=-\ln\lvert 8-y\rvert$ and $\int\cos(x)\,dx=\sin(x)$. The general solution is $y=8-k e^{-\sin(x)}$, and the solution satisfying the initial condition is $y(x)=8-6e^{-\sin(x)}$.
-
-### What you learned
-
-- You can separate the $y$-dependent and $x$-dependent parts before integrating.
-- You can use SageMath to compute and display antiderivatives.
-- You can use an initial condition to determine the arbitrary constant.
-- You can verify a solution by substitution and inspect it with a plot.
-
-### Watch out for
-
-Dividing by $8-y$ excludes the constant solution $y=8$ during separation. The general formula still includes it when $k=0$.
-
-```sage
-ANSWERS = [1/(8-y), -log(abs(8-y)), cos(x), sin(x), general, particular]
-FINAL_ANSWER = particular
-show_step(r"Answers for blanks (1)--(3)", *ANSWERS[:3])
-show_step(r"Answers for blanks (4)--(6)", *ANSWERS[3:])
-show_step(r"Final particular solution", FINAL_ANSWER)
-```
-
-repair: accepted, verifier verified, answers ['-1/(y - 8)', '-log(abs(-y + 8))', 'cos(x)', 'sin(x)', '-k*e^(-sin(x)) + 8', '-6*e^(-sin(x)) + 8'], error None
+repair: accepted, verifier verified, answers ['-1/(y - 8)', '-log(abs(-y + 8))', 'cos(x)', 'sin(x)', 'k*e^(-sin(x)) + 8', '2*(4*e^sin(x) - 3)*e^(-sin(x))'], error None

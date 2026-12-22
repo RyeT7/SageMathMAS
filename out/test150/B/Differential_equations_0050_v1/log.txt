@@ -1,142 +1,119 @@
-# Separating Variables and Applying an Initial Condition
+# Separating Variables in a Differential Equation
 
 ## What you will learn
 
-- You will be able to separate the \(x\)- and \(y\)-dependent parts of a differential equation.
-- You will be able to integrate both sides and rearrange the result to make \(y\) the subject.
-- You will be able to use an initial condition to choose the constant in a solution.
+- You will be able to separate the \(x\)- and \(y\)-dependent factors in a differential equation.
+- You will be able to integrate both sides and write the general solution.
+- You will be able to use an initial condition to find a particular solution.
 
-Separation of variables is useful when a differential equation’s rate of change can be written as a product of an \(x\)-part and a \(y\)-part.
+Separating variables is a useful way to turn some differential equations into ordinary integrals. SageMath can help check the integrals and display the resulting solution.
 
 ## The big idea
 
-At a café, the number of people waiting affects one part of how the line changes, while the time of day affects another. The manager keeps the waiting-related part beside the change in the line, and the time-related part beside the clock. If the two influences are \(3\) and \(2\), together they make \(6\).
+After laundry day, you sort clothes into baskets by owner. Three shirts go in your basket and two go in your roommate’s, so each pile can be handled separately. The baskets keep the two owners’ clothes from getting mixed.
 
-- The waiting-related factor is \(8-y\); pairing its reciprocal with the change in \(y\) gives \(\frac{1}{8-y}\,dy\).
-- The time-related factor is \(\cos x\); pairing it with the change in \(x\) gives \(\cos x\,dx\).
+- The \(y\)-dependent factor paired with \(dy\) is \(\frac{1}{8-y}\,dy\).
+- The \(x\)-dependent factor paired with \(dx\) is \(\cos(x)\,dx\).
 
-The story explains the separation step, but not the integrations or the initial condition.
+This sorting idea does not cover finding the integration constant or applying the initial condition.
 
 ## The approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Keep each influence with its change, separating the two variables. | \(\frac{1}{8-y}\,dy=\cos x\,dx\) |
-| 2 | Integrate each side. | \(\int \frac{1}{8-y}\,dy=\int\cos x\,dx\) |
-| 3 | Rearrange the integrated equation to make \(y\) the subject. | \(y=8-k e^{-\sin x}\) |
-| 4 | Use the initial condition to determine \(k\). | \(y(0)=2\) |
+| 1 | Keep the two baskets separate. | \(\frac{1}{8-y}\,dy=\cos(x)\,dx\) |
+| 2 | Integrate each side. | \(\int \frac{1}{8-y}\,dy=\int \cos(x)\,dx\) |
+| 3 | Rearrange the integrated equation for \(y\). | \(-\ln\lvert 8-y\rvert=\sin(x)+C\) |
+| 4 | Use the initial condition to determine the constant. | \(y(0)=2\) |
 
 ## Step 1: Separate the variables
 
-Rearrange the differential equation so the factor involving \(y\) stays with \(dy\), and the factor involving \(x\) stays with \(dx\).
-
-$$
-\frac{dy}{dx}=(8-y)\cos x
-\quad\Longrightarrow\quad
-\frac{1}{8-y}\,dy=\cos x\,dx
-$$
-
-The SageMath cell records the two integrands.
+Rewrite the differential equation so the factor involving \(y\) is with \(dy\), and the factor involving \(x\) is with \(dx\). The minus sign from \(y-8=-(8-y)\) is accounted for by using \(8-y\) on the left.
 
 ```sage
 var('x y k')
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-left_integrand = 1/(8-y)
-right_integrand = cos(x)
-show_step(r"Separated integrands", left_integrand, right_integrand)
+v = function('v')
+ode = diff(v(x), x) + v(x)*cos(x) == 8*cos(x)
+separated = diff(v(x), x)/(8-v(x)) == cos(x)
+show_step(r"Separate the variables", ode, separated)
 ```
 
 ## Step 2: Integrate both sides
 
-Integrate the left side with respect to \(y\) and the right side with respect to \(x\). The minus sign on the left comes from differentiating \(8-y\), whose derivative with respect to \(y\) is \(-1\).
-
-$$
-\int \frac{1}{8-y}\,dy=-\ln\lvert 8-y\rvert,
-\qquad
-\int\cos x\,dx=\sin x
-$$
+Integrate the \(y\)-dependent expression with respect to \(y\), and the \(x\)-dependent expression with respect to \(x\). Sage may display the logarithm without absolute-value bars; the antiderivative is understood on an interval where its argument has fixed sign.
 
 ```sage
-left_antiderivative = integral(left_integrand, y)
-right_antiderivative = integral(right_integrand, x)
-show_step(r"Integrate each side", left_antiderivative, right_antiderivative)
+left_integrand = 1/(8-y)
+right_integrand = cos(x)
+left_integral = integral(left_integrand, y)
+right_integral = integral(right_integrand, x)
+show_step(r"Integrate the $y$-side", left_integrand, left_integral)
+show_step(r"Integrate the $x$-side", right_integrand, right_integral)
 ```
 
-## Step 3: Rearrange to make \(y\) the subject
+## Step 3: Write the general solution
 
-After integration, include a constant of integration. Absorbing any sign into the arbitrary constant lets us write the general solution using the required constant \(k\).
-
-$$
--\ln\lvert 8-y\rvert=\sin x+C
-\quad\Longrightarrow\quad
-y=8-k e^{-\sin x}
-$$
+After integration, there is one arbitrary constant. Exponentiating and absorbing the sign and constant factors into a new constant \(k\) gives the general solution below.
 
 ```sage
-general_y = 8-k*exp(-right_antiderivative)
-show_step(r"General solution", general_y)
+integrated_relation = left_integral == right_integral + k
+y_general = 8 - k*exp(-right_integral)
+show_step(r"Integrated equation", integrated_relation)
+show_step(r"General solution", y_general)
 ```
 
 ## Step 4: Apply the initial condition
 
-Substitute \(x=0\) into the general solution and set its value equal to \(2\). This determines \(k\), which we then substitute back into the solution.
+Substitute \(x=0\) into the general solution and use \(y(0)=2\) to determine \(k\). Then substitute that value back into the general solution.
 
 ```sage
-initial_equation = general_y.subs(x=0) == 2
-k_value = (8-2)/exp(-right_antiderivative.subs(x=0))
-particular_y = general_y.subs(k=k_value).simplify_full()
-show_step(r"Use the initial condition", initial_equation, k_value, particular_y)
+k_value = (8-2)/exp(-right_integral.subs(x=0))
+y_particular = y_general.subs(k=k_value).simplify_full()
+show_step(r"Value of $k$", k_value)
+show_step(r"Particular solution", y_particular)
 ```
 
-## Check the solution visually
-
-Look for the solution curve passing through the marked initial point. The arrows show the direction and steepness given by the differential equation.
+Before the figure, look for the marked starting point and the curve that passes through it. The curve shows the particular solution, and the marker shows the initial condition.
 
 ```sage
-field_graph = plot_vector_field((1, (8-y)*cos(x)), (x, -2, 2), (y, -10, 10))
-curve_graph = plot(particular_y, (x, -2, 2), color='red', thickness=3)
-start_mark = point((0, 2), color='black', size=40)
-label_mark = text(r"$(0,2)$", (0.3, 2.8), color='black')
-figure = field_graph + curve_graph + start_mark + label_mark
-figure.axes_labels([r"$x$", r"$y$"])
-figure.show()
+curve = plot(y_particular, (x, -pi, pi), color='blue',
+             legend_label=r'$y(x)$')
+marker = point((0, y_particular.subs(x=0)), color='red', size=55,
+               legend_label=r'$(0,2)$')
+g = curve + marker
+g.axes_labels([r"$x$", r"$y(x)$"])
+g.show()
 ```
 
-The red curve follows the direction field and passes through \((0,2)\), as required.
+The curve passes through \((0,2)\), as required by the initial condition.
 
 ## Summary
 
-The six answers, in order, are
+The six answers, in order, are:
 
-$$
-\begin{aligned}
-(1)\;&\frac{1}{8-y},&
-(2)\;&-\ln\lvert 8-y\rvert,\\
-(3)\;&\cos x,&
-(4)\;&\sin x,\\
-(5)\;&8-k e^{-\sin x},&
-(6)\;&8-6e^{-\sin x}.
-\end{aligned}
-$$
+1. \(\displaystyle \frac{1}{8-y}\)
+2. \(\displaystyle -\ln\lvert 8-y\rvert\)
+3. \(\displaystyle \cos(x)\)
+4. \(\displaystyle \sin(x)\)
+5. \(\displaystyle 8-k e^{-\sin(x)}\)
+6. \(\displaystyle 8-6e^{-\sin(x)}\)
 
 ### What you learned
 
-- You can separate the \(x\)- and \(y\)-dependent parts of a differential equation.
+- You can separate the \(y\)-dependent and \(x\)-dependent factors.
 - You can integrate each side with respect to its own variable.
-- You can rearrange the integrated equation to obtain a general solution.
-- You can use an initial condition to find the particular solution.
+- You can absorb integration constants into a single arbitrary constant.
+- You can use an initial condition to select a particular solution.
 
 ### Watch out for
 
-When integrating \(\frac{1}{8-y}\) with respect to \(y\), remember the minus sign: the derivative of \(8-y\) is \(-1\).
+When integrating \(\frac{1}{8-y}\), remember that the inner expression \(8-y\) has derivative \(-1\). That is why the antiderivative has a minus sign.
 
 ```sage
-ANSWERS = [left_integrand, left_antiderivative, right_integrand, right_antiderivative, general_y, particular_y]
-FINAL_ANSWER = particular_y
-show_step(r"Final answers, in order, followed by the particular solution", *ANSWERS, FINAL_ANSWER)
+ANSWERS = [left_integrand, left_integral, right_integrand, right_integral, y_general, y_particular]
+FINAL_ANSWER = y_particular
+show_step(r"Answers in order", *ANSWERS)
+show_step(r"Final particular solution", FINAL_ANSWER)
 ```
 
 baseline: accepted, verifier verified, answers ['-1/(y - 8)', '-log(y - 8)', 'cos(x)', 'sin(x)', '-k*e^(-sin(x)) + 8', '2*(4*e^sin(x) - 3)*e^(-sin(x))'], error None

@@ -1,154 +1,129 @@
-# Classifying Level Surfaces from Their Equations
+# Classifying Level Surfaces with SageMath
 
 ## What you will learn
 
-- You will be able to rewrite a level surface as an equation that makes its shape easier to recognize.
-- You will be able to distinguish radial, quadratic, and linear patterns.
-- You will be able to use SageMath to display and check the key equations.
+- You will be able to turn a level-surface question into equations of the form \(f(x,y,z)=c\).
+- You will be able to recognize common surfaces by their equations.
+- You will be able to use SageMath to check rearrangements and visualize a cross-section.
 
-Recognizing these patterns is useful in multivariable calculus because it connects an algebraic formula to the geometry of its level surfaces.
+Recognizing these equations helps you connect a function of several variables to the shape of its level surfaces.
 
 ## The big idea
 
-On a hiking map, lines join places with the same recorded elevation. A line marked \(200\) meters gathers every spot with that reading. Two spots can be far apart and still share that reading.
+On a hiking map, every spot along one contour has the same height. If two spots both show \(200\) meters, they belong to the same contour.  
+A chosen map height \(c\) corresponds to a fixed output of \(f(x,y,z)\); for example, \(\ln(\sqrt{y^2+z^2})=c\) selects the points with that output.  
+The map story does not tell us which geometric shape each equation makes.
 
-- Same recorded elevation = \(f(x,y,z)=c\).
-- For item \(3\), the same-reading locations satisfy \(e^{-(x^2+y^2+z^2)}=c\).
-
-The map story explains what it means to have the same output; it does not tell us the shape of every surface in the problem.
-
-## The approach
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Set each function equal to one shared output level. | \(f_i(x,y,z)=c\) |
-| 2 | Same map reading? Check whether the equation depends only on distance from the origin, or from an axis. | \(x^2+y^2+z^2\), \(y^2+z^2\) |
-| 3 | Read the quadratic patterns after isolating a variable that appears linearly. | \(z=4y^2-4x^2-c\), \(z=7x^2+y^2-c\) |
-| 4 | Recognize the remaining level sets from their linear or periodic expressions. | \(8x+y+z\), \(x+y-6z\) |
+| 1 | Same contour reading? Set each function equal to a fixed value. | \(f(x,y,z)=c\) |
+| 2 | Rearrange the equations with squared terms and identify the linear expressions. | For example, \(z=7x^2+y^2-c\) |
+| 3 | Check which equations depend only on distance from an axis or a center. | For example, \(x^2+y^2+z^2\) |
+| 4 | Match each equation to a surface type and check the cross-section. | Compare with standard surface equations. |
 
-## Step 1: Write the level equations
-
-A level surface is the set of points where a function has a fixed value \(c\). We start by making that fixed-output equation explicit for each function.
+We will first write the level equations for the functions. The equations with squared terms will reveal their shapes after rearrangement.
 
 ```sage
-from IPython.display import display, Markdown, Math
 var('x y z c')
 def show_step(label, *values):
     display(Markdown(label))
     for value in values:
-        display(Math(value if isinstance(value, str) else latex(value)))
+        if isinstance(value, str):
+            display(Math(r"\text{" + value + r"}"))
+        else:
+            display(Math(latex(value)))
+show_step(r"Symbols ready", x, y, z, c)
 ```
 
+The first and seventh functions involve linear expressions in \(x,y,z\). For the first function, the cosine repeats its values, so its level set consists of parallel planes.
+
 ```sage
-phase = 8*x + y + z
-f1 = cos(phase)
+f1 = cos(8*x + y + z)
+f7 = x + y - 6*z
+show_step(r"Level equations for items 1 and 7", f1 == c, f7 == c)
+```
+
+The next three equations can be rearranged to show whether their squared terms make a saddle, a parabolic cylinder, or an elliptic paraboloid.
+
+```sage
 f2 = 4*y^2 - 4*x^2 - z
-f3 = exp(-(x^2 + y^2 + z^2))
 f4 = 6*x^2 - y
-show_step(r"\text{Level equations, items }1\text{--}4", f1 == c, f2 == c, f3 == c, f4 == c)
-```
-
-```sage
 f5 = 7*x^2 + y^2 - z
-r2 = x^2 + y^2 + z^2
-f6 = sin(sqrt(6*r2))
-plane7 = x + y - 6*z
-f7 = plane7
+show_step(r"Level equations for items 2, 4, and 5", f2 == c, f4 == c, f5 == c)
+```
+
+Rearranging for the variable that appears linearly makes the surface shapes easier to recognize. Opposite signs on the squared terms indicate a saddle shape; one squared term gives a parabolic cylinder, while two positive squared terms give an elliptic paraboloid.
+
+```sage
+eq2 = z == 4*y^2 - 4*x^2 - c
+eq4 = y == 6*x^2 - c
+eq5 = z == 7*x^2 + y^2 - c
+show_step(r"Rearranged quadratic level equations", eq2, eq4, eq5)
+```
+
+For items 3 and 6, the function depends on \(x,y,z\) through the squared distance from the origin. For item 8, it depends on the squared distance from the \(x\)-axis.
+
+```sage
+rho2 = x^2 + y^2 + z^2
+f3 = exp(-rho2)
+f6 = sin(sqrt(6*rho2))
 f8 = log(sqrt(y^2 + z^2))
-show_step(r"\text{Level equations, items }5\text{--}8", f5 == c, f6 == c, f7 == c, f8 == c)
+show_step(r"Level equations for items 3, 6, and 8", f3 == c, f6 == c, f8 == c)
 ```
 
-## Step 2: Check for radial patterns
-
-If a level equation depends only on distance from the origin, its points form spherical shells. If it depends only on distance from an axis, the axis stays free and the shape is a circular cylinder.
-
-For item \(3\), the levels satisfy \(0<c\leq 1\); those levels are spheres centered at the origin. For item \(6\), the sine depends only on the distance from the origin, so a fixed output selects one or more spherical shells. For item \(8\), \(x\) does not appear, while \(y^2+z^2\) is fixed, so the level surfaces are circular cylinders around the \(x\)-axis.
+The exponential equation fixes the distance from the origin. The logarithmic equation fixes the distance from the \(x\)-axis; exponentiating it gives a familiar circular cross-section.
 
 ```sage
-show_step(r"\text{Radial equations}", f3 == c, r2 == -log(c), f6 == c, sqrt(6*r2))
+eq3 = rho2 == -log(c)
+eq8 = y^2 + z^2 == exp(2*c)
+show_step(r"Distance-based forms", eq3, eq8)
 ```
 
-Exponentiating the level equation for item \(8\) gives a fixed value of \(y^2+z^2\). Sage displays that equivalent cylinder equation below.
+Before the figure: look at the cross-section \(x=0\) of item 8 at level \(c=0\). The marked point lies on the level curve.
 
 ```sage
-cylinder_radius_sq = exp(2*c)
-show_step(r"\text{Rewrite item }8", f8 == c, y^2 + z^2 == cylinder_radius_sq)
+curve = implicit_plot(y^2 + z^2 == exp(2*0), (y, -1.5, 1.5), (z, -1.5, 1.5), color="navy", linewidth=2)
+mark = point((0, 1), color="red", size=35)
+tag = text(r"$f=0$", (0.5, 0.85), color="red")
+g = curve + mark + tag
+g.axes_labels([r"$y$", r"$z$"])
+g.show()
 ```
 
-The first figure shows the \(z=0\) cross-section of one level from item \(3\). Look for the circular level set and the marked point; this circle is a cross-section of the sphere labeled in the figure.
+The cross-section is a circle centered at the origin of the \(yz\)-plane. Since \(x\) is unrestricted, that circle extends along the \(x\)-axis to form a circular cylinder.
+
+The final list uses the problem’s answer order. In item 6, the sine is not one-to-one, so a level can correspond to several radii; each resulting surface is still a sphere centered at the origin.
 
 ```sage
-c0 = exp(-1)
-radius_sq = -log(c0)
-show_step(r"\text{Chosen level and squared radius}", c0, radius_sq)
-```
-
-```sage
-cross_section = implicit_plot(x^2 + y^2 - radius_sq, (x, -2, 2), (y, -2, 2), color="navy", linewidth=2)
-marker = point((sqrt(radius_sq), 0), color="red", size=45)
-label = text(r"$\mathrm{sphere}: f=e^{-1}$", (0, 1.45), color="black")
-graph = cross_section + marker + label
-graph.axes_labels([r"$x$", r"$y$"])
-graph.show()
-```
-
-## Step 3: Read the quadratic patterns
-
-For items \(2\), \(4\), and \(5\), isolate the variable that appears linearly. Opposite signs on the two squared terms give a hyperbolic paraboloid; one squared term gives a parabolic cylinder; two positive squared terms give an elliptical paraboloid.
-
-```sage
-z_form2 = f2 + z - c
-y_form4 = f4 + y - c
-z_form5 = f5 + z - c
-show_step(r"\text{Rewrite items }2,4,5", z == z_form2, y == y_form4, z == z_form5)
-```
-
-## Step 4: Recognize the plane families
-
-Item \(7\) has a linear level equation, so each level is a plane, and changing \(c\) shifts the plane without changing its normal direction. Item \(1\) applies cosine to a linear expression; because cosine repeats, its levels are parallel planes (or unions of parallel planes).
-
-```sage
-show_step(r"\text{Linear and periodic patterns}", f1 == c, phase, f7 == c, plane7)
+ANSWERS = ["parallel planes", "hyperbolic paraboloids", "concentric spheres", "parabolic cylinders", "elliptical paraboloids", "concentric spheres", "parallel planes", "concentric circular cylinders"]
+numbered = [str(i + 1) + ". " + answer for i, answer in enumerate(ANSWERS)]
+show_step(r"Answers in blank order", *numbered)
 ```
 
 ## Summary
 
-The level-surface classifications, in order, are:
-
 | Item | Classification |
 |---|---|
-| \(1\) | Parallel planes |
-| \(2\) | Hyperbolic paraboloids |
-| \(3\) | Concentric spheres |
-| \(4\) | Parabolic cylinders |
-| \(5\) | Elliptical paraboloids |
-| \(6\) | Concentric spheres |
-| \(7\) | Parallel planes |
-| \(8\) | Concentric circular cylinders |
+| \(1\) | \(\text{parallel planes}\) |
+| \(2\) | \(\text{hyperbolic paraboloids}\) |
+| \(3\) | \(\text{concentric spheres}\) |
+| \(4\) | \(\text{parabolic cylinders}\) |
+| \(5\) | \(\text{elliptical paraboloids}\) |
+| \(6\) | \(\text{concentric spheres}\) |
+| \(7\) | \(\text{parallel planes}\) |
+| \(8\) | \(\text{concentric circular cylinders}\) |
 
 ### What you learned
 
-- You will be able to start a level-surface classification by setting \(f(x,y,z)=c\).
-- You will be able to recognize spheres and cylinders by checking which squared distances appear.
-- You will be able to classify quadratic level equations by their squared terms.
-- You will be able to recognize planes from linear equations and parallel plane families from periodic functions of linear expressions.
+- You can form a level equation by setting \(f(x,y,z)=c\).
+- You can recognize quadratic surfaces by rearranging their equations.
+- You can spot spheres and cylinders by checking which squared distances appear.
+- You can use a two-dimensional cross-section to visualize a level surface.
 
 ### Watch out for
 
-Do not classify a surface from the function’s name or appearance alone. First set the function equal to \(c\), then check which variables and squared terms actually occur.
+A function such as sine is not one-to-one: a single level can produce multiple surfaces. For item 6, those surfaces are spheres with different radii, not just one sphere.
 
-```sage
-ANSWERS = [
-    r"\text{parallel planes}",
-    r"\text{hyperbolic paraboloids}",
-    r"\text{concentric spheres}",
-    r"\text{parabolic cylinders}",
-    r"\text{elliptical paraboloids}",
-    r"\text{concentric spheres}",
-    r"\text{parallel planes}",
-    r"\text{concentric circular cylinders}"
-]
-show_step(r"\text{Answers in order}", *ANSWERS)
-```
-
-repair: accepted, verifier unverifiable, answers ['\\text{parallel planes}', '\\text{hyperbolic paraboloids}', '\\text{concentric spheres}', '\\text{parabolic cylinders}', '\\text{elliptical paraboloids}', '\\text{concentric spheres}', '\\text{parallel planes}', '\\text{concentric circular cylinders}'], error None
+repair: accepted, verifier unverifiable, answers ['parallel planes', 'hyperbolic paraboloids', 'concentric spheres', 'parabolic cylinders', 'elliptical paraboloids', 'concentric spheres', 'parallel planes', 'concentric circular cylinders'], error None

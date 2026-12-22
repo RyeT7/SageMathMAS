@@ -1,99 +1,98 @@
-# Finding the Area Between Two Curves
+# Finding the Area Between Two Curves with SageMath
 
 ## What you will learn
 
-- You will be able to find where two curves meet by changing variables.
-- You will be able to determine which curve lies above the other.
-- You will be able to use SageMath to calculate the area between the curves.
+- You will be able to find where two curves intersect using SageMath.
+- You will be able to identify which curve is above the other between intersections.
+- You will be able to calculate the enclosed area by integrating the vertical gap.
 
-Finding area between curves is useful whenever you need to measure the space between two boundaries, such as a path and a fence or two plotted quantities.
+This skill is useful whenever a region is bounded by curves and its area is not a simple rectangle or triangle.
 
 ## The big idea
 
-Imagine a painter filling the strip between two winding garden fences. At one spot, the higher fence is $8$ centimeters up and the lower one is $5$ centimeters up, so the strip is $3$ centimeters tall.
+Imagine coloring the strip between two curved edges on a phone screen. At one spot, if the edges are $5$ pixels and $2$ pixels apart vertically, that slice is $3$ pixels tall. Adding those slices across the screen gives the amount colored.
 
-- The strip's height at $x$ = $f(x)-g(x)$ when $f(x)$ is higher.
-- Adding those heights across the enclosed region gives its area.
+- Distance between the curve heights = $f(x)-g(x)$ when $f(x)$ is above $g(x)$.
+- The span across the screen = the interval between the curves’ intersections.
 
-The fence picture explains the gap, but it does not tell us where the curves meet; we find those points separately.
+This picture does not tell us where the curves meet; we must calculate those endpoints.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Find where the curves meet. | Set $\sqrt{x+41}=\frac{x+139}{21}$ and use $t=\sqrt{x+41}$. |
-| 2 | Which fence is higher? Check a point between the meeting points. | Evaluate $f(x)-g(x)$ at an interior point. |
-| 3 | Add the vertical gaps across the enclosed interval. | $\displaystyle\int_{x_0}^{x_1}\left(f(x)-g(x)\right)\,dx$ |
+| 1 | Find the intersection points. | Set $\sqrt{x+41}=\frac{x+139}{21}$ and find the valid $x$-values. |
+| 2 | Left or right of the shop? Identify the upper curve between the intersections. | Compare $f(x)-g(x)$ at a point between the intersections. |
+| 3 | Write the antiderivative of the vertical gap. | Integrate $\sqrt{x+41}-\frac{x+139}{21}$. |
+| 4 | Evaluate at the intersection points. | Find the value of the antiderivative at the upper endpoint minus its value at the lower endpoint. |
 
 ```sage
-var('x t y')
+x, y = var('x y')
 def show_step(label, *values):
     display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-show_step(r"Coordinate symbols", x, t, y)
+    display(Math(r"\begin{aligned}" + r"\\&".join(latex(v) for v in values) + r"\end{aligned}"))
 ```
 
-## Step 1: Find the meeting points
+## Step 1: Find the intersections
 
-Because the first curve contains a square root, set $t=\sqrt{x+41}$. Then $x=t^2-41$, so the intersection equation becomes an equation in $t$. Sage can find the roots of that polynomial.
+Set the curves equal. Squaring gives a polynomial equation; Sage factors it and finds its roots. Since the roots are positive, the right-hand side of the original equation is positive there, so both roots satisfy the original equation.
 
 ```sage
-f = sqrt(x+41)
-g = (x+139)/21
-intersection_t = t == g.subs(x=t^2-41)
-polynomial = (21*intersection_t.lhs() - 21*intersection_t.rhs()).factor()
-root_list = polynomial.roots(t)
-show_step(r"Rewrite the intersection equation using $t=\sqrt{x+41}$", intersection_t, polynomial == 0, root_list)
+intersection_eq = sqrt(x + 41) == (x + 139)/21
+poly = (21^2*(x + 41) - (x + 139)^2).expand()
+crossings = sorted([root for root, multiplicity in poly.roots(x)])
+intersection_points = [(root, sqrt(root + 41)) for root in crossings]
+show_step(r"Set the curves equal, then find the intersection points",
+          intersection_eq, poly == 0, poly.factor(), crossings, intersection_points)
 ```
 
-Convert the nonnegative $t$-values back to $x$-values using $x=t^2-41$. These are the endpoints of the enclosed interval.
+## Step 2: Identify the upper curve
+
+Check the vertical gap at the midpoint of the two intersections. The gap is positive there, so $f(x)$ is above $g(x)$ between the intersections: there are no other intersections inside that interval.
+
+Before the figure, look for the shaded region between the two curves. It shows the enclosed area, with its boundary points marked.
 
 ```sage
-t_values = [entry[0] for entry in root_list]
-x_bounds = [value^2-41 for value in t_values]
-show_step(r"Convert the roots back to $x$-coordinates", t_values, x_bounds)
+gap_expr = sqrt(x + 41) - (x + 139)/21
+sample = (crossings[0] + crossings[1])/2
+sample_gap = gap_expr.subs(x=sample).simplify_full()
+show_step(r"Test the vertical gap between the intersections", sample, sample_gap, sample_gap.n())
 ```
 
-## Step 2: Determine which curve is higher
-
-Check the difference between the curves at a point between the endpoints. A positive difference means $f(x)$ is higher there. Since the curves have no other intersections inside the interval, their order cannot switch within it.
+The figure shows the two curves, the intersection points, and the shaded region whose area we will calculate.
 
 ```sage
-x0, x1 = x_bounds
-sample_x = (x0+x1)/2
-gap = (f-g).simplify_full()
-sample_gap = gap.subs(x=sample_x).simplify_full()
-show_step(r"Check the gap at an interior point", sample_x, sample_gap)
+lo, hi = crossings
+label_y = (sqrt(sample + 41) + (sample + 139)/21)/2
+shade = region_plot((y >= (x + 139)/21) & (y <= sqrt(x + 41)), (x, lo, hi), (y, 6, 15), incol="lightblue", alpha=0.6)
+curve_f = plot(sqrt(x + 41), (x, lo, hi), color="blue", legend_label=r"$f(x)=\sqrt{x+41}$")
+curve_g = plot((x + 139)/21, (x, lo, hi), color="red", legend_label=r"$g(x)=\frac{x+139}{21}$")
+figure = shade + curve_f + curve_g + point(intersection_points, color="black", size=35) + text(r"$A$", (sample, label_y), color="black")
+figure.axes_labels([r"$x$", r"$y$"])
+figure.show()
 ```
 
-The next figure shows both curves and shades the enclosed region. Look for the shaded strip between the graphs and the marked meeting points.
+## Step 3: Find an antiderivative of the gap
+
+Because $f(x)$ is above $g(x)$, subtract the lower curve from the upper curve. We will use an antiderivative of this difference to evaluate the area.
 
 ```sage
-shade = region_plot(lambda u, v: (v >= (u+139)/21) and (v <= sqrt(u+41)), (x, x0, x1), (y, 0, 15), incol='lightblue')
-curves = plot(f, (x, x0, x1), color='blue', legend_label=r"$f(x)=\sqrt{x+41}$") + plot(g, (x, x0, x1), color='red', legend_label=r"$g(x)=\frac{x+139}{21}$")
-picture = shade + curves + point([(x0, f.subs(x=x0)), (x1, f.subs(x=x1))], color='black', size=30) + text(r"$R$", ((x0+x1)/2, 10), fontsize=14)
-picture.axes_labels([r"$x$", r"$y$"])
-picture.show(figsize=8)
+primitive = integral(gap_expr, x)
+show_step(r"Find an antiderivative of the upper-minus-lower gap", gap_expr, primitive)
 ```
 
-The shaded region $R$ lies between $f(x)$ and $g(x)$, with $f(x)$ above $g(x)$ on the interval.
+## Step 4: Evaluate at the intersections
 
-## Step 3: Integrate the vertical gap
-
-Area is found by integrating the higher curve minus the lower curve from the left meeting point to the right meeting point. Sage displays the integral, an antiderivative, and the evaluated area.
+Evaluate the antiderivative at the right intersection and subtract its value at the left intersection. This gives the area of the shaded region.
 
 ```sage
-integrand = (f-g).simplify_full()
-anti = integral(integrand, x)
-area = (anti.subs(x=x1)-anti.subs(x=x0)).simplify_full()
-show_step(r"Integrate the vertical gap and evaluate at the endpoints", integral(integrand, x, x0, x1, hold=True), anti, area)
+area = (primitive.subs(x=hi) - primitive.subs(x=lo)).simplify_full()
+show_step(r"Evaluate at the right endpoint and subtract the left endpoint", area)
 ```
 
 ```sage
-FINAL_ANSWER = area
-ANSWERS = [FINAL_ANSWER]
-show_step(r"Enclosed area", FINAL_ANSWER)
+ANSWERS = [area]
+show_step(r"Area for the answer blank", ANSWERS[0])
 ```
 
 ## Summary
@@ -102,12 +101,125 @@ The enclosed area is $\frac{343}{6}$ square units.
 
 ### What you learned
 
-- You can change variables to simplify an intersection equation involving a square root.
-- You can test an interior point to identify the higher curve.
-- You can find area between curves by integrating their vertical gap.
+- You can find intersections by setting two curves equal and using SageMath to factor and find polynomial roots.
+- You can identify the upper curve by checking the vertical gap between intersections.
+- You can find the area between curves by integrating upper curve minus lower curve.
+- You can evaluate the antiderivative at the intersection points to get the exact area.
 
 ### Watch out for
 
-- Subtract the lower curve from the higher one. Reversing the order makes the integral negative.
+When finding area between curves, subtract the lower curve from the upper curve. Reversing the order gives a negative value instead of the area.
+# Finding the Area Between Two Curves with SageMath
 
-repair: accepted, verifier verified, answers ['343/6'], error None
+## What you will learn
+
+- You will be able to find where two curves intersect using SageMath.
+- You will be able to determine which curve is above the other between intersections.
+- You will be able to calculate the enclosed area by integrating the vertical gap.
+
+This skill is useful whenever a region bounded by curves has an area that is not easy to find by simple geometry.
+
+## The big idea
+
+Imagine coloring the strip between two edges on a phone screen. If the top edge is $5$ pixels high and the bottom edge is $2$ pixels high, the strip is $3$ pixels tall. Adding such vertical strips across the screen gives the area.
+
+- The vertical gap is $f(x)-g(x)$ when $f(x)$ is above $g(x)$.
+- The span of the strip runs between the curves’ intersection points.
+
+This picture does not tell us where the curves meet; we need to calculate those endpoints.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Find the intersection points. | Set $\sqrt{x+41}=\frac{x+139}{21}$ and find the valid $x$-values. |
+| 2 | Which edge is higher? Check which curve is above the other between the intersections. | Compare $f(x)-g(x)$ at a point between the intersections. |
+| 3 | Write an antiderivative of the vertical gap. | Integrate $\sqrt{x+41}-\frac{x+139}{21}$. |
+| 4 | Evaluate at the intersection points. | Subtract the antiderivative’s value at the lower endpoint from its value at the upper endpoint. |
+
+```sage
+x, y = var('x y')
+def show_step(label, *values):
+    display(Markdown(label))
+    display(Math(r"\begin{aligned}" + r"\\&".join(latex(v) for v in values) + r"\end{aligned}"))
+show_step(r"Symbols for the curves", x, y)
+```
+
+## Step 1: Find the intersections
+
+Set the curves equal, then square both sides to obtain a polynomial equation. The roots are positive, so the right-hand side of the original equation is positive at each root; both roots are valid intersections.
+
+```sage
+intersection_eq = sqrt(x + 41) == (x + 139)/21
+poly = (21^2*(x + 41) - (x + 139)^2).expand()
+crossings = sorted([root for root, multiplicity in poly.roots(x)])
+intersection_points = [(root, sqrt(root + 41)) for root in crossings]
+show_step(r"Set the curves equal and find their intersections",
+          intersection_eq, poly == 0, poly.factor(), crossings, intersection_points)
+```
+
+## Step 2: Identify the upper curve
+
+Check the vertical gap halfway between the intersections. Since the gap is positive there and there are no other intersections inside the interval, $f(x)$ is above $g(x)$ throughout the enclosed region.
+
+Before the figure, look for the shaded region between the curves. The marked points show where its boundary curves meet.
+
+```sage
+gap_expr = sqrt(x + 41) - (x + 139)/21
+sample = (crossings[0] + crossings[1])/2
+sample_gap = gap_expr.subs(x=sample).simplify_full()
+show_step(r"Check the vertical gap between the intersections", sample, sample_gap, sample_gap.n())
+```
+
+The figure shows the two curves, their intersection points, and the shaded region whose area we will calculate.
+
+```sage
+lo, hi = crossings
+label_y = (sqrt(sample + 41) + (sample + 139)/21)/2
+shade = region_plot([y >= (x + 139)/21, y <= sqrt(x + 41)], (x, lo, hi), (y, 6, 15), incol="lightblue", alpha=0.6)
+curve_f = plot(sqrt(x + 41), (x, lo, hi), color="blue", legend_label=r"$f(x)=\sqrt{x+41}$")
+curve_g = plot((x + 139)/21, (x, lo, hi), color="red", legend_label=r"$g(x)=\frac{x+139}{21}$")
+figure = shade + curve_f + curve_g + point(intersection_points, color="black", size=35) + text(r"$A$", (sample, label_y), color="black")
+figure.axes_labels([r"$x$", r"$y$"])
+figure.show()
+```
+
+## Step 3: Find an antiderivative of the gap
+
+Since $f(x)$ is above $g(x)$, the area uses the upper curve minus the lower curve. Find an antiderivative of that difference.
+
+```sage
+primitive = integral(gap_expr, x)
+show_step(r"Find an antiderivative of the upper-minus-lower gap", gap_expr, primitive)
+```
+
+## Step 4: Evaluate at the intersections
+
+Evaluate the antiderivative at the right intersection and subtract its value at the left intersection. The result is the area of the shaded region.
+
+```sage
+area = (primitive.subs(x=hi) - primitive.subs(x=lo)).simplify_full()
+show_step(r"Subtract the antiderivative values at the endpoints", area)
+```
+
+```sage
+ANSWERS = [area]
+show_step(r"Area for the answer blank", ANSWERS[0])
+```
+
+## Summary
+
+The enclosed area is $\frac{343}{6}$ square units.
+
+### What you learned
+
+- You can find intersections by setting two curves equal and finding the roots of the resulting polynomial.
+- You can determine which curve is higher by checking the vertical gap between intersections.
+- You can find the area between curves by integrating the upper curve minus the lower curve.
+- You can evaluate the antiderivative at the intersection points to get the exact area.
+
+### Watch out for
+
+Subtract the lower curve from the upper curve. Reversing the order gives a negative value instead of the area.
+
+repair: accepted, verifier unverifiable, answers ['343/6'], error None

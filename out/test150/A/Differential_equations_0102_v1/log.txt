@@ -1,4 +1,4 @@
-Initializing 5-Agent Step-by-Step SageMath Tutorial Pipeline (v4)...
+Initializing SageMath Tutorial Pipeline (v4)...
 
 Stage 1: Modeler — Formalizing mathematical structure...
 ┌───────────────────────────── 🤖 Agent Started ──────────────────────────────┐
@@ -19,6 +19,17 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │  these data? Age=[ANS] years [1]: The New York Times, October 18, 1988.'    │
 │  The problem has 2 answer blank(s), shown as [ANS] and numbered (1) to (2)  │
 │  in the problem statement cell. Every blank must be answered.               │
+│  Include "blank_schema" in the JSON as a list of exactly 2 objects in       │
+│  [ANS] order. Infer only the requested format from the question. Never      │
+│  include solutions. Each object has "type": "scalar" (numeric),             │
+│  "expression" (may contain variables), "equation", "interval", "vector"     │
+│  (ordered components), "choice", "multiple_choice" (select all that         │
+│  apply), or "unordered_list" (any order). Use expression for symbolic       │
+│  combinations of named vectors, vector for coordinates. For both choice     │
+│  types include "choices" with all allowed string labels, e.g. ["T","F"].    │
+│  Use choice for categorical answers. Use optional "quantity" and "units"    │
+│  strings to identify the target. For vector and unordered_list include      │
+│  integer "length" only if known. Use no other fields.                       │
 │                                                                             │
 │  Identify the variables, equations or inequalities, domain constraints,     │
 │  the exact question, and                                                    │
@@ -116,60 +127,71 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │  {                                                                          │
 │    "entities": {                                                            │
 │      "C(t)": "amount of carbon-14 present at time t",                       │
-│      "t": "time in years after the organism dies",                          │
-│      "k": "positive decay constant",                                        │
-│      "C0": "initial amount of carbon-14 at death",                          │
-│      "a": "age of the Shroud in years in 1988"                              │
+│      "t": "time in years since the organism died",                          │
+│      "k": "positive decay constant, measured in years^-1",                  │
+│      "age": "age of the Shroud in years in 1988",                           │
+│      "problem_statement": "The radioactive isotope carbon-14 is present in  │
+│  small quantities in all life forms, and it is constantly replenished       │
+│  until the organism dies, after which it decays to stable carbon-12 at a    │
+│  rate proportional to the amount of carbon-14 present, with a half-life of  │
+│  5583 years. Suppose C(t) is the amount of carbon-14 present at time        │
+│  t.\n(a) Find the value of the constant k in the differential equation      │
+│  C'=-kC. k= [ANS]\n(b) In 1988 three teams of scientists found that the     │
+│  Shroud of Turin, which was reputed to be the burial cloth of Jesus,        │
+│  contained about 91 percent of the amount of carbon-14 contained in         │
+│  freshly made cloth of the same material[1]. How was old the Shroud of      │
+│  Turin in 1988, according to these data? Age=[ANS] years [1]: The New York  │
+│  Times, October 18, 1988."                                                  │
 │    },                                                                       │
 │    "formal_model": [                                                        │
-│      "The radioactive isotope carbon-14 is present in small quantities in   │
-│  all life forms, and it is constantly replenished until the organism dies,  │
-│  after which it decays to stable carbon-12 at a rate proportional to the    │
-│  amount of carbon-14 present, with a half-life of 5583 years. Suppose       │
-│  $C(t)$ is the amount of carbon-14 present at time $t$.",                   │
-│      "(a) Find the value of the constant $k$ in the differential equation   │
-│  $C'=-kC$. $k=$ [ANS]",                                                     │
-│      "(b) In 1988 three teams of scientists found that the Shroud of        │
-│  Turin, which was reputed to be the burial cloth of Jesus, contained about  │
-│  91 percent of the amount of carbon-14 contained in freshly made cloth of   │
-│  the same material[1]. How was old the Shroud of Turin in 1988, according   │
-│  to these data? Age=[ANS] years [1]: The New York Times, October 18,        │
-│  1988.",                                                                    │
-│      "The decay model is C'(t) = -k*C(t), with C(0) = C0. The half-life     │
-│  condition is C(5583) = C0/2, and the Shroud measurement condition is C(a)  │
-│  = (91/100)*C0."                                                            │
+│      "C'(t) = -k*C(t), with k > 0",                                         │
+│      "C(5583)/C(0) = 1/2",                                                  │
+│      "C(age)/C(0) = 0.91",                                                  │
+│      "age >= 0"                                                             │
 │    ],                                                                       │
-│    "implicit_question": "Find the decay constant k and the Shroud's age a   │
-│  in 1988, using the half-life and measured carbon-14 fraction.",            │
+│    "implicit_question": "Find the decay constant k in C'=-kC from the       │
+│  stated half-life, and find the Shroud's age in 1988 from the stated        │
+│  carbon-14 ratio.",                                                         │
 │    "approach_candidates": [                                                 │
-│      "Solve the differential equation to obtain C(t)/C0 = exp(-k*t), then   │
-│  impose the half-life and measured-fraction conditions as equations for k   │
-│  and a.",                                                                   │
-│      "Use the half-life condition to express k logarithmically, then        │
-│  substitute that expression into the measured-fraction condition to         │
-│  specify a.",                                                               │
-│      "Take natural logarithms of both fraction equations and solve the      │
-│  resulting linear equations in k and a."                                    │
+│      "Solve the exponential decay model C(t)=C(0)*exp(-k*t); use the        │
+│  half-life condition to determine k, then use the 0.91 ratio to determine   │
+│  age.",                                                                     │
+│      "Separate variables in C'=-kC, apply the half-life condition, and      │
+│  then solve the resulting ratio equation for age.",                         │
+│      "Use the logarithmic linearization of the decay ratio, first with the  │
+│  half-life data and then with the Shroud's carbon-14 fraction."             │
+│    ],                                                                       │
+│    "blank_schema": [                                                        │
+│      {                                                                      │
+│        "type": "scalar",                                                    │
+│        "quantity": "decay constant k",                                      │
+│        "units": "years^-1"                                                  │
+│      },                                                                     │
+│      {                                                                      │
+│        "type": "scalar",                                                    │
+│        "quantity": "age of the Shroud in 1988",                             │
+│        "units": "years"                                                     │
+│      }                                                                      │
 │    ],                                                                       │
 │    "formal_claim": {                                                        │
 │      "kind": "solution_set",                                                │
 │      "domain": "real",                                                      │
 │      "vars": [                                                              │
 │        "k",                                                                 │
-│        "a"                                                                  │
+│        "age"                                                                │
 │      ],                                                                     │
 │      "assumptions": [                                                       │
 │        "k > 0",                                                             │
-│        "a > 0"                                                              │
+│        "age >= 0"                                                           │
 │      ],                                                                     │
 │      "objects": {                                                           │
 │        "equations": [                                                       │
 │          "exp(-k*5583) == 1/2",                                             │
-│          "exp(-k*a) == 91/100"                                              │
+│          "exp(-k*age) == 0.91"                                              │
 │        ],                                                                   │
 │        "unknowns": [                                                        │
 │          "k",                                                               │
-│          "a"                                                                │
+│          "age"                                                              │
 │        ]                                                                    │
 │      }                                                                      │
 │    }                                                                        │
@@ -177,7 +199,8 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-FormalClaim locked: solution_set (sha256 a7218ad96ab8)
+Specification review: approved — 
+FormalClaim locked: solution_set (sha256 70115d500c39)
 Stage 1 complete — Mathematical specification locked.
 
 Stage 2: Architect — Building step-by-step pedagogical scaffold...
@@ -196,7 +219,7 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: 1294863a-3e43-4fee-b7ca-6962bc245a86                                   │
+│  ID: ca61cac8-61b8-485d-8470-864216cc81b2                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -205,31 +228,32 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Task Started                                                               │
 │  Name: Mathematical specification: {"entities": {"C(t)": "amount of         │
-│  carbon-14 present at time t", "t": "time in years after the organism       │
-│  dies", "k": "positive decay constant", "C0": "initial amount of carbon-14  │
-│  at death", "a": "age of the Shroud in years in 1988"}, "formal_model":     │
-│  ["The radioactive isotope carbon-14 is present in small quantities in all  │
-│  life forms, and it is constantly replenished until the organism dies,      │
-│  after which it decays to stable carbon-12 at a rate proportional to the    │
-│  amount of carbon-14 present, with a half-life of 5583 years. Suppose       │
-│  $C(t)$ is the amount of carbon-14 present at time $t$.", "(a) Find the     │
-│  value of the constant $k$ in the differential equation $C'=-kC$. $k=$      │
-│  [ANS]", "(b) In 1988 three teams of scientists found that the Shroud of    │
-│  Turin, which was reputed to be the burial cloth of Jesus, contained about  │
-│  91 percent of the amount of carbon-14 contained in freshly made cloth of   │
-│  the same material[1]. How was old the Shroud of Turin in 1988, according   │
-│  to these data? Age=[ANS] years [1]: The New York Times, October 18,        │
-│  1988.", "The decay model is C'(t) = -k*C(t), with C(0) = C0. The           │
-│  half-life condition is C(5583) = C0/2, and the Shroud measurement          │
-│  condition is C(a) = (91/100)*C0."], "implicit_question": "Find the decay   │
-│  constant k and the Shroud's age a in 1988, using the half-life and         │
-│  measured carbon-14 fraction.", "approach_candidates": ["Solve the          │
-│  differential equation to obtain C(t)/C0 = exp(-k*t), then impose the       │
-│  half-life and measured-fraction conditions as equations for k and a.",     │
-│  "Use the half-life condition to express k logarithmically, then            │
-│  substitute that expression into the measured-fraction condition to         │
-│  specify a.", "Take natural logarithms of both fraction equations and       │
-│  solve the resulting linear equations in k and a."]}                        │
+│  carbon-14 present at time t", "t": "time in years since the organism       │
+│  died", "k": "positive decay constant, measured in years^-1", "age": "age   │
+│  of the Shroud in years in 1988", "problem_statement": "The radioactive     │
+│  isotope carbon-14 is present in small quantities in all life forms, and    │
+│  it is constantly replenished until the organism dies, after which it       │
+│  decays to stable carbon-12 at a rate proportional to the amount of         │
+│  carbon-14 present, with a half-life of 5583 years. Suppose C(t) is the     │
+│  amount of carbon-14 present at time t.\n(a) Find the value of the          │
+│  constant k in the differential equation C'=-kC. k= [ANS]\n(b) In 1988      │
+│  three teams of scientists found that the Shroud of Turin, which was        │
+│  reputed to be the burial cloth of Jesus, contained about 91 percent of     │
+│  the amount of carbon-14 contained in freshly made cloth of the same        │
+│  material[1]. How was old the Shroud of Turin in 1988, according to these   │
+│  data? Age=[ANS] years [1]: The New York Times, October 18, 1988."},        │
+│  "formal_model": ["C'(t) = -k*C(t), with k > 0", "C(5583)/C(0) = 1/2",      │
+│  "C(age)/C(0) = 0.91", "age >= 0"], "implicit_question": "Find the decay    │
+│  constant k in C'=-kC from the stated half-life, and find the Shroud's age  │
+│  in 1988 from the stated carbon-14 ratio.", "approach_candidates": ["Solve  │
+│  the exponential decay model C(t)=C(0)*exp(-k*t); use the half-life         │
+│  condition to determine k, then use the 0.91 ratio to determine age.",      │
+│  "Separate variables in C'=-kC, apply the half-life condition, and then     │
+│  solve the resulting ratio equation for age.", "Use the logarithmic         │
+│  linearization of the decay ratio, first with the half-life data and then   │
+│  with the Shroud's carbon-14 fraction."], "blank_schema": [{"type":         │
+│  "scalar", "quantity": "decay constant k", "units": "years^-1"}, {"type":   │
+│  "scalar", "quantity": "age of the Shroud in 1988", "units": "years"}]}     │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'The radioactive isotope carbon-14 is present in small            │
@@ -300,7 +324,7 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │    "steps_outline": [{"step_id": 1, "step_title": "Split into two cases",   │
 │  "math_operation": "A >= 0 and A < 0"}]                                     │
 │  }                                                                          │
-│  ID: 2f68ca77-7f12-4270-9f2c-e803754948a5                                   │
+│  ID: 9303f2a5-5c07-4bc2-91fb-ab94e3fdef3e                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -310,31 +334,32 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │  Agent: Pedagogical Architect                                               │
 │                                                                             │
 │  Task: Mathematical specification: {"entities": {"C(t)": "amount of         │
-│  carbon-14 present at time t", "t": "time in years after the organism       │
-│  dies", "k": "positive decay constant", "C0": "initial amount of carbon-14  │
-│  at death", "a": "age of the Shroud in years in 1988"}, "formal_model":     │
-│  ["The radioactive isotope carbon-14 is present in small quantities in all  │
-│  life forms, and it is constantly replenished until the organism dies,      │
-│  after which it decays to stable carbon-12 at a rate proportional to the    │
-│  amount of carbon-14 present, with a half-life of 5583 years. Suppose       │
-│  $C(t)$ is the amount of carbon-14 present at time $t$.", "(a) Find the     │
-│  value of the constant $k$ in the differential equation $C'=-kC$. $k=$      │
-│  [ANS]", "(b) In 1988 three teams of scientists found that the Shroud of    │
-│  Turin, which was reputed to be the burial cloth of Jesus, contained about  │
-│  91 percent of the amount of carbon-14 contained in freshly made cloth of   │
-│  the same material[1]. How was old the Shroud of Turin in 1988, according   │
-│  to these data? Age=[ANS] years [1]: The New York Times, October 18,        │
-│  1988.", "The decay model is C'(t) = -k*C(t), with C(0) = C0. The           │
-│  half-life condition is C(5583) = C0/2, and the Shroud measurement          │
-│  condition is C(a) = (91/100)*C0."], "implicit_question": "Find the decay   │
-│  constant k and the Shroud's age a in 1988, using the half-life and         │
-│  measured carbon-14 fraction.", "approach_candidates": ["Solve the          │
-│  differential equation to obtain C(t)/C0 = exp(-k*t), then impose the       │
-│  half-life and measured-fraction conditions as equations for k and a.",     │
-│  "Use the half-life condition to express k logarithmically, then            │
-│  substitute that expression into the measured-fraction condition to         │
-│  specify a.", "Take natural logarithms of both fraction equations and       │
-│  solve the resulting linear equations in k and a."]}                        │
+│  carbon-14 present at time t", "t": "time in years since the organism       │
+│  died", "k": "positive decay constant, measured in years^-1", "age": "age   │
+│  of the Shroud in years in 1988", "problem_statement": "The radioactive     │
+│  isotope carbon-14 is present in small quantities in all life forms, and    │
+│  it is constantly replenished until the organism dies, after which it       │
+│  decays to stable carbon-12 at a rate proportional to the amount of         │
+│  carbon-14 present, with a half-life of 5583 years. Suppose C(t) is the     │
+│  amount of carbon-14 present at time t.\n(a) Find the value of the          │
+│  constant k in the differential equation C'=-kC. k= [ANS]\n(b) In 1988      │
+│  three teams of scientists found that the Shroud of Turin, which was        │
+│  reputed to be the burial cloth of Jesus, contained about 91 percent of     │
+│  the amount of carbon-14 contained in freshly made cloth of the same        │
+│  material[1]. How was old the Shroud of Turin in 1988, according to these   │
+│  data? Age=[ANS] years [1]: The New York Times, October 18, 1988."},        │
+│  "formal_model": ["C'(t) = -k*C(t), with k > 0", "C(5583)/C(0) = 1/2",      │
+│  "C(age)/C(0) = 0.91", "age >= 0"], "implicit_question": "Find the decay    │
+│  constant k in C'=-kC from the stated half-life, and find the Shroud's age  │
+│  in 1988 from the stated carbon-14 ratio.", "approach_candidates": ["Solve  │
+│  the exponential decay model C(t)=C(0)*exp(-k*t); use the half-life         │
+│  condition to determine k, then use the 0.91 ratio to determine age.",      │
+│  "Separate variables in C'=-kC, apply the half-life condition, and then     │
+│  solve the resulting ratio equation for age.", "Use the logarithmic         │
+│  linearization of the decay ratio, first with the half-life data and then   │
+│  with the Shroud's carbon-14 fraction."], "blank_schema": [{"type":         │
+│  "scalar", "quantity": "decay constant k", "units": "years^-1"}, {"type":   │
+│  "scalar", "quantity": "age of the Shroud in 1988", "units": "years"}]}     │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'The radioactive isotope carbon-14 is present in small            │
@@ -415,98 +440,101 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Final Answer:                                                              │
 │  {                                                                          │
-│    "lesson_title": "Using carbon-14 decay to estimate an age",              │
+│    "lesson_title": "Using half-life to estimate a carbon-14 age",           │
 │    "learning_objectives": [                                                 │
-│      "You will be able to solve a proportional-decay differential           │
-│  equation.",                                                                │
-│      "You will be able to use a half-life to find the decay constant.",     │
-│      "You will be able to use a remaining fraction to estimate an object's  │
-│  age."                                                                      │
+│      "You will be able to connect a half-life to the decay constant in an   │
+│  exponential model.",                                                       │
+│      "You will be able to use a measured fraction of carbon-14 to estimate  │
+│  elapsed time.",                                                            │
+│      "You will be able to check a decay calculation by substituting the     │
+│  result back into the model."                                               │
 │    ],                                                                       │
-│    "why_it_matters": "A decay model lets us turn a measured amount of a     │
-│  radioactive isotope into an estimate of how long ago an organism died.",   │
+│    "why_it_matters": "Exponential decay lets scientists estimate how long   │
+│  ago an organism died from the amount of a radioactive isotope that         │
+│  remains.",                                                                 │
 │    "intuition": {                                                           │
-│      "scene": "Maya is at home; her phone battery goes from 100% to 50%     │
-│  after 5 hours.",                                                           │
-│      "analogy": "Maya sees the battery lose a fraction of what remains,     │
-│  rather than the same fixed amount every hour. A decay model works          │
-│  similarly: the amount remaining keeps shrinking in proportion to its       │
-│  current amount.",                                                          │
-│      "mapping": "Phone battery fraction remaining = carbon-14 fraction      │
-│  $C(t)/C_0$; hours = years after death $t$; the proportional decay rate =   │
-│  $k$.",                                                                     │
-│      "limits": "The phone is just an everyday analogy. Here we use the      │
-│  stated carbon-14 half-life of 5583 years and the continuous model          │
-│  $C'=-kC$."                                                                 │
+│      "scene": "Maya is in her dorm room watching a phone battery; after 5   │
+│  hours, half its charge remains.",                                          │
+│      "analogy": "A phone battery does not lose the same amount of charge    │
+│  each hour. Its loss depends on how much charge is left. After one          │
+│  half-life, half remains.",                                                 │
+│      "mapping": "Battery charge = carbon-14 amount C(t); time passing = t;  │
+│  the battery's proportional loss = the decay rule C' = -kC; the 5-hour      │
+│  half-life in the scene = carbon-14's 5,583-year half-life.",               │
+│      "limits": "The battery helps show the pattern of proportional loss,    │
+│  but its timescale is not carbon-14's: carbon-14 takes 5,583 years to       │
+│  halve."                                                                    │
 │    },                                                                       │
 │    "visualization": {                                                       │
-│      "what": "A 2D graph of the decreasing curve $C(t)/C_0=e^{-kt}$, with   │
-│  time $t$ (years) on the horizontal axis and the remaining fraction on the  │
-│  vertical axis. The curve crosses 0.91 near 760 years and 0.50 at 5583      │
-│  years.",                                                                   │
-│      "figure": "Remaining fraction C(t)/C₀\n1.00 |●\\\n0.91 |---●  \\       │
-│  \n0.50 |---------\\----------------●\n0.00                                 │
-│  +------------------------------> t (years)\n         about 760             │
-│  5583",                                                                     │
-│      "notice": "The curve decreases over time. The 0.50 crossing fixes the  │
-│  decay constant using the half-life; the earlier 0.91 crossing gives the    │
-│  Shroud's age."                                                             │
+│      "what": "A 2D plot of the normalized amount C(t)/C(0) against time in  │
+│  years. Plot the curve y = exp(-kt), and mark (0, 1), the Shroud point      │
+│  (about 760, 0.91), and the half-life point (5583, 0.5). The code plots     │
+│  successive model states every 500 years as well as the two measured        │
+│  points.",                                                                  │
+│      "notice": "The curve drops quickly at first and then more gradually.   │
+│  The 0.91 point comes well before the 0.5 point, so the Shroud's estimated  │
+│  age is less than one half-life.",                                          │
+│      "figure_code": "import math\nimport numpy as np\nimport                │
+│  matplotlib.pyplot as plt\n\nhalf_life = 5583\nk = math.log(2) /            │
+│  half_life\nage = math.log(1 / 0.91) / k\n\ntimes = np.arange(0, 6001,      │
+│  500)  # successive states, every 500 years\nfractions = np.exp(-k *        │
+│  times)\ncurve_t = np.linspace(0, 6000, 400)\n\nplt.plot(curve_t,           │
+│  np.exp(-k * curve_t), label='C(t)/C(0) = exp(-kt)')\nplt.plot(times,       │
+│  fractions, 'o', label='Successive states (500-year                         │
+│  steps)')\nplt.scatter([age, half_life], [0.91, 0.5], color='red',          │
+│  zorder=3, label='Given fractions')\nplt.xlabel('Time since death           │
+│  (years)')\nplt.ylabel('Fraction of carbon-14 remaining')\nplt.ylim(0,      │
+│  1.05)\nplt.grid(True)\nplt.legend()\nplt.show()"                           │
 │    },                                                                       │
-│    "primary_approach": "Solve the differential equation to obtain the       │
-│  remaining fraction, then use the half-life and measured fraction.",        │
+│    "primary_approach": "Solve the exponential decay model, use the          │
+│  half-life to determine k, then use the Shroud's carbon-14 fraction to      │
+│  determine its age.",                                                       │
 │    "steps_outline": [                                                       │
 │      {                                                                      │
 │        "step_id": 1,                                                        │
-│        "step_title": "Solve the proportional-decay equation",               │
-│        "markdown_cell": "Separate variables in $C'=-kC$ and integrate.      │
-│  Using $C(0)=C_0$ gives $C(t)=C_0e^{-kt}$, so the fraction remaining is     │
-│  $C(t)/C_0=e^{-kt}$.",                                                      │
-│        "code_cell": "# Separation and integration:\n# dC/C = -k dt\n#       │
-│  ln(C/C0) = -kt\n# Therefore C/C0 = exp(-k*t)"                              │
+│        "step_title": "Write the exponential decay model",                   │
+│        "markdown_cell": "Separate variables in C' = -kC: dC/C = -k dt.      │
+│  Integrating gives ln(C) = -kt + constant, so C(t) = C(0)e^(-kt). Dividing  │
+│  by C(0) gives the useful ratio C(t)/C(0) = e^(-kt).",                      │
+│        "code_cell": "import sympy as sp\n\nt, k, C0 = sp.symbols('t k C0',  │
+│  positive=True)\nC = C0 * sp.exp(-k * t)\nsp.simplify(sp.diff(C, t) + k *   │
+│  C)  # 0 confirms C' = -kC"                                                 │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 2,                                                        │
-│        "step_title": "Use the half-life to find $k$",                       │
-│        "markdown_cell": "At 5583 years, half the original carbon-14         │
-│  remains: $e^{-5583k}=1/2$. Taking natural logarithms gives $k=\\frac{\\ln  │
-│  2}{5583}\\approx 0.000124153\\;\\text{year}^{-1}$. Thus blank (1) is       │
-│  $\\boxed{1.24153\\times10^{-4}\\;\\text{year}^{-1}}$.",                    │
-│        "code_cell": "import math\nk = math.log(2) / 5583\nprint(k)  #       │
-│  0.000124153..."                                                            │
+│        "step_title": "Use the half-life to find k",                         │
+│        "markdown_cell": "At 5,583 years, half the original carbon-14        │
+│  remains, so e^(-5583k) = 1/2. Taking natural logs gives -5583k = ln(1/2),  │
+│  hence k = ln(2)/5583 ≈ 0.000124153 years^-1. Answer (1): k ≈ 0.000124153   │
+│  years^-1.",                                                                │
+│        "code_cell": "import math\n\nk = math.log(2) / 5583\nk"              │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 3,                                                        │
-│        "step_title": "Use the measured fraction to find the age",           │
-│        "markdown_cell": "The Shroud has 91% of the carbon-14 in fresh       │
-│  cloth, so $e^{-ka}=0.91$. Taking logarithms and substituting the value of  │
-│  $k$ gives $a=-\\frac{\\ln(0.91)}{k}=\\frac{5583\\ln(100/91)}{\\ln          │
-│  2}\\approx 759.6$ years. Thus blank (2) is $\\boxed{760\\text{ years       │
-│  (approximately)}}$.",                                                      │
-│        "code_cell": "a = -math.log(0.91) / k\nprint(a)  # about 759.6       │
-│  years"                                                                     │
-│      },                                                                     │
-│      {                                                                      │
-│        "step_id": 4,                                                        │
-│        "step_title": "Check both conditions",                               │
-│        "markdown_cell": "Substituting the calculated values back into the   │
-│  model gives $e^{-k(5583)}=0.5$ and $e^{-ka}\\approx0.91$. Both match the   │
-│  half-life and measured fraction, so the results are consistent.",          │
-│        "code_cell": "print(math.exp(-k * 5583))  # 0.5\nprint(math.exp(-k   │
-│  * a))     # 0.91"                                                          │
+│        "step_title": "Use the Shroud's fraction and check the result",      │
+│        "markdown_cell": "The Shroud had 91% of the carbon-14 in fresh       │
+│  cloth, so e^(-k·age) = 0.91. Taking logs gives age = -ln(0.91)/k =         │
+│  ln(1/0.91)/k ≈ 759.6 years. Answer (2): about 760 years old in 1988.       │
+│  Check: substituting this age gives a remaining fraction of about 0.91,     │
+│  and at 5,583 years the model gives 0.50.",                                 │
+│        "code_cell": "age = math.log(1 / 0.91) / k\nshroud_fraction_check =  │
+│  math.exp(-k * age)\nhalf_life_check = math.exp(-k * 5583)\nprint(f'Age:    │
+│  {age:.1f} years (about {round(age)} years)')\nprint(f'Fraction at          │
+│  estimated age: {shroud_fraction_check:.2f}')\nprint(f'Fraction at 5,583    │
+│  years: {half_life_check:.2f}')"                                            │
 │      }                                                                      │
 │    ],                                                                       │
 │    "summary_points": [                                                      │
-│      "Proportional decay leads to the exponential model                     │
-│  $C(t)/C_0=e^{-kt}$.",                                                      │
-│      "The half-life determines $k$ through $e^{-kT}=1/2$.",                 │
-│      "A measured remaining fraction determines age by taking natural        │
-│  logarithms.",                                                              │
-│      "The Shroud's estimated age from these data is about 760 years in      │
-│  1988."                                                                     │
+│      "A constant proportional decay rate leads to the exponential model     │
+│  C(t) = C(0)e^(-kt).",                                                      │
+│      "A half-life H gives k = ln(2)/H.",                                    │
+│      "A remaining fraction r gives elapsed time t = -ln(r)/k.",             │
+│      "Check an age by putting it back into e^(-kt) and confirming it        │
+│  reproduces the measured fraction."                                         │
 │    ],                                                                       │
-│    "common_mistake": "Forgetting the negative sign when taking logarithms   │
-│  of the remaining fraction; since the fraction is below 1, $\\ln(0.91)<0$,  │
-│  and the age $a=-\\ln(0.91)/k$ must be positive."                           │
+│    "common_mistake": "Forgetting the minus sign when taking the logarithm   │
+│  of a remaining fraction below 1; that can incorrectly produce a negative   │
+│  age."                                                                      │
 │  }                                                                          │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -515,31 +543,32 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Task Completed                                                             │
 │  Name: Mathematical specification: {"entities": {"C(t)": "amount of         │
-│  carbon-14 present at time t", "t": "time in years after the organism       │
-│  dies", "k": "positive decay constant", "C0": "initial amount of carbon-14  │
-│  at death", "a": "age of the Shroud in years in 1988"}, "formal_model":     │
-│  ["The radioactive isotope carbon-14 is present in small quantities in all  │
-│  life forms, and it is constantly replenished until the organism dies,      │
-│  after which it decays to stable carbon-12 at a rate proportional to the    │
-│  amount of carbon-14 present, with a half-life of 5583 years. Suppose       │
-│  $C(t)$ is the amount of carbon-14 present at time $t$.", "(a) Find the     │
-│  value of the constant $k$ in the differential equation $C'=-kC$. $k=$      │
-│  [ANS]", "(b) In 1988 three teams of scientists found that the Shroud of    │
-│  Turin, which was reputed to be the burial cloth of Jesus, contained about  │
-│  91 percent of the amount of carbon-14 contained in freshly made cloth of   │
-│  the same material[1]. How was old the Shroud of Turin in 1988, according   │
-│  to these data? Age=[ANS] years [1]: The New York Times, October 18,        │
-│  1988.", "The decay model is C'(t) = -k*C(t), with C(0) = C0. The           │
-│  half-life condition is C(5583) = C0/2, and the Shroud measurement          │
-│  condition is C(a) = (91/100)*C0."], "implicit_question": "Find the decay   │
-│  constant k and the Shroud's age a in 1988, using the half-life and         │
-│  measured carbon-14 fraction.", "approach_candidates": ["Solve the          │
-│  differential equation to obtain C(t)/C0 = exp(-k*t), then impose the       │
-│  half-life and measured-fraction conditions as equations for k and a.",     │
-│  "Use the half-life condition to express k logarithmically, then            │
-│  substitute that expression into the measured-fraction condition to         │
-│  specify a.", "Take natural logarithms of both fraction equations and       │
-│  solve the resulting linear equations in k and a."]}                        │
+│  carbon-14 present at time t", "t": "time in years since the organism       │
+│  died", "k": "positive decay constant, measured in years^-1", "age": "age   │
+│  of the Shroud in years in 1988", "problem_statement": "The radioactive     │
+│  isotope carbon-14 is present in small quantities in all life forms, and    │
+│  it is constantly replenished until the organism dies, after which it       │
+│  decays to stable carbon-12 at a rate proportional to the amount of         │
+│  carbon-14 present, with a half-life of 5583 years. Suppose C(t) is the     │
+│  amount of carbon-14 present at time t.\n(a) Find the value of the          │
+│  constant k in the differential equation C'=-kC. k= [ANS]\n(b) In 1988      │
+│  three teams of scientists found that the Shroud of Turin, which was        │
+│  reputed to be the burial cloth of Jesus, contained about 91 percent of     │
+│  the amount of carbon-14 contained in freshly made cloth of the same        │
+│  material[1]. How was old the Shroud of Turin in 1988, according to these   │
+│  data? Age=[ANS] years [1]: The New York Times, October 18, 1988."},        │
+│  "formal_model": ["C'(t) = -k*C(t), with k > 0", "C(5583)/C(0) = 1/2",      │
+│  "C(age)/C(0) = 0.91", "age >= 0"], "implicit_question": "Find the decay    │
+│  constant k in C'=-kC from the stated half-life, and find the Shroud's age  │
+│  in 1988 from the stated carbon-14 ratio.", "approach_candidates": ["Solve  │
+│  the exponential decay model C(t)=C(0)*exp(-k*t); use the half-life         │
+│  condition to determine k, then use the 0.91 ratio to determine age.",      │
+│  "Separate variables in C'=-kC, apply the half-life condition, and then     │
+│  solve the resulting ratio equation for age.", "Use the logarithmic         │
+│  linearization of the decay ratio, first with the half-life data and then   │
+│  with the Shroud's carbon-14 fraction."], "blank_schema": [{"type":         │
+│  "scalar", "quantity": "decay constant k", "units": "years^-1"}, {"type":   │
+│  "scalar", "quantity": "age of the Shroud in 1988", "units": "years"}]}     │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'The radioactive isotope carbon-14 is present in small            │
@@ -623,100 +652,103 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Completed                                                   │
 │  Name: crew                                                                 │
-│  ID: 1294863a-3e43-4fee-b7ca-6962bc245a86                                   │
+│  ID: ca61cac8-61b8-485d-8470-864216cc81b2                                   │
 │  Final Output: {                                                            │
-│    "lesson_title": "Using carbon-14 decay to estimate an age",              │
+│    "lesson_title": "Using half-life to estimate a carbon-14 age",           │
 │    "learning_objectives": [                                                 │
-│      "You will be able to solve a proportional-decay differential           │
-│  equation.",                                                                │
-│      "You will be able to use a half-life to find the decay constant.",     │
-│      "You will be able to use a remaining fraction to estimate an object's  │
-│  age."                                                                      │
+│      "You will be able to connect a half-life to the decay constant in an   │
+│  exponential model.",                                                       │
+│      "You will be able to use a measured fraction of carbon-14 to estimate  │
+│  elapsed time.",                                                            │
+│      "You will be able to check a decay calculation by substituting the     │
+│  result back into the model."                                               │
 │    ],                                                                       │
-│    "why_it_matters": "A decay model lets us turn a measured amount of a     │
-│  radioactive isotope into an estimate of how long ago an organism died.",   │
+│    "why_it_matters": "Exponential decay lets scientists estimate how long   │
+│  ago an organism died from the amount of a radioactive isotope that         │
+│  remains.",                                                                 │
 │    "intuition": {                                                           │
-│      "scene": "Maya is at home; her phone battery goes from 100% to 50%     │
-│  after 5 hours.",                                                           │
-│      "analogy": "Maya sees the battery lose a fraction of what remains,     │
-│  rather than the same fixed amount every hour. A decay model works          │
-│  similarly: the amount remaining keeps shrinking in proportion to its       │
-│  current amount.",                                                          │
-│      "mapping": "Phone battery fraction remaining = carbon-14 fraction      │
-│  $C(t)/C_0$; hours = years after death $t$; the proportional decay rate =   │
-│  $k$.",                                                                     │
-│      "limits": "The phone is just an everyday analogy. Here we use the      │
-│  stated carbon-14 half-life of 5583 years and the continuous model          │
-│  $C'=-kC$."                                                                 │
+│      "scene": "Maya is in her dorm room watching a phone battery; after 5   │
+│  hours, half its charge remains.",                                          │
+│      "analogy": "A phone battery does not lose the same amount of charge    │
+│  each hour. Its loss depends on how much charge is left. After one          │
+│  half-life, half remains.",                                                 │
+│      "mapping": "Battery charge = carbon-14 amount C(t); time passing = t;  │
+│  the battery's proportional loss = the decay rule C' = -kC; the 5-hour      │
+│  half-life in the scene = carbon-14's 5,583-year half-life.",               │
+│      "limits": "The battery helps show the pattern of proportional loss,    │
+│  but its timescale is not carbon-14's: carbon-14 takes 5,583 years to       │
+│  halve."                                                                    │
 │    },                                                                       │
 │    "visualization": {                                                       │
-│      "what": "A 2D graph of the decreasing curve $C(t)/C_0=e^{-kt}$, with   │
-│  time $t$ (years) on the horizontal axis and the remaining fraction on the  │
-│  vertical axis. The curve crosses 0.91 near 760 years and 0.50 at 5583      │
-│  years.",                                                                   │
-│      "figure": "Remaining fraction C(t)/C₀\n1.00 |●\\\n0.91 |---●  \\       │
-│  \n0.50 |---------\\----------------●\n0.00                                 │
-│  +------------------------------> t (years)\n         about 760             │
-│  5583",                                                                     │
-│      "notice": "The curve decreases over time. The 0.50 crossing fixes the  │
-│  decay constant using the half-life; the earlier 0.91 crossing gives the    │
-│  Shroud's age."                                                             │
+│      "what": "A 2D plot of the normalized amount C(t)/C(0) against time in  │
+│  years. Plot the curve y = exp(-kt), and mark (0, 1), the Shroud point      │
+│  (about 760, 0.91), and the half-life point (5583, 0.5). The code plots     │
+│  successive model states every 500 years as well as the two measured        │
+│  points.",                                                                  │
+│      "notice": "The curve drops quickly at first and then more gradually.   │
+│  The 0.91 point comes well before the 0.5 point, so the Shroud's estimated  │
+│  age is less than one half-life.",                                          │
+│      "figure_code": "import math\nimport numpy as np\nimport                │
+│  matplotlib.pyplot as plt\n\nhalf_life = 5583\nk = math.log(2) /            │
+│  half_life\nage = math.log(1 / 0.91) / k\n\ntimes = np.arange(0, 6001,      │
+│  500)  # successive states, every 500 years\nfractions = np.exp(-k *        │
+│  times)\ncurve_t = np.linspace(0, 6000, 400)\n\nplt.plot(curve_t,           │
+│  np.exp(-k * curve_t), label='C(t)/C(0) = exp(-kt)')\nplt.plot(times,       │
+│  fractions, 'o', label='Successive states (500-year                         │
+│  steps)')\nplt.scatter([age, half_life], [0.91, 0.5], color='red',          │
+│  zorder=3, label='Given fractions')\nplt.xlabel('Time since death           │
+│  (years)')\nplt.ylabel('Fraction of carbon-14 remaining')\nplt.ylim(0,      │
+│  1.05)\nplt.grid(True)\nplt.legend()\nplt.show()"                           │
 │    },                                                                       │
-│    "primary_approach": "Solve the differential equation to obtain the       │
-│  remaining fraction, then use the half-life and measured fraction.",        │
+│    "primary_approach": "Solve the exponential decay model, use the          │
+│  half-life to determine k, then use the Shroud's carbon-14 fraction to      │
+│  determine its age.",                                                       │
 │    "steps_outline": [                                                       │
 │      {                                                                      │
 │        "step_id": 1,                                                        │
-│        "step_title": "Solve the proportional-decay equation",               │
-│        "markdown_cell": "Separate variables in $C'=-kC$ and integrate.      │
-│  Using $C(0)=C_0$ gives $C(t)=C_0e^{-kt}$, so the fraction remaining is     │
-│  $C(t)/C_0=e^{-kt}$.",                                                      │
-│        "code_cell": "# Separation and integration:\n# dC/C = -k dt\n#       │
-│  ln(C/C0) = -kt\n# Therefore C/C0 = exp(-k*t)"                              │
+│        "step_title": "Write the exponential decay model",                   │
+│        "markdown_cell": "Separate variables in C' = -kC: dC/C = -k dt.      │
+│  Integrating gives ln(C) = -kt + constant, so C(t) = C(0)e^(-kt). Dividing  │
+│  by C(0) gives the useful ratio C(t)/C(0) = e^(-kt).",                      │
+│        "code_cell": "import sympy as sp\n\nt, k, C0 = sp.symbols('t k C0',  │
+│  positive=True)\nC = C0 * sp.exp(-k * t)\nsp.simplify(sp.diff(C, t) + k *   │
+│  C)  # 0 confirms C' = -kC"                                                 │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 2,                                                        │
-│        "step_title": "Use the half-life to find $k$",                       │
-│        "markdown_cell": "At 5583 years, half the original carbon-14         │
-│  remains: $e^{-5583k}=1/2$. Taking natural logarithms gives $k=\\frac{\\ln  │
-│  2}{5583}\\approx 0.000124153\\;\\text{year}^{-1}$. Thus blank (1) is       │
-│  $\\boxed{1.24153\\times10^{-4}\\;\\text{year}^{-1}}$.",                    │
-│        "code_cell": "import math\nk = math.log(2) / 5583\nprint(k)  #       │
-│  0.000124153..."                                                            │
+│        "step_title": "Use the half-life to find k",                         │
+│        "markdown_cell": "At 5,583 years, half the original carbon-14        │
+│  remains, so e^(-5583k) = 1/2. Taking natural logs gives -5583k = ln(1/2),  │
+│  hence k = ln(2)/5583 ≈ 0.000124153 years^-1. Answer (1): k ≈ 0.000124153   │
+│  years^-1.",                                                                │
+│        "code_cell": "import math\n\nk = math.log(2) / 5583\nk"              │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 3,                                                        │
-│        "step_title": "Use the measured fraction to find the age",           │
-│        "markdown_cell": "The Shroud has 91% of the carbon-14 in fresh       │
-│  cloth, so $e^{-ka}=0.91$. Taking logarithms and substituting the value of  │
-│  $k$ gives $a=-\\frac{\\ln(0.91)}{k}=\\frac{5583\\ln(100/91)}{\\ln          │
-│  2}\\approx 759.6$ years. Thus blank (2) is $\\boxed{760\\text{ years       │
-│  (approximately)}}$.",                                                      │
-│        "code_cell": "a = -math.log(0.91) / k\nprint(a)  # about 759.6       │
-│  years"                                                                     │
-│      },                                                                     │
-│      {                                                                      │
-│        "step_id": 4,                                                        │
-│        "step_title": "Check both conditions",                               │
-│        "markdown_cell": "Substituting the calculated values back into the   │
-│  model gives $e^{-k(5583)}=0.5$ and $e^{-ka}\\approx0.91$. Both match the   │
-│  half-life and measured fraction, so the results are consistent.",          │
-│        "code_cell": "print(math.exp(-k * 5583))  # 0.5\nprint(math.exp(-k   │
-│  * a))     # 0.91"                                                          │
+│        "step_title": "Use the Shroud's fraction and check the result",      │
+│        "markdown_cell": "The Shroud had 91% of the carbon-14 in fresh       │
+│  cloth, so e^(-k·age) = 0.91. Taking logs gives age = -ln(0.91)/k =         │
+│  ln(1/0.91)/k ≈ 759.6 years. Answer (2): about 760 years old in 1988.       │
+│  Check: substituting this age gives a remaining fraction of about 0.91,     │
+│  and at 5,583 years the model gives 0.50.",                                 │
+│        "code_cell": "age = math.log(1 / 0.91) / k\nshroud_fraction_check =  │
+│  math.exp(-k * age)\nhalf_life_check = math.exp(-k * 5583)\nprint(f'Age:    │
+│  {age:.1f} years (about {round(age)} years)')\nprint(f'Fraction at          │
+│  estimated age: {shroud_fraction_check:.2f}')\nprint(f'Fraction at 5,583    │
+│  years: {half_life_check:.2f}')"                                            │
 │      }                                                                      │
 │    ],                                                                       │
 │    "summary_points": [                                                      │
-│      "Proportional decay leads to the exponential model                     │
-│  $C(t)/C_0=e^{-kt}$.",                                                      │
-│      "The half-life determines $k$ through $e^{-kT}=1/2$.",                 │
-│      "A measured remaining fraction determines age by taking natural        │
-│  logarithms.",                                                              │
-│      "The Shroud's estimated age from these data is about 760 years in      │
-│  1988."                                                                     │
+│      "A constant proportional decay rate leads to the exponential model     │
+│  C(t) = C(0)e^(-kt).",                                                      │
+│      "A half-life H gives k = ln(2)/H.",                                    │
+│      "A remaining fraction r gives elapsed time t = -ln(r)/k.",             │
+│      "Check an age by putting it back into e^(-kt) and confirming it        │
+│  reproduces the measured fraction."                                         │
 │    ],                                                                       │
-│    "common_mistake": "Forgetting the negative sign when taking logarithms   │
-│  of the remaining fraction; since the fraction is below 1, $\\ln(0.91)<0$,  │
-│  and the age $a=-\\ln(0.91)/k$ must be positive."                           │
+│    "common_mistake": "Forgetting the minus sign when taking the logarithm   │
+│  of a remaining fraction below 1; that can incorrectly produce a negative   │
+│  age."                                                                      │
 │  }                                                                          │
 │                                                                             │
 │                                                                             │
@@ -747,7 +779,7 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: 93e463cc-669b-4980-becd-ceb4f6364f67                                   │
+│  ID: ef7800ce-646c-4006-859a-a46a619f045f                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -755,88 +787,97 @@ Technical Iteration 1/1
 ┌────────────────────────────── 📋 Task Started ──────────────────────────────┐
 │                                                                             │
 │  Task Started                                                               │
-│  Name: Lesson plan: {"lesson_title": "Using carbon-14 decay to estimate an  │
-│  age", "learning_objectives": ["You will be able to solve a                 │
-│  proportional-decay differential equation.", "You will be able to use a     │
-│  half-life to find the decay constant.", "You will be able to use a         │
-│  remaining fraction to estimate an object's age."], "why_it_matters": "A    │
-│  decay model lets us turn a measured amount of a radioactive isotope into   │
-│  an estimate of how long ago an organism died.", "intuition": {"scene":     │
-│  "Maya is at home; her phone battery goes from 100% to 50% after 5          │
-│  hours.", "analogy": "Maya sees the battery lose a fraction of what         │
-│  remains, rather than the same fixed amount every hour. A decay model       │
-│  works similarly: the amount remaining keeps shrinking in proportion to     │
-│  its current amount.", "mapping": "Phone battery fraction remaining =       │
-│  carbon-14 fraction $C(t)/C_0$; hours = years after death $t$; the          │
-│  proportional decay rate = $k$.", "limits": "The phone is just an everyday  │
-│  analogy. Here we use the stated carbon-14 half-life of 5583 years and the  │
-│  continuous model $C'=-kC$."}, "visualization": {"what": "A 2D graph of     │
-│  the decreasing curve $C(t)/C_0=e^{-kt}$, with time $t$ (years) on the      │
-│  horizontal axis and the remaining fraction on the vertical axis. The       │
-│  curve crosses 0.91 near 760 years and 0.50 at 5583 years.", "figure":      │
-│  "Remaining fraction C(t)/C₀\n1.00 |●\\\n0.91 |---●  \\ \n0.50              │
-│  |---------\\----------------●\n0.00 +------------------------------> t     │
-│  (years)\n         about 760                 5583", "notice": "The curve    │
-│  decreases over time. The 0.50 crossing fixes the decay constant using the  │
-│  half-life; the earlier 0.91 crossing gives the Shroud's age."},            │
-│  "primary_approach": "Solve the differential equation to obtain the         │
-│  remaining fraction, then use the half-life and measured fraction.",        │
-│  "steps_outline": [{"step_id": 1, "step_title": "Solve the                  │
-│  proportional-decay equation", "markdown_cell": "Separate variables in      │
-│  $C'=-kC$ and integrate. Using $C(0)=C_0$ gives $C(t)=C_0e^{-kt}$, so the   │
-│  fraction remaining is $C(t)/C_0=e^{-kt}$.", "code_cell": "# Separation     │
-│  and integration:\n# dC/C = -k dt\n# ln(C/C0) = -kt\n# Therefore C/C0 =     │
-│  exp(-k*t)"}, {"step_id": 2, "step_title": "Use the half-life to find       │
-│  $k$", "markdown_cell": "At 5583 years, half the original carbon-14         │
-│  remains: $e^{-5583k}=1/2$. Taking natural logarithms gives $k=\\frac{\\ln  │
-│  2}{5583}\\approx 0.000124153\\;\\text{year}^{-1}$. Thus blank (1) is       │
-│  $\\boxed{1.24153\\times10^{-4}\\;\\text{year}^{-1}}$.", "code_cell":       │
-│  "import math\nk = math.log(2) / 5583\nprint(k)  # 0.000124153..."},        │
-│  {"step_id": 3, "step_title": "Use the measured fraction to find the age",  │
-│  "markdown_cell": "The Shroud has 91% of the carbon-14 in fresh cloth, so   │
-│  $e^{-ka}=0.91$. Taking logarithms and substituting the value of $k$ gives  │
-│  $a=-\\frac{\\ln(0.91)}{k}=\\frac{5583\\ln(100/91)}{\\ln 2}\\approx 759.6$  │
-│  years. Thus blank (2) is $\\boxed{760\\text{ years (approximately)}}$.",   │
-│  "code_cell": "a = -math.log(0.91) / k\nprint(a)  # about 759.6 years"},    │
-│  {"step_id": 4, "step_title": "Check both conditions", "markdown_cell":     │
-│  "Substituting the calculated values back into the model gives              │
-│  $e^{-k(5583)}=0.5$ and $e^{-ka}\\approx0.91$. Both match the half-life     │
-│  and measured fraction, so the results are consistent.", "code_cell":       │
-│  "print(math.exp(-k * 5583))  # 0.5\nprint(math.exp(-k * a))     #          │
-│  0.91"}], "summary_points": ["Proportional decay leads to the exponential   │
-│  model $C(t)/C_0=e^{-kt}$.", "The half-life determines $k$ through          │
-│  $e^{-kT}=1/2$.", "A measured remaining fraction determines age by taking   │
-│  natural logarithms.", "The Shroud's estimated age from these data is       │
-│  about 760 years in 1988."], "common_mistake": "Forgetting the negative     │
-│  sign when taking logarithms of the remaining fraction; since the fraction  │
-│  is below 1, $\\ln(0.91)<0$, and the age $a=-\\ln(0.91)/k$ must be          │
-│  positive."}                                                                │
+│  Name: Lesson plan: {"lesson_title": "Using half-life to estimate a         │
+│  carbon-14 age", "learning_objectives": ["You will be able to connect a     │
+│  half-life to the decay constant in an exponential model.", "You will be    │
+│  able to use a measured fraction of carbon-14 to estimate elapsed time.",   │
+│  "You will be able to check a decay calculation by substituting the result  │
+│  back into the model."], "why_it_matters": "Exponential decay lets          │
+│  scientists estimate how long ago an organism died from the amount of a     │
+│  radioactive isotope that remains.", "intuition": {"scene": "Maya is in     │
+│  her dorm room watching a phone battery; after 5 hours, half its charge     │
+│  remains.", "analogy": "A phone battery does not lose the same amount of    │
+│  charge each hour. Its loss depends on how much charge is left. After one   │
+│  half-life, half remains.", "mapping": "Battery charge = carbon-14 amount   │
+│  C(t); time passing = t; the battery's proportional loss = the decay rule   │
+│  C' = -kC; the 5-hour half-life in the scene = carbon-14's 5,583-year       │
+│  half-life.", "limits": "The battery helps show the pattern of              │
+│  proportional loss, but its timescale is not carbon-14's: carbon-14 takes   │
+│  5,583 years to halve."}, "visualization": {"what": "A 2D plot of the       │
+│  normalized amount C(t)/C(0) against time in years. Plot the curve y =      │
+│  exp(-kt), and mark (0, 1), the Shroud point (about 760, 0.91), and the     │
+│  half-life point (5583, 0.5). The code plots successive model states every  │
+│  500 years as well as the two measured points.", "notice": "The curve       │
+│  drops quickly at first and then more gradually. The 0.91 point comes well  │
+│  before the 0.5 point, so the Shroud's estimated age is less than one       │
+│  half-life.", "figure_code": "import math\nimport numpy as np\nimport       │
+│  matplotlib.pyplot as plt\n\nhalf_life = 5583\nk = math.log(2) /            │
+│  half_life\nage = math.log(1 / 0.91) / k\n\ntimes = np.arange(0, 6001,      │
+│  500)  # successive states, every 500 years\nfractions = np.exp(-k *        │
+│  times)\ncurve_t = np.linspace(0, 6000, 400)\n\nplt.plot(curve_t,           │
+│  np.exp(-k * curve_t), label='C(t)/C(0) = exp(-kt)')\nplt.plot(times,       │
+│  fractions, 'o', label='Successive states (500-year                         │
+│  steps)')\nplt.scatter([age, half_life], [0.91, 0.5], color='red',          │
+│  zorder=3, label='Given fractions')\nplt.xlabel('Time since death           │
+│  (years)')\nplt.ylabel('Fraction of carbon-14 remaining')\nplt.ylim(0,      │
+│  1.05)\nplt.grid(True)\nplt.legend()\nplt.show()"}, "primary_approach":     │
+│  "Solve the exponential decay model, use the half-life to determine k,      │
+│  then use the Shroud's carbon-14 fraction to determine its age.",           │
+│  "steps_outline": [{"step_id": 1, "step_title": "Write the exponential      │
+│  decay model", "markdown_cell": "Separate variables in C' = -kC: dC/C = -k  │
+│  dt. Integrating gives ln(C) = -kt + constant, so C(t) = C(0)e^(-kt).       │
+│  Dividing by C(0) gives the useful ratio C(t)/C(0) = e^(-kt).",             │
+│  "code_cell": "import sympy as sp\n\nt, k, C0 = sp.symbols('t k C0',        │
+│  positive=True)\nC = C0 * sp.exp(-k * t)\nsp.simplify(sp.diff(C, t) + k *   │
+│  C)  # 0 confirms C' = -kC"}, {"step_id": 2, "step_title": "Use the         │
+│  half-life to find k", "markdown_cell": "At 5,583 years, half the original  │
+│  carbon-14 remains, so e^(-5583k) = 1/2. Taking natural logs gives -5583k   │
+│  = ln(1/2), hence k = ln(2)/5583 ≈ 0.000124153 years^-1. Answer (1): k ≈    │
+│  0.000124153 years^-1.", "code_cell": "import math\n\nk = math.log(2) /     │
+│  5583\nk"}, {"step_id": 3, "step_title": "Use the Shroud's fraction and     │
+│  check the result", "markdown_cell": "The Shroud had 91% of the carbon-14   │
+│  in fresh cloth, so e^(-k·age) = 0.91. Taking logs gives age = -ln(0.91)/k  │
+│  = ln(1/0.91)/k ≈ 759.6 years. Answer (2): about 760 years old in 1988.     │
+│  Check: substituting this age gives a remaining fraction of about 0.91,     │
+│  and at 5,583 years the model gives 0.50.", "code_cell": "age = math.log(1  │
+│  / 0.91) / k\nshroud_fraction_check = math.exp(-k * age)\nhalf_life_check   │
+│  = math.exp(-k * 5583)\nprint(f'Age: {age:.1f} years (about {round(age)}    │
+│  years)')\nprint(f'Fraction at estimated age:                               │
+│  {shroud_fraction_check:.2f}')\nprint(f'Fraction at 5,583 years:            │
+│  {half_life_check:.2f}')"}], "summary_points": ["A constant proportional    │
+│  decay rate leads to the exponential model C(t) = C(0)e^(-kt).", "A         │
+│  half-life H gives k = ln(2)/H.", "A remaining fraction r gives elapsed     │
+│  time t = -ln(r)/k.", "Check an age by putting it back into e^(-kt) and     │
+│  confirming it reproduces the measured fraction."], "common_mistake":       │
+│  "Forgetting the minus sign when taking the logarithm of a remaining        │
+│  fraction below 1; that can incorrectly produce a negative age."}           │
 │  Mathematical specification: {"entities": {"C(t)": "amount of carbon-14     │
-│  present at time t", "t": "time in years after the organism dies", "k":     │
-│  "positive decay constant", "C0": "initial amount of carbon-14 at death",   │
-│  "a": "age of the Shroud in years in 1988"}, "formal_model": ["The          │
-│  radioactive isotope carbon-14 is present in small quantities in all life   │
-│  forms, and it is constantly replenished until the organism dies, after     │
-│  which it decays to stable carbon-12 at a rate proportional to the amount   │
-│  of carbon-14 present, with a half-life of 5583 years. Suppose $C(t)$ is    │
-│  the amount of carbon-14 present at time $t$.", "(a) Find the value of the  │
-│  constant $k$ in the differential equation $C'=-kC$. $k=$ [ANS]", "(b) In   │
-│  1988 three teams of scientists found that the Shroud of Turin, which was   │
-│  reputed to be the burial cloth of Jesus, contained about 91 percent of     │
-│  the amount of carbon-14 contained in freshly made cloth of the same        │
-│  material[1]. How was old the Shroud of Turin in 1988, according to these   │
-│  data? Age=[ANS] years [1]: The New York Times, October 18, 1988.", "The    │
-│  decay model is C'(t) = -k*C(t), with C(0) = C0. The half-life condition    │
-│  is C(5583) = C0/2, and the Shroud measurement condition is C(a) =          │
-│  (91/100)*C0."], "implicit_question": "Find the decay constant k and the    │
-│  Shroud's age a in 1988, using the half-life and measured carbon-14         │
-│  fraction.", "approach_candidates": ["Solve the differential equation to    │
-│  obtain C(t)/C0 = exp(-k*t), then impose the half-life and                  │
-│  measured-fraction conditions as equations for k and a.", "Use the          │
-│  half-life condition to express k logarithmically, then substitute that     │
-│  expression into the measured-fraction condition to specify a.", "Take      │
-│  natural logarithms of both fraction equations and solve the resulting      │
-│  linear equations in k and a."]}                                            │
+│  present at time t", "t": "time in years since the organism died", "k":     │
+│  "positive decay constant, measured in years^-1", "age": "age of the        │
+│  Shroud in years in 1988", "problem_statement": "The radioactive isotope    │
+│  carbon-14 is present in small quantities in all life forms, and it is      │
+│  constantly replenished until the organism dies, after which it decays to   │
+│  stable carbon-12 at a rate proportional to the amount of carbon-14         │
+│  present, with a half-life of 5583 years. Suppose C(t) is the amount of     │
+│  carbon-14 present at time t.\n(a) Find the value of the constant k in the  │
+│  differential equation C'=-kC. k= [ANS]\n(b) In 1988 three teams of         │
+│  scientists found that the Shroud of Turin, which was reputed to be the     │
+│  burial cloth of Jesus, contained about 91 percent of the amount of         │
+│  carbon-14 contained in freshly made cloth of the same material[1]. How     │
+│  was old the Shroud of Turin in 1988, according to these data? Age=[ANS]    │
+│  years [1]: The New York Times, October 18, 1988."}, "formal_model":        │
+│  ["C'(t) = -k*C(t), with k > 0", "C(5583)/C(0) = 1/2", "C(age)/C(0) =       │
+│  0.91", "age >= 0"], "implicit_question": "Find the decay constant k in     │
+│  C'=-kC from the stated half-life, and find the Shroud's age in 1988 from   │
+│  the stated carbon-14 ratio.", "approach_candidates": ["Solve the           │
+│  exponential decay model C(t)=C(0)*exp(-k*t); use the half-life condition   │
+│  to determine k, then use the 0.91 ratio to determine age.", "Separate      │
+│  variables in C'=-kC, apply the half-life condition, and then solve the     │
+│  resulting ratio equation for age.", "Use the logarithmic linearization of  │
+│  the decay ratio, first with the half-life data and then with the Shroud's  │
+│  carbon-14 fraction."], "blank_schema": [{"type": "scalar", "quantity":     │
+│  "decay constant k", "units": "years^-1"}, {"type": "scalar", "quantity":   │
+│  "age of the Shroud in 1988", "units": "years"}]}                           │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'The radioactive isotope carbon-14 is present in small            │
@@ -968,7 +1009,10 @@ Technical Iteration 1/1
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -994,7 +1038,7 @@ Technical Iteration 1/1
 │    {"cell_type": "markdown", "role": "summary", "source": "##               │
 │  Summary\n\n...\n\n### What you learned\n- ...\n\n### Watch out for\n..."}  │
 │  ]                                                                          │
-│  ID: 26b087cb-9601-4ced-99c2-7ea798bc8e81                                   │
+│  ID: 65853780-c0ca-43cc-99c6-2a16c3100e61                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1003,88 +1047,97 @@ Technical Iteration 1/1
 │                                                                             │
 │  Agent: Cell Writer and Assembler                                           │
 │                                                                             │
-│  Task: Lesson plan: {"lesson_title": "Using carbon-14 decay to estimate an  │
-│  age", "learning_objectives": ["You will be able to solve a                 │
-│  proportional-decay differential equation.", "You will be able to use a     │
-│  half-life to find the decay constant.", "You will be able to use a         │
-│  remaining fraction to estimate an object's age."], "why_it_matters": "A    │
-│  decay model lets us turn a measured amount of a radioactive isotope into   │
-│  an estimate of how long ago an organism died.", "intuition": {"scene":     │
-│  "Maya is at home; her phone battery goes from 100% to 50% after 5          │
-│  hours.", "analogy": "Maya sees the battery lose a fraction of what         │
-│  remains, rather than the same fixed amount every hour. A decay model       │
-│  works similarly: the amount remaining keeps shrinking in proportion to     │
-│  its current amount.", "mapping": "Phone battery fraction remaining =       │
-│  carbon-14 fraction $C(t)/C_0$; hours = years after death $t$; the          │
-│  proportional decay rate = $k$.", "limits": "The phone is just an everyday  │
-│  analogy. Here we use the stated carbon-14 half-life of 5583 years and the  │
-│  continuous model $C'=-kC$."}, "visualization": {"what": "A 2D graph of     │
-│  the decreasing curve $C(t)/C_0=e^{-kt}$, with time $t$ (years) on the      │
-│  horizontal axis and the remaining fraction on the vertical axis. The       │
-│  curve crosses 0.91 near 760 years and 0.50 at 5583 years.", "figure":      │
-│  "Remaining fraction C(t)/C₀\n1.00 |●\\\n0.91 |---●  \\ \n0.50              │
-│  |---------\\----------------●\n0.00 +------------------------------> t     │
-│  (years)\n         about 760                 5583", "notice": "The curve    │
-│  decreases over time. The 0.50 crossing fixes the decay constant using the  │
-│  half-life; the earlier 0.91 crossing gives the Shroud's age."},            │
-│  "primary_approach": "Solve the differential equation to obtain the         │
-│  remaining fraction, then use the half-life and measured fraction.",        │
-│  "steps_outline": [{"step_id": 1, "step_title": "Solve the                  │
-│  proportional-decay equation", "markdown_cell": "Separate variables in      │
-│  $C'=-kC$ and integrate. Using $C(0)=C_0$ gives $C(t)=C_0e^{-kt}$, so the   │
-│  fraction remaining is $C(t)/C_0=e^{-kt}$.", "code_cell": "# Separation     │
-│  and integration:\n# dC/C = -k dt\n# ln(C/C0) = -kt\n# Therefore C/C0 =     │
-│  exp(-k*t)"}, {"step_id": 2, "step_title": "Use the half-life to find       │
-│  $k$", "markdown_cell": "At 5583 years, half the original carbon-14         │
-│  remains: $e^{-5583k}=1/2$. Taking natural logarithms gives $k=\\frac{\\ln  │
-│  2}{5583}\\approx 0.000124153\\;\\text{year}^{-1}$. Thus blank (1) is       │
-│  $\\boxed{1.24153\\times10^{-4}\\;\\text{year}^{-1}}$.", "code_cell":       │
-│  "import math\nk = math.log(2) / 5583\nprint(k)  # 0.000124153..."},        │
-│  {"step_id": 3, "step_title": "Use the measured fraction to find the age",  │
-│  "markdown_cell": "The Shroud has 91% of the carbon-14 in fresh cloth, so   │
-│  $e^{-ka}=0.91$. Taking logarithms and substituting the value of $k$ gives  │
-│  $a=-\\frac{\\ln(0.91)}{k}=\\frac{5583\\ln(100/91)}{\\ln 2}\\approx 759.6$  │
-│  years. Thus blank (2) is $\\boxed{760\\text{ years (approximately)}}$.",   │
-│  "code_cell": "a = -math.log(0.91) / k\nprint(a)  # about 759.6 years"},    │
-│  {"step_id": 4, "step_title": "Check both conditions", "markdown_cell":     │
-│  "Substituting the calculated values back into the model gives              │
-│  $e^{-k(5583)}=0.5$ and $e^{-ka}\\approx0.91$. Both match the half-life     │
-│  and measured fraction, so the results are consistent.", "code_cell":       │
-│  "print(math.exp(-k * 5583))  # 0.5\nprint(math.exp(-k * a))     #          │
-│  0.91"}], "summary_points": ["Proportional decay leads to the exponential   │
-│  model $C(t)/C_0=e^{-kt}$.", "The half-life determines $k$ through          │
-│  $e^{-kT}=1/2$.", "A measured remaining fraction determines age by taking   │
-│  natural logarithms.", "The Shroud's estimated age from these data is       │
-│  about 760 years in 1988."], "common_mistake": "Forgetting the negative     │
-│  sign when taking logarithms of the remaining fraction; since the fraction  │
-│  is below 1, $\\ln(0.91)<0$, and the age $a=-\\ln(0.91)/k$ must be          │
-│  positive."}                                                                │
+│  Task: Lesson plan: {"lesson_title": "Using half-life to estimate a         │
+│  carbon-14 age", "learning_objectives": ["You will be able to connect a     │
+│  half-life to the decay constant in an exponential model.", "You will be    │
+│  able to use a measured fraction of carbon-14 to estimate elapsed time.",   │
+│  "You will be able to check a decay calculation by substituting the result  │
+│  back into the model."], "why_it_matters": "Exponential decay lets          │
+│  scientists estimate how long ago an organism died from the amount of a     │
+│  radioactive isotope that remains.", "intuition": {"scene": "Maya is in     │
+│  her dorm room watching a phone battery; after 5 hours, half its charge     │
+│  remains.", "analogy": "A phone battery does not lose the same amount of    │
+│  charge each hour. Its loss depends on how much charge is left. After one   │
+│  half-life, half remains.", "mapping": "Battery charge = carbon-14 amount   │
+│  C(t); time passing = t; the battery's proportional loss = the decay rule   │
+│  C' = -kC; the 5-hour half-life in the scene = carbon-14's 5,583-year       │
+│  half-life.", "limits": "The battery helps show the pattern of              │
+│  proportional loss, but its timescale is not carbon-14's: carbon-14 takes   │
+│  5,583 years to halve."}, "visualization": {"what": "A 2D plot of the       │
+│  normalized amount C(t)/C(0) against time in years. Plot the curve y =      │
+│  exp(-kt), and mark (0, 1), the Shroud point (about 760, 0.91), and the     │
+│  half-life point (5583, 0.5). The code plots successive model states every  │
+│  500 years as well as the two measured points.", "notice": "The curve       │
+│  drops quickly at first and then more gradually. The 0.91 point comes well  │
+│  before the 0.5 point, so the Shroud's estimated age is less than one       │
+│  half-life.", "figure_code": "import math\nimport numpy as np\nimport       │
+│  matplotlib.pyplot as plt\n\nhalf_life = 5583\nk = math.log(2) /            │
+│  half_life\nage = math.log(1 / 0.91) / k\n\ntimes = np.arange(0, 6001,      │
+│  500)  # successive states, every 500 years\nfractions = np.exp(-k *        │
+│  times)\ncurve_t = np.linspace(0, 6000, 400)\n\nplt.plot(curve_t,           │
+│  np.exp(-k * curve_t), label='C(t)/C(0) = exp(-kt)')\nplt.plot(times,       │
+│  fractions, 'o', label='Successive states (500-year                         │
+│  steps)')\nplt.scatter([age, half_life], [0.91, 0.5], color='red',          │
+│  zorder=3, label='Given fractions')\nplt.xlabel('Time since death           │
+│  (years)')\nplt.ylabel('Fraction of carbon-14 remaining')\nplt.ylim(0,      │
+│  1.05)\nplt.grid(True)\nplt.legend()\nplt.show()"}, "primary_approach":     │
+│  "Solve the exponential decay model, use the half-life to determine k,      │
+│  then use the Shroud's carbon-14 fraction to determine its age.",           │
+│  "steps_outline": [{"step_id": 1, "step_title": "Write the exponential      │
+│  decay model", "markdown_cell": "Separate variables in C' = -kC: dC/C = -k  │
+│  dt. Integrating gives ln(C) = -kt + constant, so C(t) = C(0)e^(-kt).       │
+│  Dividing by C(0) gives the useful ratio C(t)/C(0) = e^(-kt).",             │
+│  "code_cell": "import sympy as sp\n\nt, k, C0 = sp.symbols('t k C0',        │
+│  positive=True)\nC = C0 * sp.exp(-k * t)\nsp.simplify(sp.diff(C, t) + k *   │
+│  C)  # 0 confirms C' = -kC"}, {"step_id": 2, "step_title": "Use the         │
+│  half-life to find k", "markdown_cell": "At 5,583 years, half the original  │
+│  carbon-14 remains, so e^(-5583k) = 1/2. Taking natural logs gives -5583k   │
+│  = ln(1/2), hence k = ln(2)/5583 ≈ 0.000124153 years^-1. Answer (1): k ≈    │
+│  0.000124153 years^-1.", "code_cell": "import math\n\nk = math.log(2) /     │
+│  5583\nk"}, {"step_id": 3, "step_title": "Use the Shroud's fraction and     │
+│  check the result", "markdown_cell": "The Shroud had 91% of the carbon-14   │
+│  in fresh cloth, so e^(-k·age) = 0.91. Taking logs gives age = -ln(0.91)/k  │
+│  = ln(1/0.91)/k ≈ 759.6 years. Answer (2): about 760 years old in 1988.     │
+│  Check: substituting this age gives a remaining fraction of about 0.91,     │
+│  and at 5,583 years the model gives 0.50.", "code_cell": "age = math.log(1  │
+│  / 0.91) / k\nshroud_fraction_check = math.exp(-k * age)\nhalf_life_check   │
+│  = math.exp(-k * 5583)\nprint(f'Age: {age:.1f} years (about {round(age)}    │
+│  years)')\nprint(f'Fraction at estimated age:                               │
+│  {shroud_fraction_check:.2f}')\nprint(f'Fraction at 5,583 years:            │
+│  {half_life_check:.2f}')"}], "summary_points": ["A constant proportional    │
+│  decay rate leads to the exponential model C(t) = C(0)e^(-kt).", "A         │
+│  half-life H gives k = ln(2)/H.", "A remaining fraction r gives elapsed     │
+│  time t = -ln(r)/k.", "Check an age by putting it back into e^(-kt) and     │
+│  confirming it reproduces the measured fraction."], "common_mistake":       │
+│  "Forgetting the minus sign when taking the logarithm of a remaining        │
+│  fraction below 1; that can incorrectly produce a negative age."}           │
 │  Mathematical specification: {"entities": {"C(t)": "amount of carbon-14     │
-│  present at time t", "t": "time in years after the organism dies", "k":     │
-│  "positive decay constant", "C0": "initial amount of carbon-14 at death",   │
-│  "a": "age of the Shroud in years in 1988"}, "formal_model": ["The          │
-│  radioactive isotope carbon-14 is present in small quantities in all life   │
-│  forms, and it is constantly replenished until the organism dies, after     │
-│  which it decays to stable carbon-12 at a rate proportional to the amount   │
-│  of carbon-14 present, with a half-life of 5583 years. Suppose $C(t)$ is    │
-│  the amount of carbon-14 present at time $t$.", "(a) Find the value of the  │
-│  constant $k$ in the differential equation $C'=-kC$. $k=$ [ANS]", "(b) In   │
-│  1988 three teams of scientists found that the Shroud of Turin, which was   │
-│  reputed to be the burial cloth of Jesus, contained about 91 percent of     │
-│  the amount of carbon-14 contained in freshly made cloth of the same        │
-│  material[1]. How was old the Shroud of Turin in 1988, according to these   │
-│  data? Age=[ANS] years [1]: The New York Times, October 18, 1988.", "The    │
-│  decay model is C'(t) = -k*C(t), with C(0) = C0. The half-life condition    │
-│  is C(5583) = C0/2, and the Shroud measurement condition is C(a) =          │
-│  (91/100)*C0."], "implicit_question": "Find the decay constant k and the    │
-│  Shroud's age a in 1988, using the half-life and measured carbon-14         │
-│  fraction.", "approach_candidates": ["Solve the differential equation to    │
-│  obtain C(t)/C0 = exp(-k*t), then impose the half-life and                  │
-│  measured-fraction conditions as equations for k and a.", "Use the          │
-│  half-life condition to express k logarithmically, then substitute that     │
-│  expression into the measured-fraction condition to specify a.", "Take      │
-│  natural logarithms of both fraction equations and solve the resulting      │
-│  linear equations in k and a."]}                                            │
+│  present at time t", "t": "time in years since the organism died", "k":     │
+│  "positive decay constant, measured in years^-1", "age": "age of the        │
+│  Shroud in years in 1988", "problem_statement": "The radioactive isotope    │
+│  carbon-14 is present in small quantities in all life forms, and it is      │
+│  constantly replenished until the organism dies, after which it decays to   │
+│  stable carbon-12 at a rate proportional to the amount of carbon-14         │
+│  present, with a half-life of 5583 years. Suppose C(t) is the amount of     │
+│  carbon-14 present at time t.\n(a) Find the value of the constant k in the  │
+│  differential equation C'=-kC. k= [ANS]\n(b) In 1988 three teams of         │
+│  scientists found that the Shroud of Turin, which was reputed to be the     │
+│  burial cloth of Jesus, contained about 91 percent of the amount of         │
+│  carbon-14 contained in freshly made cloth of the same material[1]. How     │
+│  was old the Shroud of Turin in 1988, according to these data? Age=[ANS]    │
+│  years [1]: The New York Times, October 18, 1988."}, "formal_model":        │
+│  ["C'(t) = -k*C(t), with k > 0", "C(5583)/C(0) = 1/2", "C(age)/C(0) =       │
+│  0.91", "age >= 0"], "implicit_question": "Find the decay constant k in     │
+│  C'=-kC from the stated half-life, and find the Shroud's age in 1988 from   │
+│  the stated carbon-14 ratio.", "approach_candidates": ["Solve the           │
+│  exponential decay model C(t)=C(0)*exp(-k*t); use the half-life condition   │
+│  to determine k, then use the 0.91 ratio to determine age.", "Separate      │
+│  variables in C'=-kC, apply the half-life condition, and then solve the     │
+│  resulting ratio equation for age.", "Use the logarithmic linearization of  │
+│  the decay ratio, first with the half-life data and then with the Shroud's  │
+│  carbon-14 fraction."], "blank_schema": [{"type": "scalar", "quantity":     │
+│  "decay constant k", "units": "years^-1"}, {"type": "scalar", "quantity":   │
+│  "age of the Shroud in 1988", "units": "years"}]}                           │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'The radioactive isotope carbon-14 is present in small            │
@@ -1216,7 +1269,10 @@ Technical Iteration 1/1
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -1245,18 +1301,18 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-┌────────────────────── 🔧 Tool Execution Started (#37) ──────────────────────┐
+┌────────────────────── 🔧 Tool Execution Started (#57) ──────────────────────┐
 │                                                                             │
 │  Tool: notebook_writer_tool                                                 │
 │  Args: {'cells_json_str':                                                   │
-│  '[{"cell_type":"markdown","role":"purpose","source":"# Using carbon-14     │
-│  decay to estimate an age\\n\\n## What you will learn\\n- You will be able  │
-│  to solve a proportional-decay differ...                                    │
+│  '[{"cell_type":"markdown","role":"purpose","source":"# Using half-life to  │
+│  estimate a carbon-14 age\\n\\n## What you will learn\\n- You will be able  │
+│  to connect a half-life to the dec...                                       │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-┌───────────────────── ✅ Tool Execution Completed (#37) ─────────────────────┐
+┌───────────────────── ✅ Tool Execution Completed (#57) ─────────────────────┐
 │                                                                             │
 │  Tool Completed                                                             │
 │  Tool: notebook_writer_tool                                                 │
@@ -1274,95 +1330,120 @@ Technical Iteration 1/1
 │  Agent: Cell Writer and Assembler                                           │
 │                                                                             │
 │  Final Answer:                                                              │
-│  The notebook was saved successfully.                                       │
+│  The notebook was saved successfully. Below is its complete content.        │
+│                                                                             │
+│  1. **Purpose:** Using half-life to estimate a carbon-14 age; learning      │
+│  objectives and why the model matters.                                      │
+│  2. **Intuition:** Maya’s phone-battery analogy, mapped to proportional     │
+│  carbon-14 decay, with the timescale limitation.                            │
+│  3. **Approach:** Use the exponential model, determine \(k\) from the       │
+│  half-life, then calculate and check the Shroud’s age.                      │
+│  4. **Steps:** Derive the fraction model, calculate \(k\), estimate the     │
+│  age, and verify both fractions.                                            │
+│  5. **Visualization:** Plot the decay curve and mark the initial,           │
+│  half-life, and Shroud points.                                              │
+│  6. **Answers:** \(k=\ln(2)/5583\approx 0.000124153\                        │
+│  \mathrm{years}^{-1}\); age \(\approx 759.6\), or about \(760\), years.     │
+│                                                                             │
+│  The saved notebook includes the SageMath code, final answer variables,     │
+│  and summary.                                                               │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
 ┌──────────────────────────── 📋 Task Completion ─────────────────────────────┐
 │                                                                             │
 │  Task Completed                                                             │
-│  Name: Lesson plan: {"lesson_title": "Using carbon-14 decay to estimate an  │
-│  age", "learning_objectives": ["You will be able to solve a                 │
-│  proportional-decay differential equation.", "You will be able to use a     │
-│  half-life to find the decay constant.", "You will be able to use a         │
-│  remaining fraction to estimate an object's age."], "why_it_matters": "A    │
-│  decay model lets us turn a measured amount of a radioactive isotope into   │
-│  an estimate of how long ago an organism died.", "intuition": {"scene":     │
-│  "Maya is at home; her phone battery goes from 100% to 50% after 5          │
-│  hours.", "analogy": "Maya sees the battery lose a fraction of what         │
-│  remains, rather than the same fixed amount every hour. A decay model       │
-│  works similarly: the amount remaining keeps shrinking in proportion to     │
-│  its current amount.", "mapping": "Phone battery fraction remaining =       │
-│  carbon-14 fraction $C(t)/C_0$; hours = years after death $t$; the          │
-│  proportional decay rate = $k$.", "limits": "The phone is just an everyday  │
-│  analogy. Here we use the stated carbon-14 half-life of 5583 years and the  │
-│  continuous model $C'=-kC$."}, "visualization": {"what": "A 2D graph of     │
-│  the decreasing curve $C(t)/C_0=e^{-kt}$, with time $t$ (years) on the      │
-│  horizontal axis and the remaining fraction on the vertical axis. The       │
-│  curve crosses 0.91 near 760 years and 0.50 at 5583 years.", "figure":      │
-│  "Remaining fraction C(t)/C₀\n1.00 |●\\\n0.91 |---●  \\ \n0.50              │
-│  |---------\\----------------●\n0.00 +------------------------------> t     │
-│  (years)\n         about 760                 5583", "notice": "The curve    │
-│  decreases over time. The 0.50 crossing fixes the decay constant using the  │
-│  half-life; the earlier 0.91 crossing gives the Shroud's age."},            │
-│  "primary_approach": "Solve the differential equation to obtain the         │
-│  remaining fraction, then use the half-life and measured fraction.",        │
-│  "steps_outline": [{"step_id": 1, "step_title": "Solve the                  │
-│  proportional-decay equation", "markdown_cell": "Separate variables in      │
-│  $C'=-kC$ and integrate. Using $C(0)=C_0$ gives $C(t)=C_0e^{-kt}$, so the   │
-│  fraction remaining is $C(t)/C_0=e^{-kt}$.", "code_cell": "# Separation     │
-│  and integration:\n# dC/C = -k dt\n# ln(C/C0) = -kt\n# Therefore C/C0 =     │
-│  exp(-k*t)"}, {"step_id": 2, "step_title": "Use the half-life to find       │
-│  $k$", "markdown_cell": "At 5583 years, half the original carbon-14         │
-│  remains: $e^{-5583k}=1/2$. Taking natural logarithms gives $k=\\frac{\\ln  │
-│  2}{5583}\\approx 0.000124153\\;\\text{year}^{-1}$. Thus blank (1) is       │
-│  $\\boxed{1.24153\\times10^{-4}\\;\\text{year}^{-1}}$.", "code_cell":       │
-│  "import math\nk = math.log(2) / 5583\nprint(k)  # 0.000124153..."},        │
-│  {"step_id": 3, "step_title": "Use the measured fraction to find the age",  │
-│  "markdown_cell": "The Shroud has 91% of the carbon-14 in fresh cloth, so   │
-│  $e^{-ka}=0.91$. Taking logarithms and substituting the value of $k$ gives  │
-│  $a=-\\frac{\\ln(0.91)}{k}=\\frac{5583\\ln(100/91)}{\\ln 2}\\approx 759.6$  │
-│  years. Thus blank (2) is $\\boxed{760\\text{ years (approximately)}}$.",   │
-│  "code_cell": "a = -math.log(0.91) / k\nprint(a)  # about 759.6 years"},    │
-│  {"step_id": 4, "step_title": "Check both conditions", "markdown_cell":     │
-│  "Substituting the calculated values back into the model gives              │
-│  $e^{-k(5583)}=0.5$ and $e^{-ka}\\approx0.91$. Both match the half-life     │
-│  and measured fraction, so the results are consistent.", "code_cell":       │
-│  "print(math.exp(-k * 5583))  # 0.5\nprint(math.exp(-k * a))     #          │
-│  0.91"}], "summary_points": ["Proportional decay leads to the exponential   │
-│  model $C(t)/C_0=e^{-kt}$.", "The half-life determines $k$ through          │
-│  $e^{-kT}=1/2$.", "A measured remaining fraction determines age by taking   │
-│  natural logarithms.", "The Shroud's estimated age from these data is       │
-│  about 760 years in 1988."], "common_mistake": "Forgetting the negative     │
-│  sign when taking logarithms of the remaining fraction; since the fraction  │
-│  is below 1, $\\ln(0.91)<0$, and the age $a=-\\ln(0.91)/k$ must be          │
-│  positive."}                                                                │
+│  Name: Lesson plan: {"lesson_title": "Using half-life to estimate a         │
+│  carbon-14 age", "learning_objectives": ["You will be able to connect a     │
+│  half-life to the decay constant in an exponential model.", "You will be    │
+│  able to use a measured fraction of carbon-14 to estimate elapsed time.",   │
+│  "You will be able to check a decay calculation by substituting the result  │
+│  back into the model."], "why_it_matters": "Exponential decay lets          │
+│  scientists estimate how long ago an organism died from the amount of a     │
+│  radioactive isotope that remains.", "intuition": {"scene": "Maya is in     │
+│  her dorm room watching a phone battery; after 5 hours, half its charge     │
+│  remains.", "analogy": "A phone battery does not lose the same amount of    │
+│  charge each hour. Its loss depends on how much charge is left. After one   │
+│  half-life, half remains.", "mapping": "Battery charge = carbon-14 amount   │
+│  C(t); time passing = t; the battery's proportional loss = the decay rule   │
+│  C' = -kC; the 5-hour half-life in the scene = carbon-14's 5,583-year       │
+│  half-life.", "limits": "The battery helps show the pattern of              │
+│  proportional loss, but its timescale is not carbon-14's: carbon-14 takes   │
+│  5,583 years to halve."}, "visualization": {"what": "A 2D plot of the       │
+│  normalized amount C(t)/C(0) against time in years. Plot the curve y =      │
+│  exp(-kt), and mark (0, 1), the Shroud point (about 760, 0.91), and the     │
+│  half-life point (5583, 0.5). The code plots successive model states every  │
+│  500 years as well as the two measured points.", "notice": "The curve       │
+│  drops quickly at first and then more gradually. The 0.91 point comes well  │
+│  before the 0.5 point, so the Shroud's estimated age is less than one       │
+│  half-life.", "figure_code": "import math\nimport numpy as np\nimport       │
+│  matplotlib.pyplot as plt\n\nhalf_life = 5583\nk = math.log(2) /            │
+│  half_life\nage = math.log(1 / 0.91) / k\n\ntimes = np.arange(0, 6001,      │
+│  500)  # successive states, every 500 years\nfractions = np.exp(-k *        │
+│  times)\ncurve_t = np.linspace(0, 6000, 400)\n\nplt.plot(curve_t,           │
+│  np.exp(-k * curve_t), label='C(t)/C(0) = exp(-kt)')\nplt.plot(times,       │
+│  fractions, 'o', label='Successive states (500-year                         │
+│  steps)')\nplt.scatter([age, half_life], [0.91, 0.5], color='red',          │
+│  zorder=3, label='Given fractions')\nplt.xlabel('Time since death           │
+│  (years)')\nplt.ylabel('Fraction of carbon-14 remaining')\nplt.ylim(0,      │
+│  1.05)\nplt.grid(True)\nplt.legend()\nplt.show()"}, "primary_approach":     │
+│  "Solve the exponential decay model, use the half-life to determine k,      │
+│  then use the Shroud's carbon-14 fraction to determine its age.",           │
+│  "steps_outline": [{"step_id": 1, "step_title": "Write the exponential      │
+│  decay model", "markdown_cell": "Separate variables in C' = -kC: dC/C = -k  │
+│  dt. Integrating gives ln(C) = -kt + constant, so C(t) = C(0)e^(-kt).       │
+│  Dividing by C(0) gives the useful ratio C(t)/C(0) = e^(-kt).",             │
+│  "code_cell": "import sympy as sp\n\nt, k, C0 = sp.symbols('t k C0',        │
+│  positive=True)\nC = C0 * sp.exp(-k * t)\nsp.simplify(sp.diff(C, t) + k *   │
+│  C)  # 0 confirms C' = -kC"}, {"step_id": 2, "step_title": "Use the         │
+│  half-life to find k", "markdown_cell": "At 5,583 years, half the original  │
+│  carbon-14 remains, so e^(-5583k) = 1/2. Taking natural logs gives -5583k   │
+│  = ln(1/2), hence k = ln(2)/5583 ≈ 0.000124153 years^-1. Answer (1): k ≈    │
+│  0.000124153 years^-1.", "code_cell": "import math\n\nk = math.log(2) /     │
+│  5583\nk"}, {"step_id": 3, "step_title": "Use the Shroud's fraction and     │
+│  check the result", "markdown_cell": "The Shroud had 91% of the carbon-14   │
+│  in fresh cloth, so e^(-k·age) = 0.91. Taking logs gives age = -ln(0.91)/k  │
+│  = ln(1/0.91)/k ≈ 759.6 years. Answer (2): about 760 years old in 1988.     │
+│  Check: substituting this age gives a remaining fraction of about 0.91,     │
+│  and at 5,583 years the model gives 0.50.", "code_cell": "age = math.log(1  │
+│  / 0.91) / k\nshroud_fraction_check = math.exp(-k * age)\nhalf_life_check   │
+│  = math.exp(-k * 5583)\nprint(f'Age: {age:.1f} years (about {round(age)}    │
+│  years)')\nprint(f'Fraction at estimated age:                               │
+│  {shroud_fraction_check:.2f}')\nprint(f'Fraction at 5,583 years:            │
+│  {half_life_check:.2f}')"}], "summary_points": ["A constant proportional    │
+│  decay rate leads to the exponential model C(t) = C(0)e^(-kt).", "A         │
+│  half-life H gives k = ln(2)/H.", "A remaining fraction r gives elapsed     │
+│  time t = -ln(r)/k.", "Check an age by putting it back into e^(-kt) and     │
+│  confirming it reproduces the measured fraction."], "common_mistake":       │
+│  "Forgetting the minus sign when taking the logarithm of a remaining        │
+│  fraction below 1; that can incorrectly produce a negative age."}           │
 │  Mathematical specification: {"entities": {"C(t)": "amount of carbon-14     │
-│  present at time t", "t": "time in years after the organism dies", "k":     │
-│  "positive decay constant", "C0": "initial amount of carbon-14 at death",   │
-│  "a": "age of the Shroud in years in 1988"}, "formal_model": ["The          │
-│  radioactive isotope carbon-14 is present in small quantities in all life   │
-│  forms, and it is constantly replenished until the organism dies, after     │
-│  which it decays to stable carbon-12 at a rate proportional to the amount   │
-│  of carbon-14 present, with a half-life of 5583 years. Suppose $C(t)$ is    │
-│  the amount of carbon-14 present at time $t$.", "(a) Find the value of the  │
-│  constant $k$ in the differential equation $C'=-kC$. $k=$ [ANS]", "(b) In   │
-│  1988 three teams of scientists found that the Shroud of Turin, which was   │
-│  reputed to be the burial cloth of Jesus, contained about 91 percent of     │
-│  the amount of carbon-14 contained in freshly made cloth of the same        │
-│  material[1]. How was old the Shroud of Turin in 1988, according to these   │
-│  data? Age=[ANS] years [1]: The New York Times, October 18, 1988.", "The    │
-│  decay model is C'(t) = -k*C(t), with C(0) = C0. The half-life condition    │
-│  is C(5583) = C0/2, and the Shroud measurement condition is C(a) =          │
-│  (91/100)*C0."], "implicit_question": "Find the decay constant k and the    │
-│  Shroud's age a in 1988, using the half-life and measured carbon-14         │
-│  fraction.", "approach_candidates": ["Solve the differential equation to    │
-│  obtain C(t)/C0 = exp(-k*t), then impose the half-life and                  │
-│  measured-fraction conditions as equations for k and a.", "Use the          │
-│  half-life condition to express k logarithmically, then substitute that     │
-│  expression into the measured-fraction condition to specify a.", "Take      │
-│  natural logarithms of both fraction equations and solve the resulting      │
-│  linear equations in k and a."]}                                            │
+│  present at time t", "t": "time in years since the organism died", "k":     │
+│  "positive decay constant, measured in years^-1", "age": "age of the        │
+│  Shroud in years in 1988", "problem_statement": "The radioactive isotope    │
+│  carbon-14 is present in small quantities in all life forms, and it is      │
+│  constantly replenished until the organism dies, after which it decays to   │
+│  stable carbon-12 at a rate proportional to the amount of carbon-14         │
+│  present, with a half-life of 5583 years. Suppose C(t) is the amount of     │
+│  carbon-14 present at time t.\n(a) Find the value of the constant k in the  │
+│  differential equation C'=-kC. k= [ANS]\n(b) In 1988 three teams of         │
+│  scientists found that the Shroud of Turin, which was reputed to be the     │
+│  burial cloth of Jesus, contained about 91 percent of the amount of         │
+│  carbon-14 contained in freshly made cloth of the same material[1]. How     │
+│  was old the Shroud of Turin in 1988, according to these data? Age=[ANS]    │
+│  years [1]: The New York Times, October 18, 1988."}, "formal_model":        │
+│  ["C'(t) = -k*C(t), with k > 0", "C(5583)/C(0) = 1/2", "C(age)/C(0) =       │
+│  0.91", "age >= 0"], "implicit_question": "Find the decay constant k in     │
+│  C'=-kC from the stated half-life, and find the Shroud's age in 1988 from   │
+│  the stated carbon-14 ratio.", "approach_candidates": ["Solve the           │
+│  exponential decay model C(t)=C(0)*exp(-k*t); use the half-life condition   │
+│  to determine k, then use the 0.91 ratio to determine age.", "Separate      │
+│  variables in C'=-kC, apply the half-life condition, and then solve the     │
+│  resulting ratio equation for age.", "Use the logarithmic linearization of  │
+│  the decay ratio, first with the half-life data and then with the Shroud's  │
+│  carbon-14 fraction."], "blank_schema": [{"type": "scalar", "quantity":     │
+│  "decay constant k", "units": "years^-1"}, {"type": "scalar", "quantity":   │
+│  "age of the Shroud in 1988", "units": "years"}]}                           │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'The radioactive isotope carbon-14 is present in small            │
@@ -1494,7 +1575,10 @@ Technical Iteration 1/1
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -1529,8 +1613,25 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Completed                                                   │
 │  Name: crew                                                                 │
-│  ID: 93e463cc-669b-4980-becd-ceb4f6364f67                                   │
-│  Final Output: The notebook was saved successfully.                         │
+│  ID: ef7800ce-646c-4006-859a-a46a619f045f                                   │
+│  Final Output: The notebook was saved successfully. Below is its complete   │
+│  content.                                                                   │
+│                                                                             │
+│  1. **Purpose:** Using half-life to estimate a carbon-14 age; learning      │
+│  objectives and why the model matters.                                      │
+│  2. **Intuition:** Maya’s phone-battery analogy, mapped to proportional     │
+│  carbon-14 decay, with the timescale limitation.                            │
+│  3. **Approach:** Use the exponential model, determine \(k\) from the       │
+│  half-life, then calculate and check the Shroud’s age.                      │
+│  4. **Steps:** Derive the fraction model, calculate \(k\), estimate the     │
+│  age, and verify both fractions.                                            │
+│  5. **Visualization:** Plot the decay curve and mark the initial,           │
+│  half-life, and Shroud points.                                              │
+│  6. **Answers:** \(k=\ln(2)/5583\approx 0.000124153\                        │
+│  \mathrm{years}^{-1}\); age \(\approx 759.6\), or about \(760\), years.     │
+│                                                                             │
+│  The saved notebook includes the SageMath code, final answer variables,     │
+│  and summary.                                                               │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1546,11 +1647,11 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
   MIDDLEWARE: Notebook clean.
-  SUCCESS: Embedded outputs in 6/7 code cells (1 figure(s)).
+  SUCCESS: Embedded outputs in 5/6 code cells (1 figure(s)).
   Lesson structure: complete
   ANSWERS: ['-1/5583*log(1/2)', '5583*log(91/100)/log(1/2)']
   Verifying FINAL_ANSWER against the Modeler's FormalClaim...
-  Math verification: format_error
+  Math verification: verified (p=0.9961)
 ┌────────────────────────── ✨ Update Available ✨ ───────────────────────────┐
 │                                                                             │
 │  A new version of CrewAI is available!                                      │
@@ -1566,7 +1667,7 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: f5452550-f162-4074-9341-1ec25c549a8a                                   │
+│  ID: deb62531-2cee-4429-bec0-221ee22ebb9e                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1587,12 +1688,13 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
-│      "source": "# Using carbon-14 decay to estimate an age\n\n## What you   │
-│  will learn\n- You will be able to solve a proportional-decay differential  │
-│  equation.\n- You will be able to use a half-life to find the decay         │
-│  constant.\n- You will be able to use a remaining fraction to estimate an   │
-│  object's age.\n\nA decay model turns a measured amount of a radioactive    │
-│  isotope into an estimate of how long ago an organism died."                │
+│      "source": "# Using half-life to estimate a carbon-14 age\n\n## What    │
+│  you will learn\n- You will be able to connect a half-life to the decay     │
+│  constant in an exponential model.\n- You will be able to use a measured    │
+│  fraction of carbon-14 to estimate elapsed time.\n- You will be able to     │
+│  check a decay calculation by substituting the result back into the         │
+│  model.\n\nExponential decay lets scientists estimate how long ago an       │
+│  organism died from the amount of a radioactive isotope that remains."      │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -1645,184 +1747,169 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nMaya is at home watching her phone       │
-│  battery drop from 100% to 50% after 5 hours. The battery loses a fraction  │
-│  of what remains, not a fixed number of percentage points each              │
-│  hour.\n\nCarbon-14 behaves similarly in our model: the remaining fraction  │
-│  is $C(t)/C_0$, elapsed years after death play the role of hours, and the   │
-│  proportional decay rate is $k$. The phone is only an everyday analogy;     │
-│  for carbon-14 we use the stated half-life of 5583 years and the            │
-│  continuous model $C'=-kC$."                                                │
+│      "source": "## The big idea\n\nMaya is in her dorm room watching a      │
+│  phone battery: after $5$ hours, half its charge remains. The battery does  │
+│  not lose the same amount each hour; its loss depends on how much charge    │
+│  is left.\n\nThat proportional-loss pattern is modeled by $C'=-kC$, where   │
+│  $C(t)$ is the amount of carbon-14 after $t$ years and $k>0$ is the decay   │
+│  constant. In the battery story, charge corresponds to $C(t)$ and the       │
+│  $5$-hour half-life illustrates the pattern. Carbon-14 follows the same     │
+│  kind of pattern, but its half-life is $5583$ years, not $5$ hours."        │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe first solve the proportional-decay        │
-│  equation, then use the half-life and measured fraction. This fits because  │
-│  the resulting exponential model directly connects elapsed time to the      │
-│  fraction that remains.\n\n| Step | What we do | In math                    │
-│  |\n|---|---|---|\n| 1 | Solve the proportional-decay equation | $C'=-kC    │
-│  \\Longrightarrow C(t)/C_0=e^{-kt}$ |\n| 2 | Use the half-life to find $k$  │
-│  | $e^{-5583k}=1/2$ |\n| 3 | Use the measured fraction to find the age |    │
-│  $e^{-ka}=0.91$ |\n| 4 | Check the model values and view the curve |        │
-│  $e^{-5583k}=0.5$ and $e^{-ka}=0.91$ |"                                     │
+│      "source": "## Our plan\n\nWe use the exponential model because the     │
+│  isotope's loss is proportional to the amount present. The half-life        │
+│  determines $k$, and the measured fraction then determines the elapsed      │
+│  time; substitution provides a check.\n\n| Step | What we do | In math      │
+│  |\n|---|---|---|\n| 1 | Write the decay model and its fraction form |      │
+│  $C(t)=C(0)e^{-kt}$, so $C(t)/C(0)=e^{-kt}$ |\n| 2 | Use the half-life to   │
+│  find the decay constant | $e^{-5583k}=1/2$ |\n| 3 | Use the measured       │
+│  fraction to estimate age and check it | $e^{-k\\,\\mathrm{age}}=0.91$ |"   │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Solve the proportional-decay                    │
-│  equation\n\nSeparate variables and integrate, then use $C(0)=C_0$. The     │
-│  result is an exponential fraction that we can apply to both data           │
-│  conditions."                                                               │
+│      "source": "### Step 1: Write the exponential decay                     │
+│  model\n\nSeparating variables and integrating gives an exponential model.  │
+│  Dividing by the initial amount leaves the fraction of carbon-14            │
+│  remaining."                                                                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('t k C0')\nC = function('C')\node = diff(C(t), t) ==    │
-│  -k*C(t)\nseparated = diff(C(t), t)/C(t) == -k\nintegrated =                │
-│  integral(1/C(t), C(t)) == integral(-k, t)\nfraction =                      │
-│  exp(-k*t)\nshow_step(r\"Separate and integrate, then apply $C(0)=C_0$\",   │
-│  ode, separated, integrated, C(t)/C0 == fraction)",                         │
-│      "outputs": "**Separate and integrate, then apply                       │
-│  $C(0)=C_0$**\n$\\displaystyle \\frac{\\partial}{\\partial                  │
-│  t}C\\left(t\\right) = -k C\\left(t\\right)$\n$\\displaystyle               │
-│  \\frac{\\frac{\\partial}{\\partial                                         │
-│  t}C\\left(t\\right)}{C\\left(t\\right)} = -k$\n$\\displaystyle             │
-│  \\log\\left(C\\left(t\\right)\\right) = -k t$\n$\\displaystyle             │
-│  \\frac{C\\left(t\\right)}{C_{0}} = e^{\\left(-k t\\right)}$"               │
+│      "source": "var('t k C0')\nC = C0 * exp(-k*t)\nmodel_check = diff(C,    │
+│  t) + k*C\nratio = C/C0\nshow_step(r\"Model check and remaining             │
+│  fraction\", model_check, ratio)",                                          │
+│      "outputs": "**Model check and remaining fraction**\n$\\displaystyle    │
+│  0$\n$\\displaystyle e^{\\left(-k t\\right)}$"                              │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 7,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Use the half-life to find $k$\n\nAt 5583        │
-│  years, one-half remains, so take natural logarithms of the model           │
-│  equation. This gives a positive decay constant measured in inverse         │
-│  years."                                                                    │
+│      "source": "### Step 2: Use the half-life to find $k$\n\nAt $t=5583$    │
+│  years the remaining fraction is $1/2$. Taking natural logarithms and       │
+│  isolating $k$ gives the positive decay constant."                          │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('T')\nT_value = 5583\nhalf_condition = exp(-k*T_value)  │
-│  == QQ(1)/2\nk_exact = -log(QQ(1)/2)/T_value\nk_approx = N(k_exact,         │
-│  digits=10)\nshow_step(r\"Apply the half-life and take logarithms\",        │
-│  half_condition, k_exact, k_approx)",                                       │
-│      "outputs": "**Apply the half-life and take                             │
-│  logarithms**\n$\\displaystyle e^{\\left(-5583 \\, k\\right)} =             │
-│  \\left(\\frac{1}{2}\\right)$\n$\\displaystyle -\\frac{1}{5583} \\,         │
-│  \\log\\left(\\frac{1}{2}\\right)$\n$\\displaystyle 0.0001241531758$"       │
+│      "source": "var('k')\nhalf_life = 5583\nhalf_life_equation =            │
+│  exp(-half_life*k) == QQ(1)/2\nlog_equation = -half_life*k ==               │
+│  log(QQ(1)/2)\nk_value = -log(QQ(1)/2)/half_life\nshow_step(r\"Half-life    │
+│  equation, logarithm step, and decay constant\", half_life_equation,        │
+│  log_equation, k_value)",                                                   │
+│      "outputs": "**Half-life equation, logarithm step, and decay            │
+│  constant**\n$\\displaystyle e^{\\left(-5583 \\, k\\right)} =               │
+│  \\left(\\frac{1}{2}\\right)$\n$\\displaystyle -5583 \\, k =                │
+│  \\log\\left(\\frac{1}{2}\\right)$\n$\\displaystyle -\\frac{1}{5583} \\,    │
+│  \\log\\left(\\frac{1}{2}\\right)$"                                         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 9,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Use the measured fraction to find the           │
-│  age\n\nThe Shroud measurement says that $91\\%$ remains. Taking            │
-│  logarithms and substituting the half-life expression for $k$ gives the     │
-│  age in 1988."                                                              │
+│      "source": "### Step 3: Estimate the age and check the result\n\nThe    │
+│  Shroud's fraction is $0.91$, so solve $e^{-k\\,\\mathrm{age}}=0.91$ for    │
+│  time. We then substitute the computed age into the fraction model and      │
+│  verify both the measured fraction and the stated half-life."               │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('a')\nmeasurement = exp(-k_exact*a) ==                  │
-│  QQ(91)/100\nage_exact = -log(QQ(91)/100)/k_exact\nage_approx =             │
-│  N(age_exact, digits=8)\nshow_step(r\"Take logarithms and find the age\",   │
-│  measurement, a == age_exact, age_approx)",                                 │
-│      "outputs": "**Take logarithms and find the age**\n$\\displaystyle      │
-│  \\left(\\frac{1}{2}\\right)^{\\frac{1}{5583} \\, a} =                      │
-│  \\left(\\frac{91}{100}\\right)$\n$\\displaystyle a = \\frac{5583 \\,       │
+│      "source": "var('age')\nremaining = QQ(91)/100\nage_value =             │
+│  -log(remaining)/k_value\nage_fraction_check =                              │
+│  exp(-k_value*age_value)\nhalf_life_check =                                 │
+│  exp(-k_value*half_life)\nshow_step(r\"Age from the measured fraction and   │
+│  substitution checks\", age_value, age_fraction_check, half_life_check)",   │
+│      "outputs": "**Age from the measured fraction and substitution          │
+│  checks**\n$\\displaystyle \\frac{5583 \\,                                  │
 │  \\log\\left(\\frac{91}{100}\\right)}{\\log\\left(\\frac{1}{2}\\right)}$\n  │
-│  $\\displaystyle 759.63163$"                                                │
+│  $\\displaystyle \\frac{91}{100}$\n$\\displaystyle \\frac{1}{2}$"           │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
-│      "role": "step",                                                        │
+│      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Check both conditions\n\nSubstitute the         │
-│  computed constant and age back into the model. The predicted fractions     │
-│  should match the half-life and the measured Shroud fraction."              │
+│      "source": "### Seeing the decay\n\nThe horizontal axis is time in      │
+│  years and the vertical axis is the fraction remaining. Look for the        │
+│  initial state, the half-life point, and the Shroud measurement marked at   │
+│  the age we calculated; the Shroud point should occur before one            │
+│  half-life."                                                                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
-│      "role": "step",                                                        │
+│      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "half_check = exp(-k_exact*T_value)\nshroud_check =          │
-│  exp(-k_exact*age_exact)\nshow_step(r\"Check the model fractions\",         │
-│  half_check, shroud_check)",                                                │
-│      "outputs": "**Check the model fractions**\n$\\displaystyle             │
-│  \\frac{1}{2}$\n$\\displaystyle \\frac{91}{100}$"                           │
+│      "source": "curve = plot(exp(-k_value*t), (t, 0, 6000), color='blue',   │
+│  legend_label='C(t)/C(0) = exp(-kt)')\nstates = list_plot([(n,              │
+│  exp(-k_value*n)) for n in range(0, 6001, 500)], color='gray',              │
+│  legend_label='Model states every 500 years')\nmarkers = list_plot([(0,     │
+│  1), (half_life, QQ(1)/2), (age_value, remaining)], color='red', size=35,   │
+│  legend_label='Initial, half-life, and Shroud points')\ng = curve + states  │
+│  + markers\ng.axes_labels(['Time since death (years)', 'Fraction of         │
+│  carbon-14 remaining'])\ng.show()",                                         │
+│      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing the decay curve\n\nThe graph shows the fraction  │
-│  of carbon-14 remaining against time. Look for the half-life point at 5583  │
-│  years and the measured 0.91 fraction at the estimated age."                │
+│      "source": "The blue curve drops quickly at first and then more         │
+│  gradually. The red Shroud point at fraction $0.91$ lies well before the    │
+│  red half-life point at fraction $0.5$, consistent with an age less than    │
+│  $5583$ years; the gray dots show successive model states."                 │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
-│      "role": "visualization",                                               │
+│      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('u')\ncurve = exp(-k_exact*u)\ng = plot(curve, (u, 0,   │
-│  6500), color='blue', legend_label='Remaining fraction')\ng +=              │
-│  point((age_exact, QQ(91)/100), color='red', size=45, legend_label='Shroud  │
-│  measurement')\ng += point((T_value, QQ(1)/2), color='green', size=45,      │
-│  legend_label='Half-life')\ng.axes_labels(['Time t (years)', 'Fraction      │
-│  C(t)/C0'])\ng.show(ymin=0, ymax=1.05)",                                    │
-│      "outputs": "[figure]"                                                  │
+│      "source": "FINAL_ANSWER = [k_value, age_value]\nANSWERS = [k_value,    │
+│  age_value]\nshow_step(r\"Answers for parts (a) and (b)\", FINAL_ANSWER,    │
+│  ANSWERS)",                                                                 │
+│      "outputs": "**Answers for parts (a) and (b)**\n$\\displaystyle         │
+│  \\left[-\\frac{1}{5583} \\, \\log\\left(\\frac{1}{2}\\right), \\frac{5583  │
+│  \\,                                                                        │
+│  \\log\\left(\\frac{91}{100}\\right)}{\\log\\left(\\frac{1}{2}\\right)}\\r  │
+│  ight]$\n$\\displaystyle \\left[-\\frac{1}{5583} \\,                        │
+│  \\log\\left(\\frac{1}{2}\\right), \\frac{5583 \\,                          │
+│  \\log\\left(\\frac{91}{100}\\right)}{\\log\\left(\\frac{1}{2}\\right)}\\r  │
+│  ight]$"                                                                    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 15,                                                           │
 │      "type": "markdown",                                                    │
-│      "role": "visualization",                                               │
-│      "locked": false,                                                       │
-│      "source": "The blue curve decreases continuously. The red point marks  │
-│  the measured fraction near 760 years, while the green point marks          │
-│  one-half remaining at 5583 years; together they illustrate how the         │
-│  half-life calibrates the curve and the measurement estimates age."         │
-│    },                                                                       │
-│    {                                                                        │
-│      "index": 16,                                                           │
-│      "type": "code",                                                        │
-│      "role": "step",                                                        │
-│      "locked": false,                                                       │
-│      "source": "FINAL_ANSWER = [k_exact, age_exact]\nANSWERS = [k_exact,    │
-│  age_exact]\nshow_step(r\"Answers for parts (a) and (b)\", [N(value,        │
-│  digits=8) for value in ANSWERS])",                                         │
-│      "outputs": "**Answers for parts (a) and (b)**\n$\\displaystyle         │
-│  \\left[0.00012415318, 759.63163\\right]$"                                  │
-│    },                                                                       │
-│    {                                                                        │
-│      "index": 17,                                                           │
-│      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
 │      "source": "## Summary\n\nFor (a), $k=\\frac{\\ln 2}{5583}\\approx      │
-│  1.24153\\times10^{-4}\\;\\text{year}^{-1}$. For (b), the Shroud's          │
-│  estimated age in 1988 is $a=\\frac{5583\\ln(100/91)}{\\ln 2}\\approx 760$  │
-│  years.\n\n### What you learned\n- Proportional decay leads to              │
-│  $C(t)/C_0=e^{-kt}$.\n- The half-life determines $k$ through                │
-│  $e^{-kT}=1/2$.\n- A measured remaining fraction determines age by taking   │
-│  logarithms.\n\n### Watch out for\nSince $0.91<1$, we have $\\ln(0.91)<0$.  │
-│  The minus sign in $a=-\\ln(0.91)/k$ is essential to make the estimated     │
-│  age positive."                                                             │
+│  0.000124153\\ \\mathrm{years}^{-1}$. For (b), the Shroud's estimated age   │
+│  in 1988 is $\\frac{-\\ln(0.91)}{k}\\approx 759.6$ years, or about $760$    │
+│  years. Substitution gives a remaining fraction of $0.91$ at this age and   │
+│  $0.50$ at $5583$ years.\n\n### What you learned\n- A constant              │
+│  proportional decay rate gives $C(t)=C(0)e^{-kt}$.\n- A half-life $H$       │
+│  gives $k=\\ln(2)/H$.\n- A remaining fraction $r$ gives elapsed time        │
+│  $t=-\\ln(r)/k$.\n- Substitution checks whether the estimated age           │
+│  reproduces the measured fraction.\n\n### Watch out for\nWhen taking the    │
+│  logarithm of a fraction below $1$, keep the negative sign in               │
+│  $t=-\\ln(r)/k$. Dropping it can incorrectly give a negative age."          │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -1851,7 +1938,7 @@ Technical Iteration 1/1
 │  {"status": "technical_approved | needs_technical_revision",                │
 │  "execution_output": "...", "revision_instructions": "... or null",         │
 │  "prose_fixes": "... or null"}                                              │
-│  ID: bf30c965-721e-4fc9-8af2-12c3b793783f                                   │
+│  ID: ed7baaee-7ca6-4349-9248-972e4be53d3d                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1873,12 +1960,13 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
-│      "source": "# Using carbon-14 decay to estimate an age\n\n## What you   │
-│  will learn\n- You will be able to solve a proportional-decay differential  │
-│  equation.\n- You will be able to use a half-life to find the decay         │
-│  constant.\n- You will be able to use a remaining fraction to estimate an   │
-│  object's age.\n\nA decay model turns a measured amount of a radioactive    │
-│  isotope into an estimate of how long ago an organism died."                │
+│      "source": "# Using half-life to estimate a carbon-14 age\n\n## What    │
+│  you will learn\n- You will be able to connect a half-life to the decay     │
+│  constant in an exponential model.\n- You will be able to use a measured    │
+│  fraction of carbon-14 to estimate elapsed time.\n- You will be able to     │
+│  check a decay calculation by substituting the result back into the         │
+│  model.\n\nExponential decay lets scientists estimate how long ago an       │
+│  organism died from the amount of a radioactive isotope that remains."      │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -1931,184 +2019,169 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nMaya is at home watching her phone       │
-│  battery drop from 100% to 50% after 5 hours. The battery loses a fraction  │
-│  of what remains, not a fixed number of percentage points each              │
-│  hour.\n\nCarbon-14 behaves similarly in our model: the remaining fraction  │
-│  is $C(t)/C_0$, elapsed years after death play the role of hours, and the   │
-│  proportional decay rate is $k$. The phone is only an everyday analogy;     │
-│  for carbon-14 we use the stated half-life of 5583 years and the            │
-│  continuous model $C'=-kC$."                                                │
+│      "source": "## The big idea\n\nMaya is in her dorm room watching a      │
+│  phone battery: after $5$ hours, half its charge remains. The battery does  │
+│  not lose the same amount each hour; its loss depends on how much charge    │
+│  is left.\n\nThat proportional-loss pattern is modeled by $C'=-kC$, where   │
+│  $C(t)$ is the amount of carbon-14 after $t$ years and $k>0$ is the decay   │
+│  constant. In the battery story, charge corresponds to $C(t)$ and the       │
+│  $5$-hour half-life illustrates the pattern. Carbon-14 follows the same     │
+│  kind of pattern, but its half-life is $5583$ years, not $5$ hours."        │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe first solve the proportional-decay        │
-│  equation, then use the half-life and measured fraction. This fits because  │
-│  the resulting exponential model directly connects elapsed time to the      │
-│  fraction that remains.\n\n| Step | What we do | In math                    │
-│  |\n|---|---|---|\n| 1 | Solve the proportional-decay equation | $C'=-kC    │
-│  \\Longrightarrow C(t)/C_0=e^{-kt}$ |\n| 2 | Use the half-life to find $k$  │
-│  | $e^{-5583k}=1/2$ |\n| 3 | Use the measured fraction to find the age |    │
-│  $e^{-ka}=0.91$ |\n| 4 | Check the model values and view the curve |        │
-│  $e^{-5583k}=0.5$ and $e^{-ka}=0.91$ |"                                     │
+│      "source": "## Our plan\n\nWe use the exponential model because the     │
+│  isotope's loss is proportional to the amount present. The half-life        │
+│  determines $k$, and the measured fraction then determines the elapsed      │
+│  time; substitution provides a check.\n\n| Step | What we do | In math      │
+│  |\n|---|---|---|\n| 1 | Write the decay model and its fraction form |      │
+│  $C(t)=C(0)e^{-kt}$, so $C(t)/C(0)=e^{-kt}$ |\n| 2 | Use the half-life to   │
+│  find the decay constant | $e^{-5583k}=1/2$ |\n| 3 | Use the measured       │
+│  fraction to estimate age and check it | $e^{-k\\,\\mathrm{age}}=0.91$ |"   │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Solve the proportional-decay                    │
-│  equation\n\nSeparate variables and integrate, then use $C(0)=C_0$. The     │
-│  result is an exponential fraction that we can apply to both data           │
-│  conditions."                                                               │
+│      "source": "### Step 1: Write the exponential decay                     │
+│  model\n\nSeparating variables and integrating gives an exponential model.  │
+│  Dividing by the initial amount leaves the fraction of carbon-14            │
+│  remaining."                                                                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('t k C0')\nC = function('C')\node = diff(C(t), t) ==    │
-│  -k*C(t)\nseparated = diff(C(t), t)/C(t) == -k\nintegrated =                │
-│  integral(1/C(t), C(t)) == integral(-k, t)\nfraction =                      │
-│  exp(-k*t)\nshow_step(r\"Separate and integrate, then apply $C(0)=C_0$\",   │
-│  ode, separated, integrated, C(t)/C0 == fraction)",                         │
-│      "outputs": "**Separate and integrate, then apply                       │
-│  $C(0)=C_0$**\n$\\displaystyle \\frac{\\partial}{\\partial                  │
-│  t}C\\left(t\\right) = -k C\\left(t\\right)$\n$\\displaystyle               │
-│  \\frac{\\frac{\\partial}{\\partial                                         │
-│  t}C\\left(t\\right)}{C\\left(t\\right)} = -k$\n$\\displaystyle             │
-│  \\log\\left(C\\left(t\\right)\\right) = -k t$\n$\\displaystyle             │
-│  \\frac{C\\left(t\\right)}{C_{0}} = e^{\\left(-k t\\right)}$"               │
+│      "source": "var('t k C0')\nC = C0 * exp(-k*t)\nmodel_check = diff(C,    │
+│  t) + k*C\nratio = C/C0\nshow_step(r\"Model check and remaining             │
+│  fraction\", model_check, ratio)",                                          │
+│      "outputs": "**Model check and remaining fraction**\n$\\displaystyle    │
+│  0$\n$\\displaystyle e^{\\left(-k t\\right)}$"                              │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 7,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Use the half-life to find $k$\n\nAt 5583        │
-│  years, one-half remains, so take natural logarithms of the model           │
-│  equation. This gives a positive decay constant measured in inverse         │
-│  years."                                                                    │
+│      "source": "### Step 2: Use the half-life to find $k$\n\nAt $t=5583$    │
+│  years the remaining fraction is $1/2$. Taking natural logarithms and       │
+│  isolating $k$ gives the positive decay constant."                          │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('T')\nT_value = 5583\nhalf_condition = exp(-k*T_value)  │
-│  == QQ(1)/2\nk_exact = -log(QQ(1)/2)/T_value\nk_approx = N(k_exact,         │
-│  digits=10)\nshow_step(r\"Apply the half-life and take logarithms\",        │
-│  half_condition, k_exact, k_approx)",                                       │
-│      "outputs": "**Apply the half-life and take                             │
-│  logarithms**\n$\\displaystyle e^{\\left(-5583 \\, k\\right)} =             │
-│  \\left(\\frac{1}{2}\\right)$\n$\\displaystyle -\\frac{1}{5583} \\,         │
-│  \\log\\left(\\frac{1}{2}\\right)$\n$\\displaystyle 0.0001241531758$"       │
+│      "source": "var('k')\nhalf_life = 5583\nhalf_life_equation =            │
+│  exp(-half_life*k) == QQ(1)/2\nlog_equation = -half_life*k ==               │
+│  log(QQ(1)/2)\nk_value = -log(QQ(1)/2)/half_life\nshow_step(r\"Half-life    │
+│  equation, logarithm step, and decay constant\", half_life_equation,        │
+│  log_equation, k_value)",                                                   │
+│      "outputs": "**Half-life equation, logarithm step, and decay            │
+│  constant**\n$\\displaystyle e^{\\left(-5583 \\, k\\right)} =               │
+│  \\left(\\frac{1}{2}\\right)$\n$\\displaystyle -5583 \\, k =                │
+│  \\log\\left(\\frac{1}{2}\\right)$\n$\\displaystyle -\\frac{1}{5583} \\,    │
+│  \\log\\left(\\frac{1}{2}\\right)$"                                         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 9,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Use the measured fraction to find the           │
-│  age\n\nThe Shroud measurement says that $91\\%$ remains. Taking            │
-│  logarithms and substituting the half-life expression for $k$ gives the     │
-│  age in 1988."                                                              │
+│      "source": "### Step 3: Estimate the age and check the result\n\nThe    │
+│  Shroud's fraction is $0.91$, so solve $e^{-k\\,\\mathrm{age}}=0.91$ for    │
+│  time. We then substitute the computed age into the fraction model and      │
+│  verify both the measured fraction and the stated half-life."               │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('a')\nmeasurement = exp(-k_exact*a) ==                  │
-│  QQ(91)/100\nage_exact = -log(QQ(91)/100)/k_exact\nage_approx =             │
-│  N(age_exact, digits=8)\nshow_step(r\"Take logarithms and find the age\",   │
-│  measurement, a == age_exact, age_approx)",                                 │
-│      "outputs": "**Take logarithms and find the age**\n$\\displaystyle      │
-│  \\left(\\frac{1}{2}\\right)^{\\frac{1}{5583} \\, a} =                      │
-│  \\left(\\frac{91}{100}\\right)$\n$\\displaystyle a = \\frac{5583 \\,       │
+│      "source": "var('age')\nremaining = QQ(91)/100\nage_value =             │
+│  -log(remaining)/k_value\nage_fraction_check =                              │
+│  exp(-k_value*age_value)\nhalf_life_check =                                 │
+│  exp(-k_value*half_life)\nshow_step(r\"Age from the measured fraction and   │
+│  substitution checks\", age_value, age_fraction_check, half_life_check)",   │
+│      "outputs": "**Age from the measured fraction and substitution          │
+│  checks**\n$\\displaystyle \\frac{5583 \\,                                  │
 │  \\log\\left(\\frac{91}{100}\\right)}{\\log\\left(\\frac{1}{2}\\right)}$\n  │
-│  $\\displaystyle 759.63163$"                                                │
+│  $\\displaystyle \\frac{91}{100}$\n$\\displaystyle \\frac{1}{2}$"           │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
-│      "role": "step",                                                        │
+│      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Check both conditions\n\nSubstitute the         │
-│  computed constant and age back into the model. The predicted fractions     │
-│  should match the half-life and the measured Shroud fraction."              │
+│      "source": "### Seeing the decay\n\nThe horizontal axis is time in      │
+│  years and the vertical axis is the fraction remaining. Look for the        │
+│  initial state, the half-life point, and the Shroud measurement marked at   │
+│  the age we calculated; the Shroud point should occur before one            │
+│  half-life."                                                                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
-│      "role": "step",                                                        │
+│      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "half_check = exp(-k_exact*T_value)\nshroud_check =          │
-│  exp(-k_exact*age_exact)\nshow_step(r\"Check the model fractions\",         │
-│  half_check, shroud_check)",                                                │
-│      "outputs": "**Check the model fractions**\n$\\displaystyle             │
-│  \\frac{1}{2}$\n$\\displaystyle \\frac{91}{100}$"                           │
+│      "source": "curve = plot(exp(-k_value*t), (t, 0, 6000), color='blue',   │
+│  legend_label='C(t)/C(0) = exp(-kt)')\nstates = list_plot([(n,              │
+│  exp(-k_value*n)) for n in range(0, 6001, 500)], color='gray',              │
+│  legend_label='Model states every 500 years')\nmarkers = list_plot([(0,     │
+│  1), (half_life, QQ(1)/2), (age_value, remaining)], color='red', size=35,   │
+│  legend_label='Initial, half-life, and Shroud points')\ng = curve + states  │
+│  + markers\ng.axes_labels(['Time since death (years)', 'Fraction of         │
+│  carbon-14 remaining'])\ng.show()",                                         │
+│      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing the decay curve\n\nThe graph shows the fraction  │
-│  of carbon-14 remaining against time. Look for the half-life point at 5583  │
-│  years and the measured 0.91 fraction at the estimated age."                │
+│      "source": "The blue curve drops quickly at first and then more         │
+│  gradually. The red Shroud point at fraction $0.91$ lies well before the    │
+│  red half-life point at fraction $0.5$, consistent with an age less than    │
+│  $5583$ years; the gray dots show successive model states."                 │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
-│      "role": "visualization",                                               │
+│      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('u')\ncurve = exp(-k_exact*u)\ng = plot(curve, (u, 0,   │
-│  6500), color='blue', legend_label='Remaining fraction')\ng +=              │
-│  point((age_exact, QQ(91)/100), color='red', size=45, legend_label='Shroud  │
-│  measurement')\ng += point((T_value, QQ(1)/2), color='green', size=45,      │
-│  legend_label='Half-life')\ng.axes_labels(['Time t (years)', 'Fraction      │
-│  C(t)/C0'])\ng.show(ymin=0, ymax=1.05)",                                    │
-│      "outputs": "[figure]"                                                  │
+│      "source": "FINAL_ANSWER = [k_value, age_value]\nANSWERS = [k_value,    │
+│  age_value]\nshow_step(r\"Answers for parts (a) and (b)\", FINAL_ANSWER,    │
+│  ANSWERS)",                                                                 │
+│      "outputs": "**Answers for parts (a) and (b)**\n$\\displaystyle         │
+│  \\left[-\\frac{1}{5583} \\, \\log\\left(\\frac{1}{2}\\right), \\frac{5583  │
+│  \\,                                                                        │
+│  \\log\\left(\\frac{91}{100}\\right)}{\\log\\left(\\frac{1}{2}\\right)}\\r  │
+│  ight]$\n$\\displaystyle \\left[-\\frac{1}{5583} \\,                        │
+│  \\log\\left(\\frac{1}{2}\\right), \\frac{5583 \\,                          │
+│  \\log\\left(\\frac{91}{100}\\right)}{\\log\\left(\\frac{1}{2}\\right)}\\r  │
+│  ight]$"                                                                    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 15,                                                           │
 │      "type": "markdown",                                                    │
-│      "role": "visualization",                                               │
-│      "locked": false,                                                       │
-│      "source": "The blue curve decreases continuously. The red point marks  │
-│  the measured fraction near 760 years, while the green point marks          │
-│  one-half remaining at 5583 years; together they illustrate how the         │
-│  half-life calibrates the curve and the measurement estimates age."         │
-│    },                                                                       │
-│    {                                                                        │
-│      "index": 16,                                                           │
-│      "type": "code",                                                        │
-│      "role": "step",                                                        │
-│      "locked": false,                                                       │
-│      "source": "FINAL_ANSWER = [k_exact, age_exact]\nANSWERS = [k_exact,    │
-│  age_exact]\nshow_step(r\"Answers for parts (a) and (b)\", [N(value,        │
-│  digits=8) for value in ANSWERS])",                                         │
-│      "outputs": "**Answers for parts (a) and (b)**\n$\\displaystyle         │
-│  \\left[0.00012415318, 759.63163\\right]$"                                  │
-│    },                                                                       │
-│    {                                                                        │
-│      "index": 17,                                                           │
-│      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
 │      "source": "## Summary\n\nFor (a), $k=\\frac{\\ln 2}{5583}\\approx      │
-│  1.24153\\times10^{-4}\\;\\text{year}^{-1}$. For (b), the Shroud's          │
-│  estimated age in 1988 is $a=\\frac{5583\\ln(100/91)}{\\ln 2}\\approx 760$  │
-│  years.\n\n### What you learned\n- Proportional decay leads to              │
-│  $C(t)/C_0=e^{-kt}$.\n- The half-life determines $k$ through                │
-│  $e^{-kT}=1/2$.\n- A measured remaining fraction determines age by taking   │
-│  logarithms.\n\n### Watch out for\nSince $0.91<1$, we have $\\ln(0.91)<0$.  │
-│  The minus sign in $a=-\\ln(0.91)/k$ is essential to make the estimated     │
-│  age positive."                                                             │
+│  0.000124153\\ \\mathrm{years}^{-1}$. For (b), the Shroud's estimated age   │
+│  in 1988 is $\\frac{-\\ln(0.91)}{k}\\approx 759.6$ years, or about $760$    │
+│  years. Substitution gives a remaining fraction of $0.91$ at this age and   │
+│  $0.50$ at $5583$ years.\n\n### What you learned\n- A constant              │
+│  proportional decay rate gives $C(t)=C(0)e^{-kt}$.\n- A half-life $H$       │
+│  gives $k=\\ln(2)/H$.\n- A remaining fraction $r$ gives elapsed time        │
+│  $t=-\\ln(r)/k$.\n- Substitution checks whether the estimated age           │
+│  reproduces the measured fraction.\n\n### Watch out for\nWhen taking the    │
+│  logarithm of a fraction below $1$, keep the negative sign in               │
+│  $t=-\\ln(r)/k$. Dropping it can incorrectly give a negative age."          │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -2147,9 +2220,10 @@ Technical Iteration 1/1
 │                                                                             │
 │  Final Answer:                                                              │
 │  {"status":"technical_approved","execution_output":"The notebook ran to     │
-│  completion. The displayed decay constant, estimated age, checks, and       │
-│  final answers are mathematically                                           │
-│  correct.","revision_instructions":null,"prose_fixes":null}                 │
+│  completion. All displayed code results are mathematically correct: the     │
+│  decay constant is k = ln(2)/5583 years⁻¹, and the age from a remaining     │
+│  fraction of 0.91 is approximately 759.6                                    │
+│  years.","revision_instructions":null,"prose_fixes":null}                   │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
@@ -2169,12 +2243,13 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
-│      "source": "# Using carbon-14 decay to estimate an age\n\n## What you   │
-│  will learn\n- You will be able to solve a proportional-decay differential  │
-│  equation.\n- You will be able to use a half-life to find the decay         │
-│  constant.\n- You will be able to use a remaining fraction to estimate an   │
-│  object's age.\n\nA decay model turns a measured amount of a radioactive    │
-│  isotope into an estimate of how long ago an organism died."                │
+│      "source": "# Using half-life to estimate a carbon-14 age\n\n## What    │
+│  you will learn\n- You will be able to connect a half-life to the decay     │
+│  constant in an exponential model.\n- You will be able to use a measured    │
+│  fraction of carbon-14 to estimate elapsed time.\n- You will be able to     │
+│  check a decay calculation by substituting the result back into the         │
+│  model.\n\nExponential decay lets scientists estimate how long ago an       │
+│  organism died from the amount of a radioactive isotope that remains."      │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -2227,184 +2302,169 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nMaya is at home watching her phone       │
-│  battery drop from 100% to 50% after 5 hours. The battery loses a fraction  │
-│  of what remains, not a fixed number of percentage points each              │
-│  hour.\n\nCarbon-14 behaves similarly in our model: the remaining fraction  │
-│  is $C(t)/C_0$, elapsed years after death play the role of hours, and the   │
-│  proportional decay rate is $k$. The phone is only an everyday analogy;     │
-│  for carbon-14 we use the stated half-life of 5583 years and the            │
-│  continuous model $C'=-kC$."                                                │
+│      "source": "## The big idea\n\nMaya is in her dorm room watching a      │
+│  phone battery: after $5$ hours, half its charge remains. The battery does  │
+│  not lose the same amount each hour; its loss depends on how much charge    │
+│  is left.\n\nThat proportional-loss pattern is modeled by $C'=-kC$, where   │
+│  $C(t)$ is the amount of carbon-14 after $t$ years and $k>0$ is the decay   │
+│  constant. In the battery story, charge corresponds to $C(t)$ and the       │
+│  $5$-hour half-life illustrates the pattern. Carbon-14 follows the same     │
+│  kind of pattern, but its half-life is $5583$ years, not $5$ hours."        │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe first solve the proportional-decay        │
-│  equation, then use the half-life and measured fraction. This fits because  │
-│  the resulting exponential model directly connects elapsed time to the      │
-│  fraction that remains.\n\n| Step | What we do | In math                    │
-│  |\n|---|---|---|\n| 1 | Solve the proportional-decay equation | $C'=-kC    │
-│  \\Longrightarrow C(t)/C_0=e^{-kt}$ |\n| 2 | Use the half-life to find $k$  │
-│  | $e^{-5583k}=1/2$ |\n| 3 | Use the measured fraction to find the age |    │
-│  $e^{-ka}=0.91$ |\n| 4 | Check the model values and view the curve |        │
-│  $e^{-5583k}=0.5$ and $e^{-ka}=0.91$ |"                                     │
+│      "source": "## Our plan\n\nWe use the exponential model because the     │
+│  isotope's loss is proportional to the amount present. The half-life        │
+│  determines $k$, and the measured fraction then determines the elapsed      │
+│  time; substitution provides a check.\n\n| Step | What we do | In math      │
+│  |\n|---|---|---|\n| 1 | Write the decay model and its fraction form |      │
+│  $C(t)=C(0)e^{-kt}$, so $C(t)/C(0)=e^{-kt}$ |\n| 2 | Use the half-life to   │
+│  find the decay constant | $e^{-5583k}=1/2$ |\n| 3 | Use the measured       │
+│  fraction to estimate age and check it | $e^{-k\\,\\mathrm{age}}=0.91$ |"   │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Solve the proportional-decay                    │
-│  equation\n\nSeparate variables and integrate, then use $C(0)=C_0$. The     │
-│  result is an exponential fraction that we can apply to both data           │
-│  conditions."                                                               │
+│      "source": "### Step 1: Write the exponential decay                     │
+│  model\n\nSeparating variables and integrating gives an exponential model.  │
+│  Dividing by the initial amount leaves the fraction of carbon-14            │
+│  remaining."                                                                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('t k C0')\nC = function('C')\node = diff(C(t), t) ==    │
-│  -k*C(t)\nseparated = diff(C(t), t)/C(t) == -k\nintegrated =                │
-│  integral(1/C(t), C(t)) == integral(-k, t)\nfraction =                      │
-│  exp(-k*t)\nshow_step(r\"Separate and integrate, then apply $C(0)=C_0$\",   │
-│  ode, separated, integrated, C(t)/C0 == fraction)",                         │
-│      "outputs": "**Separate and integrate, then apply                       │
-│  $C(0)=C_0$**\n$\\displaystyle \\frac{\\partial}{\\partial                  │
-│  t}C\\left(t\\right) = -k C\\left(t\\right)$\n$\\displaystyle               │
-│  \\frac{\\frac{\\partial}{\\partial                                         │
-│  t}C\\left(t\\right)}{C\\left(t\\right)} = -k$\n$\\displaystyle             │
-│  \\log\\left(C\\left(t\\right)\\right) = -k t$\n$\\displaystyle             │
-│  \\frac{C\\left(t\\right)}{C_{0}} = e^{\\left(-k t\\right)}$"               │
+│      "source": "var('t k C0')\nC = C0 * exp(-k*t)\nmodel_check = diff(C,    │
+│  t) + k*C\nratio = C/C0\nshow_step(r\"Model check and remaining             │
+│  fraction\", model_check, ratio)",                                          │
+│      "outputs": "**Model check and remaining fraction**\n$\\displaystyle    │
+│  0$\n$\\displaystyle e^{\\left(-k t\\right)}$"                              │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 7,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Use the half-life to find $k$\n\nAt 5583        │
-│  years, one-half remains, so take natural logarithms of the model           │
-│  equation. This gives a positive decay constant measured in inverse         │
-│  years."                                                                    │
+│      "source": "### Step 2: Use the half-life to find $k$\n\nAt $t=5583$    │
+│  years the remaining fraction is $1/2$. Taking natural logarithms and       │
+│  isolating $k$ gives the positive decay constant."                          │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('T')\nT_value = 5583\nhalf_condition = exp(-k*T_value)  │
-│  == QQ(1)/2\nk_exact = -log(QQ(1)/2)/T_value\nk_approx = N(k_exact,         │
-│  digits=10)\nshow_step(r\"Apply the half-life and take logarithms\",        │
-│  half_condition, k_exact, k_approx)",                                       │
-│      "outputs": "**Apply the half-life and take                             │
-│  logarithms**\n$\\displaystyle e^{\\left(-5583 \\, k\\right)} =             │
-│  \\left(\\frac{1}{2}\\right)$\n$\\displaystyle -\\frac{1}{5583} \\,         │
-│  \\log\\left(\\frac{1}{2}\\right)$\n$\\displaystyle 0.0001241531758$"       │
+│      "source": "var('k')\nhalf_life = 5583\nhalf_life_equation =            │
+│  exp(-half_life*k) == QQ(1)/2\nlog_equation = -half_life*k ==               │
+│  log(QQ(1)/2)\nk_value = -log(QQ(1)/2)/half_life\nshow_step(r\"Half-life    │
+│  equation, logarithm step, and decay constant\", half_life_equation,        │
+│  log_equation, k_value)",                                                   │
+│      "outputs": "**Half-life equation, logarithm step, and decay            │
+│  constant**\n$\\displaystyle e^{\\left(-5583 \\, k\\right)} =               │
+│  \\left(\\frac{1}{2}\\right)$\n$\\displaystyle -5583 \\, k =                │
+│  \\log\\left(\\frac{1}{2}\\right)$\n$\\displaystyle -\\frac{1}{5583} \\,    │
+│  \\log\\left(\\frac{1}{2}\\right)$"                                         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 9,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Use the measured fraction to find the           │
-│  age\n\nThe Shroud measurement says that $91\\%$ remains. Taking            │
-│  logarithms and substituting the half-life expression for $k$ gives the     │
-│  age in 1988."                                                              │
+│      "source": "### Step 3: Estimate the age and check the result\n\nThe    │
+│  Shroud's fraction is $0.91$, so solve $e^{-k\\,\\mathrm{age}}=0.91$ for    │
+│  time. We then substitute the computed age into the fraction model and      │
+│  verify both the measured fraction and the stated half-life."               │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('a')\nmeasurement = exp(-k_exact*a) ==                  │
-│  QQ(91)/100\nage_exact = -log(QQ(91)/100)/k_exact\nage_approx =             │
-│  N(age_exact, digits=8)\nshow_step(r\"Take logarithms and find the age\",   │
-│  measurement, a == age_exact, age_approx)",                                 │
-│      "outputs": "**Take logarithms and find the age**\n$\\displaystyle      │
-│  \\left(\\frac{1}{2}\\right)^{\\frac{1}{5583} \\, a} =                      │
-│  \\left(\\frac{91}{100}\\right)$\n$\\displaystyle a = \\frac{5583 \\,       │
+│      "source": "var('age')\nremaining = QQ(91)/100\nage_value =             │
+│  -log(remaining)/k_value\nage_fraction_check =                              │
+│  exp(-k_value*age_value)\nhalf_life_check =                                 │
+│  exp(-k_value*half_life)\nshow_step(r\"Age from the measured fraction and   │
+│  substitution checks\", age_value, age_fraction_check, half_life_check)",   │
+│      "outputs": "**Age from the measured fraction and substitution          │
+│  checks**\n$\\displaystyle \\frac{5583 \\,                                  │
 │  \\log\\left(\\frac{91}{100}\\right)}{\\log\\left(\\frac{1}{2}\\right)}$\n  │
-│  $\\displaystyle 759.63163$"                                                │
+│  $\\displaystyle \\frac{91}{100}$\n$\\displaystyle \\frac{1}{2}$"           │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
-│      "role": "step",                                                        │
+│      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Check both conditions\n\nSubstitute the         │
-│  computed constant and age back into the model. The predicted fractions     │
-│  should match the half-life and the measured Shroud fraction."              │
+│      "source": "### Seeing the decay\n\nThe horizontal axis is time in      │
+│  years and the vertical axis is the fraction remaining. Look for the        │
+│  initial state, the half-life point, and the Shroud measurement marked at   │
+│  the age we calculated; the Shroud point should occur before one            │
+│  half-life."                                                                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
-│      "role": "step",                                                        │
+│      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "half_check = exp(-k_exact*T_value)\nshroud_check =          │
-│  exp(-k_exact*age_exact)\nshow_step(r\"Check the model fractions\",         │
-│  half_check, shroud_check)",                                                │
-│      "outputs": "**Check the model fractions**\n$\\displaystyle             │
-│  \\frac{1}{2}$\n$\\displaystyle \\frac{91}{100}$"                           │
+│      "source": "curve = plot(exp(-k_value*t), (t, 0, 6000), color='blue',   │
+│  legend_label='C(t)/C(0) = exp(-kt)')\nstates = list_plot([(n,              │
+│  exp(-k_value*n)) for n in range(0, 6001, 500)], color='gray',              │
+│  legend_label='Model states every 500 years')\nmarkers = list_plot([(0,     │
+│  1), (half_life, QQ(1)/2), (age_value, remaining)], color='red', size=35,   │
+│  legend_label='Initial, half-life, and Shroud points')\ng = curve + states  │
+│  + markers\ng.axes_labels(['Time since death (years)', 'Fraction of         │
+│  carbon-14 remaining'])\ng.show()",                                         │
+│      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing the decay curve\n\nThe graph shows the fraction  │
-│  of carbon-14 remaining against time. Look for the half-life point at 5583  │
-│  years and the measured 0.91 fraction at the estimated age."                │
+│      "source": "The blue curve drops quickly at first and then more         │
+│  gradually. The red Shroud point at fraction $0.91$ lies well before the    │
+│  red half-life point at fraction $0.5$, consistent with an age less than    │
+│  $5583$ years; the gray dots show successive model states."                 │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
-│      "role": "visualization",                                               │
+│      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('u')\ncurve = exp(-k_exact*u)\ng = plot(curve, (u, 0,   │
-│  6500), color='blue', legend_label='Remaining fraction')\ng +=              │
-│  point((age_exact, QQ(91)/100), color='red', size=45, legend_label='Shroud  │
-│  measurement')\ng += point((T_value, QQ(1)/2), color='green', size=45,      │
-│  legend_label='Half-life')\ng.axes_labels(['Time t (years)', 'Fraction      │
-│  C(t)/C0'])\ng.show(ymin=0, ymax=1.05)",                                    │
-│      "outputs": "[figure]"                                                  │
+│      "source": "FINAL_ANSWER = [k_value, age_value]\nANSWERS = [k_value,    │
+│  age_value]\nshow_step(r\"Answers for parts (a) and (b)\", FINAL_ANSWER,    │
+│  ANSWERS)",                                                                 │
+│      "outputs": "**Answers for parts (a) and (b)**\n$\\displaystyle         │
+│  \\left[-\\frac{1}{5583} \\, \\log\\left(\\frac{1}{2}\\right), \\frac{5583  │
+│  \\,                                                                        │
+│  \\log\\left(\\frac{91}{100}\\right)}{\\log\\left(\\frac{1}{2}\\right)}\\r  │
+│  ight]$\n$\\displaystyle \\left[-\\frac{1}{5583} \\,                        │
+│  \\log\\left(\\frac{1}{2}\\right), \\frac{5583 \\,                          │
+│  \\log\\left(\\frac{91}{100}\\right)}{\\log\\left(\\frac{1}{2}\\right)}\\r  │
+│  ight]$"                                                                    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 15,                                                           │
 │      "type": "markdown",                                                    │
-│      "role": "visualization",                                               │
-│      "locked": false,                                                       │
-│      "source": "The blue curve decreases continuously. The red point marks  │
-│  the measured fraction near 760 years, while the green point marks          │
-│  one-half remaining at 5583 years; together they illustrate how the         │
-│  half-life calibrates the curve and the measurement estimates age."         │
-│    },                                                                       │
-│    {                                                                        │
-│      "index": 16,                                                           │
-│      "type": "code",                                                        │
-│      "role": "step",                                                        │
-│      "locked": false,                                                       │
-│      "source": "FINAL_ANSWER = [k_exact, age_exact]\nANSWERS = [k_exact,    │
-│  age_exact]\nshow_step(r\"Answers for parts (a) and (b)\", [N(value,        │
-│  digits=8) for value in ANSWERS])",                                         │
-│      "outputs": "**Answers for parts (a) and (b)**\n$\\displaystyle         │
-│  \\left[0.00012415318, 759.63163\\right]$"                                  │
-│    },                                                                       │
-│    {                                                                        │
-│      "index": 17,                                                           │
-│      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
 │      "source": "## Summary\n\nFor (a), $k=\\frac{\\ln 2}{5583}\\approx      │
-│  1.24153\\times10^{-4}\\;\\text{year}^{-1}$. For (b), the Shroud's          │
-│  estimated age in 1988 is $a=\\frac{5583\\ln(100/91)}{\\ln 2}\\approx 760$  │
-│  years.\n\n### What you learned\n- Proportional decay leads to              │
-│  $C(t)/C_0=e^{-kt}$.\n- The half-life determines $k$ through                │
-│  $e^{-kT}=1/2$.\n- A measured remaining fraction determines age by taking   │
-│  logarithms.\n\n### Watch out for\nSince $0.91<1$, we have $\\ln(0.91)<0$.  │
-│  The minus sign in $a=-\\ln(0.91)/k$ is essential to make the estimated     │
-│  age positive."                                                             │
+│  0.000124153\\ \\mathrm{years}^{-1}$. For (b), the Shroud's estimated age   │
+│  in 1988 is $\\frac{-\\ln(0.91)}{k}\\approx 759.6$ years, or about $760$    │
+│  years. Substitution gives a remaining fraction of $0.91$ at this age and   │
+│  $0.50$ at $5583$ years.\n\n### What you learned\n- A constant              │
+│  proportional decay rate gives $C(t)=C(0)e^{-kt}$.\n- A half-life $H$       │
+│  gives $k=\\ln(2)/H$.\n- A remaining fraction $r$ gives elapsed time        │
+│  $t=-\\ln(r)/k$.\n- Substitution checks whether the estimated age           │
+│  reproduces the measured fraction.\n\n### Watch out for\nWhen taking the    │
+│  logarithm of a fraction below $1$, keep the negative sign in               │
+│  $t=-\\ln(r)/k$. Dropping it can incorrectly give a negative age."          │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -2438,21 +2498,45 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-Technical loop exhausted — rejected; still failing: verifier: format_error
-Stopping: the notebook failed the technical checks, so the pedagogical stage is skipped.
+┌────────────────────────────── Crew Completion ──────────────────────────────┐
+│                                                                             │
+│  Crew Execution Completed                                                   │
+│  Name: crew                                                                 │
+│  ID: deb62531-2cee-4429-bec0-221ee22ebb9e                                   │
+│  Final Output: {"status":"technical_approved","execution_output":"The       │
+│  notebook ran to completion. All displayed code results are mathematically  │
+│  correct: the decay constant is k = ln(2)/5583 years⁻¹, and the age from a  │
+│  remaining fraction of 0.91 is approximately 759.6                          │
+│  years.","revision_instructions":null,"prose_fixes":null}                   │
+│                                                                             │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌────────────────────────────── Tracing Status ───────────────────────────────┐
+│                                                                             │
+│  Info: Tracing is disabled.                                                 │
+│                                                                             │
+│  To enable tracing, do any one of these:                                    │
+│  • Set tracing=True in your Crew/Flow code                                  │
+│  • Set CREWAI_TRACING_ENABLED=true in your project's .env file              │
+│  • Run: crewai traces enable                                                │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+  Independent math review: invalid - Invalid math review response.
+Technical loop cleared — technical_approved (iteration 1)
 
 ============================================================
-  MAS PIPELINE STOPPED (rejected)
-  Technical Status       : rejected (failing: verifier: format_error)
-  Math Verification      : format_error
+  MAS PIPELINE COMPLETE (v4 Step-by-Step Architecture)
+  Technical Status       : technical_approved
+  Math Verification      : verified (p=0.9961)
   Stated Answer Check    : not_run
   Pedagogical Status     : skipped
   Technical Iterations   : 1
   Pedagogical Iterations : 0
   Answers                : ['-1/5583*log(1/2)', '5583*log(91/100)/log(1/2)']
-  Tokens                 : 16323 prompt, 5758 completion
-  Timings (s)            : modeler 11.2, architect 39.9, cell_writer 19.2, sagecell 50.7, evaluator 1.6, total 122.7
-  Output Notebook        : out/test150/A\Differential_equations_0102_v1\notebook.ipynb
-                           (as last written; outputs not embedded)
+  Tokens                 : 21027 prompt, 8465 completion
+  Timings (s)            : modeler 15.4, spec_review 4.0, architect 53.9, cell_writer 20.9, sagecell 29.0, evaluator 2.2, math_review 15.3, total 140.7
+  Output Notebook        : out/test150/full_v6/A\Differential_equations_0102_v1\notebook.ipynb
+                           (with pre-computed outputs embedded)
 ============================================================
 

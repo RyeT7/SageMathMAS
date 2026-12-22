@@ -2,91 +2,105 @@
 
 ## What you will learn
 
-- You will be able to identify the coefficient columns and the constants column in an augmented matrix.
+- You will be able to identify what each column of an augmented matrix represents.
 - You will be able to translate each row into an equation.
-- You will be able to check that the equations preserve the information in the matrix.
+- You will be able to check the translated equations visually.
 
-This skill matters because a matrix can be a compact way to record a system of equations, and translating it makes the equations easier to read and use.
+This skill matters because it turns a compact matrix into equations that are easier to interpret and use.
 
 ## The big idea
 
-A bank record can track two kinds of balance changes and the final change. Deposits raise a balance, while withdrawals lower it. For example, a deposit of \(\$3\) and a withdrawal of \(\$1\) leave a \(\$2\) increase.
+At a café, a receipt line can combine amounts for two items and record a total. A refund can make an amount or total negative. For example, 2 sandwiches and 1 drink can come to 11 dollars.
 
-- The first two entries in a row correspond to the coefficients in expressions such as \(3x_1+x_2\) and \(2x_1-2x_2\).
-- The last entry in each row is the right-hand side: \(1\), \(0\), or \(-1\).
+- Amounts of the first and second items = the coefficients of $x_1$ and $x_2$.
+- The receipt total = the right side of each equation, as in $3x_1+x_2=1$ and $2x_1-2x_2=0$.
 
-This story is only about how each row records an equation; it does not cover finding values for \(x_1\) and \(x_2\).
+This story explains how to read each row; it does not tell us whether all three equations can hold at once.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Two changes and their total: separate the coefficient columns from the constants column. | \(\begin{bmatrix}3&1\\2&-2\\1&1\end{bmatrix}\) and \(\begin{bmatrix}1\\0\\-1\end{bmatrix}\) |
-| 2 | Translate each row into one equation. | \(3x_1+x_2=1,\quad 2x_1-2x_2=0,\quad x_1+x_2=-1\) |
-| 3 | Check the equations visually as three lines. | The three equations plotted in the \(x_1x_2\)-plane |
+| 1 | Identify the two variable columns and the right-hand-side column. | $\begin{bmatrix}3&1&1\\2&-2&0\\1&1&-1\end{bmatrix}$ has columns for $x_1$, $x_2$, and the right side. |
+| 2 | Read each row as one equation. Left or right of the café receipt? | The row $[3,1,1]$ gives $3x_1+x_2=1$. |
+| 3 | Check how the three equations relate on a graph. | Graph the three equations in the $(x_1,x_2)$-plane. |
 
-### Step 1: Separate the coefficient columns and constants
+## Step 1: Store the matrix
 
-The first two columns give the coefficients of \(x_1\) and \(x_2\). The final column gives the right-hand side of each equation.
+The first two columns give the coefficients of $x_1$ and $x_2$. The last column gives the right-hand side of each equation.
 
 ```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
 x1, x2 = var('x1 x2')
 M = matrix(QQ, [[3, 1, 1], [2, -2, 0], [1, 1, -1]])
-C = M.matrix_from_columns([0, 1])
-b = M.column(2)
-show_step(r"Separate coefficients from constants", M, C, b)
+show_step(r"Given augmented matrix", M)
 ```
 
-### Step 2: Turn each row into an equation
+## Step 2: Translate each row
 
-For each row, multiply the first entry by \(x_1\), multiply the second entry by \(x_2\), and set their sum equal to the last entry.
+For each row, multiply its first entry by $x_1$ and its second entry by $x_2$. Set that expression equal to the row's last entry.
 
 ```sage
-unknowns = [x1, x2]
-eqs = [sum(M[i, j] * unknowns[j] for j in range(2)) == M[i, 2] for i in range(3)]
-show_step(r"Translate each row into an equation", *eqs)
+rows = [M.row(i) for i in range(M.nrows())]
+equations = [rows[i][0]*x1 + rows[i][1]*x2 == rows[i][2] for i in range(3)]
+show_step(r"Equations from the rows", *equations)
 ```
 
-### Step 3: View the equations as lines
+## Step 3: Check the equations on a graph
 
-Look for three labeled lines, one for each equation. This plot is a visual check of the equations; the task is to translate the matrix, not to find a solution point.
+Look for one point that lies on all three lines. The graph shows the three row-equations, with $\varnothing$ marking that there is no common solution; this check is additional to writing the system.
 
 ```sage
-curves = [(M[i, 2] - M[i, 0] * x1) / M[i, 1] for i in range(3)]
-g = plot(curves[0], (x1, -2, 2), color="blue", legend_label=r"$3x_1+x_2=1$")
-g += plot(curves[1], (x1, -2, 2), color="red", legend_label=r"$2x_1-2x_2=0$")
-g += plot(curves[2], (x1, -2, 2), color="green", legend_label=r"$x_1+x_2=-1$")
+g = plot((M[0,2] - M[0,0]*x1)/M[0,1], (x1, -2, 2), legend_label=r"$3x_1+x_2=1$")
+g += plot((M[1,2] - M[1,0]*x1)/M[1,1], (x1, -2, 2), legend_label=r"$2x_1-2x_2=0$")
+g += plot((M[2,2] - M[2,0]*x1)/M[2,1], (x1, -2, 2), legend_label=r"$x_1+x_2=-1$")
+g += text(r"$\varnothing$", (1.1, 1.5), fontsize=14)
 g.axes_labels([r"$x_1$", r"$x_2$"])
 g.show()
 ```
 
-The labels match the three equations produced from the rows. Each row of the augmented matrix becomes one equation in the system.
+The lines do not all pass through the same point, so the system has no common solution. The augmented matrix still translates directly into the three equations shown.
+
+## Record the six entries
+
+The entries below are listed in the same order as the six answer blanks: left side, right side, left side, right side, left side, right side.
 
 ```sage
-ANSWERS = [3*x1 + x2, 1, 2*x1 - 2*x2, 0, x1 + x2, -1]
-show_step(r"Fill the six entries", *ANSWERS)
+ANSWERS = [equations[0].lhs(), equations[0].rhs(), equations[1].lhs(), equations[1].rhs(), equations[2].lhs(), equations[2].rhs()]
+show_step(r"Answer entries, in order", *ANSWERS)
 ```
 
 ## Summary
 
 The equivalent linear system is
-\[
+$$
 \begin{aligned}
 3x_1+x_2&=1,\\
 2x_1-2x_2&=0,\\
 x_1+x_2&=-1.
 \end{aligned}
-\]
-In order, the six blanks are \(3x_1+x_2,\ 1,\ 2x_1-2x_2,\ 0,\ x_1+x_2,\ -1\).
+$$
+
+The six blanks are:
+
+- (1) $3x_1+x_2$
+- (2) $1$
+- (3) $2x_1-2x_2$
+- (4) $0$
+- (5) $x_1+x_2$
+- (6) $-1$
 
 ### What you learned
 
-- You will be able to identify the coefficient columns and the constants column in an augmented matrix.
-- You will be able to translate each row into an equation.
-- You will be able to check that the equations preserve the information in the matrix.
+- You can identify the variable and right-hand-side columns.
+- You can translate each matrix row into an equation.
+- You can use a graph to check whether the equations share a solution.
 
 ### Watch out for
 
-The last column is the right-hand side of each equation; it is not another coefficient for \(x_1\) or \(x_2\).
+Do not treat the last column as a variable coefficient: it gives the right-hand side of each equation.
 
 baseline: accepted, verifier unverifiable, answers ['3*x1 + x2', '1', '2*x1 - 2*x2', '0', 'x1 + x2', '-1'], error None

@@ -1,4 +1,4 @@
-Initializing 5-Agent Step-by-Step SageMath Tutorial Pipeline (v4)...
+Initializing SageMath Tutorial Pipeline (v4)...
 
 Stage 1: Modeler — Formalizing mathematical structure...
 ┌───────────────────────────── 🤖 Agent Started ──────────────────────────────┐
@@ -10,6 +10,17 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │  \end{array}\right]$. $f(x)=$ [ANS]'                                        │
 │  The problem has 1 answer blank(s), shown as [ANS] and numbered (1) to (1)  │
 │  in the problem statement cell. Every blank must be answered.               │
+│  Include "blank_schema" in the JSON as a list of exactly 1 objects in       │
+│  [ANS] order. Infer only the requested format from the question. Never      │
+│  include solutions. Each object has "type": "scalar" (numeric),             │
+│  "expression" (may contain variables), "equation", "interval", "vector"     │
+│  (ordered components), "choice", "multiple_choice" (select all that         │
+│  apply), or "unordered_list" (any order). Use expression for symbolic       │
+│  combinations of named vectors, vector for coordinates. For both choice     │
+│  types include "choices" with all allowed string labels, e.g. ["T","F"].    │
+│  Use choice for categorical answers. Use optional "quantity" and "units"    │
+│  strings to identify the target. For vector and unordered_list include      │
+│  integer "length" only if known. Use no other fields.                       │
 │                                                                             │
 │  Identify the variables, equations or inequalities, domain constraints,     │
 │  the exact question, and                                                    │
@@ -106,35 +117,43 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │  Final Answer:                                                              │
 │  {                                                                          │
 │    "entities": {                                                            │
-│      "A": "the given 3 by 3 matrix",                                        │
-│      "x": "indeterminate over the rational numbers",                        │
-│      "f": "the characteristic polynomial of A, using the convention         │
-│  det(x*I_3 - A)"                                                            │
+│      "A": "the 3-by-3 matrix [[-5,-8,-1],[4,7,1],[-8,-10,0]]",              │
+│      "x": "indeterminate over the complex numbers",                         │
+│      "f": "the characteristic polynomial of A"                              │
 │    },                                                                       │
 │    "formal_model": [                                                        │
-│      "A = [[-5, -8, -1], [4, 7, 1], [-8, -10, 0]]",                         │
-│      "f(x) = det(x*I_3 - A)"                                                │
+│      "A = matrix([[-5,-8,-1],[4,7,1],[-8,-10,0]])",                         │
+│      "f(x) = det(x*identity_matrix(3) - A)",                                │
+│      "Domain: x is an indeterminate over the complex numbers."              │
 │    ],                                                                       │
-│    "implicit_question": "Find the characteristic polynomial f(x) of [[-5,   │
-│  -8, -1], [4, 7, 1], [-8, -10, 0]].",                                       │
+│    "implicit_question": "Find the characteristic polynomial $f(x)$ of       │
+│  $\\left[\\begin{array}{ccc}-5 &-8 &-1\\\\ 4 &7 &1\\\\-8 &-10 &0            │
+│  \\end{array}\\right]$. $f(x)=$ [ANS]",                                     │
+│    "blank_schema": [                                                        │
+│      {                                                                      │
+│        "type": "expression",                                                │
+│        "quantity": "characteristic polynomial f(x)"                         │
+│      }                                                                      │
+│    ],                                                                       │
 │    "approach_candidates": [                                                 │
-│      "Form x*I_3 - A, expand its determinant by cofactors, and collect the  │
-│  resulting terms by powers of x.",                                          │
-│      "Form x*I_3 - A, use the 3 by 3 determinant formula, and simplify the  │
-│  polynomial.",                                                              │
-│      "Use the trace, principal minors, and determinant of A to assemble     │
-│  the coefficients of the characteristic polynomial."                        │
+│      "Form xI-A and compute its determinant by cofactor expansion, keeping  │
+│  the result as a polynomial in x.",                                         │
+│      "Use the determinant formula for a 3-by-3 matrix and collect like      │
+│  powers of x.",                                                             │
+│      "Expand the determinant using a sequence of determinant-preserving     │
+│  row operations, tracking any row swaps or scalings."                       │
 │    ],                                                                       │
 │    "formal_claim": {                                                        │
 │      "kind": "equality",                                                    │
-│      "domain": "rational",                                                  │
+│      "domain": "complex",                                                   │
 │      "vars": [                                                              │
 │        "x"                                                                  │
 │      ],                                                                     │
 │      "assumptions": [],                                                     │
 │      "objects": {                                                           │
-│        "lhs_op": "simplify",                                                │
-│        "expr": "matrix([[x+5, 8, 1], [-4, x-7, -1], [8, 10, x]]).det()",    │
+│        "lhs_op": "evaluate",                                                │
+│        "expr": "det(x*identity_matrix(3) -                                  │
+│  matrix([[-5,-8,-1],[4,7,1],[-8,-10,0]]))",                                 │
 │        "var": "x"                                                           │
 │      }                                                                      │
 │    }                                                                        │
@@ -142,7 +161,9 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-No usable formal_claim from Modeler (symbol 'matrix' is not allowed in 'matrix([[x+5, 8, 1], [-4, x-7, -1], [8, 10, x]]).det()') — math verification will be skipped.
+Specification review: revise — symbol 'det' is not allowed in 'det(x*identity_matrix(3) - matrix([[-5,-8,-1],[4,7,1],[-8,-10,0]]))'
+Specification not approved. Continuing without a deterministic claim.
+No deterministic claim. Independent mathematical review required.
 Stage 1 complete — Mathematical specification locked.
 
 Stage 2: Architect — Building step-by-step pedagogical scaffold...
@@ -161,7 +182,7 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: c3bd69c9-bf55-4df1-9034-b9ae6e402f75                                   │
+│  ID: 1f758389-82f8-4fd3-9e27-750f143862d6                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -169,17 +190,20 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 ┌────────────────────────────── 📋 Task Started ──────────────────────────────┐
 │                                                                             │
 │  Task Started                                                               │
-│  Name: Mathematical specification: {"entities": {"A": "the given 3 by 3     │
-│  matrix", "x": "indeterminate over the rational numbers", "f": "the         │
-│  characteristic polynomial of A, using the convention det(x*I_3 - A)"},     │
-│  "formal_model": ["A = [[-5, -8, -1], [4, 7, 1], [-8, -10, 0]]", "f(x) =    │
-│  det(x*I_3 - A)"], "implicit_question": "Find the characteristic            │
-│  polynomial f(x) of [[-5, -8, -1], [4, 7, 1], [-8, -10, 0]].",              │
-│  "approach_candidates": ["Form x*I_3 - A, expand its determinant by         │
-│  cofactors, and collect the resulting terms by powers of x.", "Form x*I_3   │
-│  - A, use the 3 by 3 determinant formula, and simplify the polynomial.",    │
-│  "Use the trace, principal minors, and determinant of A to assemble the     │
-│  coefficients of the characteristic polynomial."]}                          │
+│  Name: Mathematical specification: {"entities": {"A": "the 3-by-3 matrix    │
+│  [[-5,-8,-1],[4,7,1],[-8,-10,0]]", "x": "indeterminate over the complex     │
+│  numbers", "f": "the characteristic polynomial of A"}, "formal_model": ["A  │
+│  = matrix([[-5,-8,-1],[4,7,1],[-8,-10,0]])", "f(x) =                        │
+│  det(x*identity_matrix(3) - A)", "Domain: x is an indeterminate over the    │
+│  complex numbers."], "implicit_question": "Find the characteristic          │
+│  polynomial $f(x)$ of $\\left[\\begin{array}{ccc}-5 &-8 &-1\\\\ 4 &7        │
+│  &1\\\\-8 &-10 &0 \\end{array}\\right]$. $f(x)=$ [ANS]", "blank_schema":    │
+│  [{"type": "expression", "quantity": "characteristic polynomial f(x)"}],    │
+│  "approach_candidates": ["Form xI-A and compute its determinant by          │
+│  cofactor expansion, keeping the result as a polynomial in x.", "Use the    │
+│  determinant formula for a 3-by-3 matrix and collect like powers of x.",    │
+│  "Expand the determinant using a sequence of determinant-preserving row     │
+│  operations, tracking any row swaps or scalings."]}                         │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'Find the characteristic polynomial $f(x)$ of                     │
@@ -241,7 +265,7 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │    "steps_outline": [{"step_id": 1, "step_title": "Split into two cases",   │
 │  "math_operation": "A >= 0 and A < 0"}]                                     │
 │  }                                                                          │
-│  ID: c0595791-b878-4e5e-a8e4-42476ddb92a1                                   │
+│  ID: 6b7c8960-c3bb-45df-8c26-5f7158e28c73                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -250,17 +274,20 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Agent: Pedagogical Architect                                               │
 │                                                                             │
-│  Task: Mathematical specification: {"entities": {"A": "the given 3 by 3     │
-│  matrix", "x": "indeterminate over the rational numbers", "f": "the         │
-│  characteristic polynomial of A, using the convention det(x*I_3 - A)"},     │
-│  "formal_model": ["A = [[-5, -8, -1], [4, 7, 1], [-8, -10, 0]]", "f(x) =    │
-│  det(x*I_3 - A)"], "implicit_question": "Find the characteristic            │
-│  polynomial f(x) of [[-5, -8, -1], [4, 7, 1], [-8, -10, 0]].",              │
-│  "approach_candidates": ["Form x*I_3 - A, expand its determinant by         │
-│  cofactors, and collect the resulting terms by powers of x.", "Form x*I_3   │
-│  - A, use the 3 by 3 determinant formula, and simplify the polynomial.",    │
-│  "Use the trace, principal minors, and determinant of A to assemble the     │
-│  coefficients of the characteristic polynomial."]}                          │
+│  Task: Mathematical specification: {"entities": {"A": "the 3-by-3 matrix    │
+│  [[-5,-8,-1],[4,7,1],[-8,-10,0]]", "x": "indeterminate over the complex     │
+│  numbers", "f": "the characteristic polynomial of A"}, "formal_model": ["A  │
+│  = matrix([[-5,-8,-1],[4,7,1],[-8,-10,0]])", "f(x) =                        │
+│  det(x*identity_matrix(3) - A)", "Domain: x is an indeterminate over the    │
+│  complex numbers."], "implicit_question": "Find the characteristic          │
+│  polynomial $f(x)$ of $\\left[\\begin{array}{ccc}-5 &-8 &-1\\\\ 4 &7        │
+│  &1\\\\-8 &-10 &0 \\end{array}\\right]$. $f(x)=$ [ANS]", "blank_schema":    │
+│  [{"type": "expression", "quantity": "characteristic polynomial f(x)"}],    │
+│  "approach_candidates": ["Form xI-A and compute its determinant by          │
+│  cofactor expansion, keeping the result as a polynomial in x.", "Use the    │
+│  determinant formula for a 3-by-3 matrix and collect like powers of x.",    │
+│  "Expand the determinant using a sequence of determinant-preserving row     │
+│  operations, tracking any row swaps or scalings."]}                         │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'Find the characteristic polynomial $f(x)$ of                     │
@@ -335,87 +362,94 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │    "lesson_title": "Finding a characteristic polynomial by cofactor         │
 │  expansion",                                                                │
 │    "learning_objectives": [                                                 │
-│      "You will be able to form the matrix $xI-A$.",                         │
-│      "You will be able to expand a $3\\times3$ determinant along its first  │
-│  row.",                                                                     │
-│      "You will be able to simplify and check the resulting characteristic   │
-│  polynomial."                                                               │
+│      "You will be able to form the matrix $xI-A$ correctly.",               │
+│      "You will be able to expand a $3\\times3$ determinant as a polynomial  │
+│  in $x$.",                                                                  │
+│      "You will be able to check a characteristic polynomial using the       │
+│  trace and determinant."                                                    │
 │    ],                                                                       │
-│    "why_it_matters": "The characteristic polynomial packages important      │
-│  information about a matrix, including its eigenvalues, into one            │
-│  polynomial.",                                                              │
+│    "why_it_matters": "The roots of a matrix's characteristic polynomial     │
+│  are its eigenvalues, which describe important features of the matrix's     │
+│  action.",                                                                  │
 │    "intuition": {                                                           │
-│      "scene": "At a campus café, Maya uses a 3-by-3 paper placemat; two of  │
-│  its squares show the real numbers 2 and 1.",                               │
-│      "analogy": "Maya tallies a pattern by choosing one number from the     │
-│  placemat's first row and combining it with the tally from the remaining    │
-│  2-by-2 square. She adds, subtracts, then adds the three contributions in   │
-│  order.",                                                                   │
-│      "mapping": "The placemat's numbers = matrix entries; choosing a        │
-│  first-row number and using the remaining 2-by-2 square = a cofactor term;  │
-│  the add-subtract-add pattern = the first-row determinant expansion.",      │
-│      "limits": "The placemat is only a picture for the expansion pattern;   │
-│  the signs and the 2-by-2 determinant calculations come from the            │
-│  determinant rules."                                                        │
+│      "scene": "Maya is at a campus café with an everyday tray holding 3     │
+│  cups and 2 napkins.",                                                      │
+│      "analogy": "Maya uses the tray to keep the items organized. When       │
+│  calculating a determinant, we also organize contributions into separate    │
+│  groups. The plus and minus signs tell us how to combine those groups.",    │
+│      "mapping": "The tray's organized groups = the cofactor-expansion       │
+│  groups; the alternating plus and minus signs = the signs in the            │
+│  determinant expansion.",                                                   │
+│      "limits": "The tray is only an organizational analogy: determinant     │
+│  terms are products of matrix entries, not physical objects."               │
 │    },                                                                       │
 │    "visualization": {                                                       │
-│      "what": "A 3-by-3 checkerboard of cofactor signs,                      │
-│  $\\begin{bmatrix}+&-&+\\\\ -&+&-\\\\ +&-&+\\end{bmatrix}$, beside          │
-│  $xI-A=\\begin{bmatrix}x+5&8&1\\\\-4&x-7&-1\\\\8&10&x\\end{bmatrix}$.",     │
-│      "notice": "Expanding across the first row uses the signs $+,-,+$.      │
-│  Each first-row entry is multiplied by the determinant of the 2-by-2 block  │
-│  left after removing its row and column."                                   │
+│      "figure":                                                              │
+│  "$$xI-A=\\begin{bmatrix}x+5&8&1\\\\-4&x-7&-1\\\\8&10&x\\end{bmatrix}\\qua  │
+│  d\\longrightarrow\\quad                                                    │
+│  (x+5)\\begin{vmatrix}x-7&-1\\\\10&x\\end{vmatrix}-8\\begin{vmatrix}-4&-1\  │
+│  \\\8&x\\end{vmatrix}+\\begin{vmatrix}-4&x-7\\\\8&10\\end{vmatrix}$$",      │
+│      "what": "A 2D layout of the matrix and its three first-row cofactor    │
+│  terms.",                                                                   │
+│      "notice": "The first-row signs are $+,-,+$. Each entry is multiplied   │
+│  by the determinant of the smaller matrix left after crossing out its row   │
+│  and column."                                                               │
 │    },                                                                       │
-│    "primary_approach": "Expand $\\det(xI_3-A)$ by first-row cofactors,      │
-│  then collect powers of $x$.",                                              │
+│    "primary_approach": "Form $xI-A$ and compute its determinant by          │
+│  cofactor expansion.",                                                      │
 │    "steps_outline": [                                                       │
 │      {                                                                      │
 │        "step_id": 1,                                                        │
-│        "step_title": "Form $xI_3-A$",                                       │
-│        "markdown_cell": "The characteristic polynomial uses the convention  │
-│  $f(x)=\\det(xI_3-A)$. Subtract each entry of $A$ from the corresponding    │
-│  entry of $xI_3$; in particular, the diagonal entries become $x-a_{ii}$.",  │
-│        "code_cell": "import sympy as sp\nx = sp.symbols('x')\nA =           │
-│  sp.Matrix([[-5, -8, -1], [4, 7, 1], [-8, -10, 0]])\nM = x * sp.eye(3) -    │
-│  A\nM"                                                                      │
+│        "step_title": "Form $xI-A$",                                         │
+│        "markdown_cell": "The characteristic polynomial is                   │
+│  $f(x)=\\det(xI-A)$. Subtract each entry of $A$ from the corresponding      │
+│  entry of $xI$; in particular, the diagonal entries become $x-a_{ii}$.",    │
+│        "code_cell":                                                         │
+│  "$$xI-A=\\begin{bmatrix}x+5&8&1\\\\-4&x-7&-1\\\\8&10&x\\end{bmatrix}$$"    │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 2,                                                        │
 │        "step_title": "Expand along the first row",                          │
-│        "markdown_cell": "Use the first-row cofactor signs $+,-,+$. For      │
-│  each entry, multiply by the determinant of the 2-by-2 matrix left after    │
-│  deleting that entry's row and column.",                                    │
-│        "code_cell": "m1 = (x - 7)*x - (-1)*10\nm2 = (-4)*x - (-1)*8\nm3 =   │
-│  (-4)*10 - (x - 7)*8\nexpanded = (x + 5)*m1 - 8*m2 + 1*m3\nm1, m2, m3,      │
-│  expanded"                                                                  │
+│        "markdown_cell": "Use the cofactor signs $+,-,+$. For each           │
+│  first-row entry, multiply by the determinant of the $2\\times2$ matrix     │
+│  remaining after deleting that entry's row and column.",                    │
+│        "code_cell":                                                         │
+│  "$$f(x)=(x+5)\\begin{vmatrix}x-7&-1\\\\10&x\\end{vmatrix}-8\\begin{vmatri  │
+│  x}-4&-1\\\\8&x\\end{vmatrix}+\\begin{vmatrix}-4&x-7\\\\8&10\\end{vmatrix}  │
+│  $$"                                                                        │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 3,                                                        │
-│        "step_title": "Simplify and give the polynomial",                    │
-│        "markdown_cell": "Evaluate the minors: $m_1=x^2-7x+10$,              │
-│  $m_2=-4x+8$, and $m_3=16-8x$. Thus $f(x)=(x+5)(x^2-7x+10)+32x-64+16-8x$.   │
-│  Collecting like powers gives the answer for the blank:                     │
-│  $\\boxed{f(x)=x^3-2x^2-x+2}$.",                                            │
-│        "code_cell": "f = sp.expand(expanded)\nf"                            │
+│        "step_title": "Evaluate and collect terms",                          │
+│        "markdown_cell": "For each $2\\times2$ determinant use $ad-bc$,      │
+│  then expand and combine like powers of $x$. This gives the requested       │
+│  characteristic polynomial.",                                               │
+│        "code_cell":                                                         │
+│  "$$\\begin{aligned}f(x)&=(x+5)(x^2-7x+10)-8(-4x+8)+(16-8x)\\\\&=x^3-2x^2-  │
+│  x+2.\\end{aligned}$$\n\nTherefore, the answer blank is                     │
+│  $\\boxed{x^3-2x^2-x+2}$."                                                  │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 4,                                                        │
 │        "step_title": "Check the result",                                    │
-│        "markdown_cell": "Check by factoring the polynomial and confirming   │
-│  it matches the determinant expression. The factorization is                │
-│  $(x-2)(x-1)(x+1)$, whose expansion is $x^3-2x^2-x+2$.",                    │
-│        "code_cell": "assert sp.factor(f) == (x - 2)*(x - 1)*(x +            │
-│  1)\nassert sp.expand(f - M.det()) == 0\nsp.factor(f)"                      │
+│        "markdown_cell": "For a $3\\times3$ matrix, the coefficient of       │
+│  $x^2$ in $\\det(xI-A)$ is $-\\operatorname{tr}(A)$, and the constant term  │
+│  is $\\det(-A)=-\\det(A)$. Check both against the polynomial.",             │
+│        "code_cell": "$$\\operatorname{tr}(A)=-5+7+0=2,\\qquad               │
+│  \\det(A)=-2.$$ \n\nThus the $x^2$ coefficient is $-2$ and the constant     │
+│  term is $2$, matching $x^3-2x^2-x+2$. Also,                                │
+│  $(x-2)(x-1)(x+1)=x^3-2x^2-x+2$."                                           │
 │      }                                                                      │
 │    ],                                                                       │
 │    "summary_points": [                                                      │
-│      "Start with the specified convention: $f(x)=\\det(xI_3-A)$.",          │
-│      "For a first-row expansion, the cofactor signs are $+,-,+$.",          │
-│      "Each cofactor term uses a 2-by-2 determinant.",                       │
-│      "Collect like powers of $x$ to obtain $f(x)=x^3-2x^2-x+2$."            │
+│      "Start with $xI-A$, carefully changing the signs of the entries of     │
+│  $A$.",                                                                     │
+│      "A first-row cofactor expansion uses signs $+,-,+$.",                  │
+│      "Evaluate each $2\\times2$ determinant with $ad-bc$.",                 │
+│      "The characteristic polynomial here is $x^3-2x^2-x+2$."                │
 │    ],                                                                       │
-│    "common_mistake": "Forgetting the minus sign on the second first-row     │
-│  cofactor, or confusing $xI-A$ with $A-xI$."                                │
+│    "common_mistake": "Forgetting the minus sign on the middle cofactor      │
+│  term when expanding along the first row."                                  │
 │  }                                                                          │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -423,17 +457,20 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 ┌──────────────────────────── 📋 Task Completion ─────────────────────────────┐
 │                                                                             │
 │  Task Completed                                                             │
-│  Name: Mathematical specification: {"entities": {"A": "the given 3 by 3     │
-│  matrix", "x": "indeterminate over the rational numbers", "f": "the         │
-│  characteristic polynomial of A, using the convention det(x*I_3 - A)"},     │
-│  "formal_model": ["A = [[-5, -8, -1], [4, 7, 1], [-8, -10, 0]]", "f(x) =    │
-│  det(x*I_3 - A)"], "implicit_question": "Find the characteristic            │
-│  polynomial f(x) of [[-5, -8, -1], [4, 7, 1], [-8, -10, 0]].",              │
-│  "approach_candidates": ["Form x*I_3 - A, expand its determinant by         │
-│  cofactors, and collect the resulting terms by powers of x.", "Form x*I_3   │
-│  - A, use the 3 by 3 determinant formula, and simplify the polynomial.",    │
-│  "Use the trace, principal minors, and determinant of A to assemble the     │
-│  coefficients of the characteristic polynomial."]}                          │
+│  Name: Mathematical specification: {"entities": {"A": "the 3-by-3 matrix    │
+│  [[-5,-8,-1],[4,7,1],[-8,-10,0]]", "x": "indeterminate over the complex     │
+│  numbers", "f": "the characteristic polynomial of A"}, "formal_model": ["A  │
+│  = matrix([[-5,-8,-1],[4,7,1],[-8,-10,0]])", "f(x) =                        │
+│  det(x*identity_matrix(3) - A)", "Domain: x is an indeterminate over the    │
+│  complex numbers."], "implicit_question": "Find the characteristic          │
+│  polynomial $f(x)$ of $\\left[\\begin{array}{ccc}-5 &-8 &-1\\\\ 4 &7        │
+│  &1\\\\-8 &-10 &0 \\end{array}\\right]$. $f(x)=$ [ANS]", "blank_schema":    │
+│  [{"type": "expression", "quantity": "characteristic polynomial f(x)"}],    │
+│  "approach_candidates": ["Form xI-A and compute its determinant by          │
+│  cofactor expansion, keeping the result as a polynomial in x.", "Use the    │
+│  determinant formula for a 3-by-3 matrix and collect like powers of x.",    │
+│  "Expand the determinant using a sequence of determinant-preserving row     │
+│  operations, tracking any row swaps or scalings."]}                         │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'Find the characteristic polynomial $f(x)$ of                     │
@@ -508,92 +545,99 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Completed                                                   │
 │  Name: crew                                                                 │
-│  ID: c3bd69c9-bf55-4df1-9034-b9ae6e402f75                                   │
+│  ID: 1f758389-82f8-4fd3-9e27-750f143862d6                                   │
 │  Final Output: {                                                            │
 │    "lesson_title": "Finding a characteristic polynomial by cofactor         │
 │  expansion",                                                                │
 │    "learning_objectives": [                                                 │
-│      "You will be able to form the matrix $xI-A$.",                         │
-│      "You will be able to expand a $3\\times3$ determinant along its first  │
-│  row.",                                                                     │
-│      "You will be able to simplify and check the resulting characteristic   │
-│  polynomial."                                                               │
+│      "You will be able to form the matrix $xI-A$ correctly.",               │
+│      "You will be able to expand a $3\\times3$ determinant as a polynomial  │
+│  in $x$.",                                                                  │
+│      "You will be able to check a characteristic polynomial using the       │
+│  trace and determinant."                                                    │
 │    ],                                                                       │
-│    "why_it_matters": "The characteristic polynomial packages important      │
-│  information about a matrix, including its eigenvalues, into one            │
-│  polynomial.",                                                              │
+│    "why_it_matters": "The roots of a matrix's characteristic polynomial     │
+│  are its eigenvalues, which describe important features of the matrix's     │
+│  action.",                                                                  │
 │    "intuition": {                                                           │
-│      "scene": "At a campus café, Maya uses a 3-by-3 paper placemat; two of  │
-│  its squares show the real numbers 2 and 1.",                               │
-│      "analogy": "Maya tallies a pattern by choosing one number from the     │
-│  placemat's first row and combining it with the tally from the remaining    │
-│  2-by-2 square. She adds, subtracts, then adds the three contributions in   │
-│  order.",                                                                   │
-│      "mapping": "The placemat's numbers = matrix entries; choosing a        │
-│  first-row number and using the remaining 2-by-2 square = a cofactor term;  │
-│  the add-subtract-add pattern = the first-row determinant expansion.",      │
-│      "limits": "The placemat is only a picture for the expansion pattern;   │
-│  the signs and the 2-by-2 determinant calculations come from the            │
-│  determinant rules."                                                        │
+│      "scene": "Maya is at a campus café with an everyday tray holding 3     │
+│  cups and 2 napkins.",                                                      │
+│      "analogy": "Maya uses the tray to keep the items organized. When       │
+│  calculating a determinant, we also organize contributions into separate    │
+│  groups. The plus and minus signs tell us how to combine those groups.",    │
+│      "mapping": "The tray's organized groups = the cofactor-expansion       │
+│  groups; the alternating plus and minus signs = the signs in the            │
+│  determinant expansion.",                                                   │
+│      "limits": "The tray is only an organizational analogy: determinant     │
+│  terms are products of matrix entries, not physical objects."               │
 │    },                                                                       │
 │    "visualization": {                                                       │
-│      "what": "A 3-by-3 checkerboard of cofactor signs,                      │
-│  $\\begin{bmatrix}+&-&+\\\\ -&+&-\\\\ +&-&+\\end{bmatrix}$, beside          │
-│  $xI-A=\\begin{bmatrix}x+5&8&1\\\\-4&x-7&-1\\\\8&10&x\\end{bmatrix}$.",     │
-│      "notice": "Expanding across the first row uses the signs $+,-,+$.      │
-│  Each first-row entry is multiplied by the determinant of the 2-by-2 block  │
-│  left after removing its row and column."                                   │
+│      "figure":                                                              │
+│  "$$xI-A=\\begin{bmatrix}x+5&8&1\\\\-4&x-7&-1\\\\8&10&x\\end{bmatrix}\\qua  │
+│  d\\longrightarrow\\quad                                                    │
+│  (x+5)\\begin{vmatrix}x-7&-1\\\\10&x\\end{vmatrix}-8\\begin{vmatrix}-4&-1\  │
+│  \\\8&x\\end{vmatrix}+\\begin{vmatrix}-4&x-7\\\\8&10\\end{vmatrix}$$",      │
+│      "what": "A 2D layout of the matrix and its three first-row cofactor    │
+│  terms.",                                                                   │
+│      "notice": "The first-row signs are $+,-,+$. Each entry is multiplied   │
+│  by the determinant of the smaller matrix left after crossing out its row   │
+│  and column."                                                               │
 │    },                                                                       │
-│    "primary_approach": "Expand $\\det(xI_3-A)$ by first-row cofactors,      │
-│  then collect powers of $x$.",                                              │
+│    "primary_approach": "Form $xI-A$ and compute its determinant by          │
+│  cofactor expansion.",                                                      │
 │    "steps_outline": [                                                       │
 │      {                                                                      │
 │        "step_id": 1,                                                        │
-│        "step_title": "Form $xI_3-A$",                                       │
-│        "markdown_cell": "The characteristic polynomial uses the convention  │
-│  $f(x)=\\det(xI_3-A)$. Subtract each entry of $A$ from the corresponding    │
-│  entry of $xI_3$; in particular, the diagonal entries become $x-a_{ii}$.",  │
-│        "code_cell": "import sympy as sp\nx = sp.symbols('x')\nA =           │
-│  sp.Matrix([[-5, -8, -1], [4, 7, 1], [-8, -10, 0]])\nM = x * sp.eye(3) -    │
-│  A\nM"                                                                      │
+│        "step_title": "Form $xI-A$",                                         │
+│        "markdown_cell": "The characteristic polynomial is                   │
+│  $f(x)=\\det(xI-A)$. Subtract each entry of $A$ from the corresponding      │
+│  entry of $xI$; in particular, the diagonal entries become $x-a_{ii}$.",    │
+│        "code_cell":                                                         │
+│  "$$xI-A=\\begin{bmatrix}x+5&8&1\\\\-4&x-7&-1\\\\8&10&x\\end{bmatrix}$$"    │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 2,                                                        │
 │        "step_title": "Expand along the first row",                          │
-│        "markdown_cell": "Use the first-row cofactor signs $+,-,+$. For      │
-│  each entry, multiply by the determinant of the 2-by-2 matrix left after    │
-│  deleting that entry's row and column.",                                    │
-│        "code_cell": "m1 = (x - 7)*x - (-1)*10\nm2 = (-4)*x - (-1)*8\nm3 =   │
-│  (-4)*10 - (x - 7)*8\nexpanded = (x + 5)*m1 - 8*m2 + 1*m3\nm1, m2, m3,      │
-│  expanded"                                                                  │
+│        "markdown_cell": "Use the cofactor signs $+,-,+$. For each           │
+│  first-row entry, multiply by the determinant of the $2\\times2$ matrix     │
+│  remaining after deleting that entry's row and column.",                    │
+│        "code_cell":                                                         │
+│  "$$f(x)=(x+5)\\begin{vmatrix}x-7&-1\\\\10&x\\end{vmatrix}-8\\begin{vmatri  │
+│  x}-4&-1\\\\8&x\\end{vmatrix}+\\begin{vmatrix}-4&x-7\\\\8&10\\end{vmatrix}  │
+│  $$"                                                                        │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 3,                                                        │
-│        "step_title": "Simplify and give the polynomial",                    │
-│        "markdown_cell": "Evaluate the minors: $m_1=x^2-7x+10$,              │
-│  $m_2=-4x+8$, and $m_3=16-8x$. Thus $f(x)=(x+5)(x^2-7x+10)+32x-64+16-8x$.   │
-│  Collecting like powers gives the answer for the blank:                     │
-│  $\\boxed{f(x)=x^3-2x^2-x+2}$.",                                            │
-│        "code_cell": "f = sp.expand(expanded)\nf"                            │
+│        "step_title": "Evaluate and collect terms",                          │
+│        "markdown_cell": "For each $2\\times2$ determinant use $ad-bc$,      │
+│  then expand and combine like powers of $x$. This gives the requested       │
+│  characteristic polynomial.",                                               │
+│        "code_cell":                                                         │
+│  "$$\\begin{aligned}f(x)&=(x+5)(x^2-7x+10)-8(-4x+8)+(16-8x)\\\\&=x^3-2x^2-  │
+│  x+2.\\end{aligned}$$\n\nTherefore, the answer blank is                     │
+│  $\\boxed{x^3-2x^2-x+2}$."                                                  │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 4,                                                        │
 │        "step_title": "Check the result",                                    │
-│        "markdown_cell": "Check by factoring the polynomial and confirming   │
-│  it matches the determinant expression. The factorization is                │
-│  $(x-2)(x-1)(x+1)$, whose expansion is $x^3-2x^2-x+2$.",                    │
-│        "code_cell": "assert sp.factor(f) == (x - 2)*(x - 1)*(x +            │
-│  1)\nassert sp.expand(f - M.det()) == 0\nsp.factor(f)"                      │
+│        "markdown_cell": "For a $3\\times3$ matrix, the coefficient of       │
+│  $x^2$ in $\\det(xI-A)$ is $-\\operatorname{tr}(A)$, and the constant term  │
+│  is $\\det(-A)=-\\det(A)$. Check both against the polynomial.",             │
+│        "code_cell": "$$\\operatorname{tr}(A)=-5+7+0=2,\\qquad               │
+│  \\det(A)=-2.$$ \n\nThus the $x^2$ coefficient is $-2$ and the constant     │
+│  term is $2$, matching $x^3-2x^2-x+2$. Also,                                │
+│  $(x-2)(x-1)(x+1)=x^3-2x^2-x+2$."                                           │
 │      }                                                                      │
 │    ],                                                                       │
 │    "summary_points": [                                                      │
-│      "Start with the specified convention: $f(x)=\\det(xI_3-A)$.",          │
-│      "For a first-row expansion, the cofactor signs are $+,-,+$.",          │
-│      "Each cofactor term uses a 2-by-2 determinant.",                       │
-│      "Collect like powers of $x$ to obtain $f(x)=x^3-2x^2-x+2$."            │
+│      "Start with $xI-A$, carefully changing the signs of the entries of     │
+│  $A$.",                                                                     │
+│      "A first-row cofactor expansion uses signs $+,-,+$.",                  │
+│      "Evaluate each $2\\times2$ determinant with $ad-bc$.",                 │
+│      "The characteristic polynomial here is $x^3-2x^2-x+2$."                │
 │    ],                                                                       │
-│    "common_mistake": "Forgetting the minus sign on the second first-row     │
-│  cofactor, or confusing $xI-A$ with $A-xI$."                                │
+│    "common_mistake": "Forgetting the minus sign on the middle cofactor      │
+│  term when expanding along the first row."                                  │
 │  }                                                                          │
 │                                                                             │
 │                                                                             │
@@ -624,7 +668,7 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: 2ecd1c1b-30c3-4553-9f9d-132b449ded60                                   │
+│  ID: a433195f-81ad-48df-a0c6-1839b31e5d89                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -634,66 +678,73 @@ Technical Iteration 1/1
 │  Task Started                                                               │
 │  Name: Lesson plan: {"lesson_title": "Finding a characteristic polynomial   │
 │  by cofactor expansion", "learning_objectives": ["You will be able to form  │
-│  the matrix $xI-A$.", "You will be able to expand a $3\\times3$             │
-│  determinant along its first row.", "You will be able to simplify and       │
-│  check the resulting characteristic polynomial."], "why_it_matters": "The   │
-│  characteristic polynomial packages important information about a matrix,   │
-│  including its eigenvalues, into one polynomial.", "intuition": {"scene":   │
-│  "At a campus café, Maya uses a 3-by-3 paper placemat; two of its squares   │
-│  show the real numbers 2 and 1.", "analogy": "Maya tallies a pattern by     │
-│  choosing one number from the placemat's first row and combining it with    │
-│  the tally from the remaining 2-by-2 square. She adds, subtracts, then      │
-│  adds the three contributions in order.", "mapping": "The placemat's        │
-│  numbers = matrix entries; choosing a first-row number and using the        │
-│  remaining 2-by-2 square = a cofactor term; the add-subtract-add pattern =  │
-│  the first-row determinant expansion.", "limits": "The placemat is only a   │
-│  picture for the expansion pattern; the signs and the 2-by-2 determinant    │
-│  calculations come from the determinant rules."}, "visualization":          │
-│  {"what": "A 3-by-3 checkerboard of cofactor signs,                         │
-│  $\\begin{bmatrix}+&-&+\\\\ -&+&-\\\\ +&-&+\\end{bmatrix}$, beside          │
-│  $xI-A=\\begin{bmatrix}x+5&8&1\\\\-4&x-7&-1\\\\8&10&x\\end{bmatrix}$.",     │
-│  "notice": "Expanding across the first row uses the signs $+,-,+$. Each     │
-│  first-row entry is multiplied by the determinant of the 2-by-2 block left  │
-│  after removing its row and column."}, "primary_approach": "Expand          │
-│  $\\det(xI_3-A)$ by first-row cofactors, then collect powers of $x$.",      │
-│  "steps_outline": [{"step_id": 1, "step_title": "Form $xI_3-A$",            │
-│  "markdown_cell": "The characteristic polynomial uses the convention        │
-│  $f(x)=\\det(xI_3-A)$. Subtract each entry of $A$ from the corresponding    │
-│  entry of $xI_3$; in particular, the diagonal entries become $x-a_{ii}$.",  │
-│  "code_cell": "import sympy as sp\nx = sp.symbols('x')\nA =                 │
-│  sp.Matrix([[-5, -8, -1], [4, 7, 1], [-8, -10, 0]])\nM = x * sp.eye(3) -    │
-│  A\nM"}, {"step_id": 2, "step_title": "Expand along the first row",         │
-│  "markdown_cell": "Use the first-row cofactor signs $+,-,+$. For each       │
-│  entry, multiply by the determinant of the 2-by-2 matrix left after         │
-│  deleting that entry's row and column.", "code_cell": "m1 = (x - 7)*x -     │
-│  (-1)*10\nm2 = (-4)*x - (-1)*8\nm3 = (-4)*10 - (x - 7)*8\nexpanded = (x +   │
-│  5)*m1 - 8*m2 + 1*m3\nm1, m2, m3, expanded"}, {"step_id": 3, "step_title":  │
-│  "Simplify and give the polynomial", "markdown_cell": "Evaluate the         │
-│  minors: $m_1=x^2-7x+10$, $m_2=-4x+8$, and $m_3=16-8x$. Thus                │
-│  $f(x)=(x+5)(x^2-7x+10)+32x-64+16-8x$. Collecting like powers gives the     │
-│  answer for the blank: $\\boxed{f(x)=x^3-2x^2-x+2}$.", "code_cell": "f =    │
-│  sp.expand(expanded)\nf"}, {"step_id": 4, "step_title": "Check the          │
-│  result", "markdown_cell": "Check by factoring the polynomial and           │
-│  confirming it matches the determinant expression. The factorization is     │
-│  $(x-2)(x-1)(x+1)$, whose expansion is $x^3-2x^2-x+2$.", "code_cell":       │
-│  "assert sp.factor(f) == (x - 2)*(x - 1)*(x + 1)\nassert sp.expand(f -      │
-│  M.det()) == 0\nsp.factor(f)"}], "summary_points": ["Start with the         │
-│  specified convention: $f(x)=\\det(xI_3-A)$.", "For a first-row expansion,  │
-│  the cofactor signs are $+,-,+$.", "Each cofactor term uses a 2-by-2        │
-│  determinant.", "Collect like powers of $x$ to obtain                       │
-│  $f(x)=x^3-2x^2-x+2$."], "common_mistake": "Forgetting the minus sign on    │
-│  the second first-row cofactor, or confusing $xI-A$ with $A-xI$."}          │
-│  Mathematical specification: {"entities": {"A": "the given 3 by 3 matrix",  │
-│  "x": "indeterminate over the rational numbers", "f": "the characteristic   │
-│  polynomial of A, using the convention det(x*I_3 - A)"}, "formal_model":    │
-│  ["A = [[-5, -8, -1], [4, 7, 1], [-8, -10, 0]]", "f(x) = det(x*I_3 - A)"],  │
-│  "implicit_question": "Find the characteristic polynomial f(x) of [[-5,     │
-│  -8, -1], [4, 7, 1], [-8, -10, 0]].", "approach_candidates": ["Form x*I_3   │
-│  - A, expand its determinant by cofactors, and collect the resulting terms  │
-│  by powers of x.", "Form x*I_3 - A, use the 3 by 3 determinant formula,     │
-│  and simplify the polynomial.", "Use the trace, principal minors, and       │
-│  determinant of A to assemble the coefficients of the characteristic        │
-│  polynomial."]}                                                             │
+│  the matrix $xI-A$ correctly.", "You will be able to expand a $3\\times3$   │
+│  determinant as a polynomial in $x$.", "You will be able to check a         │
+│  characteristic polynomial using the trace and determinant."],              │
+│  "why_it_matters": "The roots of a matrix's characteristic polynomial are   │
+│  its eigenvalues, which describe important features of the matrix's         │
+│  action.", "intuition": {"scene": "Maya is at a campus café with an         │
+│  everyday tray holding 3 cups and 2 napkins.", "analogy": "Maya uses the    │
+│  tray to keep the items organized. When calculating a determinant, we also  │
+│  organize contributions into separate groups. The plus and minus signs      │
+│  tell us how to combine those groups.", "mapping": "The tray's organized    │
+│  groups = the cofactor-expansion groups; the alternating plus and minus     │
+│  signs = the signs in the determinant expansion.", "limits": "The tray is   │
+│  only an organizational analogy: determinant terms are products of matrix   │
+│  entries, not physical objects."}, "visualization": {"figure":              │
+│  "$$xI-A=\\begin{bmatrix}x+5&8&1\\\\-4&x-7&-1\\\\8&10&x\\end{bmatrix}\\qua  │
+│  d\\longrightarrow\\quad                                                    │
+│  (x+5)\\begin{vmatrix}x-7&-1\\\\10&x\\end{vmatrix}-8\\begin{vmatrix}-4&-1\  │
+│  \\\8&x\\end{vmatrix}+\\begin{vmatrix}-4&x-7\\\\8&10\\end{vmatrix}$$",      │
+│  "what": "A 2D layout of the matrix and its three first-row cofactor        │
+│  terms.", "notice": "The first-row signs are $+,-,+$. Each entry is         │
+│  multiplied by the determinant of the smaller matrix left after crossing    │
+│  out its row and column."}, "primary_approach": "Form $xI-A$ and compute    │
+│  its determinant by cofactor expansion.", "steps_outline": [{"step_id": 1,  │
+│  "step_title": "Form $xI-A$", "markdown_cell": "The characteristic          │
+│  polynomial is $f(x)=\\det(xI-A)$. Subtract each entry of $A$ from the      │
+│  corresponding entry of $xI$; in particular, the diagonal entries become    │
+│  $x-a_{ii}$.", "code_cell":                                                 │
+│  "$$xI-A=\\begin{bmatrix}x+5&8&1\\\\-4&x-7&-1\\\\8&10&x\\end{bmatrix}$$"},  │
+│  {"step_id": 2, "step_title": "Expand along the first row",                 │
+│  "markdown_cell": "Use the cofactor signs $+,-,+$. For each first-row       │
+│  entry, multiply by the determinant of the $2\\times2$ matrix remaining     │
+│  after deleting that entry's row and column.", "code_cell":                 │
+│  "$$f(x)=(x+5)\\begin{vmatrix}x-7&-1\\\\10&x\\end{vmatrix}-8\\begin{vmatri  │
+│  x}-4&-1\\\\8&x\\end{vmatrix}+\\begin{vmatrix}-4&x-7\\\\8&10\\end{vmatrix}  │
+│  $$"}, {"step_id": 3, "step_title": "Evaluate and collect terms",           │
+│  "markdown_cell": "For each $2\\times2$ determinant use $ad-bc$, then       │
+│  expand and combine like powers of $x$. This gives the requested            │
+│  characteristic polynomial.", "code_cell":                                  │
+│  "$$\\begin{aligned}f(x)&=(x+5)(x^2-7x+10)-8(-4x+8)+(16-8x)\\\\&=x^3-2x^2-  │
+│  x+2.\\end{aligned}$$\n\nTherefore, the answer blank is                     │
+│  $\\boxed{x^3-2x^2-x+2}$."}, {"step_id": 4, "step_title": "Check the        │
+│  result", "markdown_cell": "For a $3\\times3$ matrix, the coefficient of    │
+│  $x^2$ in $\\det(xI-A)$ is $-\\operatorname{tr}(A)$, and the constant term  │
+│  is $\\det(-A)=-\\det(A)$. Check both against the polynomial.",             │
+│  "code_cell": "$$\\operatorname{tr}(A)=-5+7+0=2,\\qquad \\det(A)=-2.$$      │
+│  \n\nThus the $x^2$ coefficient is $-2$ and the constant term is $2$,       │
+│  matching $x^3-2x^2-x+2$. Also, $(x-2)(x-1)(x+1)=x^3-2x^2-x+2$."}],         │
+│  "summary_points": ["Start with $xI-A$, carefully changing the signs of     │
+│  the entries of $A$.", "A first-row cofactor expansion uses signs           │
+│  $+,-,+$.", "Evaluate each $2\\times2$ determinant with $ad-bc$.", "The     │
+│  characteristic polynomial here is $x^3-2x^2-x+2$."], "common_mistake":     │
+│  "Forgetting the minus sign on the middle cofactor term when expanding      │
+│  along the first row."}                                                     │
+│  Mathematical specification: {"entities": {"A": "the 3-by-3 matrix          │
+│  [[-5,-8,-1],[4,7,1],[-8,-10,0]]", "x": "indeterminate over the complex     │
+│  numbers", "f": "the characteristic polynomial of A"}, "formal_model": ["A  │
+│  = matrix([[-5,-8,-1],[4,7,1],[-8,-10,0]])", "f(x) =                        │
+│  det(x*identity_matrix(3) - A)", "Domain: x is an indeterminate over the    │
+│  complex numbers."], "implicit_question": "Find the characteristic          │
+│  polynomial $f(x)$ of $\\left[\\begin{array}{ccc}-5 &-8 &-1\\\\ 4 &7        │
+│  &1\\\\-8 &-10 &0 \\end{array}\\right]$. $f(x)=$ [ANS]", "blank_schema":    │
+│  [{"type": "expression", "quantity": "characteristic polynomial f(x)"}],    │
+│  "approach_candidates": ["Form xI-A and compute its determinant by          │
+│  cofactor expansion, keeping the result as a polynomial in x.", "Use the    │
+│  determinant formula for a 3-by-3 matrix and collect like powers of x.",    │
+│  "Expand the determinant using a sequence of determinant-preserving row     │
+│  operations, tracking any row swaps or scalings."]}                         │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'Find the characteristic polynomial $f(x)$ of                     │
@@ -814,7 +865,10 @@ Technical Iteration 1/1
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -840,7 +894,7 @@ Technical Iteration 1/1
 │    {"cell_type": "markdown", "role": "summary", "source": "##               │
 │  Summary\n\n...\n\n### What you learned\n- ...\n\n### Watch out for\n..."}  │
 │  ]                                                                          │
-│  ID: 67539e59-809a-4230-ad4a-e9535779da9d                                   │
+│  ID: 1f743afb-8a4f-4c5e-8ab0-cc2d4da8a0c1                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -851,66 +905,73 @@ Technical Iteration 1/1
 │                                                                             │
 │  Task: Lesson plan: {"lesson_title": "Finding a characteristic polynomial   │
 │  by cofactor expansion", "learning_objectives": ["You will be able to form  │
-│  the matrix $xI-A$.", "You will be able to expand a $3\\times3$             │
-│  determinant along its first row.", "You will be able to simplify and       │
-│  check the resulting characteristic polynomial."], "why_it_matters": "The   │
-│  characteristic polynomial packages important information about a matrix,   │
-│  including its eigenvalues, into one polynomial.", "intuition": {"scene":   │
-│  "At a campus café, Maya uses a 3-by-3 paper placemat; two of its squares   │
-│  show the real numbers 2 and 1.", "analogy": "Maya tallies a pattern by     │
-│  choosing one number from the placemat's first row and combining it with    │
-│  the tally from the remaining 2-by-2 square. She adds, subtracts, then      │
-│  adds the three contributions in order.", "mapping": "The placemat's        │
-│  numbers = matrix entries; choosing a first-row number and using the        │
-│  remaining 2-by-2 square = a cofactor term; the add-subtract-add pattern =  │
-│  the first-row determinant expansion.", "limits": "The placemat is only a   │
-│  picture for the expansion pattern; the signs and the 2-by-2 determinant    │
-│  calculations come from the determinant rules."}, "visualization":          │
-│  {"what": "A 3-by-3 checkerboard of cofactor signs,                         │
-│  $\\begin{bmatrix}+&-&+\\\\ -&+&-\\\\ +&-&+\\end{bmatrix}$, beside          │
-│  $xI-A=\\begin{bmatrix}x+5&8&1\\\\-4&x-7&-1\\\\8&10&x\\end{bmatrix}$.",     │
-│  "notice": "Expanding across the first row uses the signs $+,-,+$. Each     │
-│  first-row entry is multiplied by the determinant of the 2-by-2 block left  │
-│  after removing its row and column."}, "primary_approach": "Expand          │
-│  $\\det(xI_3-A)$ by first-row cofactors, then collect powers of $x$.",      │
-│  "steps_outline": [{"step_id": 1, "step_title": "Form $xI_3-A$",            │
-│  "markdown_cell": "The characteristic polynomial uses the convention        │
-│  $f(x)=\\det(xI_3-A)$. Subtract each entry of $A$ from the corresponding    │
-│  entry of $xI_3$; in particular, the diagonal entries become $x-a_{ii}$.",  │
-│  "code_cell": "import sympy as sp\nx = sp.symbols('x')\nA =                 │
-│  sp.Matrix([[-5, -8, -1], [4, 7, 1], [-8, -10, 0]])\nM = x * sp.eye(3) -    │
-│  A\nM"}, {"step_id": 2, "step_title": "Expand along the first row",         │
-│  "markdown_cell": "Use the first-row cofactor signs $+,-,+$. For each       │
-│  entry, multiply by the determinant of the 2-by-2 matrix left after         │
-│  deleting that entry's row and column.", "code_cell": "m1 = (x - 7)*x -     │
-│  (-1)*10\nm2 = (-4)*x - (-1)*8\nm3 = (-4)*10 - (x - 7)*8\nexpanded = (x +   │
-│  5)*m1 - 8*m2 + 1*m3\nm1, m2, m3, expanded"}, {"step_id": 3, "step_title":  │
-│  "Simplify and give the polynomial", "markdown_cell": "Evaluate the         │
-│  minors: $m_1=x^2-7x+10$, $m_2=-4x+8$, and $m_3=16-8x$. Thus                │
-│  $f(x)=(x+5)(x^2-7x+10)+32x-64+16-8x$. Collecting like powers gives the     │
-│  answer for the blank: $\\boxed{f(x)=x^3-2x^2-x+2}$.", "code_cell": "f =    │
-│  sp.expand(expanded)\nf"}, {"step_id": 4, "step_title": "Check the          │
-│  result", "markdown_cell": "Check by factoring the polynomial and           │
-│  confirming it matches the determinant expression. The factorization is     │
-│  $(x-2)(x-1)(x+1)$, whose expansion is $x^3-2x^2-x+2$.", "code_cell":       │
-│  "assert sp.factor(f) == (x - 2)*(x - 1)*(x + 1)\nassert sp.expand(f -      │
-│  M.det()) == 0\nsp.factor(f)"}], "summary_points": ["Start with the         │
-│  specified convention: $f(x)=\\det(xI_3-A)$.", "For a first-row expansion,  │
-│  the cofactor signs are $+,-,+$.", "Each cofactor term uses a 2-by-2        │
-│  determinant.", "Collect like powers of $x$ to obtain                       │
-│  $f(x)=x^3-2x^2-x+2$."], "common_mistake": "Forgetting the minus sign on    │
-│  the second first-row cofactor, or confusing $xI-A$ with $A-xI$."}          │
-│  Mathematical specification: {"entities": {"A": "the given 3 by 3 matrix",  │
-│  "x": "indeterminate over the rational numbers", "f": "the characteristic   │
-│  polynomial of A, using the convention det(x*I_3 - A)"}, "formal_model":    │
-│  ["A = [[-5, -8, -1], [4, 7, 1], [-8, -10, 0]]", "f(x) = det(x*I_3 - A)"],  │
-│  "implicit_question": "Find the characteristic polynomial f(x) of [[-5,     │
-│  -8, -1], [4, 7, 1], [-8, -10, 0]].", "approach_candidates": ["Form x*I_3   │
-│  - A, expand its determinant by cofactors, and collect the resulting terms  │
-│  by powers of x.", "Form x*I_3 - A, use the 3 by 3 determinant formula,     │
-│  and simplify the polynomial.", "Use the trace, principal minors, and       │
-│  determinant of A to assemble the coefficients of the characteristic        │
-│  polynomial."]}                                                             │
+│  the matrix $xI-A$ correctly.", "You will be able to expand a $3\\times3$   │
+│  determinant as a polynomial in $x$.", "You will be able to check a         │
+│  characteristic polynomial using the trace and determinant."],              │
+│  "why_it_matters": "The roots of a matrix's characteristic polynomial are   │
+│  its eigenvalues, which describe important features of the matrix's         │
+│  action.", "intuition": {"scene": "Maya is at a campus café with an         │
+│  everyday tray holding 3 cups and 2 napkins.", "analogy": "Maya uses the    │
+│  tray to keep the items organized. When calculating a determinant, we also  │
+│  organize contributions into separate groups. The plus and minus signs      │
+│  tell us how to combine those groups.", "mapping": "The tray's organized    │
+│  groups = the cofactor-expansion groups; the alternating plus and minus     │
+│  signs = the signs in the determinant expansion.", "limits": "The tray is   │
+│  only an organizational analogy: determinant terms are products of matrix   │
+│  entries, not physical objects."}, "visualization": {"figure":              │
+│  "$$xI-A=\\begin{bmatrix}x+5&8&1\\\\-4&x-7&-1\\\\8&10&x\\end{bmatrix}\\qua  │
+│  d\\longrightarrow\\quad                                                    │
+│  (x+5)\\begin{vmatrix}x-7&-1\\\\10&x\\end{vmatrix}-8\\begin{vmatrix}-4&-1\  │
+│  \\\8&x\\end{vmatrix}+\\begin{vmatrix}-4&x-7\\\\8&10\\end{vmatrix}$$",      │
+│  "what": "A 2D layout of the matrix and its three first-row cofactor        │
+│  terms.", "notice": "The first-row signs are $+,-,+$. Each entry is         │
+│  multiplied by the determinant of the smaller matrix left after crossing    │
+│  out its row and column."}, "primary_approach": "Form $xI-A$ and compute    │
+│  its determinant by cofactor expansion.", "steps_outline": [{"step_id": 1,  │
+│  "step_title": "Form $xI-A$", "markdown_cell": "The characteristic          │
+│  polynomial is $f(x)=\\det(xI-A)$. Subtract each entry of $A$ from the      │
+│  corresponding entry of $xI$; in particular, the diagonal entries become    │
+│  $x-a_{ii}$.", "code_cell":                                                 │
+│  "$$xI-A=\\begin{bmatrix}x+5&8&1\\\\-4&x-7&-1\\\\8&10&x\\end{bmatrix}$$"},  │
+│  {"step_id": 2, "step_title": "Expand along the first row",                 │
+│  "markdown_cell": "Use the cofactor signs $+,-,+$. For each first-row       │
+│  entry, multiply by the determinant of the $2\\times2$ matrix remaining     │
+│  after deleting that entry's row and column.", "code_cell":                 │
+│  "$$f(x)=(x+5)\\begin{vmatrix}x-7&-1\\\\10&x\\end{vmatrix}-8\\begin{vmatri  │
+│  x}-4&-1\\\\8&x\\end{vmatrix}+\\begin{vmatrix}-4&x-7\\\\8&10\\end{vmatrix}  │
+│  $$"}, {"step_id": 3, "step_title": "Evaluate and collect terms",           │
+│  "markdown_cell": "For each $2\\times2$ determinant use $ad-bc$, then       │
+│  expand and combine like powers of $x$. This gives the requested            │
+│  characteristic polynomial.", "code_cell":                                  │
+│  "$$\\begin{aligned}f(x)&=(x+5)(x^2-7x+10)-8(-4x+8)+(16-8x)\\\\&=x^3-2x^2-  │
+│  x+2.\\end{aligned}$$\n\nTherefore, the answer blank is                     │
+│  $\\boxed{x^3-2x^2-x+2}$."}, {"step_id": 4, "step_title": "Check the        │
+│  result", "markdown_cell": "For a $3\\times3$ matrix, the coefficient of    │
+│  $x^2$ in $\\det(xI-A)$ is $-\\operatorname{tr}(A)$, and the constant term  │
+│  is $\\det(-A)=-\\det(A)$. Check both against the polynomial.",             │
+│  "code_cell": "$$\\operatorname{tr}(A)=-5+7+0=2,\\qquad \\det(A)=-2.$$      │
+│  \n\nThus the $x^2$ coefficient is $-2$ and the constant term is $2$,       │
+│  matching $x^3-2x^2-x+2$. Also, $(x-2)(x-1)(x+1)=x^3-2x^2-x+2$."}],         │
+│  "summary_points": ["Start with $xI-A$, carefully changing the signs of     │
+│  the entries of $A$.", "A first-row cofactor expansion uses signs           │
+│  $+,-,+$.", "Evaluate each $2\\times2$ determinant with $ad-bc$.", "The     │
+│  characteristic polynomial here is $x^3-2x^2-x+2$."], "common_mistake":     │
+│  "Forgetting the minus sign on the middle cofactor term when expanding      │
+│  along the first row."}                                                     │
+│  Mathematical specification: {"entities": {"A": "the 3-by-3 matrix          │
+│  [[-5,-8,-1],[4,7,1],[-8,-10,0]]", "x": "indeterminate over the complex     │
+│  numbers", "f": "the characteristic polynomial of A"}, "formal_model": ["A  │
+│  = matrix([[-5,-8,-1],[4,7,1],[-8,-10,0]])", "f(x) =                        │
+│  det(x*identity_matrix(3) - A)", "Domain: x is an indeterminate over the    │
+│  complex numbers."], "implicit_question": "Find the characteristic          │
+│  polynomial $f(x)$ of $\\left[\\begin{array}{ccc}-5 &-8 &-1\\\\ 4 &7        │
+│  &1\\\\-8 &-10 &0 \\end{array}\\right]$. $f(x)=$ [ANS]", "blank_schema":    │
+│  [{"type": "expression", "quantity": "characteristic polynomial f(x)"}],    │
+│  "approach_candidates": ["Form xI-A and compute its determinant by          │
+│  cofactor expansion, keeping the result as a polynomial in x.", "Use the    │
+│  determinant formula for a 3-by-3 matrix and collect like powers of x.",    │
+│  "Expand the determinant using a sequence of determinant-preserving row     │
+│  operations, tracking any row swaps or scalings."]}                         │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'Find the characteristic polynomial $f(x)$ of                     │
@@ -1031,7 +1092,10 @@ Technical Iteration 1/1
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -1060,18 +1124,18 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-┌────────────────────── 🔧 Tool Execution Started (#47) ──────────────────────┐
+┌────────────────────── 🔧 Tool Execution Started (#68) ──────────────────────┐
 │                                                                             │
 │  Tool: notebook_writer_tool                                                 │
-│  Args: {'cells_json_str':                                                   │
-│  '[{"cell_type":"markdown","role":"purpose","source":"# Finding a           │
+│  Args: {'cells_json_str': '[\n                                              │
+│  {"cell_type":"markdown","role":"purpose","source":"# Finding a             │
 │  characteristic polynomial by cofactor expansion\\n\\n## What you will      │
-│  learn\\n- You will be able to form the matrix ...                          │
+│  learn\\n- Form the matrix $xI-A$ correctly...                              │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-┌───────────────────── ✅ Tool Execution Completed (#47) ─────────────────────┐
+┌───────────────────── ✅ Tool Execution Completed (#68) ─────────────────────┐
 │                                                                             │
 │  Tool Completed                                                             │
 │  Tool: notebook_writer_tool                                                 │
@@ -1089,9 +1153,12 @@ Technical Iteration 1/1
 │  Agent: Cell Writer and Assembler                                           │
 │                                                                             │
 │  Final Answer:                                                              │
-│  The notebook was saved successfully. It includes the lesson explanations   │
-│  and SageMath cells for forming \(xI_3-A\), expanding and checking the      │
-│  determinant, and giving the characteristic polynomial.                     │
+│  Notebook saved successfully. It includes the lesson explanations,          │
+│  SageMath derivation, visualization, and final answer:                      │
+│                                                                             │
+│  \[                                                                         │
+│  f(x)=x^3-2x^2-x+2.                                                         │
+│  \]                                                                         │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
@@ -1100,66 +1167,73 @@ Technical Iteration 1/1
 │  Task Completed                                                             │
 │  Name: Lesson plan: {"lesson_title": "Finding a characteristic polynomial   │
 │  by cofactor expansion", "learning_objectives": ["You will be able to form  │
-│  the matrix $xI-A$.", "You will be able to expand a $3\\times3$             │
-│  determinant along its first row.", "You will be able to simplify and       │
-│  check the resulting characteristic polynomial."], "why_it_matters": "The   │
-│  characteristic polynomial packages important information about a matrix,   │
-│  including its eigenvalues, into one polynomial.", "intuition": {"scene":   │
-│  "At a campus café, Maya uses a 3-by-3 paper placemat; two of its squares   │
-│  show the real numbers 2 and 1.", "analogy": "Maya tallies a pattern by     │
-│  choosing one number from the placemat's first row and combining it with    │
-│  the tally from the remaining 2-by-2 square. She adds, subtracts, then      │
-│  adds the three contributions in order.", "mapping": "The placemat's        │
-│  numbers = matrix entries; choosing a first-row number and using the        │
-│  remaining 2-by-2 square = a cofactor term; the add-subtract-add pattern =  │
-│  the first-row determinant expansion.", "limits": "The placemat is only a   │
-│  picture for the expansion pattern; the signs and the 2-by-2 determinant    │
-│  calculations come from the determinant rules."}, "visualization":          │
-│  {"what": "A 3-by-3 checkerboard of cofactor signs,                         │
-│  $\\begin{bmatrix}+&-&+\\\\ -&+&-\\\\ +&-&+\\end{bmatrix}$, beside          │
-│  $xI-A=\\begin{bmatrix}x+5&8&1\\\\-4&x-7&-1\\\\8&10&x\\end{bmatrix}$.",     │
-│  "notice": "Expanding across the first row uses the signs $+,-,+$. Each     │
-│  first-row entry is multiplied by the determinant of the 2-by-2 block left  │
-│  after removing its row and column."}, "primary_approach": "Expand          │
-│  $\\det(xI_3-A)$ by first-row cofactors, then collect powers of $x$.",      │
-│  "steps_outline": [{"step_id": 1, "step_title": "Form $xI_3-A$",            │
-│  "markdown_cell": "The characteristic polynomial uses the convention        │
-│  $f(x)=\\det(xI_3-A)$. Subtract each entry of $A$ from the corresponding    │
-│  entry of $xI_3$; in particular, the diagonal entries become $x-a_{ii}$.",  │
-│  "code_cell": "import sympy as sp\nx = sp.symbols('x')\nA =                 │
-│  sp.Matrix([[-5, -8, -1], [4, 7, 1], [-8, -10, 0]])\nM = x * sp.eye(3) -    │
-│  A\nM"}, {"step_id": 2, "step_title": "Expand along the first row",         │
-│  "markdown_cell": "Use the first-row cofactor signs $+,-,+$. For each       │
-│  entry, multiply by the determinant of the 2-by-2 matrix left after         │
-│  deleting that entry's row and column.", "code_cell": "m1 = (x - 7)*x -     │
-│  (-1)*10\nm2 = (-4)*x - (-1)*8\nm3 = (-4)*10 - (x - 7)*8\nexpanded = (x +   │
-│  5)*m1 - 8*m2 + 1*m3\nm1, m2, m3, expanded"}, {"step_id": 3, "step_title":  │
-│  "Simplify and give the polynomial", "markdown_cell": "Evaluate the         │
-│  minors: $m_1=x^2-7x+10$, $m_2=-4x+8$, and $m_3=16-8x$. Thus                │
-│  $f(x)=(x+5)(x^2-7x+10)+32x-64+16-8x$. Collecting like powers gives the     │
-│  answer for the blank: $\\boxed{f(x)=x^3-2x^2-x+2}$.", "code_cell": "f =    │
-│  sp.expand(expanded)\nf"}, {"step_id": 4, "step_title": "Check the          │
-│  result", "markdown_cell": "Check by factoring the polynomial and           │
-│  confirming it matches the determinant expression. The factorization is     │
-│  $(x-2)(x-1)(x+1)$, whose expansion is $x^3-2x^2-x+2$.", "code_cell":       │
-│  "assert sp.factor(f) == (x - 2)*(x - 1)*(x + 1)\nassert sp.expand(f -      │
-│  M.det()) == 0\nsp.factor(f)"}], "summary_points": ["Start with the         │
-│  specified convention: $f(x)=\\det(xI_3-A)$.", "For a first-row expansion,  │
-│  the cofactor signs are $+,-,+$.", "Each cofactor term uses a 2-by-2        │
-│  determinant.", "Collect like powers of $x$ to obtain                       │
-│  $f(x)=x^3-2x^2-x+2$."], "common_mistake": "Forgetting the minus sign on    │
-│  the second first-row cofactor, or confusing $xI-A$ with $A-xI$."}          │
-│  Mathematical specification: {"entities": {"A": "the given 3 by 3 matrix",  │
-│  "x": "indeterminate over the rational numbers", "f": "the characteristic   │
-│  polynomial of A, using the convention det(x*I_3 - A)"}, "formal_model":    │
-│  ["A = [[-5, -8, -1], [4, 7, 1], [-8, -10, 0]]", "f(x) = det(x*I_3 - A)"],  │
-│  "implicit_question": "Find the characteristic polynomial f(x) of [[-5,     │
-│  -8, -1], [4, 7, 1], [-8, -10, 0]].", "approach_candidates": ["Form x*I_3   │
-│  - A, expand its determinant by cofactors, and collect the resulting terms  │
-│  by powers of x.", "Form x*I_3 - A, use the 3 by 3 determinant formula,     │
-│  and simplify the polynomial.", "Use the trace, principal minors, and       │
-│  determinant of A to assemble the coefficients of the characteristic        │
-│  polynomial."]}                                                             │
+│  the matrix $xI-A$ correctly.", "You will be able to expand a $3\\times3$   │
+│  determinant as a polynomial in $x$.", "You will be able to check a         │
+│  characteristic polynomial using the trace and determinant."],              │
+│  "why_it_matters": "The roots of a matrix's characteristic polynomial are   │
+│  its eigenvalues, which describe important features of the matrix's         │
+│  action.", "intuition": {"scene": "Maya is at a campus café with an         │
+│  everyday tray holding 3 cups and 2 napkins.", "analogy": "Maya uses the    │
+│  tray to keep the items organized. When calculating a determinant, we also  │
+│  organize contributions into separate groups. The plus and minus signs      │
+│  tell us how to combine those groups.", "mapping": "The tray's organized    │
+│  groups = the cofactor-expansion groups; the alternating plus and minus     │
+│  signs = the signs in the determinant expansion.", "limits": "The tray is   │
+│  only an organizational analogy: determinant terms are products of matrix   │
+│  entries, not physical objects."}, "visualization": {"figure":              │
+│  "$$xI-A=\\begin{bmatrix}x+5&8&1\\\\-4&x-7&-1\\\\8&10&x\\end{bmatrix}\\qua  │
+│  d\\longrightarrow\\quad                                                    │
+│  (x+5)\\begin{vmatrix}x-7&-1\\\\10&x\\end{vmatrix}-8\\begin{vmatrix}-4&-1\  │
+│  \\\8&x\\end{vmatrix}+\\begin{vmatrix}-4&x-7\\\\8&10\\end{vmatrix}$$",      │
+│  "what": "A 2D layout of the matrix and its three first-row cofactor        │
+│  terms.", "notice": "The first-row signs are $+,-,+$. Each entry is         │
+│  multiplied by the determinant of the smaller matrix left after crossing    │
+│  out its row and column."}, "primary_approach": "Form $xI-A$ and compute    │
+│  its determinant by cofactor expansion.", "steps_outline": [{"step_id": 1,  │
+│  "step_title": "Form $xI-A$", "markdown_cell": "The characteristic          │
+│  polynomial is $f(x)=\\det(xI-A)$. Subtract each entry of $A$ from the      │
+│  corresponding entry of $xI$; in particular, the diagonal entries become    │
+│  $x-a_{ii}$.", "code_cell":                                                 │
+│  "$$xI-A=\\begin{bmatrix}x+5&8&1\\\\-4&x-7&-1\\\\8&10&x\\end{bmatrix}$$"},  │
+│  {"step_id": 2, "step_title": "Expand along the first row",                 │
+│  "markdown_cell": "Use the cofactor signs $+,-,+$. For each first-row       │
+│  entry, multiply by the determinant of the $2\\times2$ matrix remaining     │
+│  after deleting that entry's row and column.", "code_cell":                 │
+│  "$$f(x)=(x+5)\\begin{vmatrix}x-7&-1\\\\10&x\\end{vmatrix}-8\\begin{vmatri  │
+│  x}-4&-1\\\\8&x\\end{vmatrix}+\\begin{vmatrix}-4&x-7\\\\8&10\\end{vmatrix}  │
+│  $$"}, {"step_id": 3, "step_title": "Evaluate and collect terms",           │
+│  "markdown_cell": "For each $2\\times2$ determinant use $ad-bc$, then       │
+│  expand and combine like powers of $x$. This gives the requested            │
+│  characteristic polynomial.", "code_cell":                                  │
+│  "$$\\begin{aligned}f(x)&=(x+5)(x^2-7x+10)-8(-4x+8)+(16-8x)\\\\&=x^3-2x^2-  │
+│  x+2.\\end{aligned}$$\n\nTherefore, the answer blank is                     │
+│  $\\boxed{x^3-2x^2-x+2}$."}, {"step_id": 4, "step_title": "Check the        │
+│  result", "markdown_cell": "For a $3\\times3$ matrix, the coefficient of    │
+│  $x^2$ in $\\det(xI-A)$ is $-\\operatorname{tr}(A)$, and the constant term  │
+│  is $\\det(-A)=-\\det(A)$. Check both against the polynomial.",             │
+│  "code_cell": "$$\\operatorname{tr}(A)=-5+7+0=2,\\qquad \\det(A)=-2.$$      │
+│  \n\nThus the $x^2$ coefficient is $-2$ and the constant term is $2$,       │
+│  matching $x^3-2x^2-x+2$. Also, $(x-2)(x-1)(x+1)=x^3-2x^2-x+2$."}],         │
+│  "summary_points": ["Start with $xI-A$, carefully changing the signs of     │
+│  the entries of $A$.", "A first-row cofactor expansion uses signs           │
+│  $+,-,+$.", "Evaluate each $2\\times2$ determinant with $ad-bc$.", "The     │
+│  characteristic polynomial here is $x^3-2x^2-x+2$."], "common_mistake":     │
+│  "Forgetting the minus sign on the middle cofactor term when expanding      │
+│  along the first row."}                                                     │
+│  Mathematical specification: {"entities": {"A": "the 3-by-3 matrix          │
+│  [[-5,-8,-1],[4,7,1],[-8,-10,0]]", "x": "indeterminate over the complex     │
+│  numbers", "f": "the characteristic polynomial of A"}, "formal_model": ["A  │
+│  = matrix([[-5,-8,-1],[4,7,1],[-8,-10,0]])", "f(x) =                        │
+│  det(x*identity_matrix(3) - A)", "Domain: x is an indeterminate over the    │
+│  complex numbers."], "implicit_question": "Find the characteristic          │
+│  polynomial $f(x)$ of $\\left[\\begin{array}{ccc}-5 &-8 &-1\\\\ 4 &7        │
+│  &1\\\\-8 &-10 &0 \\end{array}\\right]$. $f(x)=$ [ANS]", "blank_schema":    │
+│  [{"type": "expression", "quantity": "characteristic polynomial f(x)"}],    │
+│  "approach_candidates": ["Form xI-A and compute its determinant by          │
+│  cofactor expansion, keeping the result as a polynomial in x.", "Use the    │
+│  determinant formula for a 3-by-3 matrix and collect like powers of x.",    │
+│  "Expand the determinant using a sequence of determinant-preserving row     │
+│  operations, tracking any row swaps or scalings."]}                         │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'Find the characteristic polynomial $f(x)$ of                     │
@@ -1280,7 +1354,10 @@ Technical Iteration 1/1
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -1315,10 +1392,13 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Completed                                                   │
 │  Name: crew                                                                 │
-│  ID: 2ecd1c1b-30c3-4553-9f9d-132b449ded60                                   │
-│  Final Output: The notebook was saved successfully. It includes the lesson  │
-│  explanations and SageMath cells for forming \(xI_3-A\), expanding and      │
-│  checking the determinant, and giving the characteristic polynomial.        │
+│  ID: a433195f-81ad-48df-a0c6-1839b31e5d89                                   │
+│  Final Output: Notebook saved successfully. It includes the lesson          │
+│  explanations, SageMath derivation, visualization, and final answer:        │
+│                                                                             │
+│  \[                                                                         │
+│  f(x)=x^3-2x^2-x+2.                                                         │
+│  \]                                                                         │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1334,9 +1414,9 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
   MIDDLEWARE: Notebook clean.
-  FAILED: Embedded outputs in 5/7 code cells (0 figure(s)); the notebook raised an error:
-  Lesson structure: notebook_did_not_run
-  ANSWERS: None — the notebook did not run to the end: TypeError: Algebraic Real Field is not a valid variable
+  SUCCESS: Embedded outputs in 6/7 code cells (1 figure(s)).
+  Lesson structure: complete
+  ANSWERS: ['x^3 - 2*x^2 - x + 2']
 ┌────────────────────────── ✨ Update Available ✨ ───────────────────────────┐
 │                                                                             │
 │  A new version of CrewAI is available!                                      │
@@ -1352,7 +1432,7 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: 52a587a2-af39-4994-9d76-94e17a7abb8e                                   │
+│  ID: a930cc37-5868-43f1-a5de-a4521cf29b63                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1362,8 +1442,7 @@ Technical Iteration 1/1
 │  Task Started                                                               │
 │  Name: Technical review of the SageMath notebook: its code and displayed    │
 │  outputs.                                                                   │
-│  The pipeline already ran it: the notebook did not run to the end:          │
-│  TypeError: Algebraic Real Field is not a valid variable.                   │
+│  The pipeline already ran it: the notebook ran to the end.                  │
 │  Banned calls found by the pipeline: none.                                  │
 │                                                                             │
 │  The notebook as JSON cells (code cells carry their displayed outputs,      │
@@ -1375,12 +1454,13 @@ Technical Iteration 1/1
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
 │      "source": "# Finding a characteristic polynomial by cofactor           │
-│  expansion\n\n## What you will learn\n- You will be able to form the        │
-│  matrix $xI-A$.\n- You will be able to expand a $3\\times3$ determinant     │
-│  along its first row.\n- You will be able to simplify and check the         │
-│  resulting characteristic polynomial.\n\nThe characteristic polynomial      │
-│  packages important information about a matrix, including its eigenvalues,  │
-│  into one polynomial."                                                      │
+│  expansion\n\n## What you will learn\n- Form the matrix $xI-A$              │
+│  correctly.\n- Expand a $3\\times 3$ determinant as a polynomial in         │
+│  $x$.\n- Check a characteristic polynomial using the trace and              │
+│  determinant.\n\nThe roots of the characteristic polynomial are the         │
+│  eigenvalues of the matrix. Eigenvalues describe important features of how  │
+│  a matrix acts, so finding this polynomial is a useful way to study a       │
+│  matrix."                                                                   │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -1424,38 +1504,37 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nAt a campus café, Maya uses a            │
-│  $3\\times3$ paper placemat whose squares include the real numbers $2$ and  │
-│  $1$. To tally a pattern, she chooses a number from the first row and       │
-│  combines it with the tally from the remaining $2\\times2$ square: add,     │
-│  subtract, then add the three contributions.\n\nIn the math, the placemat   │
-│  entries represent matrix entries, and each first-row choice times the      │
-│  determinant left after deleting its row and column is a cofactor term.     │
-│  The add-subtract-add pattern comes from the determinant's first-row signs  │
-│  $+,-,+$. The placemat is only a picture for the pattern; the signs and     │
-│  the $2\\times2$ determinant calculations come from determinant rules."     │
+│      "source": "## The big idea\n\nMaya is at a campus café with an         │
+│  everyday tray holding $3$ cups and $2$ napkins. She uses the tray to keep  │
+│  the items organized. We can likewise organize a determinant into           │
+│  cofactor-expansion groups: for a first-row expansion, the signs are        │
+│  $+,-,+$, and each group pairs an entry with a smaller determinant.\n\nThe  │
+│  tray's groups correspond to the cofactor terms, and the alternating signs  │
+│  tell us how to combine them. This is only an organizational analogy:       │
+│  determinant terms are products of matrix entries, not physical objects."   │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe will use the specified convention         │
-│  $f(x)=\\det(xI_3-A)$, form the matrix, expand across its first row, and    │
-│  collect powers of $x$. This fits the problem because it makes every        │
-│  cofactor sign and minor visible.\n\n| Step | What we do | In math          │
-│  |\n|---|---|---|\n| 1 | Form the matrix | $xI_3-A$ |\n| 2 | Calculate the  │
-│  three first-row minors | $m_1,m_2,m_3$ |\n| 3 | Apply signs and collect    │
-│  powers | $f(x)= (x+5)m_1-8m_2+m_3$ |\n| 4 | Check by factoring and a       │
-│  determinant calculation | $f(x)=\\det(xI_3-A)$ |"                          │
+│      "source": "## Our plan\n\nWe will form $xI-A$, expand its determinant  │
+│  across the first row, simplify the resulting polynomial, and check it      │
+│  with the trace and determinant. This approach makes the sign pattern       │
+│  visible and gives us independent checks on the answer.\n\n| Step | What    │
+│  we do | In math |\n|---|---|---|\n| 1 | Form the characteristic matrix |   │
+│  $xI-A$ |\n| 2 | Expand along the first row | Signs $+,-,+$ and three       │
+│  $2\\times2$ minors |\n| 3 | Evaluate and collect terms |                   │
+│  $f(x)=\\det(xI-A)$ |\n| 4 | Check the coefficients |                       │
+│  $[x^2]f=-\\operatorname{tr}(A)$ and $f(0)=-\\det(A)$ |"                    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Form $xI_3-A$\n\nSubtract each entry of $A$     │
-│  from the corresponding entry of $xI_3$. On the diagonal, this gives        │
+│      "source": "### Step 1: Form $xI-A$\n\nSubtract each entry of $A$ from  │
+│  the corresponding entry of $xI$. In particular, a diagonal entry becomes   │
 │  $x-a_{ii}$."                                                               │
 │    },                                                                       │
 │    {                                                                        │
@@ -1463,54 +1542,57 @@ Technical Iteration 1/1
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('x')\nA = matrix(QQ, [[-5, -8, -1], [4, 7, 1], [-8,     │
-│  -10, 0]])\nM = x * identity_matrix(3) - A\nshow_step(r\"Form $xI_3-A$\",   │
-│  A, M)",                                                                    │
-│      "outputs": "**Form $xI_3-A$**\n$\\displaystyle                         │
-│  \\left(\\begin{array}{rrr}\n-5 & -8 & -1 \\\\\n4 & 7 & 1 \\\\\n-8 & -10 &  │
-│  0\n\\end{array}\\right)$\n$\\displaystyle \\left(\\begin{array}{rrr}\nx +  │
-│  5 & 8 & 1 \\\\\n-4 & x - 7 & -1 \\\\\n8 & 10 & x\n\\end{array}\\right)$"   │
+│      "source": "var('x')\nA = matrix([[-5,-8,-1],[4,7,1],[-8,-10,0]])\nM =  │
+│  x*identity_matrix(3) - A\nshow_step(r\"Form $xI-A$\", M)",                 │
+│      "outputs": "**Form $xI-A$**\n$\\displaystyle                           │
+│  \\left(\\begin{array}{rrr}\nx + 5 & 8 & 1 \\\\\n-4 & x - 7 & -1 \\\\\n8 &  │
+│  10 & x\n\\end{array}\\right)$"                                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 7,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Calculate the $2\\times2$ minors\n\nFor each    │
-│  first-row entry, delete its row and column and take the determinant of     │
-│  what remains. These three minors will be combined with the signs           │
-│  $+,-,+$."                                                                  │
+│      "source": "### Step 2: Expand along the first row\n\nThe first-row     │
+│  cofactor signs are $+,-,+$. Pair each entry with the determinant of the    │
+│  $2\\times2$ matrix left after deleting its row and column."                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "m1 = M[1:3, 1:3].det()\nm2 = M[1:3, [0, 2]].det()\nm3 =     │
-│  M[1:3, 0:2].det()\nshow_step(r\"Compute the three minors\", m1, m2, m3)",  │
-│      "outputs": "**Compute the three minors**\n$\\displaystyle {\\left(x -  │
-│  7\\right)} x + 10$\n$\\displaystyle -4 \\, x + 8$\n$\\displaystyle -8 \\,  │
-│  x + 16$"                                                                   │
+│      "source": "minor1 = M[1:3,1:3].det()\nminor2 =                         │
+│  M[[1,2],[0,2]].det()\nminor3 = M[[1,2],[0,1]].det()\nterm1 =               │
+│  M[0,0]*minor1\nterm2 = -M[0,1]*minor2\nterm3 =                             │
+│  M[0,2]*minor3\nshow_step(r\"First-row expansion with signs $+,-,+$\",      │
+│  term1, term2, term3, term1 + term2 + term3)",                              │
+│      "outputs": "**First-row expansion with signs                           │
+│  $+,-,+$**\n$\\displaystyle {\\left({\\left(x - 7\\right)} x + 10\\right)}  │
+│  {\\left(x + 5\\right)}$\n$\\displaystyle 32 \\, x - 64$\n$\\displaystyle   │
+│  -8 \\, x + 16$\n$\\displaystyle {\\left({\\left(x - 7\\right)} x +         │
+│  10\\right)} {\\left(x + 5\\right)} + 24 \\, x - 48$"                       │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 9,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Expand and collect powers\n\nUse the first-row  │
-│  pattern $+,-,+$; in particular, the second minor is subtracted. Sage       │
-│  expands the resulting expression so its powers of $x$ are easy to read."   │
+│      "source": "### Step 3: Evaluate and collect terms\n\nFor each          │
+│  $2\\times2$ determinant, use $ad-bc$, then combine like powers of $x$. We  │
+│  keep the polynomial in Sage so the displayed result comes from the         │
+│  cofactor expansion."                                                       │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "raw_expansion = M[0, 0]*m1 - M[0, 1]*m2 + M[0, 2]*m3\nf =   │
-│  raw_expansion.expand()\nshow_step(r\"Apply the first-row signs, then       │
-│  collect powers\", raw_expansion, f)",                                      │
-│      "outputs": "**Apply the first-row signs, then collect                  │
-│  powers**\n$\\displaystyle {\\left({\\left(x - 7\\right)} x + 10\\right)}   │
+│      "source": "f = (term1 + term2 + term3).expand()\ncofactor_form =       │
+│  term1 + term2 + term3\nshow_step(r\"Evaluate the minors and collect        │
+│  powers of $x$\", cofactor_form, f)",                                       │
+│      "outputs": "**Evaluate the minors and collect powers of                │
+│  $x$**\n$\\displaystyle {\\left({\\left(x - 7\\right)} x + 10\\right)}      │
 │  {\\left(x + 5\\right)} + 24 \\, x - 48$\n$\\displaystyle x^{3} - 2 \\,     │
 │  x^{2} - x + 2$"                                                            │
 │    },                                                                       │
@@ -1519,62 +1601,53 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Check the result\n\nFactoring provides a        │
-│  compact check, and comparing with the matrix determinant confirms that     │
-│  the cofactor expansion used the intended convention. The roots of the      │
-│  factors are the eigenvalues."                                              │
+│      "source": "### Step 4: Check with trace and determinant\n\nFor a       │
+│  $3\\times3$ matrix, the coefficient of $x^2$ in $\\det(xI-A)$ is           │
+│  $-\\operatorname{tr}(A)$, and the constant term is $\\det(-A)=-\\det(A)$.  │
+│  Check both against the expanded polynomial."                               │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "factored = f.factor()\ndeterminant_check =                  │
-│  M.det().expand()\nshow_step(r\"Factor and compare with the determinant\",  │
-│  factored, determinant_check, (f - determinant_check).expand())",           │
-│      "outputs": "**Factor and compare with the                              │
-│  determinant**\n$\\displaystyle {\\left(x + 1\\right)} {\\left(x -          │
-│  1\\right)} {\\left(x - 2\\right)}$\n$\\displaystyle x^{3} - 2 \\, x^{2} -  │
-│  x + 2$\n$\\displaystyle 0$"                                                │
+│      "source": "trace_check = -A.trace()\nconstant_check =                  │
+│  -A.det()\npoly_checks = [f.coefficient(x,2),                               │
+│  f.subs(x=0)]\nexpected_checks = [trace_check,                              │
+│  constant_check]\nshow_step(r\"Compare the $x^2$ coefficient and constant   │
+│  term\", poly_checks, expected_checks, A.det())",                           │
+│      "outputs": "**Compare the $x^2$ coefficient and constant               │
+│  term**\n$\\displaystyle \\left[-2, 2\\right]$\n$\\displaystyle \\left[-2,  │
+│  2\\right]$\n$\\displaystyle -2$"                                           │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing the cofactor pattern\n\nThe sign checkerboard    │
-│  beside $xI_3-A$ highlights the first-row signs used in the expansion. The  │
-│  red dots mark the real roots of the characteristic polynomial; each root   │
-│  is an eigenvalue."                                                         │
+│      "source": "### Seeing the roots\n\nThe characteristic polynomial's     │
+│  real zeros are the real eigenvalues. The blue curve is $f(x)$ and the      │
+│  orange horizontal line is $y=0$; look for where they meet."                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "signs = matrix([[1, -1, 1], [-1, 1, -1], [1, -1,            │
-│  1]])\nshow_step(r\"Cofactor signs and the matrix $xI_3-A$\", signs,        │
-│  M)\nroot_values = [root for root, multiplicity in f.roots(AA)]\ng =        │
-│  plot(f, (x, -2, 3), color='navy', legend_label='Characteristic             │
-│  polynomial')\ng += point([(root, 0) for root in root_values],              │
-│  color='red', size=50, legend_label='Real roots')\ng.axes_labels(['$x$',    │
-│  '$f(x)$'])\ng.show()",                                                     │
-│      "outputs": "**Cofactor signs and the matrix                            │
-│  $xI_3-A$**\n$\\displaystyle \\left(\\begin{array}{rrr}\n1 & -1 & 1         │
-│  \\\\\n-1 & 1 & -1 \\\\\n1 & -1 &                                           │
-│  1\n\\end{array}\\right)$\n$\\displaystyle \\left(\\begin{array}{rrr}\nx +  │
-│  5 & 8 & 1 \\\\\n-4 & x - 7 & -1 \\\\\n8 & 10 &                             │
-│  x\n\\end{array}\\right)$\nTypeError: Algebraic Real Field is not a valid   │
-│  variable"                                                                  │
+│      "source": "g = plot(f, (x,-2,3), color='blue',                         │
+│  legend_label=r'$f(x)$') + plot(0, (x,-2,3), color='orange',                │
+│  legend_label=r'$y=0$')\ng.axes_labels(['$x$', '$y$'])\ng.show()",          │
+│      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 15,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "The navy curve is the characteristic polynomial, and the    │
-│  red points show where it meets the horizontal axis. These x-intercepts     │
-│  agree with the linear factors found in the algebra."                       │
+│      "source": "The blue curve crosses the orange $x$-axis at the real      │
+│  roots, which are the real eigenvalues. The graph is a visual check; the    │
+│  cofactor expansion and coefficient checks establish the polynomial         │
+│  algebraically."                                                            │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 16,                                                           │
@@ -1584,20 +1657,20 @@ Technical Iteration 1/1
 │      "source": "FINAL_ANSWER = f\nANSWERS =                                 │
 │  [FINAL_ANSWER]\nshow_step(r\"Characteristic polynomial $f(x)$\",           │
 │  FINAL_ANSWER)",                                                            │
-│      "outputs": ""                                                          │
+│      "outputs": "**Characteristic polynomial $f(x)$**\n$\\displaystyle      │
+│  x^{3} - 2 \\, x^{2} - x + 2$"                                              │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 17,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\nThe answer to the blank is                    │
-│  $f(x)=x^3-2x^2-x+2$.\n\n### What you learned\n- Form the                   │
-│  characteristic-polynomial matrix using $xI_3-A$.\n- Expand across the      │
-│  first row with signs $+,-,+$ and $2\\times2$ minors.\n- Simplify and       │
-│  check the polynomial; here it factors as $(x-2)(x-1)(x+1)$.\n\n### Watch   │
-│  out for\nDo not omit the minus sign on the second cofactor, and do not     │
-│  confuse $xI-A$ with $A-xI$."                                               │
+│      "source": "## Summary\n\nThe answer is $f(x)=x^3-2x^2-x+2$.\n\n###     │
+│  What you learned\n- Form $xI-A$ by subtracting $A$ entry by entry from     │
+│  $xI$.\n- Expand a determinant along a row with alternating cofactor        │
+│  signs.\n- Check the $x^2$ coefficient using the trace and the constant     │
+│  term using the determinant.\n\n### Watch out for\nDo not forget the minus  │
+│  sign on the middle cofactor term when expanding along the first row."      │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -1626,7 +1699,7 @@ Technical Iteration 1/1
 │  {"status": "technical_approved | needs_technical_revision",                │
 │  "execution_output": "...", "revision_instructions": "... or null",         │
 │  "prose_fixes": "... or null"}                                              │
-│  ID: e891e318-2b9f-4b4c-a528-14b2f2b4b3ce                                   │
+│  ID: 1b89c18d-ca21-4bbc-bd7c-56a047ae9fb6                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1637,8 +1710,7 @@ Technical Iteration 1/1
 │                                                                             │
 │  Task: Technical review of the SageMath notebook: its code and displayed    │
 │  outputs.                                                                   │
-│  The pipeline already ran it: the notebook did not run to the end:          │
-│  TypeError: Algebraic Real Field is not a valid variable.                   │
+│  The pipeline already ran it: the notebook ran to the end.                  │
 │  Banned calls found by the pipeline: none.                                  │
 │                                                                             │
 │  The notebook as JSON cells (code cells carry their displayed outputs,      │
@@ -1650,12 +1722,13 @@ Technical Iteration 1/1
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
 │      "source": "# Finding a characteristic polynomial by cofactor           │
-│  expansion\n\n## What you will learn\n- You will be able to form the        │
-│  matrix $xI-A$.\n- You will be able to expand a $3\\times3$ determinant     │
-│  along its first row.\n- You will be able to simplify and check the         │
-│  resulting characteristic polynomial.\n\nThe characteristic polynomial      │
-│  packages important information about a matrix, including its eigenvalues,  │
-│  into one polynomial."                                                      │
+│  expansion\n\n## What you will learn\n- Form the matrix $xI-A$              │
+│  correctly.\n- Expand a $3\\times 3$ determinant as a polynomial in         │
+│  $x$.\n- Check a characteristic polynomial using the trace and              │
+│  determinant.\n\nThe roots of the characteristic polynomial are the         │
+│  eigenvalues of the matrix. Eigenvalues describe important features of how  │
+│  a matrix acts, so finding this polynomial is a useful way to study a       │
+│  matrix."                                                                   │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -1699,38 +1772,37 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nAt a campus café, Maya uses a            │
-│  $3\\times3$ paper placemat whose squares include the real numbers $2$ and  │
-│  $1$. To tally a pattern, she chooses a number from the first row and       │
-│  combines it with the tally from the remaining $2\\times2$ square: add,     │
-│  subtract, then add the three contributions.\n\nIn the math, the placemat   │
-│  entries represent matrix entries, and each first-row choice times the      │
-│  determinant left after deleting its row and column is a cofactor term.     │
-│  The add-subtract-add pattern comes from the determinant's first-row signs  │
-│  $+,-,+$. The placemat is only a picture for the pattern; the signs and     │
-│  the $2\\times2$ determinant calculations come from determinant rules."     │
+│      "source": "## The big idea\n\nMaya is at a campus café with an         │
+│  everyday tray holding $3$ cups and $2$ napkins. She uses the tray to keep  │
+│  the items organized. We can likewise organize a determinant into           │
+│  cofactor-expansion groups: for a first-row expansion, the signs are        │
+│  $+,-,+$, and each group pairs an entry with a smaller determinant.\n\nThe  │
+│  tray's groups correspond to the cofactor terms, and the alternating signs  │
+│  tell us how to combine them. This is only an organizational analogy:       │
+│  determinant terms are products of matrix entries, not physical objects."   │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe will use the specified convention         │
-│  $f(x)=\\det(xI_3-A)$, form the matrix, expand across its first row, and    │
-│  collect powers of $x$. This fits the problem because it makes every        │
-│  cofactor sign and minor visible.\n\n| Step | What we do | In math          │
-│  |\n|---|---|---|\n| 1 | Form the matrix | $xI_3-A$ |\n| 2 | Calculate the  │
-│  three first-row minors | $m_1,m_2,m_3$ |\n| 3 | Apply signs and collect    │
-│  powers | $f(x)= (x+5)m_1-8m_2+m_3$ |\n| 4 | Check by factoring and a       │
-│  determinant calculation | $f(x)=\\det(xI_3-A)$ |"                          │
+│      "source": "## Our plan\n\nWe will form $xI-A$, expand its determinant  │
+│  across the first row, simplify the resulting polynomial, and check it      │
+│  with the trace and determinant. This approach makes the sign pattern       │
+│  visible and gives us independent checks on the answer.\n\n| Step | What    │
+│  we do | In math |\n|---|---|---|\n| 1 | Form the characteristic matrix |   │
+│  $xI-A$ |\n| 2 | Expand along the first row | Signs $+,-,+$ and three       │
+│  $2\\times2$ minors |\n| 3 | Evaluate and collect terms |                   │
+│  $f(x)=\\det(xI-A)$ |\n| 4 | Check the coefficients |                       │
+│  $[x^2]f=-\\operatorname{tr}(A)$ and $f(0)=-\\det(A)$ |"                    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Form $xI_3-A$\n\nSubtract each entry of $A$     │
-│  from the corresponding entry of $xI_3$. On the diagonal, this gives        │
+│      "source": "### Step 1: Form $xI-A$\n\nSubtract each entry of $A$ from  │
+│  the corresponding entry of $xI$. In particular, a diagonal entry becomes   │
 │  $x-a_{ii}$."                                                               │
 │    },                                                                       │
 │    {                                                                        │
@@ -1738,54 +1810,57 @@ Technical Iteration 1/1
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('x')\nA = matrix(QQ, [[-5, -8, -1], [4, 7, 1], [-8,     │
-│  -10, 0]])\nM = x * identity_matrix(3) - A\nshow_step(r\"Form $xI_3-A$\",   │
-│  A, M)",                                                                    │
-│      "outputs": "**Form $xI_3-A$**\n$\\displaystyle                         │
-│  \\left(\\begin{array}{rrr}\n-5 & -8 & -1 \\\\\n4 & 7 & 1 \\\\\n-8 & -10 &  │
-│  0\n\\end{array}\\right)$\n$\\displaystyle \\left(\\begin{array}{rrr}\nx +  │
-│  5 & 8 & 1 \\\\\n-4 & x - 7 & -1 \\\\\n8 & 10 & x\n\\end{array}\\right)$"   │
+│      "source": "var('x')\nA = matrix([[-5,-8,-1],[4,7,1],[-8,-10,0]])\nM =  │
+│  x*identity_matrix(3) - A\nshow_step(r\"Form $xI-A$\", M)",                 │
+│      "outputs": "**Form $xI-A$**\n$\\displaystyle                           │
+│  \\left(\\begin{array}{rrr}\nx + 5 & 8 & 1 \\\\\n-4 & x - 7 & -1 \\\\\n8 &  │
+│  10 & x\n\\end{array}\\right)$"                                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 7,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Calculate the $2\\times2$ minors\n\nFor each    │
-│  first-row entry, delete its row and column and take the determinant of     │
-│  what remains. These three minors will be combined with the signs           │
-│  $+,-,+$."                                                                  │
+│      "source": "### Step 2: Expand along the first row\n\nThe first-row     │
+│  cofactor signs are $+,-,+$. Pair each entry with the determinant of the    │
+│  $2\\times2$ matrix left after deleting its row and column."                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "m1 = M[1:3, 1:3].det()\nm2 = M[1:3, [0, 2]].det()\nm3 =     │
-│  M[1:3, 0:2].det()\nshow_step(r\"Compute the three minors\", m1, m2, m3)",  │
-│      "outputs": "**Compute the three minors**\n$\\displaystyle {\\left(x -  │
-│  7\\right)} x + 10$\n$\\displaystyle -4 \\, x + 8$\n$\\displaystyle -8 \\,  │
-│  x + 16$"                                                                   │
+│      "source": "minor1 = M[1:3,1:3].det()\nminor2 =                         │
+│  M[[1,2],[0,2]].det()\nminor3 = M[[1,2],[0,1]].det()\nterm1 =               │
+│  M[0,0]*minor1\nterm2 = -M[0,1]*minor2\nterm3 =                             │
+│  M[0,2]*minor3\nshow_step(r\"First-row expansion with signs $+,-,+$\",      │
+│  term1, term2, term3, term1 + term2 + term3)",                              │
+│      "outputs": "**First-row expansion with signs                           │
+│  $+,-,+$**\n$\\displaystyle {\\left({\\left(x - 7\\right)} x + 10\\right)}  │
+│  {\\left(x + 5\\right)}$\n$\\displaystyle 32 \\, x - 64$\n$\\displaystyle   │
+│  -8 \\, x + 16$\n$\\displaystyle {\\left({\\left(x - 7\\right)} x +         │
+│  10\\right)} {\\left(x + 5\\right)} + 24 \\, x - 48$"                       │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 9,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Expand and collect powers\n\nUse the first-row  │
-│  pattern $+,-,+$; in particular, the second minor is subtracted. Sage       │
-│  expands the resulting expression so its powers of $x$ are easy to read."   │
+│      "source": "### Step 3: Evaluate and collect terms\n\nFor each          │
+│  $2\\times2$ determinant, use $ad-bc$, then combine like powers of $x$. We  │
+│  keep the polynomial in Sage so the displayed result comes from the         │
+│  cofactor expansion."                                                       │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "raw_expansion = M[0, 0]*m1 - M[0, 1]*m2 + M[0, 2]*m3\nf =   │
-│  raw_expansion.expand()\nshow_step(r\"Apply the first-row signs, then       │
-│  collect powers\", raw_expansion, f)",                                      │
-│      "outputs": "**Apply the first-row signs, then collect                  │
-│  powers**\n$\\displaystyle {\\left({\\left(x - 7\\right)} x + 10\\right)}   │
+│      "source": "f = (term1 + term2 + term3).expand()\ncofactor_form =       │
+│  term1 + term2 + term3\nshow_step(r\"Evaluate the minors and collect        │
+│  powers of $x$\", cofactor_form, f)",                                       │
+│      "outputs": "**Evaluate the minors and collect powers of                │
+│  $x$**\n$\\displaystyle {\\left({\\left(x - 7\\right)} x + 10\\right)}      │
 │  {\\left(x + 5\\right)} + 24 \\, x - 48$\n$\\displaystyle x^{3} - 2 \\,     │
 │  x^{2} - x + 2$"                                                            │
 │    },                                                                       │
@@ -1794,62 +1869,53 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Check the result\n\nFactoring provides a        │
-│  compact check, and comparing with the matrix determinant confirms that     │
-│  the cofactor expansion used the intended convention. The roots of the      │
-│  factors are the eigenvalues."                                              │
+│      "source": "### Step 4: Check with trace and determinant\n\nFor a       │
+│  $3\\times3$ matrix, the coefficient of $x^2$ in $\\det(xI-A)$ is           │
+│  $-\\operatorname{tr}(A)$, and the constant term is $\\det(-A)=-\\det(A)$.  │
+│  Check both against the expanded polynomial."                               │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "factored = f.factor()\ndeterminant_check =                  │
-│  M.det().expand()\nshow_step(r\"Factor and compare with the determinant\",  │
-│  factored, determinant_check, (f - determinant_check).expand())",           │
-│      "outputs": "**Factor and compare with the                              │
-│  determinant**\n$\\displaystyle {\\left(x + 1\\right)} {\\left(x -          │
-│  1\\right)} {\\left(x - 2\\right)}$\n$\\displaystyle x^{3} - 2 \\, x^{2} -  │
-│  x + 2$\n$\\displaystyle 0$"                                                │
+│      "source": "trace_check = -A.trace()\nconstant_check =                  │
+│  -A.det()\npoly_checks = [f.coefficient(x,2),                               │
+│  f.subs(x=0)]\nexpected_checks = [trace_check,                              │
+│  constant_check]\nshow_step(r\"Compare the $x^2$ coefficient and constant   │
+│  term\", poly_checks, expected_checks, A.det())",                           │
+│      "outputs": "**Compare the $x^2$ coefficient and constant               │
+│  term**\n$\\displaystyle \\left[-2, 2\\right]$\n$\\displaystyle \\left[-2,  │
+│  2\\right]$\n$\\displaystyle -2$"                                           │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing the cofactor pattern\n\nThe sign checkerboard    │
-│  beside $xI_3-A$ highlights the first-row signs used in the expansion. The  │
-│  red dots mark the real roots of the characteristic polynomial; each root   │
-│  is an eigenvalue."                                                         │
+│      "source": "### Seeing the roots\n\nThe characteristic polynomial's     │
+│  real zeros are the real eigenvalues. The blue curve is $f(x)$ and the      │
+│  orange horizontal line is $y=0$; look for where they meet."                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "signs = matrix([[1, -1, 1], [-1, 1, -1], [1, -1,            │
-│  1]])\nshow_step(r\"Cofactor signs and the matrix $xI_3-A$\", signs,        │
-│  M)\nroot_values = [root for root, multiplicity in f.roots(AA)]\ng =        │
-│  plot(f, (x, -2, 3), color='navy', legend_label='Characteristic             │
-│  polynomial')\ng += point([(root, 0) for root in root_values],              │
-│  color='red', size=50, legend_label='Real roots')\ng.axes_labels(['$x$',    │
-│  '$f(x)$'])\ng.show()",                                                     │
-│      "outputs": "**Cofactor signs and the matrix                            │
-│  $xI_3-A$**\n$\\displaystyle \\left(\\begin{array}{rrr}\n1 & -1 & 1         │
-│  \\\\\n-1 & 1 & -1 \\\\\n1 & -1 &                                           │
-│  1\n\\end{array}\\right)$\n$\\displaystyle \\left(\\begin{array}{rrr}\nx +  │
-│  5 & 8 & 1 \\\\\n-4 & x - 7 & -1 \\\\\n8 & 10 &                             │
-│  x\n\\end{array}\\right)$\nTypeError: Algebraic Real Field is not a valid   │
-│  variable"                                                                  │
+│      "source": "g = plot(f, (x,-2,3), color='blue',                         │
+│  legend_label=r'$f(x)$') + plot(0, (x,-2,3), color='orange',                │
+│  legend_label=r'$y=0$')\ng.axes_labels(['$x$', '$y$'])\ng.show()",          │
+│      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 15,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "The navy curve is the characteristic polynomial, and the    │
-│  red points show where it meets the horizontal axis. These x-intercepts     │
-│  agree with the linear factors found in the algebra."                       │
+│      "source": "The blue curve crosses the orange $x$-axis at the real      │
+│  roots, which are the real eigenvalues. The graph is a visual check; the    │
+│  cofactor expansion and coefficient checks establish the polynomial         │
+│  algebraically."                                                            │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 16,                                                           │
@@ -1859,20 +1925,20 @@ Technical Iteration 1/1
 │      "source": "FINAL_ANSWER = f\nANSWERS =                                 │
 │  [FINAL_ANSWER]\nshow_step(r\"Characteristic polynomial $f(x)$\",           │
 │  FINAL_ANSWER)",                                                            │
-│      "outputs": ""                                                          │
+│      "outputs": "**Characteristic polynomial $f(x)$**\n$\\displaystyle      │
+│  x^{3} - 2 \\, x^{2} - x + 2$"                                              │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 17,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\nThe answer to the blank is                    │
-│  $f(x)=x^3-2x^2-x+2$.\n\n### What you learned\n- Form the                   │
-│  characteristic-polynomial matrix using $xI_3-A$.\n- Expand across the      │
-│  first row with signs $+,-,+$ and $2\\times2$ minors.\n- Simplify and       │
-│  check the polynomial; here it factors as $(x-2)(x-1)(x+1)$.\n\n### Watch   │
-│  out for\nDo not omit the minus sign on the second cofactor, and do not     │
-│  confuse $xI-A$ with $A-xI$."                                               │
+│      "source": "## Summary\n\nThe answer is $f(x)=x^3-2x^2-x+2$.\n\n###     │
+│  What you learned\n- Form $xI-A$ by subtracting $A$ entry by entry from     │
+│  $xI$.\n- Expand a determinant along a row with alternating cofactor        │
+│  signs.\n- Check the $x^2$ coefficient using the trace and the constant     │
+│  term using the determinant.\n\n### Watch out for\nDo not forget the minus  │
+│  sign on the middle cofactor term when expanding along the first row."      │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -1910,15 +1976,11 @@ Technical Iteration 1/1
 │  Agent: Evaluator and Technical QA Engineer                                 │
 │                                                                             │
 │  Final Answer:                                                              │
-│  {"status":"needs_technical_revision","execution_output":"Execution stops   │
-│  in code cell 14 with `TypeError: Algebraic Real Field is not a valid       │
-│  variable`. The matrix and polynomial calculations displayed in earlier     │
-│  cells are correct.","revision_instructions":"In code cell 14, replace      │
-│  `root_values = [root for root, multiplicity in f.roots(AA)]` with          │
-│  `root_values = [root for root, multiplicity in f.roots(AA, x)]`. This      │
-│  supplies the polynomial variable explicitly, so Sage does not interpret    │
-│  `AA` as the variable. Rerun the cell and notebook to regenerate the plot   │
-│  and subsequent outputs.","prose_fixes":null}                               │
+│  {"status":"technical_approved","execution_output":"The notebook ran to     │
+│  completion. The displayed matrix, cofactor terms, expanded polynomial,     │
+│  coefficient checks, determinant, and final answer are mathematically       │
+│  correct. In particular, the characteristic polynomial is x^3 - 2x^2 - x +  │
+│  2.","revision_instructions":null,"prose_fixes":null}                       │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
@@ -1927,8 +1989,7 @@ Technical Iteration 1/1
 │  Task Completed                                                             │
 │  Name: Technical review of the SageMath notebook: its code and displayed    │
 │  outputs.                                                                   │
-│  The pipeline already ran it: the notebook did not run to the end:          │
-│  TypeError: Algebraic Real Field is not a valid variable.                   │
+│  The pipeline already ran it: the notebook ran to the end.                  │
 │  Banned calls found by the pipeline: none.                                  │
 │                                                                             │
 │  The notebook as JSON cells (code cells carry their displayed outputs,      │
@@ -1940,12 +2001,13 @@ Technical Iteration 1/1
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
 │      "source": "# Finding a characteristic polynomial by cofactor           │
-│  expansion\n\n## What you will learn\n- You will be able to form the        │
-│  matrix $xI-A$.\n- You will be able to expand a $3\\times3$ determinant     │
-│  along its first row.\n- You will be able to simplify and check the         │
-│  resulting characteristic polynomial.\n\nThe characteristic polynomial      │
-│  packages important information about a matrix, including its eigenvalues,  │
-│  into one polynomial."                                                      │
+│  expansion\n\n## What you will learn\n- Form the matrix $xI-A$              │
+│  correctly.\n- Expand a $3\\times 3$ determinant as a polynomial in         │
+│  $x$.\n- Check a characteristic polynomial using the trace and              │
+│  determinant.\n\nThe roots of the characteristic polynomial are the         │
+│  eigenvalues of the matrix. Eigenvalues describe important features of how  │
+│  a matrix acts, so finding this polynomial is a useful way to study a       │
+│  matrix."                                                                   │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -1989,38 +2051,37 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nAt a campus café, Maya uses a            │
-│  $3\\times3$ paper placemat whose squares include the real numbers $2$ and  │
-│  $1$. To tally a pattern, she chooses a number from the first row and       │
-│  combines it with the tally from the remaining $2\\times2$ square: add,     │
-│  subtract, then add the three contributions.\n\nIn the math, the placemat   │
-│  entries represent matrix entries, and each first-row choice times the      │
-│  determinant left after deleting its row and column is a cofactor term.     │
-│  The add-subtract-add pattern comes from the determinant's first-row signs  │
-│  $+,-,+$. The placemat is only a picture for the pattern; the signs and     │
-│  the $2\\times2$ determinant calculations come from determinant rules."     │
+│      "source": "## The big idea\n\nMaya is at a campus café with an         │
+│  everyday tray holding $3$ cups and $2$ napkins. She uses the tray to keep  │
+│  the items organized. We can likewise organize a determinant into           │
+│  cofactor-expansion groups: for a first-row expansion, the signs are        │
+│  $+,-,+$, and each group pairs an entry with a smaller determinant.\n\nThe  │
+│  tray's groups correspond to the cofactor terms, and the alternating signs  │
+│  tell us how to combine them. This is only an organizational analogy:       │
+│  determinant terms are products of matrix entries, not physical objects."   │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe will use the specified convention         │
-│  $f(x)=\\det(xI_3-A)$, form the matrix, expand across its first row, and    │
-│  collect powers of $x$. This fits the problem because it makes every        │
-│  cofactor sign and minor visible.\n\n| Step | What we do | In math          │
-│  |\n|---|---|---|\n| 1 | Form the matrix | $xI_3-A$ |\n| 2 | Calculate the  │
-│  three first-row minors | $m_1,m_2,m_3$ |\n| 3 | Apply signs and collect    │
-│  powers | $f(x)= (x+5)m_1-8m_2+m_3$ |\n| 4 | Check by factoring and a       │
-│  determinant calculation | $f(x)=\\det(xI_3-A)$ |"                          │
+│      "source": "## Our plan\n\nWe will form $xI-A$, expand its determinant  │
+│  across the first row, simplify the resulting polynomial, and check it      │
+│  with the trace and determinant. This approach makes the sign pattern       │
+│  visible and gives us independent checks on the answer.\n\n| Step | What    │
+│  we do | In math |\n|---|---|---|\n| 1 | Form the characteristic matrix |   │
+│  $xI-A$ |\n| 2 | Expand along the first row | Signs $+,-,+$ and three       │
+│  $2\\times2$ minors |\n| 3 | Evaluate and collect terms |                   │
+│  $f(x)=\\det(xI-A)$ |\n| 4 | Check the coefficients |                       │
+│  $[x^2]f=-\\operatorname{tr}(A)$ and $f(0)=-\\det(A)$ |"                    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Form $xI_3-A$\n\nSubtract each entry of $A$     │
-│  from the corresponding entry of $xI_3$. On the diagonal, this gives        │
+│      "source": "### Step 1: Form $xI-A$\n\nSubtract each entry of $A$ from  │
+│  the corresponding entry of $xI$. In particular, a diagonal entry becomes   │
 │  $x-a_{ii}$."                                                               │
 │    },                                                                       │
 │    {                                                                        │
@@ -2028,54 +2089,57 @@ Technical Iteration 1/1
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('x')\nA = matrix(QQ, [[-5, -8, -1], [4, 7, 1], [-8,     │
-│  -10, 0]])\nM = x * identity_matrix(3) - A\nshow_step(r\"Form $xI_3-A$\",   │
-│  A, M)",                                                                    │
-│      "outputs": "**Form $xI_3-A$**\n$\\displaystyle                         │
-│  \\left(\\begin{array}{rrr}\n-5 & -8 & -1 \\\\\n4 & 7 & 1 \\\\\n-8 & -10 &  │
-│  0\n\\end{array}\\right)$\n$\\displaystyle \\left(\\begin{array}{rrr}\nx +  │
-│  5 & 8 & 1 \\\\\n-4 & x - 7 & -1 \\\\\n8 & 10 & x\n\\end{array}\\right)$"   │
+│      "source": "var('x')\nA = matrix([[-5,-8,-1],[4,7,1],[-8,-10,0]])\nM =  │
+│  x*identity_matrix(3) - A\nshow_step(r\"Form $xI-A$\", M)",                 │
+│      "outputs": "**Form $xI-A$**\n$\\displaystyle                           │
+│  \\left(\\begin{array}{rrr}\nx + 5 & 8 & 1 \\\\\n-4 & x - 7 & -1 \\\\\n8 &  │
+│  10 & x\n\\end{array}\\right)$"                                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 7,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Calculate the $2\\times2$ minors\n\nFor each    │
-│  first-row entry, delete its row and column and take the determinant of     │
-│  what remains. These three minors will be combined with the signs           │
-│  $+,-,+$."                                                                  │
+│      "source": "### Step 2: Expand along the first row\n\nThe first-row     │
+│  cofactor signs are $+,-,+$. Pair each entry with the determinant of the    │
+│  $2\\times2$ matrix left after deleting its row and column."                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "m1 = M[1:3, 1:3].det()\nm2 = M[1:3, [0, 2]].det()\nm3 =     │
-│  M[1:3, 0:2].det()\nshow_step(r\"Compute the three minors\", m1, m2, m3)",  │
-│      "outputs": "**Compute the three minors**\n$\\displaystyle {\\left(x -  │
-│  7\\right)} x + 10$\n$\\displaystyle -4 \\, x + 8$\n$\\displaystyle -8 \\,  │
-│  x + 16$"                                                                   │
+│      "source": "minor1 = M[1:3,1:3].det()\nminor2 =                         │
+│  M[[1,2],[0,2]].det()\nminor3 = M[[1,2],[0,1]].det()\nterm1 =               │
+│  M[0,0]*minor1\nterm2 = -M[0,1]*minor2\nterm3 =                             │
+│  M[0,2]*minor3\nshow_step(r\"First-row expansion with signs $+,-,+$\",      │
+│  term1, term2, term3, term1 + term2 + term3)",                              │
+│      "outputs": "**First-row expansion with signs                           │
+│  $+,-,+$**\n$\\displaystyle {\\left({\\left(x - 7\\right)} x + 10\\right)}  │
+│  {\\left(x + 5\\right)}$\n$\\displaystyle 32 \\, x - 64$\n$\\displaystyle   │
+│  -8 \\, x + 16$\n$\\displaystyle {\\left({\\left(x - 7\\right)} x +         │
+│  10\\right)} {\\left(x + 5\\right)} + 24 \\, x - 48$"                       │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 9,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Expand and collect powers\n\nUse the first-row  │
-│  pattern $+,-,+$; in particular, the second minor is subtracted. Sage       │
-│  expands the resulting expression so its powers of $x$ are easy to read."   │
+│      "source": "### Step 3: Evaluate and collect terms\n\nFor each          │
+│  $2\\times2$ determinant, use $ad-bc$, then combine like powers of $x$. We  │
+│  keep the polynomial in Sage so the displayed result comes from the         │
+│  cofactor expansion."                                                       │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "raw_expansion = M[0, 0]*m1 - M[0, 1]*m2 + M[0, 2]*m3\nf =   │
-│  raw_expansion.expand()\nshow_step(r\"Apply the first-row signs, then       │
-│  collect powers\", raw_expansion, f)",                                      │
-│      "outputs": "**Apply the first-row signs, then collect                  │
-│  powers**\n$\\displaystyle {\\left({\\left(x - 7\\right)} x + 10\\right)}   │
+│      "source": "f = (term1 + term2 + term3).expand()\ncofactor_form =       │
+│  term1 + term2 + term3\nshow_step(r\"Evaluate the minors and collect        │
+│  powers of $x$\", cofactor_form, f)",                                       │
+│      "outputs": "**Evaluate the minors and collect powers of                │
+│  $x$**\n$\\displaystyle {\\left({\\left(x - 7\\right)} x + 10\\right)}      │
 │  {\\left(x + 5\\right)} + 24 \\, x - 48$\n$\\displaystyle x^{3} - 2 \\,     │
 │  x^{2} - x + 2$"                                                            │
 │    },                                                                       │
@@ -2084,62 +2148,53 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Check the result\n\nFactoring provides a        │
-│  compact check, and comparing with the matrix determinant confirms that     │
-│  the cofactor expansion used the intended convention. The roots of the      │
-│  factors are the eigenvalues."                                              │
+│      "source": "### Step 4: Check with trace and determinant\n\nFor a       │
+│  $3\\times3$ matrix, the coefficient of $x^2$ in $\\det(xI-A)$ is           │
+│  $-\\operatorname{tr}(A)$, and the constant term is $\\det(-A)=-\\det(A)$.  │
+│  Check both against the expanded polynomial."                               │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "factored = f.factor()\ndeterminant_check =                  │
-│  M.det().expand()\nshow_step(r\"Factor and compare with the determinant\",  │
-│  factored, determinant_check, (f - determinant_check).expand())",           │
-│      "outputs": "**Factor and compare with the                              │
-│  determinant**\n$\\displaystyle {\\left(x + 1\\right)} {\\left(x -          │
-│  1\\right)} {\\left(x - 2\\right)}$\n$\\displaystyle x^{3} - 2 \\, x^{2} -  │
-│  x + 2$\n$\\displaystyle 0$"                                                │
+│      "source": "trace_check = -A.trace()\nconstant_check =                  │
+│  -A.det()\npoly_checks = [f.coefficient(x,2),                               │
+│  f.subs(x=0)]\nexpected_checks = [trace_check,                              │
+│  constant_check]\nshow_step(r\"Compare the $x^2$ coefficient and constant   │
+│  term\", poly_checks, expected_checks, A.det())",                           │
+│      "outputs": "**Compare the $x^2$ coefficient and constant               │
+│  term**\n$\\displaystyle \\left[-2, 2\\right]$\n$\\displaystyle \\left[-2,  │
+│  2\\right]$\n$\\displaystyle -2$"                                           │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing the cofactor pattern\n\nThe sign checkerboard    │
-│  beside $xI_3-A$ highlights the first-row signs used in the expansion. The  │
-│  red dots mark the real roots of the characteristic polynomial; each root   │
-│  is an eigenvalue."                                                         │
+│      "source": "### Seeing the roots\n\nThe characteristic polynomial's     │
+│  real zeros are the real eigenvalues. The blue curve is $f(x)$ and the      │
+│  orange horizontal line is $y=0$; look for where they meet."                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "signs = matrix([[1, -1, 1], [-1, 1, -1], [1, -1,            │
-│  1]])\nshow_step(r\"Cofactor signs and the matrix $xI_3-A$\", signs,        │
-│  M)\nroot_values = [root for root, multiplicity in f.roots(AA)]\ng =        │
-│  plot(f, (x, -2, 3), color='navy', legend_label='Characteristic             │
-│  polynomial')\ng += point([(root, 0) for root in root_values],              │
-│  color='red', size=50, legend_label='Real roots')\ng.axes_labels(['$x$',    │
-│  '$f(x)$'])\ng.show()",                                                     │
-│      "outputs": "**Cofactor signs and the matrix                            │
-│  $xI_3-A$**\n$\\displaystyle \\left(\\begin{array}{rrr}\n1 & -1 & 1         │
-│  \\\\\n-1 & 1 & -1 \\\\\n1 & -1 &                                           │
-│  1\n\\end{array}\\right)$\n$\\displaystyle \\left(\\begin{array}{rrr}\nx +  │
-│  5 & 8 & 1 \\\\\n-4 & x - 7 & -1 \\\\\n8 & 10 &                             │
-│  x\n\\end{array}\\right)$\nTypeError: Algebraic Real Field is not a valid   │
-│  variable"                                                                  │
+│      "source": "g = plot(f, (x,-2,3), color='blue',                         │
+│  legend_label=r'$f(x)$') + plot(0, (x,-2,3), color='orange',                │
+│  legend_label=r'$y=0$')\ng.axes_labels(['$x$', '$y$'])\ng.show()",          │
+│      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 15,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "The navy curve is the characteristic polynomial, and the    │
-│  red points show where it meets the horizontal axis. These x-intercepts     │
-│  agree with the linear factors found in the algebra."                       │
+│      "source": "The blue curve crosses the orange $x$-axis at the real      │
+│  roots, which are the real eigenvalues. The graph is a visual check; the    │
+│  cofactor expansion and coefficient checks establish the polynomial         │
+│  algebraically."                                                            │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 16,                                                           │
@@ -2149,20 +2204,20 @@ Technical Iteration 1/1
 │      "source": "FINAL_ANSWER = f\nANSWERS =                                 │
 │  [FINAL_ANSWER]\nshow_step(r\"Characteristic polynomial $f(x)$\",           │
 │  FINAL_ANSWER)",                                                            │
-│      "outputs": ""                                                          │
+│      "outputs": "**Characteristic polynomial $f(x)$**\n$\\displaystyle      │
+│  x^{3} - 2 \\, x^{2} - x + 2$"                                              │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 17,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\nThe answer to the blank is                    │
-│  $f(x)=x^3-2x^2-x+2$.\n\n### What you learned\n- Form the                   │
-│  characteristic-polynomial matrix using $xI_3-A$.\n- Expand across the      │
-│  first row with signs $+,-,+$ and $2\\times2$ minors.\n- Simplify and       │
-│  check the polynomial; here it factors as $(x-2)(x-1)(x+1)$.\n\n### Watch   │
-│  out for\nDo not omit the minus sign on the second cofactor, and do not     │
-│  confuse $xI-A$ with $A-xI$."                                               │
+│      "source": "## Summary\n\nThe answer is $f(x)=x^3-2x^2-x+2$.\n\n###     │
+│  What you learned\n- Form $xI-A$ by subtracting $A$ entry by entry from     │
+│  $xI$.\n- Expand a determinant along a row with alternating cofactor        │
+│  signs.\n- Check the $x^2$ coefficient using the trace and the constant     │
+│  term using the determinant.\n\n### Watch out for\nDo not forget the minus  │
+│  sign on the middle cofactor term when expanding along the first row."      │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -2196,21 +2251,45 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-Technical loop exhausted — rejected; still failing: structure: notebook_did_not_run, answers: the notebook did not run to the end: TypeError: Algebraic Real Field is not a valid variable, evaluator: needs_technical_revision
-Stopping: the notebook failed the technical checks, so the pedagogical stage is skipped.
+┌────────────────────────────── Crew Completion ──────────────────────────────┐
+│                                                                             │
+│  Crew Execution Completed                                                   │
+│  Name: crew                                                                 │
+│  ID: a930cc37-5868-43f1-a5de-a4521cf29b63                                   │
+│  Final Output: {"status":"technical_approved","execution_output":"The       │
+│  notebook ran to completion. The displayed matrix, cofactor terms,          │
+│  expanded polynomial, coefficient checks, determinant, and final answer     │
+│  are mathematically correct. In particular, the characteristic polynomial   │
+│  is x^3 - 2x^2 - x + 2.","revision_instructions":null,"prose_fixes":null}   │
+│                                                                             │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌────────────────────────────── Tracing Status ───────────────────────────────┐
+│                                                                             │
+│  Info: Tracing is disabled.                                                 │
+│                                                                             │
+│  To enable tracing, do any one of these:                                    │
+│  • Set tracing=True in your Crew/Flow code                                  │
+│  • Set CREWAI_TRACING_ENABLED=true in your project's .env file              │
+│  • Run: crewai traces enable                                                │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+  Independent math review: approved - The characteristic polynomial is correctly computed as det(xI−A) = x^3 − 2x^2 − x + 2. The cofactor expansion and coefficient checks in the code are consistent.
+Technical loop cleared — technical_approved (iteration 1)
 
 ============================================================
-  MAS PIPELINE STOPPED (rejected)
-  Technical Status       : rejected (failing: structure: notebook_did_not_run, answers: the notebook did not run to the end: TypeError: Algebraic Real Field is not a valid variable, evaluator: needs_technical_revision)
+  MAS PIPELINE COMPLETE (v4 Step-by-Step Architecture)
+  Technical Status       : technical_approved
   Math Verification      : unverifiable
   Stated Answer Check    : not_run
   Pedagogical Status     : skipped
   Technical Iterations   : 1
   Pedagogical Iterations : 0
-  Answers                : None (the notebook did not run to the end: TypeError: Algebraic Real Field is not a valid variable)
-  Tokens                 : 14640 prompt, 5579 completion
-  Timings (s)            : modeler 12.2, architect 29.5, cell_writer 14.9, sagecell 2.6, evaluator 2.9, total 62.1
-  Output Notebook        : out/test150/A\Linear_algebra_0354_v1\notebook.ipynb
-                           (as last written; outputs not embedded)
+  Answers                : ['x^3 - 2*x^2 - x + 2']
+  Tokens                 : 16103 prompt, 6075 completion
+  Timings (s)            : modeler 21.3, architect 32.8, cell_writer 28.0, sagecell 4.9, evaluator 10.8, math_review 12.9, total 110.8
+  Output Notebook        : out/test150/full_v6/A\Linear_algebra_0354_v1\notebook.ipynb
+                           (with pre-computed outputs embedded)
 ============================================================
 

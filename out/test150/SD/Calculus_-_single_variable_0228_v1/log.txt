@@ -1,112 +1,105 @@
-# Repeated Derivatives of a Cosine Function
+# Repeated Differentiation of a Trigonometric Function
 
 ## What you will learn
 
-- You will be able to recognize a repeating pattern in derivatives of a cosine function.
-- You will be able to use that pattern to find a high-order derivative efficiently.
-- You will be able to use SageMath to check the result.
+- You will be able to recognize a repeating pattern in successive derivatives.
+- You will be able to use an exact factor to track how the inside of a function affects each derivative.
+- You will be able to use SageMath to check a high-order derivative.
 
-This skill is useful when repeated differentiation would otherwise involve many repetitive steps.
+These skills are useful when a function is differentiated many times: a pattern can make the calculation much simpler and easier to check.
 
 ## The big idea
 
-Imagine walking around a square block. After four turns, you are back on the same street facing the same way. For example, walking one block along each of the four sides completes one lap.
+At a four-corner park, a runner turns at every corner. After walking four corners, the runner faces the same way as at the start. For example, after $6$ corners, the runner faces the same way as after $2$ corners.
 
-One four-turn lap corresponds to the derivative pattern returning to its starting function:
-\[
-\frac{d^4}{dx^4}\cos(0.5x)=\left(\frac12\right)^4\cos(0.5x).
-\]
-The story captures the repeating pattern, but it does not explain why the factor \(\frac12\) appears each time we differentiate.
+A corner corresponds to taking one derivative: the derivatives of $\cos(0.5x)$ cycle through four forms and then return to the starting form. A complete lap corresponds to four derivatives.  
+The park story does not account for the factor of $0.5$ contributed by each differentiation.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Take one four-corner lap by finding the first four derivatives. | \(f(x)=\cos(0.5x)\), then find \(f'(x), f''(x), f'''(x), f^{(4)}(x)\) |
-| 2 | Count full cycles and the leftover derivatives. | \(90=4q+r\) |
-| 3 | Combine the cycle factor with the leftover derivative. | \(\left(\frac12\right)^{4q}f^{(r)}(x)\) |
-| 4 | Check the original function and the computed derivative visually. | \(f(x)\) and \(f^{(90)}(x)\) |
+| 1. Find the repeating pattern | Follow one full cycle of derivatives. This is the four-corner pattern. | $\cos(0.5x),\ \dfrac{d}{dx}\cos(0.5x),\ \ldots,\ \dfrac{d^4}{dx^4}\cos(0.5x)$ |
+| 2. Count the cycles and track the factor | Find the remainder after grouping the derivatives into cycles, and account for the factor from the inside of the cosine. | $90=4q+r,\qquad (0.5)^{90}$ |
+| 3. Combine and check | Use the cycle position and accumulated factor, then compare with SageMath’s direct derivative. | $\dfrac{d^{90}}{dx^{90}}\cos(0.5x)$ |
 
-## Step 1: Find one four-derivative cycle
+## Step 1: Find the repeating pattern
 
-We differentiate one step at a time. Four derivatives are enough to reveal the repeating pattern.
+We calculate the function and its first four derivatives. Seeing the full cycle will tell us which trigonometric form the final derivative has.
 
 ```sage
-var('x')
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-show_step(r"Setup", x)
+x = var('x')
+f = cos(x/2)
+cycle = [diff(f, x, k) for k in range(5)]
+show_step(r"Track one full cycle", *cycle)
 ```
 
+## Step 2: Count the cycles and track the factor
+
+We divide the derivative order into groups of four and find the remainder. Each differentiation also contributes a factor of $\frac{1}{2}$ because the cosine’s input is $\frac{x}{2}$.
+
 ```sage
-f = cos(x * QQ(1)/2)
-d1 = diff(f, x)
-d2 = diff(d1, x)
-d3 = diff(d2, x)
-d4 = diff(d3, x)
-show_step(r"One four-derivative cycle", f, d1, d2, d3, d4)
+q = 90 // 4
+r = 90 % 4
+scale_factor = (QQ(1)/2)^90
+show_step(r"Count complete cycles and the remaining steps", q, r, scale_factor)
 ```
 
-The function returns to a cosine after four derivatives, with a scale factor from the coefficient inside the cosine.
+## Step 3: Combine the cycle position and check
 
-## Step 2: Count full cycles and leftover derivatives
-
-Each full cycle contains four derivatives. Sage computes how many full cycles fit into the requested order and how many derivatives remain.
+The remainder identifies the trigonometric form in the cycle. We combine that form with the accumulated factor, then compare it with SageMath’s direct calculation.
 
 ```sage
-cycles, remainder = divmod(90, 4)
-show_step(r"Full cycles and remainder", cycles, remainder)
+candidate = -(QQ(1)/2)^90*cos(x/2)
+direct = diff(f, x, 90)
+show_step(r"Combine the cycle position and verify", candidate, direct, (candidate - direct).simplify_full())
 ```
 
-## Step 3: Apply the cycle factor and the leftover derivatives
+## Visual check
 
-Each full cycle contributes a factor of \(\left(\frac12\right)^4\). The leftover derivatives are already given by the matching derivative from our four-step cycle.
+Look for the four-step cycle among the first few derivatives, then compare the original function with the final derivative. The original and final functions use separate vertical scales so the very small amplitude of the final derivative remains visible.
 
 ```sage
-factor = (QQ(1)/2)^(4*cycles)
-answer = (factor*d2).simplify_full()
-show_step(r"Cycle factor and computed derivative", factor, answer)
+f0 = plot(cycle[0], (x, -4*pi, 4*pi), legend_label=r"$f_0$")
+f1 = plot(cycle[1], (x, -4*pi, 4*pi), legend_label=r"$f_1$")
+f2 = plot(cycle[2], (x, -4*pi, 4*pi), legend_label=r"$f_2$")
+f3 = plot(cycle[3], (x, -4*pi, 4*pi), legend_label=r"$f_3$")
+f4 = plot(cycle[4], (x, -4*pi, 4*pi), legend_label=r"$f_4$")
+gcycle = f0 + f1 + f2 + f3 + f4
+gcycle.axes_labels([r"$x$", r"$y$"])
+gorig = plot(f, (x, -4*pi, 4*pi), legend_label=r"$\cos(x/2)$")
+gorig.axes_labels([r"$x$", r"$y$"])
+gans = plot(candidate, (x, -4*pi, 4*pi), legend_label=r"$\frac{d^{90}}{dx^{90}}\cos(x/2)$")
+gans.axes_labels([r"$x$", r"$y$"])
+graphics_array([[gorig, gcycle, gans]]).show(figsize=[12, 4])
 ```
 
-## Step 4: Check the functions in a figure
+The middle panel shows the repeating cycle, while the left and right panels show the original function and the computed answer. The answer has the same cosine shape as the appropriate point in the cycle, but its amplitude is much smaller.
 
-Look at the original function and the computed derivative over the same interval. The two panels use separate vertical scales so the very small derivative is visible.
-
-```sage
-p1 = plot(f, (x, -2*pi, 2*pi), title="Original function")
-p2 = plot(answer, (x, -2*pi, 2*pi), title="Computed 90th derivative")
-p1.axes_labels([r"$x$", r"$\cos(x/2)$"])
-p2.axes_labels([r"$x$", r"$f^{(90)}(x)$"])
-G = graphics_array([[p1, p2]])
-G.show(figsize=[10, 3])
-```
-
-The right panel shows the computed derivative: it has the cosine shape, but a very small amplitude. Its negative sign matches the two leftover derivatives in the cycle.
+## Final answer
 
 ```sage
-ANSWERS = [answer]
-FINAL_ANSWER = answer
-show_step(r"Final answer", FINAL_ANSWER)
+ANSWERS = [candidate]
+show_step(r"Final answer", ANSWERS[0])
 ```
 
 ## Summary
 
-The answer for the blank is
-\[
-\boxed{-\frac{\cos(0.5x)}{2^{90}}}.
-\]
+The derivative is
+
+$$
+-\frac{1}{2^{90}}\cos\left(\frac{x}{2}\right).
+$$
 
 ### What you learned
 
-- You can spot the four-derivative cycle for a cosine.
-- You can count complete cycles and leftover derivatives.
-- You can keep the scale factor from the coefficient inside the cosine.
-- You can use SageMath to compute and visualize the result.
+- You can identify the repeating four-derivative cycle of a cosine function.
+- You can count complete cycles and use the remainder to find the final trigonometric form.
+- You can account for the factor contributed by the inside of the cosine at every differentiation.
+- You can use SageMath to check a high-order derivative.
 
 ### Watch out for
 
-Remember to include the factor from differentiating the inside of the cosine each time. Forgetting it gives the right repeating shape but the wrong size.
+Do not forget the factor from the inside of the cosine: every differentiation contributes a factor of $\frac{1}{2}$.
 
-repair: accepted, verifier verified, answers ['-1/1237940039285380274899124224*cos(1/2*x)'], error None
+repair: accepted, verifier unverifiable, answers ['-1/1237940039285380274899124224*cos(1/2*x)'], error None

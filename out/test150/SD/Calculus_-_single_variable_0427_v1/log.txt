@@ -2,97 +2,105 @@
 
 ## What you will learn
 
-- You will be able to identify when a quadratic opens downward.
-- You will be able to use its vertex to find a maximum.
-- You will be able to use SageMath to calculate and plot the result.
+- You will be able to find when a ball reaches its maximum height.
+- You will be able to calculate that maximum height.
+- You will be able to use a graph to check your results.
 
-These skills are useful whenever a quantity rises and then falls, such as the height of a thrown object.
+Finding a maximum is useful whenever a quantity rises and then falls, such as the height of a thrown object.
 
 ## The big idea
 
-On a playground, a tossed ball passes the same height on its way up and on its way down. If those moments are 4 seconds apart, the ball reaches its highest point halfway between them, after 2 seconds.
+At a playground, you toss a ball upward and watch it come back down. If it is 8 feet high, then 12 feet high, then 10 feet high, it was highest at the middle moment.
 
-- Equal heights on either side of the highest point correspond to equal values of \(559t-\frac{13}{5}t^2\) at times equally spaced around its vertex.
-- The time of the highest point is the vertex time of \(559t-\frac{13}{5}t^2\).
+- The ball’s height after \(t\) seconds = \(h(t)=559t-\frac{13}{5}t^2\).
+- The highest moment and height = the peak of \(h(t)=559t-\frac{13}{5}t^2\).
 
-This symmetry helps locate the time of the highest point; calculating its height takes one more step.
+The story explains what a maximum means, but not how to calculate when it happens.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Identify the quadratic's coefficients and check which way it opens. | \(h(t)=at^2+bt\), with \(a<0\) |
-| 2 | Use the vertex to find the time of the highest point. | \(t_{\max}=-\frac{b}{2a}\) |
-| 3 | Substitute that time into the height formula and check the graph. | \(h_{\max}=h(t_{\max})\) |
+| 1 | Highest moment: find when the height stops increasing. | Set \(h'(t)=559-\frac{26}{5}t\) equal to \(0\), then isolate \(t\). |
+| 2 | Find the height at that time. | Evaluate \(h(t)=559t-\frac{13}{5}t^2\) at the time from Step 1. |
+| 3 | Check the result on a graph. | Mark the point \((t_{\max},h_{\max})\) on the curve. |
 
-## Step 1: Identify the quadratic and its coefficients
+### Step 1: Find the time of the maximum
 
-We will use the vertex form of a quadratic. First, SageMath records the height function and extracts its quadratic and linear coefficients.
+At the highest moment, the ball’s height stops increasing before it starts decreasing. We find that moment by setting the rate of change of height to zero.
 
 ```sage
 var('t')
+def show_step(label, *values):
+    display(Markdown(label)); display(Math(r"\begin{aligned}" + r"\\ ".join(latex(v) for v in values) + r"\end{aligned}"))
+def isolate(rel, x):
+    e = rel.lhs() - rel.rhs()
+    return [x == -e.subs({x: 0}) / e.coefficient(x)]
 h = 559*t - QQ(13)/5*t^2
-a = h.coefficient(t, 2)
-b = h.coefficient(t, 1)
-show_step(r"Height function and coefficients", h, a, b)
+show_step(r"Height rule", h)
 ```
 
-The quadratic coefficient is negative, so the graph opens downward. Its vertex is therefore the highest point.
-
-## Step 2: Find the time at the vertex
-
-Completing the square puts the function in vertex form. The squared term is zero at the vertex, so its time coordinate is \(-\frac{b}{2a}\).
+Differentiate the height rule, then isolate \(t\) in the equation where the rate is zero.
 
 ```sage
-vertex_form = (a*(t + b/(2*a))^2 - b^2/(4*a)).simplify_full()
-t_peak = (-b/(2*a)).simplify_full()
-show_step(r"Vertex form and time at the vertex", vertex_form, t_peak)
+rate = diff(h, t)
+show_step(r"Differentiate the height rule", rate)
+lines = isolate(rate == 0, t)
+t_peak = lines[-1].rhs()
+show_step(r"Set the rate to zero and isolate $t$", *lines)
+show_step(r"Critical time set", RealSet(lines[-1]))
 ```
 
-The time coordinate gives when the ball reaches its maximum height.
+The isolated value is the time when the ball reaches its peak. Next, substitute that time into the original height rule.
 
-## Step 3: Calculate the maximum height
+### Step 2: Find the maximum height
 
-Substitute the vertex time into the original height function to get the height at that moment.
+Substitution gives the ball’s height at the critical time. This height is the maximum because the ball rises before that moment and falls after it.
 
 ```sage
-h_peak = h.subs(t=t_peak).simplify_full()
-show_step(r"Maximum height", h_peak)
+height_at_peak = h.subs(t=t_peak)
+show_step(r"Original height rule", h)
+show_step(r"Height at the critical time", height_at_peak)
 ```
 
-## Check the result on a graph
+### Step 3: Check the result on a graph
 
-Look for the marked point at the top of the curve. Its horizontal coordinate is the time of the maximum, and its vertical coordinate is the maximum height.
+Look for the marked point at the top of the curve. The graph shows the ball’s height rising to that point and then falling.
 
 ```sage
-flight_time = -b/a
-g = plot(h, (t, 0, flight_time), color="navy")
-g += point((t_peak, h_peak), color="red", size=45)
-g += text(latex((t_peak, h_peak)), (t_peak, h_peak), color="red", horizontal_alignment="left")
-g.axes_labels([r"$t$ (seconds)", r"$h(t)$ (feet)"])
-g.show()
+curve = plot(h, (t, 0, 2*t_peak), legend_label=r"$h(t)=559t-\frac{13}{5}t^2$")
+peak_dot = point((t_peak, height_at_peak), color="red", size=45)
+peak_label = text(r"$(t_{\max},h_{\max})$", (t_peak, height_at_peak + 20), color="red")
+graph = curve + peak_dot + peak_label
+graph.axes_labels([r"$t\ (\mathrm{s})$", r"$h(t)\ (\mathrm{ft})$"])
+graph.show()
 ```
 
-The graph rises to the marked point and then falls, confirming that the vertex is the maximum.
+The red point marks the maximum-height point on the plotted curve.
+
+The final cell below displays both requested values and stores the maximum value and where it is attained.
+
+```sage
+ANSWERS = [t_peak, height_at_peak]
+FINAL_ANSWER = {'value': height_at_peak, 'points': [t_peak]}
+show_step(r"Blank (1): time", ANSWERS[0])
+show_step(r"Blank (2): maximum height", ANSWERS[1])
+```
 
 ## Summary
 
-The ball reaches its maximum height at \(\frac{215}{2}\) seconds. Its maximum height is \(\frac{120185}{4}\) feet.
+- **Blank (1):** The time is the computed value displayed above.
+- **Blank (2):** The maximal height is the computed value displayed above.
 
 ### What you learned
 
-- A negative quadratic coefficient means the parabola opens downward.
-- Completing the square identifies the vertex time.
-- Substituting the vertex time into the function gives the maximum height.
+- You can identify a maximum as the peak of a height curve.
+- You can find the critical time by differentiating and setting the rate to zero.
+- You can find the maximum height by substituting that time into the original rule.
+- You can check the result by marking the peak on a graph.
 
 ### Watch out for
 
-For a downward-opening quadratic, the vertex is a maximum; for an upward-opening quadratic, it is a minimum.
-
-```sage
-ANSWERS = [t_peak, h_peak]
-FINAL_ANSWER = {'value': h_peak, 'points': [t_peak]}
-show_step(r"Final answers: time, then maximum height", *ANSWERS)
-```
+The time when the ball reaches its maximum and the maximum height are different quantities: the first is an input to the height rule, and the second is its output.
 
 repair: accepted, verifier verified, answers ['215/2', '120185/4'], error None

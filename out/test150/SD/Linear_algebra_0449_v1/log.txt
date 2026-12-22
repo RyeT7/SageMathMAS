@@ -1,103 +1,123 @@
-# Composing Linear Transformations with SageMath
+# Composing Linear Transformations with Coordinates
 
 ## What you will learn
 
-- You will be able to read the order of a composite transformation.
-- You will be able to represent linear transformations with matrices in an ordered basis.
-- You will be able to use SageMath to compute and interpret a composite transformation.
+- You will be able to represent linear transformations using coordinate columns.
+- You will be able to use linearity to apply a composite transformation in the correct order.
+- You will be able to read the resulting coordinates as vectors.
 
-These skills are useful whenever a vector passes through several linear transformations, including in coordinate changes and applied linear algebra.
+These skills are useful because they turn a transformation problem into organized calculations with columns and matrices.
 
 ## The big idea
 
-At a café, your order is changed at one counter and then changed again at the next. If the first counter adds $2$ pumps to a drink with $3$ pumps, and the next doubles the count, the final count is $10$ pumps.
+On a walk across campus, a trip can be made from repeated east and north moves. If two east moves each become four steps and three north moves each become one step, the new trip is eleven steps altogether.
 
-First counter, then next counter = apply $T_1$ first, then $T_2$. Thus $T_2T_1(v)$ means apply $T_1$ to $v$, then apply $T_2$ to the result.
+$T_1(v)=6v+5u$ = a trip assembled from the $v$- and $u$-directions.  
+$T_2(6v+5u)=6T_2(v)+5T_2(u)$ = apply the change to each part, then combine the results.  
+The walking story does not determine the order of $T_1$ and $T_2$; the notation does.
 
-This story does not explain how to calculate the coefficients of the transformed vectors.
-
-## The approach
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Read the order of the transformations. | Apply $T_1$, then $T_2$: $T_2\circ T_1$ |
-| 2 | Record each transformation using the ordered basis. | Use the basis $(v,u)$ and put the images in matrix columns. |
-| 3 | Multiply the matrices in the order of application. | $[T_2\circ T_1]=[T_2][T_1]$ |
-| 4 | Read the columns as the images of the basis vectors. | The first column gives $(T_2T_1)(v)$; the second gives $(T_2T_1)(u)$. |
+| 1 | Record each transformation by its images of the basis vectors. | $[T_1]_{(v,u)}$ and $[T_2]_{(v,u)}$ |
+| 2 | Handle each direction separately, applying $T_1$ first and then $T_2$. | $T_2(T_1(v))$ and $T_2(T_1(u))$ |
+| 3 | Read the resulting coordinate columns as vectors. | $av+bu$ for coordinates $(a,b)$ |
+| 4 | Check the answers on a coefficient-plane plot. | Composite-image coordinates |
 
-## Step 1: Record the transformations as matrices
+## Step 1: Record the transformations as columns
 
-We use the ordered basis $(v,u)$. The first column of a transformation matrix contains the coefficients of the image of $v$, and the second column contains the coefficients of the image of $u$.
+Use the ordered basis $(v,u)$. Each column lists the coefficients of the image of one basis vector.
 
 ```sage
 v, u = var('v u')
-M1 = matrix(QQ, [[6, -4], [5, -3]])
-M2 = matrix(QQ, [[3, -6], [-5, -5]])
-show_step(r"Coordinate matrices in the basis $(v,u)$", M1, M2)
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Coordinate symbols in the ordered basis $(v,u)$", vector([v, u]))
 ```
 
-## Step 2: Compose in the correct order
-
-The transformation on the right acts first, so the matrix for the composite is $M_2M_1$.
+For example, the first column of the matrix for $T_1$ comes from $T_1(v)$, and its second column comes from $T_1(u)$.
 
 ```sage
-M = M2 * M1
-show_step(r"Composite matrix $M_2M_1$", M)
+A1 = matrix(QQ, [[6, -4], [5, -3]])
+A2 = matrix(QQ, [[3, -6], [-5, -5]])
+show_step(r"Matrix for $T_1$", A1)
+show_step(r"Matrix for $T_2$", A2)
 ```
 
-## Step 3: Read off the images
+## Step 2: Apply the transformations in order
 
-The coordinate vector $(1,0)$ represents $v$, and $(0,1)$ represents $u$. Applying the composite matrix to these coordinate vectors gives the two columns of the composite matrix.
+In $T_2T_1$, apply $T_1$ first. Then use linearity: transform each part of the result from $T_1$ and combine those transformed parts.
 
 ```sage
 e_v = vector(QQ, [1, 0])
 e_u = vector(QQ, [0, 1])
-c_v = M * e_v
-c_u = M * e_u
-ans_v = c_v[0]*v + c_v[1]*u
-ans_u = c_u[0]*v + c_u[1]*u
-show_step(r"Images in the basis $(v,u)$", c_v, ans_v, c_u, ans_u)
+comp_v = 6*(A2*e_v) + 5*(A2*e_u)
+comp_u = -4*(A2*e_v) - 3*(A2*e_u)
+show_step(r"Apply $T_2$ to each image using linearity", comp_v, comp_u)
 ```
 
-## Step 4: View the images in the coefficient plane
-
-The diagram uses the horizontal coordinate for the coefficient of $v$ and the vertical coordinate for the coefficient of $u$. Look for the arrows from the origin to the labeled endpoints: each endpoint records the coefficients of one composite image.
+As a check, multiplying the two transformation matrices in the same order gives the same composite coordinate columns.
 
 ```sage
-g = arrow((0, 0), (c_v[0], c_v[1]), color="red", arrowsize=8)
-g += arrow((0, 0), (c_u[0], c_u[1]), color="blue", arrowsize=8)
-g += point((c_v[0], c_v[1]), size=40, color="red")
-g += point((c_u[0], c_u[1]), size=40, color="blue")
-g += text(r"$T_2T_1(v)$", (c_v[0] + 1, c_v[1] - 2), color="red")
-g += text(r"$T_2T_1(u)$", (c_u[0] + 1, c_u[1] + 1), color="blue")
-g.set_axes_range(xmin=-15, xmax=10, ymin=-60, ymax=42)
+Acomp = A2*A1
+show_step(r"Check the composition by matrix multiplication", Acomp)
+```
+
+## Step 3: Read the columns as vectors
+
+Each coordinate pair $(a,b)$ represents the vector $av+bu$. Convert the two composite coordinate columns into vectors in the given notation.
+
+```sage
+image_v = comp_v[0]*v + comp_v[1]*u
+image_u = comp_u[0]*v + comp_u[1]*u
+show_step(r"Convert the first coordinate column to a vector", image_v)
+show_step(r"Convert the second coordinate column to a vector", image_u)
+```
+
+Before the figure: the horizontal and vertical coordinates are the coefficients of $v$ and $u$. The blue points are the given transformation images, and the red points are the composite images.
+
+```sage
+g = list_plot([tuple(A1*e_v), tuple(A1*e_u), tuple(A2*e_v), tuple(A2*e_u)], color="blue", size=35, legend_label="Given images")
+g += list_plot([tuple(comp_v), tuple(comp_u)], color="red", size=45, legend_label="Composite images")
+g += text(r"$T_1(v)$", tuple(A1*e_v), color="blue")
+g += text(r"$T_1(u)$", tuple(A1*e_u), color="blue")
+g += text(r"$T_2(v)$", tuple(A2*e_v), color="blue")
+g += text(r"$T_2(u)$", tuple(A2*e_u), color="blue")
+g += text(r"$T_2T_1(v)$", tuple(comp_v), color="red")
+g += text(r"$T_2T_1(u)$", tuple(comp_u), color="red")
 g.axes_labels([r"$v$-coefficient", r"$u$-coefficient"])
 g.show()
 ```
 
-The red endpoint represents the image of $v$, and the blue endpoint represents the image of $u$. Their coordinates match the coefficient pairs shown in the previous calculation.
+The red points mark the two composite-image coordinate pairs. Their horizontal and vertical coordinates match the coefficients in the vector answers above.
 
-## Answers
+## Final answers
 
 ```sage
-ANSWERS = [ans_v, ans_u]
-show_step(r"Answers", *ANSWERS)
+ANSWERS = [image_v, image_u]
+show_step(r"First requested image, then second requested image", *ANSWERS)
 ```
 
 ## Summary
 
-The composite applies $T_1$ first and then $T_2$. Its coordinate matrix has the computed images as its columns:
-
-$$(T_2T_1)(v)=-12v-55u,\qquad (T_2T_1)(u)=6v+35u.$$
+The requested images are
+$$
+(T_2T_1)(v)=-12v-55u,
+\qquad
+(T_2T_1)(u)=6v+35u.
+$$
 
 ### What you learned
 
-- A composite $T_2T_1$ applies $T_1$ before $T_2$.
-- A linear transformation’s matrix columns are the coordinate vectors of the images of the basis vectors.
-- Multiplying the matrices in application order gives the composite transformation.
+- A transformation’s matrix columns are the coordinates of the images of the ordered basis vectors.
+- Linearity lets you transform each part of a vector combination and then combine the results.
+- In $T_2T_1$, apply $T_1$ first and $T_2$ second, so the matrix product is $A_2A_1$.
 
 ### Watch out for
 
-Do not reverse the matrix order: $M_2M_1$ represents applying $T_1$ first and $T_2$ second.
+The most common mistake is reversing the composition order: $T_2T_1$ means apply $T_1$ first, not $T_2$.
 
 repair: accepted, verifier unverifiable, answers ['-55*u - 12*v', '35*u + 6*v'], error None

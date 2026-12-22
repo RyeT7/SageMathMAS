@@ -1,88 +1,112 @@
-# Finding the Minimum and Maximum of a Function on a Closed Interval
+# Finding the Minimum and Maximum of a Trigonometric Function
 
 ## What you will learn
 
-- You will be able to find interior candidates for extrema using a derivative.
-- You will be able to compare endpoint and interior values to identify a minimum and maximum.
-- You will be able to use SageMath to calculate and plot the results.
+- You will be able to find critical points by differentiating a function.
+- You will be able to use derivative signs to identify where a function increases or decreases.
+- You will be able to compare critical points with interval endpoints to find absolute extrema.
 
-This skill is useful whenever you need to find the highest or lowest value of a quantity over a restricted range.
+Finding extrema on a closed interval matters in applications where a quantity is restricted to a fixed range: both interior turning points and the boundary values can be candidates.
 
 ## The big idea
 
-During a walk, you might reach the beginning and end of the route, or turn around somewhere in the middle. To find the highest or lowest point, check the ends and any place where the direction changes. For example, a route might climb to a high point in the middle, then go downhill.
+Imagine walking along a path from one gate to another. The path climbs, reaches a high spot, then goes down; the greatest height can be in the middle, while the smallest can be at a gate. If the two gates and the middle spot have heights $2$, $5$, and $3$, the middle spot is highest and the first gate is lowest.
 
-Trip endpoints = $\theta=0$ and $\theta=\frac{\pi}{3}$; a turn = $f'(\theta)=0$.
+Path height along the walk $=y=\sqrt{12}\,\theta-\sqrt{6}\sec\theta$.
 
-This story does not tell us how to calculate the function values at those candidates.
+A place where the path changes direction is a candidate where $y'=0$; the gates correspond to $\theta=0$ and $\theta=\frac{\pi}{3}$.
+
+The walking picture does not calculate the trigonometric derivative.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Differentiate the objective. | Find $f'(\theta)$. |
-| 2 | Check the trip ends and turning points. | Find interior solutions of $f'(\theta)=0$. |
-| 3 | Evaluate and compare the candidates. | Compare $f(0)$, $f(\frac{\pi}{3})$, and the value at each critical point. |
-
-## Step 1: Differentiate the objective
-
-We first define the function and compute its derivative. The derivative will help us locate any interior turning point.
+| 1 | Differentiate the function. | $y'=\dfrac{d}{d\theta}\left(\sqrt{12}\,\theta-\sqrt{6}\sec\theta\right)$ |
+| 2 | Where does the path turn? Find and check the critical point. | $y'=0$ on $\left[0,\frac{\pi}{3}\right]$ |
+| 3 | Evaluate the function at the critical point and both endpoints. | $y(0),\ y\left(\frac{\pi}{4}\right),\ y\left(\frac{\pi}{3}\right)$ |
+| 4 | Compare the candidate values. | $\min y$ and $\max y$ |
 
 ```sage
-var('theta')
 def show_step(label, *values):
     display(Markdown(label))
     for value in values:
         display(Math(latex(value)))
-show_step(r"Variable", theta)
+```
+
+### Step 1: Differentiate the function
+
+We differentiate with respect to $\theta$. The derivative will tell us where the function is increasing or decreasing.
+
+```sage
+var('theta')
+f = sqrt(12)*theta - sqrt(6)*sec(theta)
+df = diff(f, theta)
+show_step(r"Function", f)
 ```
 
 ```sage
-f = sqrt(12)*theta - sqrt(6)/cos(theta)
-D = diff(f, theta)
-show_step(r"Differentiate the objective", f, D)
+show_step(r"Derivative", df)
 ```
 
-## Step 2: Find the interior turning point
+### Step 2: Find and check the critical point
 
-The derivative is zero when $\frac{\sin(\theta)}{\cos^2(\theta)}=\sqrt{2}$. On the interval, $\cos(\theta)>0$, and $\frac{\sin(\theta)}{\cos^2(\theta)}$ is increasing. So there is at most one interior solution. We can check that $\theta=\frac{\pi}{4}$ gives derivative zero.
+The derivative is $\sqrt{12}-\sqrt{6}\sec\theta\tan\theta$. On this interval, $\sec\theta\tan\theta$ is strictly increasing: its derivative is $\sec\theta\left(\tan^2\theta+\sec^2\theta\right)>0$. At $\theta=\frac{\pi}{4}$, it equals $\sqrt{2}=\frac{\sqrt{12}}{\sqrt{6}}$, so the derivative changes from positive to negative there. Thus the function increases up to $\frac{\pi}{4}$ and decreases after it.
 
 ```sage
-H = sin(theta)/cos(theta)^2
-Hprime = diff(H, theta).simplify_full()
-candidate = pi/4
-show_step(r"Check the turning point", H, Hprime, H.subs(theta=candidate).trig_reduce(), D.subs(theta=candidate).trig_reduce())
+h = sec(theta)*tan(theta)
+dh = diff(h, theta).simplify_trig()
+show_step(r"Derivative of $\sec\theta\tan\theta$", dh)
 ```
 
-## Step 3: Evaluate and compare the candidates
+```sage
+show_step(r"Check the critical point $\theta=\frac{\pi}{4}$", h.subs(theta=pi/4).simplify_full(),
+          df.subs(theta=pi/4).simplify_full())
+```
 
-The derivative is positive before $\frac{\pi}{4}$ and negative after it, so the function increases and then decreases. Thus, the interior candidate is the maximum; the minimum must be at one of the two endpoints. We compare those endpoint values as well.
+### Step 3: Evaluate the candidates
+
+For a function on a closed interval, compare its values at each critical point inside the interval and at both endpoints.
 
 ```sage
 f0 = f.subs(theta=0).simplify_full()
+fturn = f.subs(theta=pi/4).simplify_full()
 fend = f.subs(theta=pi/3).simplify_full()
-fcrit = f.subs(theta=pi/4).simplify_full()
-gap = (fend - f0).simplify_full()
-show_step(r"Evaluate candidates and compare endpoints", f0, fend, fcrit, gap, gap.n())
+show_step(r"Value at $\theta=0$", f0)
 ```
-
-The endpoint difference is positive, so the value at $\theta=\frac{\pi}{3}$ is greater than the value at $\theta=0$. Therefore, the minimum occurs at $\theta=0$.
-
-## Graph of the function
-
-Look for the function’s endpoint values and its interior high point. The graph shows the minimum at the left endpoint and the maximum at the turning point.
 
 ```sage
-g = plot(f, (theta, 0, pi/3), color='navy')
-g += point((0, f0), color='red', size=40)
-g += point((pi/4, fcrit), color='green', size=40)
-g += text(r"$f_{\min}$", (0, f0.n()+0.15), color='red')
-g += text(r"$f_{\max}$", ((pi/4).n(), fcrit.n()+0.15), color='green')
-g.axes_labels([r"$\theta$", r"$y$"])
-g.show()
+show_step(r"Value at $\theta=\frac{\pi}{4}$", fturn)
 ```
 
-The marked points confirm the comparison: the lowest value is at $\theta=0$, and the highest value is at $\theta=\frac{\pi}{4}$.
+```sage
+show_step(r"Value at $\theta=\frac{\pi}{3}$", fend)
+```
+
+The figure shows the function on the given interval. Look for the marked endpoint values and the interior turning point; they are the candidates to compare.
+
+```sage
+graph = plot(f, (theta, 0, pi/3), color="navy", thickness=2)
+marks = point([(0, f0), (pi/4, fturn), (pi/3, fend)], color="red", size=35)
+graph += marks
+graph += text(r"$f_{\min}$", (0, f0), color="red", vertical_alignment="top")
+graph += text(r"$f_{\max}$", (pi/4, fturn), color="red", vertical_alignment="bottom")
+graph.axes_labels([r"$\theta$", r"$y$"])
+graph.show()
+```
+
+The graph shows the lowest marked point at the left endpoint and the highest marked point at the interior turning point.
+
+### Step 4: Compare the candidate values
+
+The function increases and then decreases, so its maximum is at the turning point. For the minimum, compare the endpoint values: their difference is positive, so the left endpoint has the smaller value.
+
+```sage
+gap = (fend - f0).simplify_full()
+show_step(r"Right endpoint value minus left endpoint value", gap)
+```
+
+In fact, this difference is $\sqrt{6}\left(\frac{\sqrt{2}\pi}{3}-1\right)>0$: since $\pi>3$ and $\sqrt{2}>1$, we have $\frac{\sqrt{2}\pi}{3}>1$.
 
 ## Summary
 
@@ -90,18 +114,18 @@ The minimum value is $-\sqrt{6}$, attained at $\theta=0$. The maximum value is $
 
 ### What you learned
 
-- Use the derivative to locate interior candidates for extrema.
-- Check the endpoints as well as interior candidates on a closed interval.
-- Compare the candidate values to identify the minimum and maximum.
+- You can differentiate a function to locate possible interior extrema.
+- You can use the sign of the derivative to determine where a function increases and decreases.
+- You can compare interior critical points with both endpoints on a closed interval.
 
 ### Watch out for
 
-Do not check only where the derivative is zero: an endpoint can be where the minimum or maximum occurs.
+Do not check only the critical point: an absolute minimum or maximum can occur at an endpoint.
 
 ```sage
-ANSWERS = [f0, fcrit]
-FINAL_ANSWER = {'value': fcrit, 'points': [pi/4]}
-show_step(r"Store the minimum and maximum values", *ANSWERS)
+ANSWERS = [f0, fturn]
+FINAL_ANSWER = {'value': f0, 'points': [0]}
+show_step(r"Minimum value, then maximum value", *ANSWERS)
 ```
 
-baseline: rejected, verifier incorrect, answers ['-sqrt(6)', '1/2*sqrt(3)*pi - sqrt(6)*sqrt(2)'], error None
+baseline: accepted, verifier unverifiable, answers ['-sqrt(6)', '1/2*sqrt(3)*pi - sqrt(6)*sqrt(2)'], error None

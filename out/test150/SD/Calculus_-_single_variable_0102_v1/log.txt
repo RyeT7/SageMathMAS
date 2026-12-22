@@ -1,98 +1,84 @@
-# Reading a Limit as a Derivative
+# Finding a Limit by Recognizing a Derivative
 
 ## What you will learn
 
-- You will be able to recognize a derivative inside a limit.
-- You will be able to evaluate that derivative at the correct input.
-- You will be able to use SageMath to display and visualize the result.
+- You will be able to recognize a difference quotient as a derivative.
+- You will be able to use SageMath to calculate and evaluate that derivative.
+- You will be able to visualize how the quotient approaches its limit.
 
-This skill matters because it can turn a limit into a derivative that is quicker to evaluate.
+Recognizing a derivative can turn a limit that looks difficult to evaluate directly into a familiar calculus calculation.
 
 ## The big idea
 
-On a walk, you check how much farther you have gone after a short time. In $2$ seconds, going $10$ meters means $5$ meters each second; checking shorter times tells you what is happening at one instant.
+A cyclist records where they are after a short ride. Over a $3$-second gap, they travel $12$ meters, or $4$ meters per second. Using tinier time gaps tells them how fast they are moving at one instant.
 
-- A small change in the input corresponds to $\Delta x$; the output change is $\ln(e^4+\Delta x)-4$.
-- The change per input change is $\frac{\ln(e^4+\Delta x)-4}{\Delta x}$; as $\Delta x$ shrinks, this gives the derivative of $\ln x$ at $x=e^4$.
+- The change in the function’s output per input step is $\dfrac{\ln(e^4+\Delta x)-\ln(e^4)}{\Delta x}=\dfrac{\ln(e^4+\Delta x)-4}{\Delta x}$.
+- Making the input step shrink to zero gives the derivative of $\ln u$ at $u=e^4$.
+- The cycling story explains the shrinking-gap idea, but not the derivative rule for the logarithm.
 
-The walking scene explains the shrinking-change idea, but not why the output is a logarithm.
+## The approach
 
-## Approach
-
-| Step | What we do (plain words) | In math |
+| Step | What we do (plain words) | In math (LaTeX) |
 |---|---|---|
-| 1 | Read the quotient as a change in output per change in input. The walking-rate idea explains why the limit is a derivative. | $\frac{\ln(e^4+\Delta x)-\ln(e^4)}{\Delta x}$ |
-| 2 | Differentiate $\ln x$ and evaluate at the input where the quotient starts. | $\left.\frac{d}{dx}\ln x\right\rvert_{x=e^4}$ |
-| 3 | Display and visualize the value approached by the quotient. | $\lim_{\Delta x\to 0}\frac{\ln(e^4+\Delta x)-4}{\Delta x}$ |
+| 1 | Shorter time gaps: recognize the quotient as a derivative. | $\displaystyle \lim_{\Delta x\to 0}\frac{\ln(e^4+\Delta x)-\ln(e^4)}{\Delta x}=\left.\frac{d}{du}\ln u\right|_{u=e^4}$ |
+| 2 | Differentiate the logarithm and evaluate at the input value. | $\displaystyle \frac{d}{du}\ln u=\frac{1}{u},\qquad \left.\frac{1}{u}\right|_{u=e^4}$ |
+| 3 | Compare the quotient near zero with the derivative value. | $\displaystyle \frac{\ln(e^4+\Delta x)-4}{\Delta x}\longrightarrow e^{-4}$ |
 
-We begin by setting up symbols and a helper for displaying SageMath results as rendered mathematics.
+## Step 1: Match the limit to a derivative
 
-```sage
-var('x h')
-def show_step(label, *vals):
-    display(Math(label))
-    for value in vals:
-        display(Math(latex(value)))
-show_step(r"Symbols", x, h)
-```
-
-## Step 1: Recognize the difference quotient
-
-Since $\ln(e^4)=4$, the numerator is the change in the function $f(x)=\ln x$ when its input changes from $e^4$ to $e^4+\Delta x$.
+The derivative of a function at an input value is the limit of its output change divided by its input change. Here the function is $\ln u$, and the input value is $e^4$.
 
 ```sage
-f = log(x)
-base = exp(4)
-given_quotient = (log(exp(4) + h) - 4) / h
-difference_quotient = (f.subs(x=base + h) - f.subs(x=base)) / h
-show_step(r"Match the given quotient to the derivative form", given_quotient, difference_quotient)
+var('u dx')
+f(u) = ln(u)
+a = e^4
+q = (f(a + dx) - f(a))/dx
+show_step(r"Recognize the difference quotient", f(a), q)
 ```
 
 ## Step 2: Differentiate and evaluate
 
-The limit is the derivative of $\ln x$ at $x=e^4$. The logarithm is differentiable at this positive input, so we can evaluate its derivative there.
+Use the derivative rule $\dfrac{d}{du}\ln u=\dfrac{1}{u}$. Then substitute the input value $u=e^4$.
 
 ```sage
-derivative = diff(f, x)
-limit_value = derivative.subs(x=base).simplify_full()
-show_step(r"Differentiate, then evaluate at $x=e^4$", derivative, derivative.subs(x=base), limit_value)
+df = diff(f(u), u)
+answer = df.subs(u=a).simplify_full()
+show_step(r"Differentiate and evaluate at $u=e^4$", df, answer)
 ```
 
-## Step 3: Check the approach visually
+## Step 3: See the quotient approach its limit
 
-Look for the quotient curve approaching the marked value as $\Delta x$ approaches zero. The curve is drawn on both sides of zero, with the horizontal dashed line showing the limit.
+Look for the graph values on either side of $\Delta x=0$ and the marked point at $\Delta x=0$. The two sides approach the marked derivative value.
 
 ```sage
-qfun = lambda z: log(1 + z / float(base)) / z
-g = plot(qfun, (h, -1, -0.001), color='blue')
-g += plot(qfun, (h, 0.001, 1), color='blue')
-g += plot(float(limit_value), (h, -1, 1), color='green', linestyle='--')
-answer_mark = point((0, float(limit_value)), color='red', size=40, legend_label=r"$e^{-4}$")
-g += answer_mark
-g.axes_labels([r"$\Delta x$", r"$\frac{\ln(e^4+\Delta x)-4}{\Delta x}$"])
+left = plot(q, (dx, -1, -0.01), color="navy")
+right = plot(q, (dx, 0.01, 1), color="navy")
+g = left + right + point((0, answer.n()), color="red", size=40)
+g += text("$" + latex(answer) + "$", (0.12, float(answer) + 0.001), color="red")
+g.axes_labels([r"$\Delta x$", r"$(\ln(e^4+\Delta x)-4)/\Delta x$"])
 g.show()
 ```
 
-The curve approaches the red point from both sides, matching the derivative value. The following cell records the exact result for the answer blank.
-
-```sage
-FINAL_ANSWER = limit_value
-ANSWERS = [FINAL_ANSWER]
-show_step(r"\text{Limit}", FINAL_ANSWER)
-```
+The curve approaches the red point from both sides. That visual behavior matches the derivative calculation.
 
 ## Summary
 
-The limit is $\boxed{e^{-4}}$.
+The limit is the derivative of $\ln u$ evaluated at $u=e^4$, so its value is $e^{-4}$.
 
 ### What you learned
 
-- You recognized a limit as a derivative’s difference quotient.
-- You differentiated $\ln x$ and evaluated the derivative at $x=e^4$.
-- You used a graph to check that the quotient approaches the computed value.
+- You can recognize a difference quotient as a derivative.
+- You can use SageMath to differentiate and substitute an input value.
+- You can use a graph to check how a quotient behaves near the limiting input.
 
 ### Watch out for
 
-Use the derivative at the starting input, $x=e^4$, not at $x=0$.
+The derivative must be evaluated at the input value from the difference quotient. Here that value is $e^4$, not $4$.
+
+```sage
+ANSWERS = [answer]
+FINAL_ANSWER = answer
+show_step(r"Final limit", FINAL_ANSWER)
+```
 
 repair: accepted, verifier verified, answers ['e^(-4)'], error None

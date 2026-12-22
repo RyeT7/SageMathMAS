@@ -1,4 +1,4 @@
-Initializing 5-Agent Step-by-Step SageMath Tutorial Pipeline (v4)...
+Initializing SageMath Tutorial Pipeline (v4)...
 
 Stage 1: Modeler — Formalizing mathematical structure...
 ┌───────────────────────────── 🤖 Agent Started ──────────────────────────────┐
@@ -11,6 +11,17 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │  $b=$ [ANS]'                                                                │
 │  The problem has 2 answer blank(s), shown as [ANS] and numbered (1) to (2)  │
 │  in the problem statement cell. Every blank must be answered.               │
+│  Include "blank_schema" in the JSON as a list of exactly 2 objects in       │
+│  [ANS] order. Infer only the requested format from the question. Never      │
+│  include solutions. Each object has "type": "scalar" (numeric),             │
+│  "expression" (may contain variables), "equation", "interval", "vector"     │
+│  (ordered components), "choice", "multiple_choice" (select all that         │
+│  apply), or "unordered_list" (any order). Use expression for symbolic       │
+│  combinations of named vectors, vector for coordinates. For both choice     │
+│  types include "choices" with all allowed string labels, e.g. ["T","F"].    │
+│  Use choice for categorical answers. Use optional "quantity" and "units"    │
+│  strings to identify the target. For vector and unordered_list include      │
+│  integer "length" only if known. Use no other fields.                       │
 │                                                                             │
 │  Identify the variables, equations or inequalities, domain constraints,     │
 │  the exact question, and                                                    │
@@ -109,10 +120,10 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │    "entities": {                                                            │
 │      "x": "real variable",                                                  │
 │      "t": "real integration variable",                                      │
-│      "f": "function defined by f(x) = sqrt(x^4 + 1)",                       │
-│      "F": "antiderivative of f satisfying F(5) = 0",                        │
-│      "a": "unknown lower integration bound",                                │
-│      "b": "unknown upper integration bound"                                 │
+│      "f(x)": "sqrt(x^4+1)",                                                 │
+│      "F(x)": "antiderivative of f satisfying F(5)=0",                       │
+│      "a": "lower integration bound to be determined",                       │
+│      "b": "upper integration bound to be determined"                        │
 │    },                                                                       │
 │    "formal_model": [                                                        │
 │      "The antiderivative F(x) of f(x)=sqrt(x^4+1) satisfying the initial    │
@@ -120,39 +131,54 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │  dt.",                                                                      │
 │      "Find a and b."                                                        │
 │    ],                                                                       │
-│    "implicit_question": "Determine the bounds a and b in the integral       │
-│  representation of F(x), using that F is an antiderivative of sqrt(x^4+1)   │
-│  and F(5)=0.",                                                              │
+│    "implicit_question": "Determine the lower and upper integration bounds   │
+│  a and b representing the antiderivative normalized by F(5)=0.",            │
 │    "approach_candidates": [                                                 │
-│      "Use the fundamental theorem of calculus to identify the variable      │
-│  endpoint from F'(x)=sqrt(x^4+1); then substitute x=5 into the integral     │
-│  representation and use positivity of sqrt(t^4+1) to analyze the resulting  │
-│  zero integral.",                                                           │
-│      "Differentiate the integral representation with respect to x,          │
-│  accounting for variable endpoints, and combine the resulting relation      │
-│  with the initial condition.",                                              │
-│      "Apply the initial condition first to obtain a definite integral       │
-│  equal to zero, then use the strict positivity of the integrand to          │
-│  constrain its endpoints."                                                  │
+│      "Apply the Fundamental Theorem of Calculus to relate the derivative    │
+│  of the integral representation to the integrand, then use the initial      │
+│  condition to constrain the bounds.",                                       │
+│      "Differentiate the integral representation with respect to x and       │
+│  compare with the defining derivative of F.",                               │
+│      "Evaluate the integral representation at the initial-condition point   │
+│  and impose the required value."                                            │
+│    ],                                                                       │
+│    "blank_schema": [                                                        │
+│      {                                                                      │
+│        "type": "scalar",                                                    │
+│        "quantity": "lower integration bound a"                              │
+│      },                                                                     │
+│      {                                                                      │
+│        "type": "expression",                                                │
+│        "quantity": "upper integration bound b"                              │
+│      }                                                                      │
 │    ],                                                                       │
 │    "formal_claim": {                                                        │
 │      "kind": "solution_set",                                                │
 │      "domain": "real",                                                      │
-│      "vars": ["a", "b", "x"],                                               │
+│      "vars": [                                                              │
+│        "x"                                                                  │
+│      ],                                                                     │
 │      "assumptions": [],                                                     │
 │      "objects": {                                                           │
 │        "equations": [                                                       │
-│          "b == x",                                                          │
-│          "integral(sqrt(t^4 + 1), t, a, 5) == 0"                            │
+│          "F(x) == integral(sqrt(t^4+1), t, a, b(x))",                       │
+│          "diff(F(x), x) == sqrt(x^4+1)",                                    │
+│          "F(5) == 0"                                                        │
 │        ],                                                                   │
-│        "unknowns": ["a", "b"]                                               │
+│        "unknowns": [                                                        │
+│          "a",                                                               │
+│          "b(x)",                                                            │
+│          "F(x)"                                                             │
+│        ]                                                                    │
 │      }                                                                      │
 │    }                                                                        │
 │  }                                                                          │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-No usable formal_claim from Modeler (symbol 'integral' is not allowed in 'integral(sqrt(t^4 + 1), t, a, 5) == 0') — math verification will be skipped.
+Specification review: revise — invalid variable name 'b(x)' invalid variable name 'F(x)' symbol 'F' is not allowed in 'F(x) == integral(sqrt(t^4+1), t, a, b(x))' symbol 'diff' is not allowed in 'diff(F(x), x) == sqrt(x^4+1)' symbol 'F' is not allowed in 'F(5) == 0'
+Specification not approved. Continuing without a deterministic claim.
+No deterministic claim. Independent mathematical review required.
 Stage 1 complete — Mathematical specification locked.
 
 Stage 2: Architect — Building step-by-step pedagogical scaffold...
@@ -171,7 +197,7 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: 2765fbce-48e9-4fbb-8d93-ca4685369450                                   │
+│  ID: 68ee30b9-8996-40f8-9b63-c74b38668598                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -180,22 +206,22 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Task Started                                                               │
 │  Name: Mathematical specification: {"entities": {"x": "real variable",      │
-│  "t": "real integration variable", "f": "function defined by f(x) =         │
-│  sqrt(x^4 + 1)", "F": "antiderivative of f satisfying F(5) = 0", "a":       │
-│  "unknown lower integration bound", "b": "unknown upper integration         │
-│  bound"}, "formal_model": ["The antiderivative F(x) of f(x)=sqrt(x^4+1)     │
-│  satisfying the initial condition F(5)=0 is given by: F(x)=integral from a  │
-│  to b of sqrt(t^4+1) dt.", "Find a and b."], "implicit_question":           │
-│  "Determine the bounds a and b in the integral representation of F(x),      │
-│  using that F is an antiderivative of sqrt(x^4+1) and F(5)=0.",             │
-│  "approach_candidates": ["Use the fundamental theorem of calculus to        │
-│  identify the variable endpoint from F'(x)=sqrt(x^4+1); then substitute     │
-│  x=5 into the integral representation and use positivity of sqrt(t^4+1) to  │
-│  analyze the resulting zero integral.", "Differentiate the integral         │
-│  representation with respect to x, accounting for variable endpoints, and   │
-│  combine the resulting relation with the initial condition.", "Apply the    │
-│  initial condition first to obtain a definite integral equal to zero, then  │
-│  use the strict positivity of the integrand to constrain its endpoints."]}  │
+│  "t": "real integration variable", "f(x)": "sqrt(x^4+1)", "F(x)":           │
+│  "antiderivative of f satisfying F(5)=0", "a": "lower integration bound to  │
+│  be determined", "b": "upper integration bound to be determined"},          │
+│  "formal_model": ["The antiderivative F(x) of f(x)=sqrt(x^4+1) satisfying   │
+│  the initial condition F(5)=0 is given by: F(x)=integral from a to b of     │
+│  sqrt(t^4+1) dt.", "Find a and b."], "implicit_question": "Determine the    │
+│  lower and upper integration bounds a and b representing the                │
+│  antiderivative normalized by F(5)=0.", "approach_candidates": ["Apply the  │
+│  Fundamental Theorem of Calculus to relate the derivative of the integral   │
+│  representation to the integrand, then use the initial condition to         │
+│  constrain the bounds.", "Differentiate the integral representation with    │
+│  respect to x and compare with the defining derivative of F.", "Evaluate    │
+│  the integral representation at the initial-condition point and impose the  │
+│  required value."], "blank_schema": [{"type": "scalar", "quantity": "lower  │
+│  integration bound a"}, {"type": "expression", "quantity": "upper           │
+│  integration bound b"}]}                                                    │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'The antiderivative $F(x)$ of $f(x)=\sqrt{x^4+1}$ satisfying the  │
@@ -258,7 +284,7 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │    "steps_outline": [{"step_id": 1, "step_title": "Split into two cases",   │
 │  "math_operation": "A >= 0 and A < 0"}]                                     │
 │  }                                                                          │
-│  ID: 13f2ff30-87d3-4a1b-93bb-cdf3ecb6c703                                   │
+│  ID: 62ed372e-b82e-446f-bdc5-00afe3010b2b                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -268,22 +294,22 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │  Agent: Pedagogical Architect                                               │
 │                                                                             │
 │  Task: Mathematical specification: {"entities": {"x": "real variable",      │
-│  "t": "real integration variable", "f": "function defined by f(x) =         │
-│  sqrt(x^4 + 1)", "F": "antiderivative of f satisfying F(5) = 0", "a":       │
-│  "unknown lower integration bound", "b": "unknown upper integration         │
-│  bound"}, "formal_model": ["The antiderivative F(x) of f(x)=sqrt(x^4+1)     │
-│  satisfying the initial condition F(5)=0 is given by: F(x)=integral from a  │
-│  to b of sqrt(t^4+1) dt.", "Find a and b."], "implicit_question":           │
-│  "Determine the bounds a and b in the integral representation of F(x),      │
-│  using that F is an antiderivative of sqrt(x^4+1) and F(5)=0.",             │
-│  "approach_candidates": ["Use the fundamental theorem of calculus to        │
-│  identify the variable endpoint from F'(x)=sqrt(x^4+1); then substitute     │
-│  x=5 into the integral representation and use positivity of sqrt(t^4+1) to  │
-│  analyze the resulting zero integral.", "Differentiate the integral         │
-│  representation with respect to x, accounting for variable endpoints, and   │
-│  combine the resulting relation with the initial condition.", "Apply the    │
-│  initial condition first to obtain a definite integral equal to zero, then  │
-│  use the strict positivity of the integrand to constrain its endpoints."]}  │
+│  "t": "real integration variable", "f(x)": "sqrt(x^4+1)", "F(x)":           │
+│  "antiderivative of f satisfying F(5)=0", "a": "lower integration bound to  │
+│  be determined", "b": "upper integration bound to be determined"},          │
+│  "formal_model": ["The antiderivative F(x) of f(x)=sqrt(x^4+1) satisfying   │
+│  the initial condition F(5)=0 is given by: F(x)=integral from a to b of     │
+│  sqrt(t^4+1) dt.", "Find a and b."], "implicit_question": "Determine the    │
+│  lower and upper integration bounds a and b representing the                │
+│  antiderivative normalized by F(5)=0.", "approach_candidates": ["Apply the  │
+│  Fundamental Theorem of Calculus to relate the derivative of the integral   │
+│  representation to the integrand, then use the initial condition to         │
+│  constrain the bounds.", "Differentiate the integral representation with    │
+│  respect to x and compare with the defining derivative of F.", "Evaluate    │
+│  the integral representation at the initial-condition point and impose the  │
+│  required value."], "blank_schema": [{"type": "scalar", "quantity": "lower  │
+│  integration bound a"}, {"type": "expression", "quantity": "upper           │
+│  integration bound b"}]}                                                    │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'The antiderivative $F(x)$ of $f(x)=\sqrt{x^4+1}$ satisfying the  │
@@ -356,95 +382,92 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Final Answer:                                                              │
 │  {                                                                          │
-│    "lesson_title": "Finding the bounds in an integral formula for an        │
-│  antiderivative",                                                           │
+│    "lesson_title": "Using the Fundamental Theorem of Calculus to find       │
+│  integral bounds",                                                          │
 │    "learning_objectives": [                                                 │
 │      "You will be able to use the Fundamental Theorem of Calculus to        │
-│  recognize a variable endpoint.",                                           │
-│      "You will be able to use a zero definite integral and a positive       │
-│  integrand to identify matching endpoints."                                 │
+│  identify a variable upper bound.",                                         │
+│      "You will be able to use an initial condition and positivity of an     │
+│  integrand to find the lower bound.",                                       │
+│      "You will be able to check an integral representation by               │
+│  differentiating it and applying the initial condition."                    │
 │    ],                                                                       │
-│    "why_it_matters": "The bounds in an integral determine both where        │
-│  accumulation starts and where it ends. Connecting those bounds to an       │
-│  initial condition is a common way to find a particular antiderivative.",   │
+│    "why_it_matters": "An integral with a variable endpoint gives a direct   │
+│  way to build an antiderivative that starts at a specified value.",         │
 │    "intuition": {                                                           │
-│      "scene": "Maya walks along a park path past a snack cart; the cart is  │
-│  at 5 meters, and she considers starting at 2 meters.",                     │
-│      "analogy": "Imagine Maya collects a little token for every meter she   │
-│  walks. If she walks between two different points, she collects a nonzero   │
-│  amount; walking the other way makes the amount negative. She collects      │
-│  exactly zero only if her start and end are the same point.",               │
-│      "mapping": "Maya's signed token total = the definite integral; the     │
-│  cart's position at 5 meters = the input where the initial condition is     │
-│  given; her start and end points = the integral's bounds.",                 │
-│      "limits": "The analogy illustrates why a zero integral of a strictly   │
-│  positive function requires equal endpoints. We use the usual intended      │
-│  notation with a fixed lower bound and upper bound x; if both bounds were   │
-│  fixed constants, the integral would be constant and could not be an        │
-│  antiderivative."                                                           │
+│      "scene": "Maya walks along a park trail past a bench; the bench is at  │
+│  mile 5, and Maya is at mile 2.",                                           │
+│      "analogy": "Maya starts counting from the bench at mile 5. At the      │
+│  bench, the amount she has counted is zero. As she moves to another         │
+│  position, the amount changes; if she walks back past the bench, the        │
+│  signed change is negative.",                                               │
+│      "mapping": "The trail coordinate is t; the bench at mile 5 is the      │
+│  starting point a; Maya's position is x; the accumulated signed amount is   │
+│  F(x), with rate f(t) = sqrt(t^4 + 1).",                                    │
+│      "limits": "The trail picture helps explain the starting and ending     │
+│  points, but the integral accumulates the rate f(t), not ordinary walking   │
+│  distance. Reversing the endpoints reverses the sign of the integral."      │
 │    },                                                                       │
 │    "visualization": {                                                       │
-│      "what": "A 2D graph of y = sqrt(x^4 + 1), with the curve above the     │
-│  x-axis and the interval from a to 5 marked on the horizontal axis.",       │
-│      "notice": "The function is strictly positive, so the area between      │
-│  distinct endpoints cannot be zero. The interval has zero area only when a  │
-│  = 5."                                                                      │
+│      "what": "Draw the curve y = sqrt(t^4 + 1) in the (t, y) plane, with    │
+│  vertical lines at t = 5 and t = x. Shade the signed area between the       │
+│  curve and the t-axis from 5 to x.",                                        │
+│      "notice": "At x = 5, the two vertical lines coincide, so the           │
+│  accumulated area is zero. For x less than 5, the integral's orientation    │
+│  makes the signed area negative."                                           │
 │    },                                                                       │
-│    "primary_approach": "Use the Fundamental Theorem of Calculus to          │
-│  identify the variable endpoint, then apply the initial condition and       │
-│  positivity.",                                                              │
+│    "primary_approach": "Apply the Fundamental Theorem of Calculus, then     │
+│  use the initial condition and positivity of the integrand.",               │
 │    "steps_outline": [                                                       │
 │      {                                                                      │
 │        "step_id": 1,                                                        │
-│        "step_title": "Identify the variable endpoint",                      │
-│        "markdown_cell": "Read the intended representation as F(x) =         │
-│  integral from a to x of sqrt(t^4 + 1) dt, with a fixed. By the             │
-│  Fundamental Theorem of Calculus, differentiating with respect to x gives   │
-│  the integrand evaluated at x. This matches the required derivative, so     │
-│  the upper endpoint is x.",                                                 │
-│        "code_cell": "F'(x) = sqrt(x^4 + 1)  =>  b = x"                      │
+│        "step_title": "Put x in the variable endpoint",                      │
+│        "markdown_cell": "For an integral to define a function of x, one     │
+│  endpoint must vary with x. Use the standard form F(x) = integral from a    │
+│  to x of f(t) dt, where a is fixed. By the Fundamental Theorem of           │
+│  Calculus, differentiating with respect to x gives F'(x) = f(x). Thus the   │
+│  upper bound is b = x.",                                                    │
+│        "code_cell": "import sympy as sp\n\nt, x, a = sp.symbols('t x a',    │
+│  real=True)\nf = sp.sqrt(t**4 + 1)\nF = sp.Integral(f, (t, a,               │
+│  x))\nsp.diff(F, x)"                                                        │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 2,                                                        │
-│        "step_title": "Use the initial condition",                           │
-│        "markdown_cell": "Substitute x = 5 into the integral                 │
-│  representation. Since F(5) = 0, the integral from a to 5 must equal        │
-│  zero.",                                                                    │
-│        "code_cell": "0 = F(5) = integral from a to 5 of sqrt(t^4 + 1) dt"   │
+│        "step_title": "Use the initial condition to find the fixed           │
+│  endpoint",                                                                 │
+│        "markdown_cell": "Set x = 5 in F(x) = integral from a to x of        │
+│  sqrt(t^4 + 1) dt. The condition F(5) = 0 says the integral from a to 5 is  │
+│  zero. Since t^4 + 1 is at least 1 for every real t, the integrand is       │
+│  strictly positive everywhere. Its integral can be zero only if the         │
+│  endpoints match, so a = 5.",                                               │
+│        "code_cell": "# For every real t:\n# t**4 >= 0, so t**4 + 1 >=       │
+│  1.\n# Therefore sqrt(t**4 + 1) >= 1 > 0.\n# A strictly positive integrand  │
+│  has zero integral only over an interval of length zero."                   │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 3,                                                        │
-│        "step_title": "Determine the fixed lower bound",                     │
-│        "markdown_cell": "For every real t, sqrt(t^4 + 1) is strictly        │
-│  positive. Therefore, an integral between distinct endpoints cannot be      │
-│  zero (reversing the order makes it negative). The endpoints must be        │
-│  equal, so the lower bound is 5.",                                          │
-│        "code_cell": "integral from a to 5 of sqrt(t^4 + 1) dt = 0  =>  a =  │
-│  5"                                                                         │
-│      },                                                                     │
-│      {                                                                      │
-│        "step_id": 4,                                                        │
-│        "step_title": "State and check both answers",                        │
-│        "markdown_cell": "The fixed lower endpoint is 5, and the variable    │
-│  upper endpoint is x. Check: differentiating the resulting integral gives   │
-│  sqrt(x^4 + 1), and setting x = 5 gives an integral with identical          │
+│        "step_title": "State both bounds and check the result",              │
+│        "markdown_cell": "The bounds are a = 5 and b = x, so F(x) =          │
+│  integral from 5 to x of sqrt(t^4 + 1) dt. Check: differentiating gives     │
+│  sqrt(x^4 + 1), and substituting x = 5 gives an integral with equal         │
 │  endpoints, hence F(5) = 0.",                                               │
-│        "code_cell": "a = 5;  b = x;  F'(x) = sqrt(x^4 + 1);  F(5) =         │
-│  integral from 5 to 5 = 0"                                                  │
+│        "code_cell": "F = sp.Integral(sp.sqrt(t**4 + 1), (t, 5,              │
+│  x))\nprint('Derivative:', sp.diff(F, x))\nprint('At x = 5:', F.subs(x,     │
+│  5))"                                                                       │
 │      }                                                                      │
 │    ],                                                                       │
 │    "summary_points": [                                                      │
-│      "The upper endpoint x produces the integrand when the integral is      │
-│  differentiated.",                                                          │
-│      "The initial condition F(5) = 0 makes the integral from a to 5 equal   │
-│  zero.",                                                                    │
-│      "Because sqrt(t^4 + 1) is strictly positive, that integral is zero     │
-│  only when a = 5.",                                                         │
+│      "For an antiderivative represented by an integral, put x in the upper  │
+│  endpoint.",                                                                │
+│      "The Fundamental Theorem of Calculus confirms that the derivative is   │
+│  the integrand.",                                                           │
+│      "The initial condition F(5) = 0 makes the fixed lower endpoint equal   │
+│  to 5 because the integrand is strictly positive.",                         │
 │      "The bounds are a = 5 and b = x."                                      │
 │    ],                                                                       │
-│    "common_mistake": "Treating both bounds as fixed constants. The          │
-│  intended formula needs a variable endpoint; otherwise its integral would   │
-│  be constant and could not have derivative sqrt(x^4 + 1)."                  │
+│    "common_mistake": "Treating both integration bounds as fixed numbers:    │
+│  then the integral would be constant in x and could not represent an        │
+│  antiderivative."                                                           │
 │  }                                                                          │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -453,22 +476,22 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Task Completed                                                             │
 │  Name: Mathematical specification: {"entities": {"x": "real variable",      │
-│  "t": "real integration variable", "f": "function defined by f(x) =         │
-│  sqrt(x^4 + 1)", "F": "antiderivative of f satisfying F(5) = 0", "a":       │
-│  "unknown lower integration bound", "b": "unknown upper integration         │
-│  bound"}, "formal_model": ["The antiderivative F(x) of f(x)=sqrt(x^4+1)     │
-│  satisfying the initial condition F(5)=0 is given by: F(x)=integral from a  │
-│  to b of sqrt(t^4+1) dt.", "Find a and b."], "implicit_question":           │
-│  "Determine the bounds a and b in the integral representation of F(x),      │
-│  using that F is an antiderivative of sqrt(x^4+1) and F(5)=0.",             │
-│  "approach_candidates": ["Use the fundamental theorem of calculus to        │
-│  identify the variable endpoint from F'(x)=sqrt(x^4+1); then substitute     │
-│  x=5 into the integral representation and use positivity of sqrt(t^4+1) to  │
-│  analyze the resulting zero integral.", "Differentiate the integral         │
-│  representation with respect to x, accounting for variable endpoints, and   │
-│  combine the resulting relation with the initial condition.", "Apply the    │
-│  initial condition first to obtain a definite integral equal to zero, then  │
-│  use the strict positivity of the integrand to constrain its endpoints."]}  │
+│  "t": "real integration variable", "f(x)": "sqrt(x^4+1)", "F(x)":           │
+│  "antiderivative of f satisfying F(5)=0", "a": "lower integration bound to  │
+│  be determined", "b": "upper integration bound to be determined"},          │
+│  "formal_model": ["The antiderivative F(x) of f(x)=sqrt(x^4+1) satisfying   │
+│  the initial condition F(5)=0 is given by: F(x)=integral from a to b of     │
+│  sqrt(t^4+1) dt.", "Find a and b."], "implicit_question": "Determine the    │
+│  lower and upper integration bounds a and b representing the                │
+│  antiderivative normalized by F(5)=0.", "approach_candidates": ["Apply the  │
+│  Fundamental Theorem of Calculus to relate the derivative of the integral   │
+│  representation to the integrand, then use the initial condition to         │
+│  constrain the bounds.", "Differentiate the integral representation with    │
+│  respect to x and compare with the defining derivative of F.", "Evaluate    │
+│  the integral representation at the initial-condition point and impose the  │
+│  required value."], "blank_schema": [{"type": "scalar", "quantity": "lower  │
+│  integration bound a"}, {"type": "expression", "quantity": "upper           │
+│  integration bound b"}]}                                                    │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'The antiderivative $F(x)$ of $f(x)=\sqrt{x^4+1}$ satisfying the  │
@@ -544,97 +567,94 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Completed                                                   │
 │  Name: crew                                                                 │
-│  ID: 2765fbce-48e9-4fbb-8d93-ca4685369450                                   │
+│  ID: 68ee30b9-8996-40f8-9b63-c74b38668598                                   │
 │  Final Output: {                                                            │
-│    "lesson_title": "Finding the bounds in an integral formula for an        │
-│  antiderivative",                                                           │
+│    "lesson_title": "Using the Fundamental Theorem of Calculus to find       │
+│  integral bounds",                                                          │
 │    "learning_objectives": [                                                 │
 │      "You will be able to use the Fundamental Theorem of Calculus to        │
-│  recognize a variable endpoint.",                                           │
-│      "You will be able to use a zero definite integral and a positive       │
-│  integrand to identify matching endpoints."                                 │
+│  identify a variable upper bound.",                                         │
+│      "You will be able to use an initial condition and positivity of an     │
+│  integrand to find the lower bound.",                                       │
+│      "You will be able to check an integral representation by               │
+│  differentiating it and applying the initial condition."                    │
 │    ],                                                                       │
-│    "why_it_matters": "The bounds in an integral determine both where        │
-│  accumulation starts and where it ends. Connecting those bounds to an       │
-│  initial condition is a common way to find a particular antiderivative.",   │
+│    "why_it_matters": "An integral with a variable endpoint gives a direct   │
+│  way to build an antiderivative that starts at a specified value.",         │
 │    "intuition": {                                                           │
-│      "scene": "Maya walks along a park path past a snack cart; the cart is  │
-│  at 5 meters, and she considers starting at 2 meters.",                     │
-│      "analogy": "Imagine Maya collects a little token for every meter she   │
-│  walks. If she walks between two different points, she collects a nonzero   │
-│  amount; walking the other way makes the amount negative. She collects      │
-│  exactly zero only if her start and end are the same point.",               │
-│      "mapping": "Maya's signed token total = the definite integral; the     │
-│  cart's position at 5 meters = the input where the initial condition is     │
-│  given; her start and end points = the integral's bounds.",                 │
-│      "limits": "The analogy illustrates why a zero integral of a strictly   │
-│  positive function requires equal endpoints. We use the usual intended      │
-│  notation with a fixed lower bound and upper bound x; if both bounds were   │
-│  fixed constants, the integral would be constant and could not be an        │
-│  antiderivative."                                                           │
+│      "scene": "Maya walks along a park trail past a bench; the bench is at  │
+│  mile 5, and Maya is at mile 2.",                                           │
+│      "analogy": "Maya starts counting from the bench at mile 5. At the      │
+│  bench, the amount she has counted is zero. As she moves to another         │
+│  position, the amount changes; if she walks back past the bench, the        │
+│  signed change is negative.",                                               │
+│      "mapping": "The trail coordinate is t; the bench at mile 5 is the      │
+│  starting point a; Maya's position is x; the accumulated signed amount is   │
+│  F(x), with rate f(t) = sqrt(t^4 + 1).",                                    │
+│      "limits": "The trail picture helps explain the starting and ending     │
+│  points, but the integral accumulates the rate f(t), not ordinary walking   │
+│  distance. Reversing the endpoints reverses the sign of the integral."      │
 │    },                                                                       │
 │    "visualization": {                                                       │
-│      "what": "A 2D graph of y = sqrt(x^4 + 1), with the curve above the     │
-│  x-axis and the interval from a to 5 marked on the horizontal axis.",       │
-│      "notice": "The function is strictly positive, so the area between      │
-│  distinct endpoints cannot be zero. The interval has zero area only when a  │
-│  = 5."                                                                      │
+│      "what": "Draw the curve y = sqrt(t^4 + 1) in the (t, y) plane, with    │
+│  vertical lines at t = 5 and t = x. Shade the signed area between the       │
+│  curve and the t-axis from 5 to x.",                                        │
+│      "notice": "At x = 5, the two vertical lines coincide, so the           │
+│  accumulated area is zero. For x less than 5, the integral's orientation    │
+│  makes the signed area negative."                                           │
 │    },                                                                       │
-│    "primary_approach": "Use the Fundamental Theorem of Calculus to          │
-│  identify the variable endpoint, then apply the initial condition and       │
-│  positivity.",                                                              │
+│    "primary_approach": "Apply the Fundamental Theorem of Calculus, then     │
+│  use the initial condition and positivity of the integrand.",               │
 │    "steps_outline": [                                                       │
 │      {                                                                      │
 │        "step_id": 1,                                                        │
-│        "step_title": "Identify the variable endpoint",                      │
-│        "markdown_cell": "Read the intended representation as F(x) =         │
-│  integral from a to x of sqrt(t^4 + 1) dt, with a fixed. By the             │
-│  Fundamental Theorem of Calculus, differentiating with respect to x gives   │
-│  the integrand evaluated at x. This matches the required derivative, so     │
-│  the upper endpoint is x.",                                                 │
-│        "code_cell": "F'(x) = sqrt(x^4 + 1)  =>  b = x"                      │
+│        "step_title": "Put x in the variable endpoint",                      │
+│        "markdown_cell": "For an integral to define a function of x, one     │
+│  endpoint must vary with x. Use the standard form F(x) = integral from a    │
+│  to x of f(t) dt, where a is fixed. By the Fundamental Theorem of           │
+│  Calculus, differentiating with respect to x gives F'(x) = f(x). Thus the   │
+│  upper bound is b = x.",                                                    │
+│        "code_cell": "import sympy as sp\n\nt, x, a = sp.symbols('t x a',    │
+│  real=True)\nf = sp.sqrt(t**4 + 1)\nF = sp.Integral(f, (t, a,               │
+│  x))\nsp.diff(F, x)"                                                        │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 2,                                                        │
-│        "step_title": "Use the initial condition",                           │
-│        "markdown_cell": "Substitute x = 5 into the integral                 │
-│  representation. Since F(5) = 0, the integral from a to 5 must equal        │
-│  zero.",                                                                    │
-│        "code_cell": "0 = F(5) = integral from a to 5 of sqrt(t^4 + 1) dt"   │
+│        "step_title": "Use the initial condition to find the fixed           │
+│  endpoint",                                                                 │
+│        "markdown_cell": "Set x = 5 in F(x) = integral from a to x of        │
+│  sqrt(t^4 + 1) dt. The condition F(5) = 0 says the integral from a to 5 is  │
+│  zero. Since t^4 + 1 is at least 1 for every real t, the integrand is       │
+│  strictly positive everywhere. Its integral can be zero only if the         │
+│  endpoints match, so a = 5.",                                               │
+│        "code_cell": "# For every real t:\n# t**4 >= 0, so t**4 + 1 >=       │
+│  1.\n# Therefore sqrt(t**4 + 1) >= 1 > 0.\n# A strictly positive integrand  │
+│  has zero integral only over an interval of length zero."                   │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 3,                                                        │
-│        "step_title": "Determine the fixed lower bound",                     │
-│        "markdown_cell": "For every real t, sqrt(t^4 + 1) is strictly        │
-│  positive. Therefore, an integral between distinct endpoints cannot be      │
-│  zero (reversing the order makes it negative). The endpoints must be        │
-│  equal, so the lower bound is 5.",                                          │
-│        "code_cell": "integral from a to 5 of sqrt(t^4 + 1) dt = 0  =>  a =  │
-│  5"                                                                         │
-│      },                                                                     │
-│      {                                                                      │
-│        "step_id": 4,                                                        │
-│        "step_title": "State and check both answers",                        │
-│        "markdown_cell": "The fixed lower endpoint is 5, and the variable    │
-│  upper endpoint is x. Check: differentiating the resulting integral gives   │
-│  sqrt(x^4 + 1), and setting x = 5 gives an integral with identical          │
+│        "step_title": "State both bounds and check the result",              │
+│        "markdown_cell": "The bounds are a = 5 and b = x, so F(x) =          │
+│  integral from 5 to x of sqrt(t^4 + 1) dt. Check: differentiating gives     │
+│  sqrt(x^4 + 1), and substituting x = 5 gives an integral with equal         │
 │  endpoints, hence F(5) = 0.",                                               │
-│        "code_cell": "a = 5;  b = x;  F'(x) = sqrt(x^4 + 1);  F(5) =         │
-│  integral from 5 to 5 = 0"                                                  │
+│        "code_cell": "F = sp.Integral(sp.sqrt(t**4 + 1), (t, 5,              │
+│  x))\nprint('Derivative:', sp.diff(F, x))\nprint('At x = 5:', F.subs(x,     │
+│  5))"                                                                       │
 │      }                                                                      │
 │    ],                                                                       │
 │    "summary_points": [                                                      │
-│      "The upper endpoint x produces the integrand when the integral is      │
-│  differentiated.",                                                          │
-│      "The initial condition F(5) = 0 makes the integral from a to 5 equal   │
-│  zero.",                                                                    │
-│      "Because sqrt(t^4 + 1) is strictly positive, that integral is zero     │
-│  only when a = 5.",                                                         │
+│      "For an antiderivative represented by an integral, put x in the upper  │
+│  endpoint.",                                                                │
+│      "The Fundamental Theorem of Calculus confirms that the derivative is   │
+│  the integrand.",                                                           │
+│      "The initial condition F(5) = 0 makes the fixed lower endpoint equal   │
+│  to 5 because the integrand is strictly positive.",                         │
 │      "The bounds are a = 5 and b = x."                                      │
 │    ],                                                                       │
-│    "common_mistake": "Treating both bounds as fixed constants. The          │
-│  intended formula needs a variable endpoint; otherwise its integral would   │
-│  be constant and could not have derivative sqrt(x^4 + 1)."                  │
+│    "common_mistake": "Treating both integration bounds as fixed numbers:    │
+│  then the integral would be constant in x and could not represent an        │
+│  antiderivative."                                                           │
 │  }                                                                          │
 │                                                                             │
 │                                                                             │
@@ -665,7 +685,7 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: 0c911d53-b984-4d7c-af2b-1954a01b3a67                                   │
+│  ID: f710ba59-b1c9-42b7-ac36-22d511cd52c8                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -673,78 +693,79 @@ Technical Iteration 1/1
 ┌────────────────────────────── 📋 Task Started ──────────────────────────────┐
 │                                                                             │
 │  Task Started                                                               │
-│  Name: Lesson plan: {"lesson_title": "Finding the bounds in an integral     │
-│  formula for an antiderivative", "learning_objectives": ["You will be able  │
-│  to use the Fundamental Theorem of Calculus to recognize a variable         │
-│  endpoint.", "You will be able to use a zero definite integral and a        │
-│  positive integrand to identify matching endpoints."], "why_it_matters":    │
-│  "The bounds in an integral determine both where accumulation starts and    │
-│  where it ends. Connecting those bounds to an initial condition is a        │
-│  common way to find a particular antiderivative.", "intuition": {"scene":   │
-│  "Maya walks along a park path past a snack cart; the cart is at 5 meters,  │
-│  and she considers starting at 2 meters.", "analogy": "Imagine Maya         │
-│  collects a little token for every meter she walks. If she walks between    │
-│  two different points, she collects a nonzero amount; walking the other     │
-│  way makes the amount negative. She collects exactly zero only if her       │
-│  start and end are the same point.", "mapping": "Maya's signed token total  │
-│  = the definite integral; the cart's position at 5 meters = the input       │
-│  where the initial condition is given; her start and end points = the       │
-│  integral's bounds.", "limits": "The analogy illustrates why a zero         │
-│  integral of a strictly positive function requires equal endpoints. We use  │
-│  the usual intended notation with a fixed lower bound and upper bound x;    │
-│  if both bounds were fixed constants, the integral would be constant and    │
-│  could not be an antiderivative."}, "visualization": {"what": "A 2D graph   │
-│  of y = sqrt(x^4 + 1), with the curve above the x-axis and the interval     │
-│  from a to 5 marked on the horizontal axis.", "notice": "The function is    │
-│  strictly positive, so the area between distinct endpoints cannot be zero.  │
-│  The interval has zero area only when a = 5."}, "primary_approach": "Use    │
-│  the Fundamental Theorem of Calculus to identify the variable endpoint,     │
-│  then apply the initial condition and positivity.", "steps_outline":        │
-│  [{"step_id": 1, "step_title": "Identify the variable endpoint",            │
-│  "markdown_cell": "Read the intended representation as F(x) = integral      │
-│  from a to x of sqrt(t^4 + 1) dt, with a fixed. By the Fundamental Theorem  │
-│  of Calculus, differentiating with respect to x gives the integrand         │
-│  evaluated at x. This matches the required derivative, so the upper         │
-│  endpoint is x.", "code_cell": "F'(x) = sqrt(x^4 + 1)  =>  b = x"},         │
-│  {"step_id": 2, "step_title": "Use the initial condition",                  │
-│  "markdown_cell": "Substitute x = 5 into the integral representation.       │
-│  Since F(5) = 0, the integral from a to 5 must equal zero.", "code_cell":   │
-│  "0 = F(5) = integral from a to 5 of sqrt(t^4 + 1) dt"}, {"step_id": 3,     │
-│  "step_title": "Determine the fixed lower bound", "markdown_cell": "For     │
-│  every real t, sqrt(t^4 + 1) is strictly positive. Therefore, an integral   │
-│  between distinct endpoints cannot be zero (reversing the order makes it    │
-│  negative). The endpoints must be equal, so the lower bound is 5.",         │
-│  "code_cell": "integral from a to 5 of sqrt(t^4 + 1) dt = 0  =>  a = 5"},   │
-│  {"step_id": 4, "step_title": "State and check both answers",               │
-│  "markdown_cell": "The fixed lower endpoint is 5, and the variable upper    │
-│  endpoint is x. Check: differentiating the resulting integral gives         │
-│  sqrt(x^4 + 1), and setting x = 5 gives an integral with identical          │
-│  endpoints, hence F(5) = 0.", "code_cell": "a = 5;  b = x;  F'(x) =         │
-│  sqrt(x^4 + 1);  F(5) = integral from 5 to 5 = 0"}], "summary_points":      │
-│  ["The upper endpoint x produces the integrand when the integral is         │
-│  differentiated.", "The initial condition F(5) = 0 makes the integral from  │
-│  a to 5 equal zero.", "Because sqrt(t^4 + 1) is strictly positive, that     │
-│  integral is zero only when a = 5.", "The bounds are a = 5 and b = x."],    │
-│  "common_mistake": "Treating both bounds as fixed constants. The intended   │
-│  formula needs a variable endpoint; otherwise its integral would be         │
-│  constant and could not have derivative sqrt(x^4 + 1)."}                    │
+│  Name: Lesson plan: {"lesson_title": "Using the Fundamental Theorem of      │
+│  Calculus to find integral bounds", "learning_objectives": ["You will be    │
+│  able to use the Fundamental Theorem of Calculus to identify a variable     │
+│  upper bound.", "You will be able to use an initial condition and           │
+│  positivity of an integrand to find the lower bound.", "You will be able    │
+│  to check an integral representation by differentiating it and applying     │
+│  the initial condition."], "why_it_matters": "An integral with a variable   │
+│  endpoint gives a direct way to build an antiderivative that starts at a    │
+│  specified value.", "intuition": {"scene": "Maya walks along a park trail   │
+│  past a bench; the bench is at mile 5, and Maya is at mile 2.", "analogy":  │
+│  "Maya starts counting from the bench at mile 5. At the bench, the amount   │
+│  she has counted is zero. As she moves to another position, the amount      │
+│  changes; if she walks back past the bench, the signed change is            │
+│  negative.", "mapping": "The trail coordinate is t; the bench at mile 5 is  │
+│  the starting point a; Maya's position is x; the accumulated signed amount  │
+│  is F(x), with rate f(t) = sqrt(t^4 + 1).", "limits": "The trail picture    │
+│  helps explain the starting and ending points, but the integral             │
+│  accumulates the rate f(t), not ordinary walking distance. Reversing the    │
+│  endpoints reverses the sign of the integral."}, "visualization": {"what":  │
+│  "Draw the curve y = sqrt(t^4 + 1) in the (t, y) plane, with vertical       │
+│  lines at t = 5 and t = x. Shade the signed area between the curve and the  │
+│  t-axis from 5 to x.", "notice": "At x = 5, the two vertical lines          │
+│  coincide, so the accumulated area is zero. For x less than 5, the          │
+│  integral's orientation makes the signed area negative."},                  │
+│  "primary_approach": "Apply the Fundamental Theorem of Calculus, then use   │
+│  the initial condition and positivity of the integrand.", "steps_outline":  │
+│  [{"step_id": 1, "step_title": "Put x in the variable endpoint",            │
+│  "markdown_cell": "For an integral to define a function of x, one endpoint  │
+│  must vary with x. Use the standard form F(x) = integral from a to x of     │
+│  f(t) dt, where a is fixed. By the Fundamental Theorem of Calculus,         │
+│  differentiating with respect to x gives F'(x) = f(x). Thus the upper       │
+│  bound is b = x.", "code_cell": "import sympy as sp\n\nt, x, a =            │
+│  sp.symbols('t x a', real=True)\nf = sp.sqrt(t**4 + 1)\nF = sp.Integral(f,  │
+│  (t, a, x))\nsp.diff(F, x)"}, {"step_id": 2, "step_title": "Use the         │
+│  initial condition to find the fixed endpoint", "markdown_cell": "Set x =   │
+│  5 in F(x) = integral from a to x of sqrt(t^4 + 1) dt. The condition F(5)   │
+│  = 0 says the integral from a to 5 is zero. Since t^4 + 1 is at least 1     │
+│  for every real t, the integrand is strictly positive everywhere. Its       │
+│  integral can be zero only if the endpoints match, so a = 5.",              │
+│  "code_cell": "# For every real t:\n# t**4 >= 0, so t**4 + 1 >= 1.\n#       │
+│  Therefore sqrt(t**4 + 1) >= 1 > 0.\n# A strictly positive integrand has    │
+│  zero integral only over an interval of length zero."}, {"step_id": 3,      │
+│  "step_title": "State both bounds and check the result", "markdown_cell":   │
+│  "The bounds are a = 5 and b = x, so F(x) = integral from 5 to x of         │
+│  sqrt(t^4 + 1) dt. Check: differentiating gives sqrt(x^4 + 1), and          │
+│  substituting x = 5 gives an integral with equal endpoints, hence F(5) =    │
+│  0.", "code_cell": "F = sp.Integral(sp.sqrt(t**4 + 1), (t, 5,               │
+│  x))\nprint('Derivative:', sp.diff(F, x))\nprint('At x = 5:', F.subs(x,     │
+│  5))"}], "summary_points": ["For an antiderivative represented by an        │
+│  integral, put x in the upper endpoint.", "The Fundamental Theorem of       │
+│  Calculus confirms that the derivative is the integrand.", "The initial     │
+│  condition F(5) = 0 makes the fixed lower endpoint equal to 5 because the   │
+│  integrand is strictly positive.", "The bounds are a = 5 and b = x."],      │
+│  "common_mistake": "Treating both integration bounds as fixed numbers:      │
+│  then the integral would be constant in x and could not represent an        │
+│  antiderivative."}                                                          │
 │  Mathematical specification: {"entities": {"x": "real variable", "t":       │
-│  "real integration variable", "f": "function defined by f(x) = sqrt(x^4 +   │
-│  1)", "F": "antiderivative of f satisfying F(5) = 0", "a": "unknown lower   │
-│  integration bound", "b": "unknown upper integration bound"},               │
+│  "real integration variable", "f(x)": "sqrt(x^4+1)", "F(x)":                │
+│  "antiderivative of f satisfying F(5)=0", "a": "lower integration bound to  │
+│  be determined", "b": "upper integration bound to be determined"},          │
 │  "formal_model": ["The antiderivative F(x) of f(x)=sqrt(x^4+1) satisfying   │
 │  the initial condition F(5)=0 is given by: F(x)=integral from a to b of     │
 │  sqrt(t^4+1) dt.", "Find a and b."], "implicit_question": "Determine the    │
-│  bounds a and b in the integral representation of F(x), using that F is an  │
-│  antiderivative of sqrt(x^4+1) and F(5)=0.", "approach_candidates": ["Use   │
-│  the fundamental theorem of calculus to identify the variable endpoint      │
-│  from F'(x)=sqrt(x^4+1); then substitute x=5 into the integral              │
-│  representation and use positivity of sqrt(t^4+1) to analyze the resulting  │
-│  zero integral.", "Differentiate the integral representation with respect   │
-│  to x, accounting for variable endpoints, and combine the resulting         │
-│  relation with the initial condition.", "Apply the initial condition first  │
-│  to obtain a definite integral equal to zero, then use the strict           │
-│  positivity of the integrand to constrain its endpoints."]}                 │
+│  lower and upper integration bounds a and b representing the                │
+│  antiderivative normalized by F(5)=0.", "approach_candidates": ["Apply the  │
+│  Fundamental Theorem of Calculus to relate the derivative of the integral   │
+│  representation to the integrand, then use the initial condition to         │
+│  constrain the bounds.", "Differentiate the integral representation with    │
+│  respect to x and compare with the defining derivative of F.", "Evaluate    │
+│  the integral representation at the initial-condition point and impose the  │
+│  required value."], "blank_schema": [{"type": "scalar", "quantity": "lower  │
+│  integration bound a"}, {"type": "expression", "quantity": "upper           │
+│  integration bound b"}]}                                                    │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'The antiderivative $F(x)$ of $f(x)=\sqrt{x^4+1}$ satisfying the  │
@@ -866,7 +887,10 @@ Technical Iteration 1/1
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -892,7 +916,7 @@ Technical Iteration 1/1
 │    {"cell_type": "markdown", "role": "summary", "source": "##               │
 │  Summary\n\n...\n\n### What you learned\n- ...\n\n### Watch out for\n..."}  │
 │  ]                                                                          │
-│  ID: 88bac050-f06d-4260-8f54-95381acf0902                                   │
+│  ID: 31763513-ffe0-4a4f-8cc8-c0ed638f7e0d                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -901,78 +925,79 @@ Technical Iteration 1/1
 │                                                                             │
 │  Agent: Cell Writer and Assembler                                           │
 │                                                                             │
-│  Task: Lesson plan: {"lesson_title": "Finding the bounds in an integral     │
-│  formula for an antiderivative", "learning_objectives": ["You will be able  │
-│  to use the Fundamental Theorem of Calculus to recognize a variable         │
-│  endpoint.", "You will be able to use a zero definite integral and a        │
-│  positive integrand to identify matching endpoints."], "why_it_matters":    │
-│  "The bounds in an integral determine both where accumulation starts and    │
-│  where it ends. Connecting those bounds to an initial condition is a        │
-│  common way to find a particular antiderivative.", "intuition": {"scene":   │
-│  "Maya walks along a park path past a snack cart; the cart is at 5 meters,  │
-│  and she considers starting at 2 meters.", "analogy": "Imagine Maya         │
-│  collects a little token for every meter she walks. If she walks between    │
-│  two different points, she collects a nonzero amount; walking the other     │
-│  way makes the amount negative. She collects exactly zero only if her       │
-│  start and end are the same point.", "mapping": "Maya's signed token total  │
-│  = the definite integral; the cart's position at 5 meters = the input       │
-│  where the initial condition is given; her start and end points = the       │
-│  integral's bounds.", "limits": "The analogy illustrates why a zero         │
-│  integral of a strictly positive function requires equal endpoints. We use  │
-│  the usual intended notation with a fixed lower bound and upper bound x;    │
-│  if both bounds were fixed constants, the integral would be constant and    │
-│  could not be an antiderivative."}, "visualization": {"what": "A 2D graph   │
-│  of y = sqrt(x^4 + 1), with the curve above the x-axis and the interval     │
-│  from a to 5 marked on the horizontal axis.", "notice": "The function is    │
-│  strictly positive, so the area between distinct endpoints cannot be zero.  │
-│  The interval has zero area only when a = 5."}, "primary_approach": "Use    │
-│  the Fundamental Theorem of Calculus to identify the variable endpoint,     │
-│  then apply the initial condition and positivity.", "steps_outline":        │
-│  [{"step_id": 1, "step_title": "Identify the variable endpoint",            │
-│  "markdown_cell": "Read the intended representation as F(x) = integral      │
-│  from a to x of sqrt(t^4 + 1) dt, with a fixed. By the Fundamental Theorem  │
-│  of Calculus, differentiating with respect to x gives the integrand         │
-│  evaluated at x. This matches the required derivative, so the upper         │
-│  endpoint is x.", "code_cell": "F'(x) = sqrt(x^4 + 1)  =>  b = x"},         │
-│  {"step_id": 2, "step_title": "Use the initial condition",                  │
-│  "markdown_cell": "Substitute x = 5 into the integral representation.       │
-│  Since F(5) = 0, the integral from a to 5 must equal zero.", "code_cell":   │
-│  "0 = F(5) = integral from a to 5 of sqrt(t^4 + 1) dt"}, {"step_id": 3,     │
-│  "step_title": "Determine the fixed lower bound", "markdown_cell": "For     │
-│  every real t, sqrt(t^4 + 1) is strictly positive. Therefore, an integral   │
-│  between distinct endpoints cannot be zero (reversing the order makes it    │
-│  negative). The endpoints must be equal, so the lower bound is 5.",         │
-│  "code_cell": "integral from a to 5 of sqrt(t^4 + 1) dt = 0  =>  a = 5"},   │
-│  {"step_id": 4, "step_title": "State and check both answers",               │
-│  "markdown_cell": "The fixed lower endpoint is 5, and the variable upper    │
-│  endpoint is x. Check: differentiating the resulting integral gives         │
-│  sqrt(x^4 + 1), and setting x = 5 gives an integral with identical          │
-│  endpoints, hence F(5) = 0.", "code_cell": "a = 5;  b = x;  F'(x) =         │
-│  sqrt(x^4 + 1);  F(5) = integral from 5 to 5 = 0"}], "summary_points":      │
-│  ["The upper endpoint x produces the integrand when the integral is         │
-│  differentiated.", "The initial condition F(5) = 0 makes the integral from  │
-│  a to 5 equal zero.", "Because sqrt(t^4 + 1) is strictly positive, that     │
-│  integral is zero only when a = 5.", "The bounds are a = 5 and b = x."],    │
-│  "common_mistake": "Treating both bounds as fixed constants. The intended   │
-│  formula needs a variable endpoint; otherwise its integral would be         │
-│  constant and could not have derivative sqrt(x^4 + 1)."}                    │
+│  Task: Lesson plan: {"lesson_title": "Using the Fundamental Theorem of      │
+│  Calculus to find integral bounds", "learning_objectives": ["You will be    │
+│  able to use the Fundamental Theorem of Calculus to identify a variable     │
+│  upper bound.", "You will be able to use an initial condition and           │
+│  positivity of an integrand to find the lower bound.", "You will be able    │
+│  to check an integral representation by differentiating it and applying     │
+│  the initial condition."], "why_it_matters": "An integral with a variable   │
+│  endpoint gives a direct way to build an antiderivative that starts at a    │
+│  specified value.", "intuition": {"scene": "Maya walks along a park trail   │
+│  past a bench; the bench is at mile 5, and Maya is at mile 2.", "analogy":  │
+│  "Maya starts counting from the bench at mile 5. At the bench, the amount   │
+│  she has counted is zero. As she moves to another position, the amount      │
+│  changes; if she walks back past the bench, the signed change is            │
+│  negative.", "mapping": "The trail coordinate is t; the bench at mile 5 is  │
+│  the starting point a; Maya's position is x; the accumulated signed amount  │
+│  is F(x), with rate f(t) = sqrt(t^4 + 1).", "limits": "The trail picture    │
+│  helps explain the starting and ending points, but the integral             │
+│  accumulates the rate f(t), not ordinary walking distance. Reversing the    │
+│  endpoints reverses the sign of the integral."}, "visualization": {"what":  │
+│  "Draw the curve y = sqrt(t^4 + 1) in the (t, y) plane, with vertical       │
+│  lines at t = 5 and t = x. Shade the signed area between the curve and the  │
+│  t-axis from 5 to x.", "notice": "At x = 5, the two vertical lines          │
+│  coincide, so the accumulated area is zero. For x less than 5, the          │
+│  integral's orientation makes the signed area negative."},                  │
+│  "primary_approach": "Apply the Fundamental Theorem of Calculus, then use   │
+│  the initial condition and positivity of the integrand.", "steps_outline":  │
+│  [{"step_id": 1, "step_title": "Put x in the variable endpoint",            │
+│  "markdown_cell": "For an integral to define a function of x, one endpoint  │
+│  must vary with x. Use the standard form F(x) = integral from a to x of     │
+│  f(t) dt, where a is fixed. By the Fundamental Theorem of Calculus,         │
+│  differentiating with respect to x gives F'(x) = f(x). Thus the upper       │
+│  bound is b = x.", "code_cell": "import sympy as sp\n\nt, x, a =            │
+│  sp.symbols('t x a', real=True)\nf = sp.sqrt(t**4 + 1)\nF = sp.Integral(f,  │
+│  (t, a, x))\nsp.diff(F, x)"}, {"step_id": 2, "step_title": "Use the         │
+│  initial condition to find the fixed endpoint", "markdown_cell": "Set x =   │
+│  5 in F(x) = integral from a to x of sqrt(t^4 + 1) dt. The condition F(5)   │
+│  = 0 says the integral from a to 5 is zero. Since t^4 + 1 is at least 1     │
+│  for every real t, the integrand is strictly positive everywhere. Its       │
+│  integral can be zero only if the endpoints match, so a = 5.",              │
+│  "code_cell": "# For every real t:\n# t**4 >= 0, so t**4 + 1 >= 1.\n#       │
+│  Therefore sqrt(t**4 + 1) >= 1 > 0.\n# A strictly positive integrand has    │
+│  zero integral only over an interval of length zero."}, {"step_id": 3,      │
+│  "step_title": "State both bounds and check the result", "markdown_cell":   │
+│  "The bounds are a = 5 and b = x, so F(x) = integral from 5 to x of         │
+│  sqrt(t^4 + 1) dt. Check: differentiating gives sqrt(x^4 + 1), and          │
+│  substituting x = 5 gives an integral with equal endpoints, hence F(5) =    │
+│  0.", "code_cell": "F = sp.Integral(sp.sqrt(t**4 + 1), (t, 5,               │
+│  x))\nprint('Derivative:', sp.diff(F, x))\nprint('At x = 5:', F.subs(x,     │
+│  5))"}], "summary_points": ["For an antiderivative represented by an        │
+│  integral, put x in the upper endpoint.", "The Fundamental Theorem of       │
+│  Calculus confirms that the derivative is the integrand.", "The initial     │
+│  condition F(5) = 0 makes the fixed lower endpoint equal to 5 because the   │
+│  integrand is strictly positive.", "The bounds are a = 5 and b = x."],      │
+│  "common_mistake": "Treating both integration bounds as fixed numbers:      │
+│  then the integral would be constant in x and could not represent an        │
+│  antiderivative."}                                                          │
 │  Mathematical specification: {"entities": {"x": "real variable", "t":       │
-│  "real integration variable", "f": "function defined by f(x) = sqrt(x^4 +   │
-│  1)", "F": "antiderivative of f satisfying F(5) = 0", "a": "unknown lower   │
-│  integration bound", "b": "unknown upper integration bound"},               │
+│  "real integration variable", "f(x)": "sqrt(x^4+1)", "F(x)":                │
+│  "antiderivative of f satisfying F(5)=0", "a": "lower integration bound to  │
+│  be determined", "b": "upper integration bound to be determined"},          │
 │  "formal_model": ["The antiderivative F(x) of f(x)=sqrt(x^4+1) satisfying   │
 │  the initial condition F(5)=0 is given by: F(x)=integral from a to b of     │
 │  sqrt(t^4+1) dt.", "Find a and b."], "implicit_question": "Determine the    │
-│  bounds a and b in the integral representation of F(x), using that F is an  │
-│  antiderivative of sqrt(x^4+1) and F(5)=0.", "approach_candidates": ["Use   │
-│  the fundamental theorem of calculus to identify the variable endpoint      │
-│  from F'(x)=sqrt(x^4+1); then substitute x=5 into the integral              │
-│  representation and use positivity of sqrt(t^4+1) to analyze the resulting  │
-│  zero integral.", "Differentiate the integral representation with respect   │
-│  to x, accounting for variable endpoints, and combine the resulting         │
-│  relation with the initial condition.", "Apply the initial condition first  │
-│  to obtain a definite integral equal to zero, then use the strict           │
-│  positivity of the integrand to constrain its endpoints."]}                 │
+│  lower and upper integration bounds a and b representing the                │
+│  antiderivative normalized by F(5)=0.", "approach_candidates": ["Apply the  │
+│  Fundamental Theorem of Calculus to relate the derivative of the integral   │
+│  representation to the integrand, then use the initial condition to         │
+│  constrain the bounds.", "Differentiate the integral representation with    │
+│  respect to x and compare with the defining derivative of F.", "Evaluate    │
+│  the integral representation at the initial-condition point and impose the  │
+│  required value."], "blank_schema": [{"type": "scalar", "quantity": "lower  │
+│  integration bound a"}, {"type": "expression", "quantity": "upper           │
+│  integration bound b"}]}                                                    │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'The antiderivative $F(x)$ of $f(x)=\sqrt{x^4+1}$ satisfying the  │
@@ -1094,7 +1119,10 @@ Technical Iteration 1/1
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -1123,18 +1151,18 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-┌────────────────────── 🔧 Tool Execution Started (#25) ──────────────────────┐
+┌────────────────────── 🔧 Tool Execution Started (#38) ──────────────────────┐
 │                                                                             │
 │  Tool: notebook_writer_tool                                                 │
-│  Args: {'cells_json_str': '[\n                                              │
-│  {"cell_type":"markdown","role":"purpose","source":"# Finding the bounds    │
-│  in an integral formula for an antiderivative\\n\\n## What you will         │
-│  learn\\n- Use the Fundamental Theore...                                    │
+│  Args: {'cells_json_str':                                                   │
+│  '[{"cell_type":"markdown","role":"purpose","source":"# Using the           │
+│  Fundamental Theorem of Calculus to find integral bounds\\n\\n## What you   │
+│  will learn\\n- You will be able to use the ...                             │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-┌───────────────────── ✅ Tool Execution Completed (#25) ─────────────────────┐
+┌───────────────────── ✅ Tool Execution Completed (#38) ─────────────────────┐
 │                                                                             │
 │  Tool Completed                                                             │
 │  Tool: notebook_writer_tool                                                 │
@@ -1152,85 +1180,231 @@ Technical Iteration 1/1
 │  Agent: Cell Writer and Assembler                                           │
 │                                                                             │
 │  Final Answer:                                                              │
-│  Notebook saved successfully.                                               │
+│  The notebook was saved successfully.                                       │
+│                                                                             │
+│  ## Notebook content                                                        │
+│                                                                             │
+│  ### Purpose                                                                │
+│                                                                             │
+│  # Using the Fundamental Theorem of Calculus to find integral bounds        │
+│                                                                             │
+│  ## What you will learn                                                     │
+│  - You will be able to use the Fundamental Theorem of Calculus to identify  │
+│  a variable upper bound.                                                    │
+│  - You will be able to use an initial condition and positivity of an        │
+│  integrand to find the lower bound.                                         │
+│  - You will be able to check an integral representation by differentiating  │
+│  it and applying the initial condition.                                     │
+│                                                                             │
+│  An integral with a variable endpoint builds an antiderivative that starts  │
+│  at a specified value. Here, we will determine the bounds that make the     │
+│  given integral satisfy both the derivative and the initial condition.      │
+│                                                                             │
+│  ### Intuition                                                              │
+│                                                                             │
+│  ## The big idea                                                            │
+│                                                                             │
+│  Maya walks along a park trail. A bench is at mile \(5\), while Maya is at  │
+│  mile \(2\). Maya starts counting from the bench, so her accumulated        │
+│  amount is zero there; walking back past the bench gives a negative signed  │
+│  change.                                                                    │
+│                                                                             │
+│  In the math, the trail coordinate is \(t\), the bench is the starting      │
+│  point \(a\), Maya's position is \(x\), and the accumulated signed amount   │
+│  is \(F(x)\). The rate being accumulated is \(f(t)=\sqrt{t^4+1}\). The      │
+│  analogy tracks signed accumulation of this rate, not ordinary walking      │
+│  distance: reversing the endpoints reverses the sign of the integral.       │
+│                                                                             │
+│  ### Approach                                                               │
+│                                                                             │
+│  ## Our plan                                                                │
+│                                                                             │
+│  The Fundamental Theorem of Calculus determines which endpoint must vary    │
+│  with \(x\). Then the initial condition and strict positivity determine     │
+│  the fixed endpoint, and we verify both conditions.                         │
+│                                                                             │
+│  | Step | What we do | In math |                                            │
+│  |---|---|---|                                                              │
+│  | 1 | Make the endpoint depend on \(x\) | \(F(x)=\int_a^x f(t)\,dt\), so   │
+│  \(F'(x)=f(x)\) |                                                           │
+│  | 2 | Apply the initial condition | \(\int_a^5 f(t)\,dt=0\) and            │
+│  \(f(t)>0\), hence \(a=5\) |                                                │
+│  | 3 | Check the representation | Differentiate and set \(x=5\) |           │
+│                                                                             │
+│  ### Step 1: Put \(x\) in the variable endpoint                             │
+│                                                                             │
+│  The standard integral form for an antiderivative is \(F(x)=\int_a^x        │
+│  f(t)\,dt\), with fixed \(a\). By the Fundamental Theorem of Calculus, its  │
+│  derivative is the integrand evaluated at \(x\).                            │
+│                                                                             │
+│  ```python                                                                  │
+│  var('t x a')                                                               │
+│  f = sqrt(t^4 + 1)                                                          │
+│  F = integral(f, t, a, x, hold=True)                                        │
+│  dF = diff(F, x)                                                            │
+│  show_step(r"Variable upper endpoint and its derivative", F, dF)            │
+│  ```                                                                        │
+│                                                                             │
+│  ### Step 2: Use the initial condition to find \(a\)                        │
+│                                                                             │
+│  Setting \(x=5\) makes the integral from \(a\) to \(5\) equal zero. Since   │
+│  \(t^4+1\geq 1\), the integrand is strictly positive, so an integral over   │
+│  an interval can be zero only when the endpoints coincide.                  │
+│                                                                             │
+│  ```python                                                                  │
+│  lower_integral = integral(sqrt(t^4 + 1), t, a, 5, hold=True)               │
+│  condition = lower_integral.subs(x=5) if x in lower_integral.variables()    │
+│  else lower_integral                                                        │
+│  positive_bound = sqrt(t^4 + 1) >= 1                                        │
+│  endpoint_conclusion = a == 5                                               │
+│  show_step(r"Apply $F(5)=0$ and strict positivity", condition,              │
+│  positive_bound, endpoint_conclusion)                                       │
+│  ```                                                                        │
+│                                                                             │
+│  ### Step 3: State the bounds and verify                                    │
+│                                                                             │
+│  Thus the fixed lower bound is \(5\), and the variable upper bound is       │
+│  \(x\). Differentiating recovers \(\sqrt{x^4+1}\), while substituting       │
+│  \(x=5\) gives an integral with equal endpoints and hence value zero.       │
+│                                                                             │
+│  ```python                                                                  │
+│  F_final = integral(sqrt(t^4 + 1), t, 5, x, hold=True)                      │
+│  derivative_check = diff(F_final, x)                                        │
+│  initial_check = F_final.subs(x=5)                                          │
+│  show_step(r"Verify the derivative and initial value", derivative_check,    │
+│  initial_check)                                                             │
+│  ```                                                                        │
+│                                                                             │
+│  ### Seeing the signed accumulation                                         │
+│                                                                             │
+│  The blue curve is \(y=\sqrt{t^4+1}\). The shaded region represents the     │
+│  oriented integral from \(t=5\) to \(t=x\); the vertical markers identify   │
+│  the fixed starting point and a sample position \(x=2\). Notice that the    │
+│  orientation is reversed when \(x<5\).                                      │
+│                                                                             │
+│  ```python                                                                  │
+│  var('u')                                                                   │
+│  curve = plot(sqrt(u^4 + 1), (u, 0, 6), color='blue',                       │
+│  legend_label=r'$y=\sqrt{t^4+1}$')                                          │
+│  markers = line([(5, 0), (5, sqrt(5^4 + 1))], color='black') + line([(2,    │
+│  0), (2, sqrt(2^4 + 1))], color='red')                                      │
+│  shade = plot(sqrt(u^4 + 1), (u, 2, 5), fill='axis', fillcolor='orange',    │
+│  alpha=0.35)                                                                │
+│  g = curve + markers + shade                                                │
+│  g.axes_labels([r'$t$', r'$y$'])                                            │
+│  g.show()                                                                   │
+│  ```                                                                        │
+│                                                                             │
+│  The blue curve stays above the horizontal axis because the integrand is    │
+│  positive. At \(x=5\), the endpoints coincide and the accumulated integral  │
+│  is zero; at the illustrated \(x=2\), integrating from \(5\) back to \(2\)  │
+│  gives a negative signed value, even though the geometric area is           │
+│  positive.                                                                  │
+│                                                                             │
+│  ```python                                                                  │
+│  lower_bound = endpoint_conclusion.rhs()                                    │
+│  upper_bound = x                                                            │
+│  FINAL_ANSWER = (lower_bound, upper_bound)                                  │
+│  ANSWERS = [lower_bound, upper_bound]                                       │
+│  show_step(r"Bounds $(a,b)$", FINAL_ANSWER)                                 │
+│  ```                                                                        │
+│                                                                             │
+│  ## Summary                                                                 │
+│                                                                             │
+│  The bounds are \(a=5\) and \(b=x\). Therefore,                             │
+│  \(F(x)=\int_5^x\sqrt{t^4+1}\,dt\).                                         │
+│                                                                             │
+│  ### What you learned                                                       │
+│  - A variable upper endpoint gives an antiderivative by the Fundamental     │
+│  Theorem of Calculus.                                                       │
+│  - Strict positivity of the integrand makes the zero initial value force    │
+│  the fixed endpoint to be \(5\).                                            │
+│  - Differentiation and substitution of \(x=5\) verify the integral          │
+│  representation.                                                            │
+│                                                                             │
+│  ### Watch out for                                                          │
+│  If both bounds are fixed numbers, the integral is constant in \(x\) and    │
+│  cannot represent this antiderivative. Also, reversing the endpoints        │
+│  reverses the sign of an integral.                                          │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
 ┌──────────────────────────── 📋 Task Completion ─────────────────────────────┐
 │                                                                             │
 │  Task Completed                                                             │
-│  Name: Lesson plan: {"lesson_title": "Finding the bounds in an integral     │
-│  formula for an antiderivative", "learning_objectives": ["You will be able  │
-│  to use the Fundamental Theorem of Calculus to recognize a variable         │
-│  endpoint.", "You will be able to use a zero definite integral and a        │
-│  positive integrand to identify matching endpoints."], "why_it_matters":    │
-│  "The bounds in an integral determine both where accumulation starts and    │
-│  where it ends. Connecting those bounds to an initial condition is a        │
-│  common way to find a particular antiderivative.", "intuition": {"scene":   │
-│  "Maya walks along a park path past a snack cart; the cart is at 5 meters,  │
-│  and she considers starting at 2 meters.", "analogy": "Imagine Maya         │
-│  collects a little token for every meter she walks. If she walks between    │
-│  two different points, she collects a nonzero amount; walking the other     │
-│  way makes the amount negative. She collects exactly zero only if her       │
-│  start and end are the same point.", "mapping": "Maya's signed token total  │
-│  = the definite integral; the cart's position at 5 meters = the input       │
-│  where the initial condition is given; her start and end points = the       │
-│  integral's bounds.", "limits": "The analogy illustrates why a zero         │
-│  integral of a strictly positive function requires equal endpoints. We use  │
-│  the usual intended notation with a fixed lower bound and upper bound x;    │
-│  if both bounds were fixed constants, the integral would be constant and    │
-│  could not be an antiderivative."}, "visualization": {"what": "A 2D graph   │
-│  of y = sqrt(x^4 + 1), with the curve above the x-axis and the interval     │
-│  from a to 5 marked on the horizontal axis.", "notice": "The function is    │
-│  strictly positive, so the area between distinct endpoints cannot be zero.  │
-│  The interval has zero area only when a = 5."}, "primary_approach": "Use    │
-│  the Fundamental Theorem of Calculus to identify the variable endpoint,     │
-│  then apply the initial condition and positivity.", "steps_outline":        │
-│  [{"step_id": 1, "step_title": "Identify the variable endpoint",            │
-│  "markdown_cell": "Read the intended representation as F(x) = integral      │
-│  from a to x of sqrt(t^4 + 1) dt, with a fixed. By the Fundamental Theorem  │
-│  of Calculus, differentiating with respect to x gives the integrand         │
-│  evaluated at x. This matches the required derivative, so the upper         │
-│  endpoint is x.", "code_cell": "F'(x) = sqrt(x^4 + 1)  =>  b = x"},         │
-│  {"step_id": 2, "step_title": "Use the initial condition",                  │
-│  "markdown_cell": "Substitute x = 5 into the integral representation.       │
-│  Since F(5) = 0, the integral from a to 5 must equal zero.", "code_cell":   │
-│  "0 = F(5) = integral from a to 5 of sqrt(t^4 + 1) dt"}, {"step_id": 3,     │
-│  "step_title": "Determine the fixed lower bound", "markdown_cell": "For     │
-│  every real t, sqrt(t^4 + 1) is strictly positive. Therefore, an integral   │
-│  between distinct endpoints cannot be zero (reversing the order makes it    │
-│  negative). The endpoints must be equal, so the lower bound is 5.",         │
-│  "code_cell": "integral from a to 5 of sqrt(t^4 + 1) dt = 0  =>  a = 5"},   │
-│  {"step_id": 4, "step_title": "State and check both answers",               │
-│  "markdown_cell": "The fixed lower endpoint is 5, and the variable upper    │
-│  endpoint is x. Check: differentiating the resulting integral gives         │
-│  sqrt(x^4 + 1), and setting x = 5 gives an integral with identical          │
-│  endpoints, hence F(5) = 0.", "code_cell": "a = 5;  b = x;  F'(x) =         │
-│  sqrt(x^4 + 1);  F(5) = integral from 5 to 5 = 0"}], "summary_points":      │
-│  ["The upper endpoint x produces the integrand when the integral is         │
-│  differentiated.", "The initial condition F(5) = 0 makes the integral from  │
-│  a to 5 equal zero.", "Because sqrt(t^4 + 1) is strictly positive, that     │
-│  integral is zero only when a = 5.", "The bounds are a = 5 and b = x."],    │
-│  "common_mistake": "Treating both bounds as fixed constants. The intended   │
-│  formula needs a variable endpoint; otherwise its integral would be         │
-│  constant and could not have derivative sqrt(x^4 + 1)."}                    │
+│  Name: Lesson plan: {"lesson_title": "Using the Fundamental Theorem of      │
+│  Calculus to find integral bounds", "learning_objectives": ["You will be    │
+│  able to use the Fundamental Theorem of Calculus to identify a variable     │
+│  upper bound.", "You will be able to use an initial condition and           │
+│  positivity of an integrand to find the lower bound.", "You will be able    │
+│  to check an integral representation by differentiating it and applying     │
+│  the initial condition."], "why_it_matters": "An integral with a variable   │
+│  endpoint gives a direct way to build an antiderivative that starts at a    │
+│  specified value.", "intuition": {"scene": "Maya walks along a park trail   │
+│  past a bench; the bench is at mile 5, and Maya is at mile 2.", "analogy":  │
+│  "Maya starts counting from the bench at mile 5. At the bench, the amount   │
+│  she has counted is zero. As she moves to another position, the amount      │
+│  changes; if she walks back past the bench, the signed change is            │
+│  negative.", "mapping": "The trail coordinate is t; the bench at mile 5 is  │
+│  the starting point a; Maya's position is x; the accumulated signed amount  │
+│  is F(x), with rate f(t) = sqrt(t^4 + 1).", "limits": "The trail picture    │
+│  helps explain the starting and ending points, but the integral             │
+│  accumulates the rate f(t), not ordinary walking distance. Reversing the    │
+│  endpoints reverses the sign of the integral."}, "visualization": {"what":  │
+│  "Draw the curve y = sqrt(t^4 + 1) in the (t, y) plane, with vertical       │
+│  lines at t = 5 and t = x. Shade the signed area between the curve and the  │
+│  t-axis from 5 to x.", "notice": "At x = 5, the two vertical lines          │
+│  coincide, so the accumulated area is zero. For x less than 5, the          │
+│  integral's orientation makes the signed area negative."},                  │
+│  "primary_approach": "Apply the Fundamental Theorem of Calculus, then use   │
+│  the initial condition and positivity of the integrand.", "steps_outline":  │
+│  [{"step_id": 1, "step_title": "Put x in the variable endpoint",            │
+│  "markdown_cell": "For an integral to define a function of x, one endpoint  │
+│  must vary with x. Use the standard form F(x) = integral from a to x of     │
+│  f(t) dt, where a is fixed. By the Fundamental Theorem of Calculus,         │
+│  differentiating with respect to x gives F'(x) = f(x). Thus the upper       │
+│  bound is b = x.", "code_cell": "import sympy as sp\n\nt, x, a =            │
+│  sp.symbols('t x a', real=True)\nf = sp.sqrt(t**4 + 1)\nF = sp.Integral(f,  │
+│  (t, a, x))\nsp.diff(F, x)"}, {"step_id": 2, "step_title": "Use the         │
+│  initial condition to find the fixed endpoint", "markdown_cell": "Set x =   │
+│  5 in F(x) = integral from a to x of sqrt(t^4 + 1) dt. The condition F(5)   │
+│  = 0 says the integral from a to 5 is zero. Since t^4 + 1 is at least 1     │
+│  for every real t, the integrand is strictly positive everywhere. Its       │
+│  integral can be zero only if the endpoints match, so a = 5.",              │
+│  "code_cell": "# For every real t:\n# t**4 >= 0, so t**4 + 1 >= 1.\n#       │
+│  Therefore sqrt(t**4 + 1) >= 1 > 0.\n# A strictly positive integrand has    │
+│  zero integral only over an interval of length zero."}, {"step_id": 3,      │
+│  "step_title": "State both bounds and check the result", "markdown_cell":   │
+│  "The bounds are a = 5 and b = x, so F(x) = integral from 5 to x of         │
+│  sqrt(t^4 + 1) dt. Check: differentiating gives sqrt(x^4 + 1), and          │
+│  substituting x = 5 gives an integral with equal endpoints, hence F(5) =    │
+│  0.", "code_cell": "F = sp.Integral(sp.sqrt(t**4 + 1), (t, 5,               │
+│  x))\nprint('Derivative:', sp.diff(F, x))\nprint('At x = 5:', F.subs(x,     │
+│  5))"}], "summary_points": ["For an antiderivative represented by an        │
+│  integral, put x in the upper endpoint.", "The Fundamental Theorem of       │
+│  Calculus confirms that the derivative is the integrand.", "The initial     │
+│  condition F(5) = 0 makes the fixed lower endpoint equal to 5 because the   │
+│  integrand is strictly positive.", "The bounds are a = 5 and b = x."],      │
+│  "common_mistake": "Treating both integration bounds as fixed numbers:      │
+│  then the integral would be constant in x and could not represent an        │
+│  antiderivative."}                                                          │
 │  Mathematical specification: {"entities": {"x": "real variable", "t":       │
-│  "real integration variable", "f": "function defined by f(x) = sqrt(x^4 +   │
-│  1)", "F": "antiderivative of f satisfying F(5) = 0", "a": "unknown lower   │
-│  integration bound", "b": "unknown upper integration bound"},               │
+│  "real integration variable", "f(x)": "sqrt(x^4+1)", "F(x)":                │
+│  "antiderivative of f satisfying F(5)=0", "a": "lower integration bound to  │
+│  be determined", "b": "upper integration bound to be determined"},          │
 │  "formal_model": ["The antiderivative F(x) of f(x)=sqrt(x^4+1) satisfying   │
 │  the initial condition F(5)=0 is given by: F(x)=integral from a to b of     │
 │  sqrt(t^4+1) dt.", "Find a and b."], "implicit_question": "Determine the    │
-│  bounds a and b in the integral representation of F(x), using that F is an  │
-│  antiderivative of sqrt(x^4+1) and F(5)=0.", "approach_candidates": ["Use   │
-│  the fundamental theorem of calculus to identify the variable endpoint      │
-│  from F'(x)=sqrt(x^4+1); then substitute x=5 into the integral              │
-│  representation and use positivity of sqrt(t^4+1) to analyze the resulting  │
-│  zero integral.", "Differentiate the integral representation with respect   │
-│  to x, accounting for variable endpoints, and combine the resulting         │
-│  relation with the initial condition.", "Apply the initial condition first  │
-│  to obtain a definite integral equal to zero, then use the strict           │
-│  positivity of the integrand to constrain its endpoints."]}                 │
+│  lower and upper integration bounds a and b representing the                │
+│  antiderivative normalized by F(5)=0.", "approach_candidates": ["Apply the  │
+│  Fundamental Theorem of Calculus to relate the derivative of the integral   │
+│  representation to the integrand, then use the initial condition to         │
+│  constrain the bounds.", "Differentiate the integral representation with    │
+│  respect to x and compare with the defining derivative of F.", "Evaluate    │
+│  the integral representation at the initial-condition point and impose the  │
+│  required value."], "blank_schema": [{"type": "scalar", "quantity": "lower  │
+│  integration bound a"}, {"type": "expression", "quantity": "upper           │
+│  integration bound b"}]}                                                    │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'The antiderivative $F(x)$ of $f(x)=\sqrt{x^4+1}$ satisfying the  │
@@ -1352,7 +1526,10 @@ Technical Iteration 1/1
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -1387,8 +1564,153 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Completed                                                   │
 │  Name: crew                                                                 │
-│  ID: 0c911d53-b984-4d7c-af2b-1954a01b3a67                                   │
-│  Final Output: Notebook saved successfully.                                 │
+│  ID: f710ba59-b1c9-42b7-ac36-22d511cd52c8                                   │
+│  Final Output: The notebook was saved successfully.                         │
+│                                                                             │
+│  ## Notebook content                                                        │
+│                                                                             │
+│  ### Purpose                                                                │
+│                                                                             │
+│  # Using the Fundamental Theorem of Calculus to find integral bounds        │
+│                                                                             │
+│  ## What you will learn                                                     │
+│  - You will be able to use the Fundamental Theorem of Calculus to identify  │
+│  a variable upper bound.                                                    │
+│  - You will be able to use an initial condition and positivity of an        │
+│  integrand to find the lower bound.                                         │
+│  - You will be able to check an integral representation by differentiating  │
+│  it and applying the initial condition.                                     │
+│                                                                             │
+│  An integral with a variable endpoint builds an antiderivative that starts  │
+│  at a specified value. Here, we will determine the bounds that make the     │
+│  given integral satisfy both the derivative and the initial condition.      │
+│                                                                             │
+│  ### Intuition                                                              │
+│                                                                             │
+│  ## The big idea                                                            │
+│                                                                             │
+│  Maya walks along a park trail. A bench is at mile \(5\), while Maya is at  │
+│  mile \(2\). Maya starts counting from the bench, so her accumulated        │
+│  amount is zero there; walking back past the bench gives a negative signed  │
+│  change.                                                                    │
+│                                                                             │
+│  In the math, the trail coordinate is \(t\), the bench is the starting      │
+│  point \(a\), Maya's position is \(x\), and the accumulated signed amount   │
+│  is \(F(x)\). The rate being accumulated is \(f(t)=\sqrt{t^4+1}\). The      │
+│  analogy tracks signed accumulation of this rate, not ordinary walking      │
+│  distance: reversing the endpoints reverses the sign of the integral.       │
+│                                                                             │
+│  ### Approach                                                               │
+│                                                                             │
+│  ## Our plan                                                                │
+│                                                                             │
+│  The Fundamental Theorem of Calculus determines which endpoint must vary    │
+│  with \(x\). Then the initial condition and strict positivity determine     │
+│  the fixed endpoint, and we verify both conditions.                         │
+│                                                                             │
+│  | Step | What we do | In math |                                            │
+│  |---|---|---|                                                              │
+│  | 1 | Make the endpoint depend on \(x\) | \(F(x)=\int_a^x f(t)\,dt\), so   │
+│  \(F'(x)=f(x)\) |                                                           │
+│  | 2 | Apply the initial condition | \(\int_a^5 f(t)\,dt=0\) and            │
+│  \(f(t)>0\), hence \(a=5\) |                                                │
+│  | 3 | Check the representation | Differentiate and set \(x=5\) |           │
+│                                                                             │
+│  ### Step 1: Put \(x\) in the variable endpoint                             │
+│                                                                             │
+│  The standard integral form for an antiderivative is \(F(x)=\int_a^x        │
+│  f(t)\,dt\), with fixed \(a\). By the Fundamental Theorem of Calculus, its  │
+│  derivative is the integrand evaluated at \(x\).                            │
+│                                                                             │
+│  ```python                                                                  │
+│  var('t x a')                                                               │
+│  f = sqrt(t^4 + 1)                                                          │
+│  F = integral(f, t, a, x, hold=True)                                        │
+│  dF = diff(F, x)                                                            │
+│  show_step(r"Variable upper endpoint and its derivative", F, dF)            │
+│  ```                                                                        │
+│                                                                             │
+│  ### Step 2: Use the initial condition to find \(a\)                        │
+│                                                                             │
+│  Setting \(x=5\) makes the integral from \(a\) to \(5\) equal zero. Since   │
+│  \(t^4+1\geq 1\), the integrand is strictly positive, so an integral over   │
+│  an interval can be zero only when the endpoints coincide.                  │
+│                                                                             │
+│  ```python                                                                  │
+│  lower_integral = integral(sqrt(t^4 + 1), t, a, 5, hold=True)               │
+│  condition = lower_integral.subs(x=5) if x in lower_integral.variables()    │
+│  else lower_integral                                                        │
+│  positive_bound = sqrt(t^4 + 1) >= 1                                        │
+│  endpoint_conclusion = a == 5                                               │
+│  show_step(r"Apply $F(5)=0$ and strict positivity", condition,              │
+│  positive_bound, endpoint_conclusion)                                       │
+│  ```                                                                        │
+│                                                                             │
+│  ### Step 3: State the bounds and verify                                    │
+│                                                                             │
+│  Thus the fixed lower bound is \(5\), and the variable upper bound is       │
+│  \(x\). Differentiating recovers \(\sqrt{x^4+1}\), while substituting       │
+│  \(x=5\) gives an integral with equal endpoints and hence value zero.       │
+│                                                                             │
+│  ```python                                                                  │
+│  F_final = integral(sqrt(t^4 + 1), t, 5, x, hold=True)                      │
+│  derivative_check = diff(F_final, x)                                        │
+│  initial_check = F_final.subs(x=5)                                          │
+│  show_step(r"Verify the derivative and initial value", derivative_check,    │
+│  initial_check)                                                             │
+│  ```                                                                        │
+│                                                                             │
+│  ### Seeing the signed accumulation                                         │
+│                                                                             │
+│  The blue curve is \(y=\sqrt{t^4+1}\). The shaded region represents the     │
+│  oriented integral from \(t=5\) to \(t=x\); the vertical markers identify   │
+│  the fixed starting point and a sample position \(x=2\). Notice that the    │
+│  orientation is reversed when \(x<5\).                                      │
+│                                                                             │
+│  ```python                                                                  │
+│  var('u')                                                                   │
+│  curve = plot(sqrt(u^4 + 1), (u, 0, 6), color='blue',                       │
+│  legend_label=r'$y=\sqrt{t^4+1}$')                                          │
+│  markers = line([(5, 0), (5, sqrt(5^4 + 1))], color='black') + line([(2,    │
+│  0), (2, sqrt(2^4 + 1))], color='red')                                      │
+│  shade = plot(sqrt(u^4 + 1), (u, 2, 5), fill='axis', fillcolor='orange',    │
+│  alpha=0.35)                                                                │
+│  g = curve + markers + shade                                                │
+│  g.axes_labels([r'$t$', r'$y$'])                                            │
+│  g.show()                                                                   │
+│  ```                                                                        │
+│                                                                             │
+│  The blue curve stays above the horizontal axis because the integrand is    │
+│  positive. At \(x=5\), the endpoints coincide and the accumulated integral  │
+│  is zero; at the illustrated \(x=2\), integrating from \(5\) back to \(2\)  │
+│  gives a negative signed value, even though the geometric area is           │
+│  positive.                                                                  │
+│                                                                             │
+│  ```python                                                                  │
+│  lower_bound = endpoint_conclusion.rhs()                                    │
+│  upper_bound = x                                                            │
+│  FINAL_ANSWER = (lower_bound, upper_bound)                                  │
+│  ANSWERS = [lower_bound, upper_bound]                                       │
+│  show_step(r"Bounds $(a,b)$", FINAL_ANSWER)                                 │
+│  ```                                                                        │
+│                                                                             │
+│  ## Summary                                                                 │
+│                                                                             │
+│  The bounds are \(a=5\) and \(b=x\). Therefore,                             │
+│  \(F(x)=\int_5^x\sqrt{t^4+1}\,dt\).                                         │
+│                                                                             │
+│  ### What you learned                                                       │
+│  - A variable upper endpoint gives an antiderivative by the Fundamental     │
+│  Theorem of Calculus.                                                       │
+│  - Strict positivity of the integrand makes the zero initial value force    │
+│  the fixed endpoint to be \(5\).                                            │
+│  - Differentiation and substitution of \(x=5\) verify the integral          │
+│  representation.                                                            │
+│                                                                             │
+│  ### Watch out for                                                          │
+│  If both bounds are fixed numbers, the integral is constant in \(x\) and    │
+│  cannot represent this antiderivative. Also, reversing the endpoints        │
+│  reverses the sign of an integral.                                          │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1404,9 +1726,9 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
   MIDDLEWARE: Notebook clean.
-  FAILED: Embedded outputs in 5/7 code cells (0 figure(s)); the notebook raised an error:
-  Lesson structure: notebook_did_not_run
-  ANSWERS: None — the notebook did not run to the end: ValueError: plot start point and end point must be different
+  SUCCESS: Embedded outputs in 5/6 code cells (1 figure(s)).
+  Lesson structure: complete
+  ANSWERS: ['5', 'x']
 ┌────────────────────────── ✨ Update Available ✨ ───────────────────────────┐
 │                                                                             │
 │  A new version of CrewAI is available!                                      │
@@ -1422,7 +1744,7 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: 8f6adae9-0573-44fc-8689-93abf3bc8894                                   │
+│  ID: 45382b9b-783e-4bc3-8733-9243a20fc013                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1432,8 +1754,7 @@ Technical Iteration 1/1
 │  Task Started                                                               │
 │  Name: Technical review of the SageMath notebook: its code and displayed    │
 │  outputs.                                                                   │
-│  The pipeline already ran it: the notebook did not run to the end:          │
-│  ValueError: plot start point and end point must be different.              │
+│  The pipeline already ran it: the notebook ran to the end.                  │
 │  Banned calls found by the pipeline: none.                                  │
 │                                                                             │
 │  The notebook as JSON cells (code cells carry their displayed outputs,      │
@@ -1444,13 +1765,16 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
-│      "source": "# Finding the bounds in an integral formula for an          │
-│  antiderivative\n\n## What you will learn\n- Use the Fundamental Theorem    │
-│  of Calculus to recognize a variable endpoint.\n- Use a zero definite       │
-│  integral and a positive integrand to identify matching endpoints.\n\nThe   │
-│  bounds determine where accumulation starts and ends. Using an initial      │
-│  condition to set the starting point is a common way to specify a           │
-│  particular antiderivative."                                                │
+│      "source": "# Using the Fundamental Theorem of Calculus to find         │
+│  integral bounds\n\n## What you will learn\n- You will be able to use the   │
+│  Fundamental Theorem of Calculus to identify a variable upper bound.\n-     │
+│  You will be able to use an initial condition and positivity of an          │
+│  integrand to find the lower bound.\n- You will be able to check an         │
+│  integral representation by differentiating it and applying the initial     │
+│  condition.\n\nAn integral with a variable endpoint builds an               │
+│  antiderivative that starts at a specified value. Here, we will determine   │
+│  the bounds that make the given integral satisfy both the derivative and    │
+│  the initial condition."                                                    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -1495,174 +1819,157 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nMaya walks along a park path past a      │
-│  snack cart at $5$ meters and considers starting at $2$ meters. Imagine     │
-│  she collects a little token for each meter: walking between distinct       │
-│  points gives a nonzero signed total, while walking in reverse makes it     │
-│  negative. She collects exactly zero only when her start and end points     │
-│  match.\n\nHere Maya's signed token total is the definite integral, the     │
-│  cart at $5$ meters is the input where the initial condition is given, and  │
-│  the two endpoints are the integral's bounds. Since $\\sqrt{t^4+1}$ is      │
-│  positive, distinct bounds cannot give zero. We use the intended notation   │
-│  with a fixed lower bound and upper bound $x$; if both bounds were          │
-│  constants, the integral would be constant rather than an antiderivative."  │
+│      "source": "## The big idea\n\nMaya walks along a park trail. A bench   │
+│  is at mile $5$, while Maya is at mile $2$. Maya starts counting from the   │
+│  bench, so her accumulated amount is zero there; walking back past the      │
+│  bench gives a negative signed change.\n\nIn the math, the trail            │
+│  coordinate is $t$, the bench is the starting point $a$, Maya's position    │
+│  is $x$, and the accumulated signed amount is $F(x)$. The rate being        │
+│  accumulated is $f(t)=\\sqrt{t^4+1}$. The analogy tracks signed             │
+│  accumulation of this rate, not ordinary walking distance: reversing the    │
+│  endpoints reverses the sign of the integral."                              │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nThe Fundamental Theorem identifies the       │
-│  endpoint that must vary with $x$. Then the initial condition turns the     │
-│  integral into zero, and positivity determines its remaining                │
-│  endpoint.\n\n| Step | What we do | In math |\n|---|---|---|\n| 1 |         │
-│  Identify the variable endpoint | $\\frac{d}{dx}\\int_a^x                   │
-│  \\sqrt{t^4+1}\\,dt=\\sqrt{x^4+1}$ |\n| 2 | Apply the initial condition |   │
-│  $F(5)=0=\\int_a^5\\sqrt{t^4+1}\\,dt$ |\n| 3 | Use positivity to find the   │
-│  lower endpoint | $\\sqrt{t^4+1}>0$, so the zero integral requires $a=5$    │
-│  |\n| 4 | Check the bounds | $a=5,\\ b=x$ |"                                │
+│      "source": "## Our plan\n\nThe Fundamental Theorem of Calculus          │
+│  determines which endpoint must vary with $x$. Then the initial condition   │
+│  and strict positivity determine the fixed endpoint, and we verify both     │
+│  conditions.\n\n| Step | What we do | In math |\n|---|---|---|\n| 1 | Make  │
+│  the endpoint depend on $x$ | $F(x)=\\int_a^x f(t)\\,dt$, so $F'(x)=f(x)$   │
+│  |\n| 2 | Apply the initial condition | $\\int_a^5 f(t)\\,dt=0$ and         │
+│  $f(t)>0$, hence $a=5$ |\n| 3 | Check the representation | Differentiate    │
+│  and set $x=5$ |"                                                           │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Identify the variable endpoint\n\nRead the      │
-│  intended representation as $F(x)=\\int_a^x\\sqrt{t^4+1}\\,dt$ with fixed   │
-│  $a$. By the Fundamental Theorem of Calculus, differentiating gives the     │
-│  integrand at $x$, so the upper endpoint is $b=x$."                         │
+│      "source": "### Step 1: Put $x$ in the variable endpoint\n\nThe         │
+│  standard integral form for an antiderivative is $F(x)=\\int_a^x            │
+│  f(t)\\,dt$, with fixed $a$. By the Fundamental Theorem of Calculus, its    │
+│  derivative is the integrand evaluated at $x$."                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('x t a')\nf = sqrt(t^4 + 1)\nFprime =                   │
-│  f.subs(t=x)\nshow_step(r\"Differentiate with respect to $x$\",             │
-│  diff(integral(f, t, a, x, hold=True), x), Fprime)",                        │
-│      "outputs": "**Differentiate with respect to $x$**\n$\\displaystyle     │
-│  \\sqrt{x^{4} + 1}$\n$\\displaystyle \\sqrt{x^{4} + 1}$"                    │
+│      "source": "var('t x a')\nf = sqrt(t^4 + 1)\nF = integral(f, t, a, x,   │
+│  hold=True)\ndF = diff(F, x)\nshow_step(r\"Variable upper endpoint and its  │
+│  derivative\", F, dF)",                                                     │
+│      "outputs": "**Variable upper endpoint and its                          │
+│  derivative**\n$\\displaystyle \\int_{a}^{x} \\sqrt{t^{4} + 1}\\,{d         │
+│  t}$\n$\\displaystyle \\sqrt{x^{4} + 1}$"                                   │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 7,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Use the initial condition\n\nSubstitute $x=5$   │
-│  into the integral representation. The condition $F(5)=0$ says that the     │
-│  integral from $a$ to $5$ equals zero."                                     │
+│      "source": "### Step 2: Use the initial condition to find               │
+│  $a$\n\nSetting $x=5$ makes the integral from $a$ to $5$ equal zero. Since  │
+│  $t^4+1\\geq 1$, the integrand is strictly positive, so an integral over    │
+│  an interval can be zero only when the endpoints coincide."                 │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "integrand = sqrt(t^4 + 1)\nvalue_at_five =                  │
-│  integral(integrand, t, a, 5, hold=True)\nzero_condition = value_at_five    │
-│  == 0\nshow_step(r\"Apply $F(5)=0$\", value_at_five, zero_condition)",      │
-│      "outputs": "**Apply $F(5)=0$**\n$\\displaystyle \\int_{a}^{5}          │
-│  \\sqrt{t^{4} + 1}\\,{d t}$\n$\\displaystyle \\int_{a}^{5} \\sqrt{t^{4} +   │
-│  1}\\,{d t} = 0$"                                                           │
+│      "source": "lower_integral = integral(sqrt(t^4 + 1), t, a, 5,           │
+│  hold=True)\ncondition = lower_integral.subs(x=5) if x in                   │
+│  lower_integral.variables() else lower_integral\npositive_bound = sqrt(t^4  │
+│  + 1) >= 1\nendpoint_conclusion = a == 5\nshow_step(r\"Apply $F(5)=0$ and   │
+│  strict positivity\", condition, positive_bound, endpoint_conclusion)",     │
+│      "outputs": "**Apply $F(5)=0$ and strict positivity**\n$\\displaystyle  │
+│  \\int_{a}^{5} \\sqrt{t^{4} + 1}\\,{d t}$\n$\\displaystyle \\sqrt{t^{4} +   │
+│  1} \\geq 1$\n$\\displaystyle a = 5$"                                       │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 9,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Determine the fixed lower bound\n\nFor every    │
-│  real $t$, $\\sqrt{t^4+1}>0$. Thus an integral between distinct endpoints   │
-│  is nonzero (and reversing the endpoints changes its sign), so the zero     │
-│  integral forces $a=5$."                                                    │
+│      "source": "### Step 3: State the bounds and verify\n\nThus the fixed   │
+│  lower bound is $5$, and the variable upper bound is $x$. Differentiating   │
+│  recovers $\\sqrt{x^4+1}$, while substituting $x=5$ gives an integral with  │
+│  equal endpoints and hence value zero."                                     │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "positive_integrand = sqrt(t^4 + 1) > 0\nmatching_endpoints  │
-│  = (a == 5)\nshow_step(r\"Use strict positivity on the real line\",         │
-│  positive_integrand, value_at_five == 0, matching_endpoints)",              │
-│      "outputs": "**Use strict positivity on the real                        │
-│  line**\n$\\displaystyle \\sqrt{t^{4} + 1} > 0$\n$\\displaystyle            │
-│  \\int_{a}^{5} \\sqrt{t^{4} + 1}\\,{d t} = 0$\n$\\displaystyle a = 5$"      │
+│      "source": "F_final = integral(sqrt(t^4 + 1), t, 5, x,                  │
+│  hold=True)\nderivative_check = diff(F_final, x)\ninitial_check =           │
+│  F_final.subs(x=5)\nshow_step(r\"Verify the derivative and initial          │
+│  value\", derivative_check, initial_check)",                                │
+│      "outputs": "**Verify the derivative and initial                        │
+│  value**\n$\\displaystyle \\sqrt{x^{4} + 1}$\n$\\displaystyle 0$"           │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
-│      "role": "step",                                                        │
+│      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: State and check both bounds\n\nThe fixed lower  │
-│  endpoint is $5$, and the variable upper endpoint is $x$. Differentiating   │
-│  the resulting integral recovers the required function, and at $x=5$ its    │
-│  endpoints match."                                                          │
+│      "source": "### Seeing the signed accumulation\n\nThe blue curve is     │
+│  $y=\\sqrt{t^4+1}$. The shaded region represents the oriented integral      │
+│  from $t=5$ to $t=x$; the vertical markers identify the fixed starting      │
+│  point and a sample position $x=2$. Notice that the orientation is          │
+│  reversed when $x<5$."                                                      │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
-│      "role": "step",                                                        │
+│      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "lower_bound = 5\nupper_bound = x\ncheck_derivative =        │
-│  diff(integral(sqrt(t^4 + 1), t, lower_bound, upper_bound, hold=True),      │
-│  x)\ncheck_initial_value = integral(sqrt(t^4 + 1), t, lower_bound, 5,       │
-│  hold=True)\nshow_step(r\"Check the derivative and initial condition\",     │
-│  check_derivative, check_initial_value)",                                   │
-│      "outputs": "**Check the derivative and initial                         │
-│  condition**\n$\\displaystyle \\sqrt{x^{4} + 1}$\n$\\displaystyle           │
-│  \\int_{5}^{5} \\sqrt{t^{4} + 1}\\,{d t}$"                                  │
+│      "source": "var('u')\ncurve = plot(sqrt(u^4 + 1), (u, 0, 6),            │
+│  color='blue', legend_label=r'$y=\\sqrt{t^4+1}$')\nmarkers = line([(5, 0),  │
+│  (5, sqrt(5^4 + 1))], color='black') + line([(2, 0), (2, sqrt(2^4 + 1))],   │
+│  color='red')\nshade = plot(sqrt(u^4 + 1), (u, 2, 5), fill='axis',          │
+│  fillcolor='orange', alpha=0.35)\ng = curve + markers +                     │
+│  shade\ng.axes_labels([r'$t$', r'$y$'])\ng.show()",                         │
+│      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing why the endpoints must match\n\nThe blue curve   │
-│  is $y=\\sqrt{x^4+1}$ and stays above the horizontal axis. The shaded       │
-│  region between $a$ and $5$ is the accumulated area; it can vanish only     │
-│  when the interval collapses at $a=5$."                                     │
+│      "source": "The blue curve stays above the horizontal axis because the  │
+│  integrand is positive. At $x=5$, the endpoints coincide and the            │
+│  accumulated integral is zero; at the illustrated $x=2$, integrating from   │
+│  $5$ back to $2$ gives a negative signed value, even though the geometric   │
+│  area is positive."                                                         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
-│      "role": "visualization",                                               │
+│      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('u')\ng = plot(sqrt(u^4 + 1), (u, 0, 7), color='blue',  │
-│  legend_label=r'$y=\\sqrt{x^4+1}$', axes_labels=['$x$', '$y$'])\ng +=       │
-│  plot(sqrt(u^4 + 1), (u, 5, 5), color='orange', thickness=4)\ng +=          │
-│  point((5, 0), color='red', size=40, legend_label=r'$a=5$')\ng.show()",     │
-│      "outputs": "ValueError: plot start point and end point must be         │
-│  different"                                                                 │
+│      "source": "lower_bound = endpoint_conclusion.rhs()\nupper_bound =      │
+│  x\nFINAL_ANSWER = (lower_bound, upper_bound)\nANSWERS = [lower_bound,      │
+│  upper_bound]\nshow_step(r\"Bounds $(a,b)$\", FINAL_ANSWER)",               │
+│      "outputs": "**Bounds $(a,b)$**\n$\\displaystyle \\left(5, x\\right)$"  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 15,                                                           │
 │      "type": "markdown",                                                    │
-│      "role": "visualization",                                               │
-│      "locked": false,                                                       │
-│      "source": "The blue curve lies strictly above the axis, so every       │
-│  nonzero-width interval under it has nonzero signed accumulation. The       │
-│  marked endpoint at $5$ is where the interval from $a$ to $5$ collapses to  │
-│  zero width."                                                               │
-│    },                                                                       │
-│    {                                                                        │
-│      "index": 16,                                                           │
-│      "type": "code",                                                        │
-│      "role": "step",                                                        │
-│      "locked": false,                                                       │
-│      "source": "FINAL_ANSWER = (lower_bound, upper_bound)\nANSWERS =        │
-│  [lower_bound, upper_bound]\nshow_step(r\"Final answers $(a,b)$\",          │
-│  FINAL_ANSWER)",                                                            │
-│      "outputs": ""                                                          │
-│    },                                                                       │
-│    {                                                                        │
-│      "index": 17,                                                           │
-│      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\nThe answers are $a=5$ and $b=x$.\n\n### What  │
-│  you learned\n- An upper endpoint of $x$ makes the integral's derivative    │
-│  equal its integrand.\n- A zero integral of a strictly positive function    │
-│  requires matching endpoints.\n\n### Watch out for\nIf both bounds were     │
-│  fixed constants, the integral would be constant and could not be an        │
-│  antiderivative with derivative $\\sqrt{x^4+1}$."                           │
+│      "source": "## Summary\n\nThe bounds are $a=5$ and $b=x$. Therefore,    │
+│  $F(x)=\\int_5^x\\sqrt{t^4+1}\\,dt$.\n\n### What you learned\n- A variable  │
+│  upper endpoint gives an antiderivative by the Fundamental Theorem of       │
+│  Calculus.\n- Strict positivity of the integrand makes the zero initial     │
+│  value force the fixed endpoint to be $5$.\n- Differentiation and           │
+│  substitution of $x=5$ verify the integral representation.\n\n### Watch     │
+│  out for\nIf both bounds are fixed numbers, the integral is constant in     │
+│  $x$ and cannot represent this antiderivative. Also, reversing the          │
+│  endpoints reverses the sign of an integral."                               │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -1691,7 +1998,7 @@ Technical Iteration 1/1
 │  {"status": "technical_approved | needs_technical_revision",                │
 │  "execution_output": "...", "revision_instructions": "... or null",         │
 │  "prose_fixes": "... or null"}                                              │
-│  ID: c17f520a-b1f5-42aa-bfe3-9c35a9291677                                   │
+│  ID: 9f66fab3-a7be-4d7e-bfab-6f28e24ee434                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1702,8 +2009,7 @@ Technical Iteration 1/1
 │                                                                             │
 │  Task: Technical review of the SageMath notebook: its code and displayed    │
 │  outputs.                                                                   │
-│  The pipeline already ran it: the notebook did not run to the end:          │
-│  ValueError: plot start point and end point must be different.              │
+│  The pipeline already ran it: the notebook ran to the end.                  │
 │  Banned calls found by the pipeline: none.                                  │
 │                                                                             │
 │  The notebook as JSON cells (code cells carry their displayed outputs,      │
@@ -1714,13 +2020,16 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
-│      "source": "# Finding the bounds in an integral formula for an          │
-│  antiderivative\n\n## What you will learn\n- Use the Fundamental Theorem    │
-│  of Calculus to recognize a variable endpoint.\n- Use a zero definite       │
-│  integral and a positive integrand to identify matching endpoints.\n\nThe   │
-│  bounds determine where accumulation starts and ends. Using an initial      │
-│  condition to set the starting point is a common way to specify a           │
-│  particular antiderivative."                                                │
+│      "source": "# Using the Fundamental Theorem of Calculus to find         │
+│  integral bounds\n\n## What you will learn\n- You will be able to use the   │
+│  Fundamental Theorem of Calculus to identify a variable upper bound.\n-     │
+│  You will be able to use an initial condition and positivity of an          │
+│  integrand to find the lower bound.\n- You will be able to check an         │
+│  integral representation by differentiating it and applying the initial     │
+│  condition.\n\nAn integral with a variable endpoint builds an               │
+│  antiderivative that starts at a specified value. Here, we will determine   │
+│  the bounds that make the given integral satisfy both the derivative and    │
+│  the initial condition."                                                    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -1765,174 +2074,157 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nMaya walks along a park path past a      │
-│  snack cart at $5$ meters and considers starting at $2$ meters. Imagine     │
-│  she collects a little token for each meter: walking between distinct       │
-│  points gives a nonzero signed total, while walking in reverse makes it     │
-│  negative. She collects exactly zero only when her start and end points     │
-│  match.\n\nHere Maya's signed token total is the definite integral, the     │
-│  cart at $5$ meters is the input where the initial condition is given, and  │
-│  the two endpoints are the integral's bounds. Since $\\sqrt{t^4+1}$ is      │
-│  positive, distinct bounds cannot give zero. We use the intended notation   │
-│  with a fixed lower bound and upper bound $x$; if both bounds were          │
-│  constants, the integral would be constant rather than an antiderivative."  │
+│      "source": "## The big idea\n\nMaya walks along a park trail. A bench   │
+│  is at mile $5$, while Maya is at mile $2$. Maya starts counting from the   │
+│  bench, so her accumulated amount is zero there; walking back past the      │
+│  bench gives a negative signed change.\n\nIn the math, the trail            │
+│  coordinate is $t$, the bench is the starting point $a$, Maya's position    │
+│  is $x$, and the accumulated signed amount is $F(x)$. The rate being        │
+│  accumulated is $f(t)=\\sqrt{t^4+1}$. The analogy tracks signed             │
+│  accumulation of this rate, not ordinary walking distance: reversing the    │
+│  endpoints reverses the sign of the integral."                              │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nThe Fundamental Theorem identifies the       │
-│  endpoint that must vary with $x$. Then the initial condition turns the     │
-│  integral into zero, and positivity determines its remaining                │
-│  endpoint.\n\n| Step | What we do | In math |\n|---|---|---|\n| 1 |         │
-│  Identify the variable endpoint | $\\frac{d}{dx}\\int_a^x                   │
-│  \\sqrt{t^4+1}\\,dt=\\sqrt{x^4+1}$ |\n| 2 | Apply the initial condition |   │
-│  $F(5)=0=\\int_a^5\\sqrt{t^4+1}\\,dt$ |\n| 3 | Use positivity to find the   │
-│  lower endpoint | $\\sqrt{t^4+1}>0$, so the zero integral requires $a=5$    │
-│  |\n| 4 | Check the bounds | $a=5,\\ b=x$ |"                                │
+│      "source": "## Our plan\n\nThe Fundamental Theorem of Calculus          │
+│  determines which endpoint must vary with $x$. Then the initial condition   │
+│  and strict positivity determine the fixed endpoint, and we verify both     │
+│  conditions.\n\n| Step | What we do | In math |\n|---|---|---|\n| 1 | Make  │
+│  the endpoint depend on $x$ | $F(x)=\\int_a^x f(t)\\,dt$, so $F'(x)=f(x)$   │
+│  |\n| 2 | Apply the initial condition | $\\int_a^5 f(t)\\,dt=0$ and         │
+│  $f(t)>0$, hence $a=5$ |\n| 3 | Check the representation | Differentiate    │
+│  and set $x=5$ |"                                                           │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Identify the variable endpoint\n\nRead the      │
-│  intended representation as $F(x)=\\int_a^x\\sqrt{t^4+1}\\,dt$ with fixed   │
-│  $a$. By the Fundamental Theorem of Calculus, differentiating gives the     │
-│  integrand at $x$, so the upper endpoint is $b=x$."                         │
+│      "source": "### Step 1: Put $x$ in the variable endpoint\n\nThe         │
+│  standard integral form for an antiderivative is $F(x)=\\int_a^x            │
+│  f(t)\\,dt$, with fixed $a$. By the Fundamental Theorem of Calculus, its    │
+│  derivative is the integrand evaluated at $x$."                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('x t a')\nf = sqrt(t^4 + 1)\nFprime =                   │
-│  f.subs(t=x)\nshow_step(r\"Differentiate with respect to $x$\",             │
-│  diff(integral(f, t, a, x, hold=True), x), Fprime)",                        │
-│      "outputs": "**Differentiate with respect to $x$**\n$\\displaystyle     │
-│  \\sqrt{x^{4} + 1}$\n$\\displaystyle \\sqrt{x^{4} + 1}$"                    │
+│      "source": "var('t x a')\nf = sqrt(t^4 + 1)\nF = integral(f, t, a, x,   │
+│  hold=True)\ndF = diff(F, x)\nshow_step(r\"Variable upper endpoint and its  │
+│  derivative\", F, dF)",                                                     │
+│      "outputs": "**Variable upper endpoint and its                          │
+│  derivative**\n$\\displaystyle \\int_{a}^{x} \\sqrt{t^{4} + 1}\\,{d         │
+│  t}$\n$\\displaystyle \\sqrt{x^{4} + 1}$"                                   │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 7,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Use the initial condition\n\nSubstitute $x=5$   │
-│  into the integral representation. The condition $F(5)=0$ says that the     │
-│  integral from $a$ to $5$ equals zero."                                     │
+│      "source": "### Step 2: Use the initial condition to find               │
+│  $a$\n\nSetting $x=5$ makes the integral from $a$ to $5$ equal zero. Since  │
+│  $t^4+1\\geq 1$, the integrand is strictly positive, so an integral over    │
+│  an interval can be zero only when the endpoints coincide."                 │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "integrand = sqrt(t^4 + 1)\nvalue_at_five =                  │
-│  integral(integrand, t, a, 5, hold=True)\nzero_condition = value_at_five    │
-│  == 0\nshow_step(r\"Apply $F(5)=0$\", value_at_five, zero_condition)",      │
-│      "outputs": "**Apply $F(5)=0$**\n$\\displaystyle \\int_{a}^{5}          │
-│  \\sqrt{t^{4} + 1}\\,{d t}$\n$\\displaystyle \\int_{a}^{5} \\sqrt{t^{4} +   │
-│  1}\\,{d t} = 0$"                                                           │
+│      "source": "lower_integral = integral(sqrt(t^4 + 1), t, a, 5,           │
+│  hold=True)\ncondition = lower_integral.subs(x=5) if x in                   │
+│  lower_integral.variables() else lower_integral\npositive_bound = sqrt(t^4  │
+│  + 1) >= 1\nendpoint_conclusion = a == 5\nshow_step(r\"Apply $F(5)=0$ and   │
+│  strict positivity\", condition, positive_bound, endpoint_conclusion)",     │
+│      "outputs": "**Apply $F(5)=0$ and strict positivity**\n$\\displaystyle  │
+│  \\int_{a}^{5} \\sqrt{t^{4} + 1}\\,{d t}$\n$\\displaystyle \\sqrt{t^{4} +   │
+│  1} \\geq 1$\n$\\displaystyle a = 5$"                                       │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 9,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Determine the fixed lower bound\n\nFor every    │
-│  real $t$, $\\sqrt{t^4+1}>0$. Thus an integral between distinct endpoints   │
-│  is nonzero (and reversing the endpoints changes its sign), so the zero     │
-│  integral forces $a=5$."                                                    │
+│      "source": "### Step 3: State the bounds and verify\n\nThus the fixed   │
+│  lower bound is $5$, and the variable upper bound is $x$. Differentiating   │
+│  recovers $\\sqrt{x^4+1}$, while substituting $x=5$ gives an integral with  │
+│  equal endpoints and hence value zero."                                     │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "positive_integrand = sqrt(t^4 + 1) > 0\nmatching_endpoints  │
-│  = (a == 5)\nshow_step(r\"Use strict positivity on the real line\",         │
-│  positive_integrand, value_at_five == 0, matching_endpoints)",              │
-│      "outputs": "**Use strict positivity on the real                        │
-│  line**\n$\\displaystyle \\sqrt{t^{4} + 1} > 0$\n$\\displaystyle            │
-│  \\int_{a}^{5} \\sqrt{t^{4} + 1}\\,{d t} = 0$\n$\\displaystyle a = 5$"      │
+│      "source": "F_final = integral(sqrt(t^4 + 1), t, 5, x,                  │
+│  hold=True)\nderivative_check = diff(F_final, x)\ninitial_check =           │
+│  F_final.subs(x=5)\nshow_step(r\"Verify the derivative and initial          │
+│  value\", derivative_check, initial_check)",                                │
+│      "outputs": "**Verify the derivative and initial                        │
+│  value**\n$\\displaystyle \\sqrt{x^{4} + 1}$\n$\\displaystyle 0$"           │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
-│      "role": "step",                                                        │
+│      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: State and check both bounds\n\nThe fixed lower  │
-│  endpoint is $5$, and the variable upper endpoint is $x$. Differentiating   │
-│  the resulting integral recovers the required function, and at $x=5$ its    │
-│  endpoints match."                                                          │
+│      "source": "### Seeing the signed accumulation\n\nThe blue curve is     │
+│  $y=\\sqrt{t^4+1}$. The shaded region represents the oriented integral      │
+│  from $t=5$ to $t=x$; the vertical markers identify the fixed starting      │
+│  point and a sample position $x=2$. Notice that the orientation is          │
+│  reversed when $x<5$."                                                      │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
-│      "role": "step",                                                        │
+│      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "lower_bound = 5\nupper_bound = x\ncheck_derivative =        │
-│  diff(integral(sqrt(t^4 + 1), t, lower_bound, upper_bound, hold=True),      │
-│  x)\ncheck_initial_value = integral(sqrt(t^4 + 1), t, lower_bound, 5,       │
-│  hold=True)\nshow_step(r\"Check the derivative and initial condition\",     │
-│  check_derivative, check_initial_value)",                                   │
-│      "outputs": "**Check the derivative and initial                         │
-│  condition**\n$\\displaystyle \\sqrt{x^{4} + 1}$\n$\\displaystyle           │
-│  \\int_{5}^{5} \\sqrt{t^{4} + 1}\\,{d t}$"                                  │
+│      "source": "var('u')\ncurve = plot(sqrt(u^4 + 1), (u, 0, 6),            │
+│  color='blue', legend_label=r'$y=\\sqrt{t^4+1}$')\nmarkers = line([(5, 0),  │
+│  (5, sqrt(5^4 + 1))], color='black') + line([(2, 0), (2, sqrt(2^4 + 1))],   │
+│  color='red')\nshade = plot(sqrt(u^4 + 1), (u, 2, 5), fill='axis',          │
+│  fillcolor='orange', alpha=0.35)\ng = curve + markers +                     │
+│  shade\ng.axes_labels([r'$t$', r'$y$'])\ng.show()",                         │
+│      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing why the endpoints must match\n\nThe blue curve   │
-│  is $y=\\sqrt{x^4+1}$ and stays above the horizontal axis. The shaded       │
-│  region between $a$ and $5$ is the accumulated area; it can vanish only     │
-│  when the interval collapses at $a=5$."                                     │
+│      "source": "The blue curve stays above the horizontal axis because the  │
+│  integrand is positive. At $x=5$, the endpoints coincide and the            │
+│  accumulated integral is zero; at the illustrated $x=2$, integrating from   │
+│  $5$ back to $2$ gives a negative signed value, even though the geometric   │
+│  area is positive."                                                         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
-│      "role": "visualization",                                               │
+│      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('u')\ng = plot(sqrt(u^4 + 1), (u, 0, 7), color='blue',  │
-│  legend_label=r'$y=\\sqrt{x^4+1}$', axes_labels=['$x$', '$y$'])\ng +=       │
-│  plot(sqrt(u^4 + 1), (u, 5, 5), color='orange', thickness=4)\ng +=          │
-│  point((5, 0), color='red', size=40, legend_label=r'$a=5$')\ng.show()",     │
-│      "outputs": "ValueError: plot start point and end point must be         │
-│  different"                                                                 │
+│      "source": "lower_bound = endpoint_conclusion.rhs()\nupper_bound =      │
+│  x\nFINAL_ANSWER = (lower_bound, upper_bound)\nANSWERS = [lower_bound,      │
+│  upper_bound]\nshow_step(r\"Bounds $(a,b)$\", FINAL_ANSWER)",               │
+│      "outputs": "**Bounds $(a,b)$**\n$\\displaystyle \\left(5, x\\right)$"  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 15,                                                           │
 │      "type": "markdown",                                                    │
-│      "role": "visualization",                                               │
-│      "locked": false,                                                       │
-│      "source": "The blue curve lies strictly above the axis, so every       │
-│  nonzero-width interval under it has nonzero signed accumulation. The       │
-│  marked endpoint at $5$ is where the interval from $a$ to $5$ collapses to  │
-│  zero width."                                                               │
-│    },                                                                       │
-│    {                                                                        │
-│      "index": 16,                                                           │
-│      "type": "code",                                                        │
-│      "role": "step",                                                        │
-│      "locked": false,                                                       │
-│      "source": "FINAL_ANSWER = (lower_bound, upper_bound)\nANSWERS =        │
-│  [lower_bound, upper_bound]\nshow_step(r\"Final answers $(a,b)$\",          │
-│  FINAL_ANSWER)",                                                            │
-│      "outputs": ""                                                          │
-│    },                                                                       │
-│    {                                                                        │
-│      "index": 17,                                                           │
-│      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\nThe answers are $a=5$ and $b=x$.\n\n### What  │
-│  you learned\n- An upper endpoint of $x$ makes the integral's derivative    │
-│  equal its integrand.\n- A zero integral of a strictly positive function    │
-│  requires matching endpoints.\n\n### Watch out for\nIf both bounds were     │
-│  fixed constants, the integral would be constant and could not be an        │
-│  antiderivative with derivative $\\sqrt{x^4+1}$."                           │
+│      "source": "## Summary\n\nThe bounds are $a=5$ and $b=x$. Therefore,    │
+│  $F(x)=\\int_5^x\\sqrt{t^4+1}\\,dt$.\n\n### What you learned\n- A variable  │
+│  upper endpoint gives an antiderivative by the Fundamental Theorem of       │
+│  Calculus.\n- Strict positivity of the integrand makes the zero initial     │
+│  value force the fixed endpoint to be $5$.\n- Differentiation and           │
+│  substitution of $x=5$ verify the integral representation.\n\n### Watch     │
+│  out for\nIf both bounds are fixed numbers, the integral is constant in     │
+│  $x$ and cannot represent this antiderivative. Also, reversing the          │
+│  endpoints reverses the sign of an integral."                               │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -1964,43 +2256,19 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-┌────────────────────── 🔧 Tool Execution Started (#8) ───────────────────────┐
-│                                                                             │
-│  Tool: sage_math_repl_tool                                                  │
-│  Args: {'code': "var('u')\ng = plot(sqrt(u^4 + 1), (u, 0, 7),               │
-│  color='blue', legend_label=r'$y=\\sqrt{x^4+1}$', axes_labels=['$x$',       │
-│  '$y$'])\ng += point((5, 0), color='red', size=40,                          │
-│  legend_label=r'$a=5$')\npr...                                              │
-│                                                                             │
-│                                                                             │
-└─────────────────────────────────────────────────────────────────────────────┘
-
-┌───────────────────── ✅ Tool Execution Completed (#8) ──────────────────────┐
-│                                                                             │
-│  Tool Completed                                                             │
-│  Tool: sage_math_repl_tool                                                  │
-│  Output: SUCCESS:                                                           │
-│  Graphics object consisting of 2 graphics primitives                        │
-│                                                                             │
-│                                                                             │
-└─────────────────────────────────────────────────────────────────────────────┘
-
 [35m[Finalize] todos_count=0, todos_with_results=0[0m
 ┌─────────────────────────── ✅ Agent Final Answer ───────────────────────────┐
 │                                                                             │
 │  Agent: Evaluator and Technical QA Engineer                                 │
 │                                                                             │
 │  Final Answer:                                                              │
-│  {"status":"needs_technical_revision","execution_output":"The notebook      │
-│  stops in cell 14 with `ValueError: plot start point and end point must be  │
-│  different`. The failing line is `plot(sqrt(u^4 + 1), (u, 5, 5),            │
-│  color='orange', thickness=4)`, which tries to plot over a zero-width       │
-│  interval.","revision_instructions":"In code cell 14, remove the            │
-│  zero-width plot and retain the point marking the collapsed endpoint. For   │
-│  example, replace the cell with:\n```python\nvar('u')\ng = plot(sqrt(u^4 +  │
-│  1), (u, 0, 7), color='blue', legend_label=r'$y=\\sqrt{x^4+1}$',            │
-│  axes_labels=['$x$', '$y$'])\ng += point((5, 0), color='red', size=40,      │
-│  legend_label=r'$a=5$')\ng.show()\n```","prose_fixes":null}                 │
+│  {"status":"technical_approved","execution_output":"The notebook ran to     │
+│  completion. All displayed code results are mathematically                  │
+│  correct.","revision_instructions":null,"prose_fixes":"Cell 8’s prose says  │
+│  the integral can be zero only when the endpoints coincide, but this needs  │
+│  the implicit assumption that the endpoints are real: for a strictly        │
+│  positive integrand, the oriented integral from a to 5 is zero exactly      │
+│  when a=5. Consider stating that assumption explicitly."}                   │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
@@ -2009,8 +2277,7 @@ Technical Iteration 1/1
 │  Task Completed                                                             │
 │  Name: Technical review of the SageMath notebook: its code and displayed    │
 │  outputs.                                                                   │
-│  The pipeline already ran it: the notebook did not run to the end:          │
-│  ValueError: plot start point and end point must be different.              │
+│  The pipeline already ran it: the notebook ran to the end.                  │
 │  Banned calls found by the pipeline: none.                                  │
 │                                                                             │
 │  The notebook as JSON cells (code cells carry their displayed outputs,      │
@@ -2021,13 +2288,16 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
-│      "source": "# Finding the bounds in an integral formula for an          │
-│  antiderivative\n\n## What you will learn\n- Use the Fundamental Theorem    │
-│  of Calculus to recognize a variable endpoint.\n- Use a zero definite       │
-│  integral and a positive integrand to identify matching endpoints.\n\nThe   │
-│  bounds determine where accumulation starts and ends. Using an initial      │
-│  condition to set the starting point is a common way to specify a           │
-│  particular antiderivative."                                                │
+│      "source": "# Using the Fundamental Theorem of Calculus to find         │
+│  integral bounds\n\n## What you will learn\n- You will be able to use the   │
+│  Fundamental Theorem of Calculus to identify a variable upper bound.\n-     │
+│  You will be able to use an initial condition and positivity of an          │
+│  integrand to find the lower bound.\n- You will be able to check an         │
+│  integral representation by differentiating it and applying the initial     │
+│  condition.\n\nAn integral with a variable endpoint builds an               │
+│  antiderivative that starts at a specified value. Here, we will determine   │
+│  the bounds that make the given integral satisfy both the derivative and    │
+│  the initial condition."                                                    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -2072,174 +2342,157 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nMaya walks along a park path past a      │
-│  snack cart at $5$ meters and considers starting at $2$ meters. Imagine     │
-│  she collects a little token for each meter: walking between distinct       │
-│  points gives a nonzero signed total, while walking in reverse makes it     │
-│  negative. She collects exactly zero only when her start and end points     │
-│  match.\n\nHere Maya's signed token total is the definite integral, the     │
-│  cart at $5$ meters is the input where the initial condition is given, and  │
-│  the two endpoints are the integral's bounds. Since $\\sqrt{t^4+1}$ is      │
-│  positive, distinct bounds cannot give zero. We use the intended notation   │
-│  with a fixed lower bound and upper bound $x$; if both bounds were          │
-│  constants, the integral would be constant rather than an antiderivative."  │
+│      "source": "## The big idea\n\nMaya walks along a park trail. A bench   │
+│  is at mile $5$, while Maya is at mile $2$. Maya starts counting from the   │
+│  bench, so her accumulated amount is zero there; walking back past the      │
+│  bench gives a negative signed change.\n\nIn the math, the trail            │
+│  coordinate is $t$, the bench is the starting point $a$, Maya's position    │
+│  is $x$, and the accumulated signed amount is $F(x)$. The rate being        │
+│  accumulated is $f(t)=\\sqrt{t^4+1}$. The analogy tracks signed             │
+│  accumulation of this rate, not ordinary walking distance: reversing the    │
+│  endpoints reverses the sign of the integral."                              │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nThe Fundamental Theorem identifies the       │
-│  endpoint that must vary with $x$. Then the initial condition turns the     │
-│  integral into zero, and positivity determines its remaining                │
-│  endpoint.\n\n| Step | What we do | In math |\n|---|---|---|\n| 1 |         │
-│  Identify the variable endpoint | $\\frac{d}{dx}\\int_a^x                   │
-│  \\sqrt{t^4+1}\\,dt=\\sqrt{x^4+1}$ |\n| 2 | Apply the initial condition |   │
-│  $F(5)=0=\\int_a^5\\sqrt{t^4+1}\\,dt$ |\n| 3 | Use positivity to find the   │
-│  lower endpoint | $\\sqrt{t^4+1}>0$, so the zero integral requires $a=5$    │
-│  |\n| 4 | Check the bounds | $a=5,\\ b=x$ |"                                │
+│      "source": "## Our plan\n\nThe Fundamental Theorem of Calculus          │
+│  determines which endpoint must vary with $x$. Then the initial condition   │
+│  and strict positivity determine the fixed endpoint, and we verify both     │
+│  conditions.\n\n| Step | What we do | In math |\n|---|---|---|\n| 1 | Make  │
+│  the endpoint depend on $x$ | $F(x)=\\int_a^x f(t)\\,dt$, so $F'(x)=f(x)$   │
+│  |\n| 2 | Apply the initial condition | $\\int_a^5 f(t)\\,dt=0$ and         │
+│  $f(t)>0$, hence $a=5$ |\n| 3 | Check the representation | Differentiate    │
+│  and set $x=5$ |"                                                           │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Identify the variable endpoint\n\nRead the      │
-│  intended representation as $F(x)=\\int_a^x\\sqrt{t^4+1}\\,dt$ with fixed   │
-│  $a$. By the Fundamental Theorem of Calculus, differentiating gives the     │
-│  integrand at $x$, so the upper endpoint is $b=x$."                         │
+│      "source": "### Step 1: Put $x$ in the variable endpoint\n\nThe         │
+│  standard integral form for an antiderivative is $F(x)=\\int_a^x            │
+│  f(t)\\,dt$, with fixed $a$. By the Fundamental Theorem of Calculus, its    │
+│  derivative is the integrand evaluated at $x$."                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('x t a')\nf = sqrt(t^4 + 1)\nFprime =                   │
-│  f.subs(t=x)\nshow_step(r\"Differentiate with respect to $x$\",             │
-│  diff(integral(f, t, a, x, hold=True), x), Fprime)",                        │
-│      "outputs": "**Differentiate with respect to $x$**\n$\\displaystyle     │
-│  \\sqrt{x^{4} + 1}$\n$\\displaystyle \\sqrt{x^{4} + 1}$"                    │
+│      "source": "var('t x a')\nf = sqrt(t^4 + 1)\nF = integral(f, t, a, x,   │
+│  hold=True)\ndF = diff(F, x)\nshow_step(r\"Variable upper endpoint and its  │
+│  derivative\", F, dF)",                                                     │
+│      "outputs": "**Variable upper endpoint and its                          │
+│  derivative**\n$\\displaystyle \\int_{a}^{x} \\sqrt{t^{4} + 1}\\,{d         │
+│  t}$\n$\\displaystyle \\sqrt{x^{4} + 1}$"                                   │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 7,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Use the initial condition\n\nSubstitute $x=5$   │
-│  into the integral representation. The condition $F(5)=0$ says that the     │
-│  integral from $a$ to $5$ equals zero."                                     │
+│      "source": "### Step 2: Use the initial condition to find               │
+│  $a$\n\nSetting $x=5$ makes the integral from $a$ to $5$ equal zero. Since  │
+│  $t^4+1\\geq 1$, the integrand is strictly positive, so an integral over    │
+│  an interval can be zero only when the endpoints coincide."                 │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "integrand = sqrt(t^4 + 1)\nvalue_at_five =                  │
-│  integral(integrand, t, a, 5, hold=True)\nzero_condition = value_at_five    │
-│  == 0\nshow_step(r\"Apply $F(5)=0$\", value_at_five, zero_condition)",      │
-│      "outputs": "**Apply $F(5)=0$**\n$\\displaystyle \\int_{a}^{5}          │
-│  \\sqrt{t^{4} + 1}\\,{d t}$\n$\\displaystyle \\int_{a}^{5} \\sqrt{t^{4} +   │
-│  1}\\,{d t} = 0$"                                                           │
+│      "source": "lower_integral = integral(sqrt(t^4 + 1), t, a, 5,           │
+│  hold=True)\ncondition = lower_integral.subs(x=5) if x in                   │
+│  lower_integral.variables() else lower_integral\npositive_bound = sqrt(t^4  │
+│  + 1) >= 1\nendpoint_conclusion = a == 5\nshow_step(r\"Apply $F(5)=0$ and   │
+│  strict positivity\", condition, positive_bound, endpoint_conclusion)",     │
+│      "outputs": "**Apply $F(5)=0$ and strict positivity**\n$\\displaystyle  │
+│  \\int_{a}^{5} \\sqrt{t^{4} + 1}\\,{d t}$\n$\\displaystyle \\sqrt{t^{4} +   │
+│  1} \\geq 1$\n$\\displaystyle a = 5$"                                       │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 9,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Determine the fixed lower bound\n\nFor every    │
-│  real $t$, $\\sqrt{t^4+1}>0$. Thus an integral between distinct endpoints   │
-│  is nonzero (and reversing the endpoints changes its sign), so the zero     │
-│  integral forces $a=5$."                                                    │
+│      "source": "### Step 3: State the bounds and verify\n\nThus the fixed   │
+│  lower bound is $5$, and the variable upper bound is $x$. Differentiating   │
+│  recovers $\\sqrt{x^4+1}$, while substituting $x=5$ gives an integral with  │
+│  equal endpoints and hence value zero."                                     │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "positive_integrand = sqrt(t^4 + 1) > 0\nmatching_endpoints  │
-│  = (a == 5)\nshow_step(r\"Use strict positivity on the real line\",         │
-│  positive_integrand, value_at_five == 0, matching_endpoints)",              │
-│      "outputs": "**Use strict positivity on the real                        │
-│  line**\n$\\displaystyle \\sqrt{t^{4} + 1} > 0$\n$\\displaystyle            │
-│  \\int_{a}^{5} \\sqrt{t^{4} + 1}\\,{d t} = 0$\n$\\displaystyle a = 5$"      │
+│      "source": "F_final = integral(sqrt(t^4 + 1), t, 5, x,                  │
+│  hold=True)\nderivative_check = diff(F_final, x)\ninitial_check =           │
+│  F_final.subs(x=5)\nshow_step(r\"Verify the derivative and initial          │
+│  value\", derivative_check, initial_check)",                                │
+│      "outputs": "**Verify the derivative and initial                        │
+│  value**\n$\\displaystyle \\sqrt{x^{4} + 1}$\n$\\displaystyle 0$"           │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
-│      "role": "step",                                                        │
+│      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: State and check both bounds\n\nThe fixed lower  │
-│  endpoint is $5$, and the variable upper endpoint is $x$. Differentiating   │
-│  the resulting integral recovers the required function, and at $x=5$ its    │
-│  endpoints match."                                                          │
+│      "source": "### Seeing the signed accumulation\n\nThe blue curve is     │
+│  $y=\\sqrt{t^4+1}$. The shaded region represents the oriented integral      │
+│  from $t=5$ to $t=x$; the vertical markers identify the fixed starting      │
+│  point and a sample position $x=2$. Notice that the orientation is          │
+│  reversed when $x<5$."                                                      │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
-│      "role": "step",                                                        │
+│      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "lower_bound = 5\nupper_bound = x\ncheck_derivative =        │
-│  diff(integral(sqrt(t^4 + 1), t, lower_bound, upper_bound, hold=True),      │
-│  x)\ncheck_initial_value = integral(sqrt(t^4 + 1), t, lower_bound, 5,       │
-│  hold=True)\nshow_step(r\"Check the derivative and initial condition\",     │
-│  check_derivative, check_initial_value)",                                   │
-│      "outputs": "**Check the derivative and initial                         │
-│  condition**\n$\\displaystyle \\sqrt{x^{4} + 1}$\n$\\displaystyle           │
-│  \\int_{5}^{5} \\sqrt{t^{4} + 1}\\,{d t}$"                                  │
+│      "source": "var('u')\ncurve = plot(sqrt(u^4 + 1), (u, 0, 6),            │
+│  color='blue', legend_label=r'$y=\\sqrt{t^4+1}$')\nmarkers = line([(5, 0),  │
+│  (5, sqrt(5^4 + 1))], color='black') + line([(2, 0), (2, sqrt(2^4 + 1))],   │
+│  color='red')\nshade = plot(sqrt(u^4 + 1), (u, 2, 5), fill='axis',          │
+│  fillcolor='orange', alpha=0.35)\ng = curve + markers +                     │
+│  shade\ng.axes_labels([r'$t$', r'$y$'])\ng.show()",                         │
+│      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing why the endpoints must match\n\nThe blue curve   │
-│  is $y=\\sqrt{x^4+1}$ and stays above the horizontal axis. The shaded       │
-│  region between $a$ and $5$ is the accumulated area; it can vanish only     │
-│  when the interval collapses at $a=5$."                                     │
+│      "source": "The blue curve stays above the horizontal axis because the  │
+│  integrand is positive. At $x=5$, the endpoints coincide and the            │
+│  accumulated integral is zero; at the illustrated $x=2$, integrating from   │
+│  $5$ back to $2$ gives a negative signed value, even though the geometric   │
+│  area is positive."                                                         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
-│      "role": "visualization",                                               │
+│      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('u')\ng = plot(sqrt(u^4 + 1), (u, 0, 7), color='blue',  │
-│  legend_label=r'$y=\\sqrt{x^4+1}$', axes_labels=['$x$', '$y$'])\ng +=       │
-│  plot(sqrt(u^4 + 1), (u, 5, 5), color='orange', thickness=4)\ng +=          │
-│  point((5, 0), color='red', size=40, legend_label=r'$a=5$')\ng.show()",     │
-│      "outputs": "ValueError: plot start point and end point must be         │
-│  different"                                                                 │
+│      "source": "lower_bound = endpoint_conclusion.rhs()\nupper_bound =      │
+│  x\nFINAL_ANSWER = (lower_bound, upper_bound)\nANSWERS = [lower_bound,      │
+│  upper_bound]\nshow_step(r\"Bounds $(a,b)$\", FINAL_ANSWER)",               │
+│      "outputs": "**Bounds $(a,b)$**\n$\\displaystyle \\left(5, x\\right)$"  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 15,                                                           │
 │      "type": "markdown",                                                    │
-│      "role": "visualization",                                               │
-│      "locked": false,                                                       │
-│      "source": "The blue curve lies strictly above the axis, so every       │
-│  nonzero-width interval under it has nonzero signed accumulation. The       │
-│  marked endpoint at $5$ is where the interval from $a$ to $5$ collapses to  │
-│  zero width."                                                               │
-│    },                                                                       │
-│    {                                                                        │
-│      "index": 16,                                                           │
-│      "type": "code",                                                        │
-│      "role": "step",                                                        │
-│      "locked": false,                                                       │
-│      "source": "FINAL_ANSWER = (lower_bound, upper_bound)\nANSWERS =        │
-│  [lower_bound, upper_bound]\nshow_step(r\"Final answers $(a,b)$\",          │
-│  FINAL_ANSWER)",                                                            │
-│      "outputs": ""                                                          │
-│    },                                                                       │
-│    {                                                                        │
-│      "index": 17,                                                           │
-│      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\nThe answers are $a=5$ and $b=x$.\n\n### What  │
-│  you learned\n- An upper endpoint of $x$ makes the integral's derivative    │
-│  equal its integrand.\n- A zero integral of a strictly positive function    │
-│  requires matching endpoints.\n\n### Watch out for\nIf both bounds were     │
-│  fixed constants, the integral would be constant and could not be an        │
-│  antiderivative with derivative $\\sqrt{x^4+1}$."                           │
+│      "source": "## Summary\n\nThe bounds are $a=5$ and $b=x$. Therefore,    │
+│  $F(x)=\\int_5^x\\sqrt{t^4+1}\\,dt$.\n\n### What you learned\n- A variable  │
+│  upper endpoint gives an antiderivative by the Fundamental Theorem of       │
+│  Calculus.\n- Strict positivity of the integrand makes the zero initial     │
+│  value force the fixed endpoint to be $5$.\n- Differentiation and           │
+│  substitution of $x=5$ verify the integral representation.\n\n### Watch     │
+│  out for\nIf both bounds are fixed numbers, the integral is constant in     │
+│  $x$ and cannot represent this antiderivative. Also, reversing the          │
+│  endpoints reverses the sign of an integral."                               │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -2277,36 +2530,43 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Completed                                                   │
 │  Name: crew                                                                 │
-│  ID: 8f6adae9-0573-44fc-8689-93abf3bc8894                                   │
-│  Final Output:                                                              │
-│  {"status":"needs_technical_revision","execution_output":"The notebook      │
-│  stops in cell 14 with `ValueError: plot start point and end point must be  │
-│  different`. The failing line is `plot(sqrt(u^4 + 1), (u, 5, 5),            │
-│  color='orange', thickness=4)`, which tries to plot over a zero-width       │
-│  interval.","revision_instructions":"In code cell 14, remove the            │
-│  zero-width plot and retain the point marking the collapsed endpoint. For   │
-│  example, replace the cell with:\n```python\nvar('u')\ng = plot(sqrt(u^4 +  │
-│  1), (u, 0, 7), color='blue', legend_label=r'$y=\\sqrt{x^4+1}$',            │
-│  axes_labels=['$x$', '$y$'])\ng += point((5, 0), color='red', size=40,      │
-│  legend_label=r'$a=5$')\ng.show()\n```","prose_fixes":null}                 │
+│  ID: 45382b9b-783e-4bc3-8733-9243a20fc013                                   │
+│  Final Output: {"status":"technical_approved","execution_output":"The       │
+│  notebook ran to completion. All displayed code results are mathematically  │
+│  correct.","revision_instructions":null,"prose_fixes":"Cell 8’s prose says  │
+│  the integral can be zero only when the endpoints coincide, but this needs  │
+│  the implicit assumption that the endpoints are real: for a strictly        │
+│  positive integrand, the oriented integral from a to 5 is zero exactly      │
+│  when a=5. Consider stating that assumption explicitly."}                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
-Technical loop exhausted — rejected; still failing: structure: notebook_did_not_run, answers: the notebook did not run to the end: ValueError: plot start point and end point must be different, evaluator: needs_technical_revision
-Stopping: the notebook failed the technical checks, so the pedagogical stage is skipped.
+
+┌────────────────────────────── Tracing Status ───────────────────────────────┐
+│                                                                             │
+│  Info: Tracing is disabled.                                                 │
+│                                                                             │
+│  To enable tracing, do any one of these:                                    │
+│  • Set tracing=True in your Crew/Flow code                                  │
+│  • Set CREWAI_TRACING_ENABLED=true in your project's .env file              │
+│  • Run: crewai traces enable                                                │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+  Independent math review: invalid - Invalid math review response.
+Technical loop cleared — technical_approved (iteration 1)
 
 ============================================================
-  MAS PIPELINE STOPPED (rejected)
-  Technical Status       : rejected (failing: structure: notebook_did_not_run, answers: the notebook did not run to the end: ValueError: plot start point and end point must be different, evaluator: needs_technical_revision)
+  MAS PIPELINE COMPLETE (v4 Step-by-Step Architecture)
+  Technical Status       : technical_approved
   Math Verification      : unverifiable
   Stated Answer Check    : not_run
   Pedagogical Status     : skipped
   Technical Iterations   : 1
   Pedagogical Iterations : 0
-  Answers                : None (the notebook did not run to the end: ValueError: plot start point and end point must be different)
-  Tokens                 : 18136 prompt, 5621 completion
-  Timings (s)            : modeler 22.8, architect 31.8, cell_writer 21.2, sagecell 7.8, evaluator 6.6, total 90.4
-  Output Notebook        : out/test150/A\Calculus_-_single_variable_0565_v1\notebook.ipynb
-                           (as last written; outputs not embedded)
+  Answers                : ['5', 'x']
+  Tokens                 : 17264 prompt, 9075 completion
+  Timings (s)            : modeler 28.0, architect 35.0, cell_writer 32.1, sagecell 7.5, evaluator 2.4, math_review 15.2, total 120.3
+  Output Notebook        : out/test150/full_v6/A\Calculus_-_single_variable_0565_v1\notebook.ipynb
+                           (with pre-computed outputs embedded)
 ============================================================
 

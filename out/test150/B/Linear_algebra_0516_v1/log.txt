@@ -1,95 +1,113 @@
-# Finding a Parameter That Makes a Matrix Singular
+# Finding When a Matrix Is Singular
 
 ## What you will learn
 
-- You will be able to connect singularity with a zero determinant.
-- You will be able to calculate a symbolic determinant in SageMath.
-- You will be able to solve for a parameter and check the result.
+- You will be able to use SageMath to compute a matrix determinant.
+- You will be able to find a parameter value that makes the determinant zero.
+- You will be able to check the answer and show it on a graph.
 
-This skill is useful whenever you need to tell whether a matrix transformation can be reversed.
+This skill matters because the determinant tells us whether a matrix transformation keeps space intact or collapses it.
+
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"\text{Display helper ready}")
+```
+
+```sage
+def isolate(rel, x):
+    expr = rel.lhs() - rel.rhs()
+    a = expr.coefficient(x)
+    b = expr.subs({x: 0})
+    return [x == -b/a]
+show_step(r"\text{Linear isolator ready}")
+```
 
 ## The big idea
 
-A delivery box can be pressed flat until its height disappears. If a box with a height of $4$ cm is pressed down to $0$ cm, different marks can overlap, and the original box cannot be rebuilt from the flattened result.
+Imagine pressing a cardboard box until it lies flat. A box 2 blocks wide, 3 blocks long, and 4 blocks high contains 24 little cubes; press its 4-block height down to 0 and it lies flat.
 
-- Box’s volume scale = $\lvert\det(M)\rvert$
-- Box fully flattened = $\det(M)=0$
+- The box collapsing flat corresponds to $\det(M)=0$.
+- The adjustable entry in the matrix is $k-2$.
 
-This story explains why we test the determinant; it does not show how to calculate $\det(M)$ from the matrix entries.
+This story explains what a zero determinant means, but it does not show how to calculate the determinant.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Enter the matrix and calculate its determinant. | Find $\det(M)$. |
-| 2 | Flattened box? Set the determinant to zero and isolate $k$. | Solve $\det(M)=0$ for $k$. |
-| 3 | Check the candidate and visualize where the determinant is zero. | Evaluate $\det(M)$ at the candidate. |
+| 1 | Write the matrix in SageMath and compute its determinant. | Compute $\det(M)$. |
+| 2 | Flat means zero determinant: set the determinant equal to zero and isolate $k$. | Solve $\det(M)=0$ for $k$. |
+| 3 | Mark the solution on a graph of the determinant. | Graph $\det(M)$ and $0$. |
+| 4 | Substitute the candidate back into the determinant. | Check that $\det(M)=0$. |
 
-## Step 1: Calculate the determinant
+## Step 1: Compute the determinant
 
-Enter the matrix using the symbolic parameter $k$. Then ask SageMath to calculate its determinant.
+Enter the matrix using the given parameter entry, then ask SageMath for its determinant.
 
 ```sage
 k = var('k')
-M = matrix(SR, [[2, 1, 1], [4, 1, 0], [-2 + k, 0, 1]])
+M = matrix(SR, [[2, 1, 1], [4, 1, 0], [k - 2, 0, 1]])
 detM = M.det()
-show_step(r"Matrix and determinant", M, detM)
+show_step(r"Build $M$ and compute $\det(M)$", M, detM)
 ```
 
-## Step 2: Set the determinant to zero and isolate $k$
+## Step 2: Set the determinant to zero
 
-A matrix is singular exactly when its determinant is zero. SageMath’s `isolate` helper shows the algebraic steps and returns the solved relation.
+A matrix is singular exactly when its determinant is zero. SageMath isolates $k$ in that equation.
 
 ```sage
-singular_condition = detM == 0
+singular_condition = (detM == 0)
 lines = isolate(singular_condition, k)
-show_step(r"Singularity condition", singular_condition)
-show_step(r"Isolate $k$", *lines)
-show_step(r"Solution set", RealSet(lines[-1]))
-root_k = lines[-1].rhs()
+show_step(r"Set $\det(M)=0$ and isolate $k$", singular_condition, *lines)
 ```
 
-## Step 3: Check and visualize the answer
+## Step 3: View the solution on a graph
 
-Substitute the candidate into the determinant. The determinant should be zero at that value.
+Before the figure: look for where the determinant graph meets the zero line. The marked point labels the parameter value at that intersection.
 
 ```sage
-root_y = detM.subs(k=root_k)
-show_step(r"Candidate and determinant check", root_k, root_y)
+root = lines[-1].rhs()
+g = plot(detM, (k, -3, 3), color='navy', legend_label=r"$\det(M)$")
+g += plot(0, (k, -3, 3), color='gray', linestyle='--', legend_label=r"$0$")
+g += point((root, detM.subs(k=root)), color='red', size=50, legend_label=r"$k$")
+g += text(r"$k={}$".format(latex(root)), (root + QQ(1)/2, QQ(1)/2), color='red')
+g.axes_labels([r"$k$", r"$\det(M)$"])
+g.show(xmin=-3, xmax=3, ymin=-4, ymax=4)
 ```
 
-Before the figure, look for where the determinant curve crosses the horizontal zero line. The marked point identifies the value of $k$ that makes the determinant zero.
+The graph shows the determinant meeting zero at the marked parameter value.
+
+## Step 4: Check the candidate
+
+Substitute the candidate into the determinant. The resulting value should be zero.
 
 ```sage
-curve = plot(detM, (k, 0, 4), color="blue", legend_label=r"$\det(M)$")
-zero_line = plot(0, (k, 0, 4), color="gray", linestyle="--", legend_label=r"$0$")
-answer_point = point((root_k, root_y), color="red", size=45)
-answer_tag = text("$k = " + latex(root_k) + "$", (root_k, root_y), color="red", vertical_alignment="bottom")
-figure = curve + zero_line + answer_point + answer_tag
-figure.axes_labels([r"$k$", r"$\det(M)$"])
-figure.show()
+show_step(r"Check the candidate in $\det(M)$", k == root, detM.subs(k=root))
 ```
 
-The marked crossing is where $\det(M)=0$, so it gives the singular case.
+## Final answer
 
 ```sage
-ANSWERS = [root_k]
-show_step(r"Answer", ANSWERS[0])
+ANSWERS = [root]
+FINAL_ANSWER = [root]
+show_step(r"\text{Answer for the blank}", ANSWERS[0])
 ```
 
 ## Summary
 
-The matrix is singular when its determinant is zero. The calculation gives $k=2$.
+The determinant is $\det(M)=-k$. Setting it equal to zero gives the answer $\boxed{k=0}$.
 
 ### What you learned
 
-- Singularity corresponds to a zero determinant.
-- SageMath can calculate the determinant of a matrix containing a symbol.
-- The `isolate` helper shows the steps for solving a linear relation.
-- Substitution and a graph provide checks on the result.
+- You used SageMath to compute a matrix determinant.
+- You used the condition $\det(M)=0$ to find the singular case.
+- You checked the candidate by substitution and viewed it on a graph.
 
 ### Watch out for
 
-Do not set the matrix itself equal to zero to test singularity; set its determinant equal to zero.
+A singular matrix has determinant zero. Do not look for a value that makes the determinant nonzero.
 
-baseline: accepted, verifier unverifiable, answers ['0'], error None
+baseline: accepted, verifier verified, answers ['0'], error None

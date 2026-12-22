@@ -1,152 +1,125 @@
-# Minimizing the Material Cost of a Milk Carton
+# Minimizing the Cost of a Milk Carton
 
 ## What you will learn
 
-- You will be able to build a cost function from face areas and material prices.
-- You will be able to use a fixed-area comparison to reduce a two-variable problem to one variable.
-- You will be able to use a derivative sign change to identify and check a minimum.
+- You will be able to use symmetry to simplify a design problem.
+- You will be able to build a cost function from dimensions and material prices.
+- You will be able to use SageMath to find and check a minimum.
 
-This skill is useful whenever you need to choose dimensions that meet a fixed capacity while using materials efficiently.
+These skills are useful whenever a design must meet a fixed capacity while keeping its material cost low.
 
 ## The big idea
 
-A garden plot can cover the same patch of ground in different shapes. For example, a plot measuring $2\text{ m}$ by $8\text{ m}$ and one measuring $4\text{ m}$ by $4\text{ m}$ cover the same area, but the square layout needs less fencing.  
-Here, fixing the base area means $wl$ stays fixed, and
-$$
-2104\left(\frac{1}{w}+\frac{1}{l}\right)
-=2104\frac{w+l}{wl}
-$$
-is smallest when the base is square, so $w=l$.  
-The garden story does not cover the cost of the carton’s top and bottom, which also changes with the base area.
+For a tray that holds the same amount of food, a square shape can have a shorter edge-around total than a long, narrow shape. For example, a $6$-by-$6$ tray and a $4$-by-$9$ tray each cover $36$ square centimeters, but their edge-around totals are $24$ and $26$ centimeters.
+
+Same footprint = $wl$; edge-around total = $w+l$.  
+For fixed $wl$, the side-cost term $4h(w+l)$ is smallest when $w=l$.  
+This story does not cover the milk volume or the different prices for the top and bottom.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Write the material cost and use the volume to remove the height. | $C=8wl+2104\left(\frac{1}{w}+\frac{1}{l}\right)$ |
-| 2 | Same ground patch: for a fixed base area, choose equal base sides. | $w=l=t,\quad C(t)=8t^2+\frac{4208}{t}$ |
-| 3 | Find where the cost stops decreasing and starts increasing. | $C'(t)=\frac{16(t^3-263)}{t^2}$ |
-| 4 | Recover the height and report the dimensions. | $h=\frac{526}{t^2}$ |
+| 1 | Same footprint, shorter edge-around total. | $(w+l)^2-4wl=(w-l)^2$ |
+| 2 | Write the cost using one base dimension and the volume condition. | $w=l=s,\quad h=\dfrac{526}{s^2}$ |
+| 3 | Differentiate the one-variable cost and locate its minimum. | $C'(s)=0$ |
+| 4 | Calculate the dimensions and the minimum cost. | $(w,l,h)$ and $C(w,l,h)$ |
 
-### Step 1: Build the cost function
+## Step 1: Use the square base
 
-The two pairs of side faces have total area $2h(w+l)$, and the top and bottom have total area $2wl$. Multiply these areas by their respective prices, then substitute the height from the volume condition.
+For a fixed base area $wl$, the identity below shows that $w+l$ is smallest when $w=l$. Since the side cost includes $w+l$, we can use a square base when finding the least-cost design.
 
 ```sage
-var('w l h q t')
-def show_step(label, *vals):
+var('w l h s')
+def show_step(label, *values):
     display(Markdown(label))
-    for val in vals:
-        display(Math(latex(val)))
-show_step(r"Symbols for the carton dimensions and the reduced variable", (w, l, h, t))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Use the fixed-area identity", factor((w + l)^2 - 4*w*l))
 ```
 
+## Step 2: Write the cost in one variable
+
+The total side area is $2h(w+l)$, and those sides cost $2$ cents per square centimeter. The top and bottom have total area $2wl$ and cost $4$ cents per square centimeter. With $w=l=s$, use the volume condition to write the total cost using only $s$.
+
 ```sage
-side_area = 2*h*(w + l)
-top_bottom_area = 2*w*l
-cost = 2*side_area + 4*top_bottom_area
-height_from_volume = 526/(w*l)
-cost_after_substitution = cost.subs(h=height_from_volume).simplify_full()
-show_step(r"Cost model, volume condition, and cost after substitution", cost, w*l*h == 526, cost_after_substitution)
+V = ZZ(526)
+total_cost = 2*(2*h*(w + l)) + 4*(2*w*l)
+height_from_volume = V/s^2
+cost_one_variable = total_cost.subs({w: s, l: s, h: height_from_volume}).simplify_full()
+show_step(r"Use the volume condition and form the cost", h == height_from_volume, cost_one_variable)
 ```
 
-The height is now accounted for by the volume condition. The resulting cost is
-$$
-C=8wl+2104\left(\frac{1}{w}+\frac{1}{l}\right).
-$$
+## Step 3: Find the minimum of the cost function
 
-### Step 2: Reduce the base to one variable
-
-For a fixed base area $wl$, the expression $\frac{1}{w}+\frac{1}{l}$ is smallest when $w=l$. Set both base dimensions equal to $t$; the height will be chosen later to satisfy the volume condition.
+Differentiate the cost with respect to $s$. For positive $s$, multiplying the derivative by $s^2$ does not change where it is zero. The resulting expression has one positive zero, with the derivative changing from negative to positive there, so that zero gives the minimum.
 
 ```sage
-reduced_cost = (8*t^2 + 2104*(1/t + 1/t)).simplify_full()
-show_step(r"Cost when the base is square", reduced_cost)
+cost_derivative = diff(cost_one_variable, s)
+critical_numerator = factor(cost_derivative*s^2)
+leading_coefficient = critical_numerator.coefficient(s, 3)
+constant_magnitude = -critical_numerator.subs(s=0)
+critical_rhs = (constant_magnitude/leading_coefficient).simplify_full()
+show_step(r"Differentiate and reduce the critical-point equation", cost_derivative, critical_numerator, s^3 == critical_rhs)
 ```
 
-This reduces the problem to minimizing
-$$
-C(t)=8t^2+\frac{4208}{t},\qquad t>0.
-$$
+## Step 4: Calculate the dimensions and cost
 
-### Step 3: Find the minimum
-
-Differentiate the one-variable cost. Since $t$ is positive, the denominator of the derivative is positive; its sign is determined by $t^3-263$.
+Use the positive cube root of the critical-point equation to get the base width and length. Then use the volume condition to get the height and evaluate the cost.
 
 ```sage
-cost_derivative = reduced_cost.diff(t).factor()
-t_star = SR(263)^(QQ(1)/3)
-minimum_cost = reduced_cost.subs(t=t_star).simplify_full()
-show_step(r"Derivative, minimizing base side, and minimum cost", cost_derivative, t_star, minimum_cost)
+s_opt = critical_rhs^(QQ(1)/3)
+h_opt = (V/s_opt^2).simplify_full()
+dimensions = (s_opt, s_opt, h_opt)
+minimum_cost = cost_one_variable.subs(s=s_opt).simplify_full()
+show_step(r"Optimal dimensions $(w,l,h)$", dimensions, tuple(value.n(digits=6) for value in dimensions))
+show_step(r"Minimum total material cost in cents", minimum_cost, minimum_cost.n(digits=6))
 ```
 
-The derivative is negative when $t^3<263$ and positive when $t^3>263$. Thus the cost decreases up to $t=\sqrt[3]{263}$ and increases afterward, so this is the global minimum for $t>0$.
-
-Look for the marked low point in the graph. It shows the minimum of the reduced cost function at the optimal base side.
+Look for the lowest point on the cost curve. The marked point shows the minimizing base dimension and its corresponding cost.
 
 ```sage
-left_end = 0.5*float(t_star)
-right_end = 2.0*float(t_star)
-cost_graph = plot(reduced_cost, (t, left_end, right_end), color='navy')
-cost_graph += point((float(t_star), float(minimum_cost)), color='red', size=45)
-cost_graph += text(r"$t=t_*$", (float(t_star)*1.12, float(minimum_cost)*1.18), fontsize=12)
-cost_graph.axes_labels([r"$t\ (\mathrm{cm})$", r"$C(t)\ (\mathrm{cent})$"])
-cost_graph.show()
+cost_curve = plot(cost_one_variable, (s, 2, 10), color='navy', thickness=2)
+minimum_marker = point((s_opt.n(), minimum_cost.n()), color='red', size=50)
+minimum_label = text(r'$\mathrm{minimum}$', (s_opt.n() + 0.5, minimum_cost.n() + 100), color='red')
+figure = cost_curve + minimum_marker + minimum_label
+figure.axes_labels([r"$s\ (\mathrm{cm})$", r"$C(s)\ (\mathrm{cents})$"])
+figure.show()
 ```
 
-The graph has its low point at $t=t_*$. The derivative sign change confirms that this point is a minimum, not a maximum.
+The curve decreases before the marked point and increases after it, matching the sign change of the derivative. The dimensions show that the height is twice either base dimension, rather than equal to the base dimensions.
 
-### Step 4: Recover the height and dimensions
+## Record the answer
 
-The base sides are both $t_*$. Use the volume condition to calculate the height, then check the volume and the resulting cost.
-
-```sage
-width = t_star
-length = t_star
-height = (526/t_star^2).simplify_full()
-dimensions = (width, length, height)
-volume_check = (width*length*height).simplify_full()
-cost_check = reduced_cost.subs(t=t_star).simplify_full()
-show_step(r"Dimensions in order $(w,l,h)$, checked volume, and minimum cost", dimensions, volume_check, cost_check)
-```
-
-The height is twice the base side, so the dimensions are
-$$
-\left(\sqrt[3]{263},\ \sqrt[3]{263},\ 2\sqrt[3]{263}\right)\text{ cm}.
-$$
-
-The last code cell records the dimensions for the answer blank and the minimum material cost.
+The dimensions are listed in the order $(w,l,h)$. The final answer cell also records the minimum cost and the dimensions where it is attained.
 
 ```sage
-ANSWERS = [(width, length, height)]
-FINAL_ANSWER = {'value': minimum_cost, 'points': [dimensions]}
-show_step(r"Answer for $(w,l,h)$ in centimetres", ANSWERS[0], minimum_cost)
+ANSWERS = [(s_opt, s_opt, h_opt)]
+FINAL_ANSWER = {'value': minimum_cost, 'points': [(s_opt, s_opt, h_opt)]}
+show_step(r"Answer dimensions $(w,l,h)$", dimensions)
+show_step(r"Minimum cost in cents", minimum_cost)
 ```
 
 ## Summary
 
-The minimum-cost dimensions, in width, length, height order, are
+The least-cost dimensions are
 $$
-\boxed{\left(\sqrt[3]{263},\ \sqrt[3]{263},\ 2\sqrt[3]{263}\right)\text{ cm}}
+(w,l,h)=\left(\sqrt[3]{263},\sqrt[3]{263},2\sqrt[3]{263}\right)\ \mathrm{cm},
 $$
-which are approximately
+approximately
 $$
-\boxed{(6.41,\ 6.41,\ 12.82)\text{ cm}}.
+(w,l,h)=(6.408,\ 6.408,\ 12.816)\ \mathrm{cm}.
 $$
-The minimum material cost is
-$$
-\boxed{24\cdot 263^{2/3}\text{ cents}}.
-$$
+The minimum material cost is approximately $984.48$ cents.
 
 ### What you learned
 
-- You will be able to build a cost function from face areas and material prices.
-- You will be able to reduce a fixed-base-area comparison to equal base sides.
-- You will be able to use the derivative’s sign change to verify a global minimum.
-- You will be able to recover a missing dimension from a volume condition.
+- A square base minimizes the side-cost contribution when the base area is fixed.
+- The volume condition lets the cost be written as a function of one dimension.
+- Differentiation identifies the minimum, and a graph provides a visual check.
 
 ### Watch out for
 
-Do not minimize the top-and-bottom cost alone: the side cost also depends on the dimensions. Also, the square-base conclusion applies when the base area is fixed.
+The top and bottom have a different price per square centimeter from the sides. Using one price for all the surfaces would give the wrong cost function.
 
 repair: accepted, verifier unverifiable, answers ['(263^(1/3), 263^(1/3), 2*263^(1/3))'], error None

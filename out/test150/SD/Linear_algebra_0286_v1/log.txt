@@ -1,120 +1,116 @@
-# Testing Whether a Vector Set Is a Subspace
+# Testing Whether a Set Is a Subspace
 
 ## What you will learn
 
-- You will be able to check whether a set of vectors contains the zero vector.
-- You will be able to test closure under addition and scalar multiplication.
-- You will be able to use a counterexample to show that a set is not a subspace.
+- You will be able to check whether a set is closed under vector addition.
+- You will be able to check whether a set is closed under scalar multiplication.
+- You will be able to use these checks, along with zero-vector membership, to decide whether a set is a subspace.
 
-These checks matter because a set must satisfy all the subspace conditions to be a vector space in its own right.
+These checks matter because they turn the definition of a subspace into a short list of things you can test.
 
 ## The big idea
 
-At a café, an order qualifies for a promotion if at least one of its three item quantities is zero. One order has 1 sandwich, 1 drink, and 0 cookies; another has 0 sandwiches, 1 drink, and 1 cookie. When combined, the order has 1 sandwich, 2 drinks, and 1 cookie.
+At a fruit stand, a crate passes a rule if at least one of its three fruit counts is zero. A crate with $0$ apples, $2$ oranges, and $3$ pears passes; one with $4$ apples, $0$ oranges, and $1$ pear also passes. Put them together and every fruit count is positive.
 
-- A qualifying order corresponds to a vector satisfying $abc=0$.
-- Combining orders corresponds to adding vectors.
+A missing fruit type corresponds to a zero coordinate among $a$, $b$, and $c$. Passing the rule corresponds to $abc=0$.  
+The story illustrates membership and why addition can fail; scalar multiplication and the zero vector need separate checks.
 
-This story illustrates addition only; it does not check scalar multiplication or the zero vector.
-
-## The approach
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Write the rule for belonging to the set. | $abc=0$ |
-| 2 | Can two qualifying orders combine? Test addition with a counterexample. | $\mathbf{u},\mathbf{v}\in S$ but $\mathbf{u}+\mathbf{v}\notin S$ |
-| 3 | Check whether scaling any vector in the set keeps it in the set. | $k(a,b,c)$ |
-| 4 | Check the zero vector, then combine the checks. | $\mathbf{0}\in S$ |
+| 1 | Combine two members and check their sum. | $u,v\in S$ but test whether $u+v\in S$ |
+| 2 | Check what scaling does to a member. | $(ka)(kb)(kc)=k^3abc$ |
+| 3 | Check whether the zero vector belongs. | $0\cdot 0\cdot 0=0$ |
+| 4 | Use the three checks to decide. | Addition closure, scalar closure, and zero membership |
 
-We will use the cross-section where $c=1$ to make the set visible in a 2D figure. In this slice, the condition becomes $ab=0$; the marked point is the sum used to test addition.
+Here $S$ denotes the set in the problem. The first figure is a two-dimensional projection of vectors used to test addition: it marks two members and their sum. The projection leaves out the third coordinate, so the full vectors and their coordinate products are checked next.
 
 ```sage
 var('a b c k')
-u = vector(QQ, [1, 1, 0])
+u = vector(QQ, [1, 0, 1])
 v = vector(QQ, [0, 1, 1])
 w = u + v
-show_step(r"Chosen vectors", u, v, w)
-```
-
-The figure shows the part of the set in the slice $c=1$: the two axes satisfy $ab=0$. The marked point represents $w$ and lies outside this slice of the set.
-
-```sage
-g = line([(-3, 0), (3, 0)], color="navy") + line([(0, -3), (0, 3)], color="navy") + point((w[0], w[1]), color="red", size=80) + text(r"$(1,2,1)$ outside", (w[0] + 0.2, w[1] + 0.3), color="red")
+g = list_plot([(u[0], u[1])], color="blue", size=60)
+g += list_plot([(v[0], v[1])], color="blue", size=60)
+g += list_plot([(w[0], w[1])], color="red", size=60)
+g += text(r"$u\in S$", (u[0] + QQ(1)/10, u[1]))
+g += text(r"$v\in S$", (v[0] + QQ(1)/10, v[1]))
+g += text(r"$w=u+v\notin S$", (w[0] + QQ(1)/10, w[1]))
 g.axes_labels([r"$a$", r"$b$"])
-g.show(xmin=-3, xmax=3, ymin=-3, ymax=3)
+g.show()
 ```
 
-## Step 1: State the membership rule
+The two blue points represent members, while the red point represents their sum. Since the projection hides the third coordinate, use the full vectors below to verify why the sum is not in the set.
 
-A vector belongs to the set exactly when the product of its three coordinates is zero. The SageMath expression below records that condition.
+## Step 1: Test closure under addition
+
+The two chosen vectors each have a zero coordinate. Their sum has no zero coordinates, so it is a counterexample to closure under addition.
 
 ```sage
-show_step(r"Membership rule", a*b*c == 0)
+pu = u[0]*u[1]*u[2]
+pv = v[0]*v[1]*v[2]
+pw = w[0]*w[1]*w[2]
+counterexample_verified = (pu == 0 and pv == 0 and pw != 0)
+show_step(r"Addition witness", u, pu, v, pv, w, pw, counterexample_verified)
 ```
 
-## Step 2: Test closure under addition
+The products for $u$ and $v$ are zero, but the product for $u+v$ is nonzero. Therefore, the set is **not** closed under vector addition.
 
-We use two vectors that each belong to the set, then add them. If the sum fails the membership rule, the set is not closed under addition.
+## Step 2: Test closure under scalar multiplication
+
+If $abc=0$, at least one of $a$, $b$, or $c$ is zero. Scaling all three coordinates by $k$ keeps that coordinate zero. Sage confirms the product identity:
 
 ```sage
-u_product = u[0]*u[1]*u[2]
-v_product = v[0]*v[1]*v[2]
-w_product = w[0]*w[1]*w[2]
-show_step(r"Addition test: vectors", u, v, w)
-show_step(r"Addition test: coordinate products", u_product, v_product, w_product)
-show_step(r"Addition test: membership checks", u_product == 0, v_product == 0, w_product == 0)
+scaled_vector = vector([k*a, k*b, k*c])
+scaled_product = scaled_vector[0]*scaled_vector[1]*scaled_vector[2]
+show_step(r"Scale the coordinates and factor their product", scaled_vector, scaled_product.factor())
 ```
 
-The first two products are zero, so both vectors belong to the set. The sum has a nonzero product, so it does not belong. Therefore, the set is **not closed under vector addition**.
+Since the scaled product is $k^3abc$, it is zero whenever $abc=0$. Thus, the set **is** closed under scalar multiplication.
 
-## Step 3: Test closure under scalar multiplication
+## Step 3: Check the zero vector
 
-Let $k$ be any scalar and consider a vector with coordinates $a$, $b$, and $c$. Scaling multiplies each coordinate by $k$, so the product of the scaled coordinates is:
+The zero vector belongs to the set if the product of its coordinates is zero.
 
 ```sage
-generic_vector = vector(SR, [a, b, c])
-scaled_vector = k*generic_vector
-scaled_product = (scaled_vector[0]*scaled_vector[1]*scaled_vector[2]).simplify_full()
-show_step(r"Product after scalar multiplication", scaled_product)
+z = vector(QQ, [0, 0, 0])
+pz = z[0]*z[1]*z[2]
+zero_in_set = (pz == 0)
+show_step(r"Check the zero vector", z, pz, zero_in_set)
 ```
 
-If the original vector is in the set, then $abc=0$. The displayed product is therefore zero for every scalar $k$. The set **is closed under scalar multiplication**.
+The zero vector is in the set.
 
-## Step 4: Check the zero vector and conclude
+## Step 4: Decide whether the set is a subspace
 
-The zero vector belongs to the set if the product of its coordinates is zero. We check that directly.
-
-```sage
-zero_vector = vector(QQ, [0, 0, 0])
-zero_product = zero_vector[0]*zero_vector[1]*zero_vector[2]
-show_step(r"Zero-vector test", zero_vector, zero_product, zero_product == 0)
-```
-
-The zero vector is in the set. But a subspace must satisfy all the required conditions, and this set fails closure under addition.
+A subspace must contain the zero vector and be closed under both vector addition and scalar multiplication. The addition counterexample is enough to rule out a subspace.
 
 ```sage
-ANSWERS = [False, True, False, True]
-show_step(r"Answer key", *ANSWERS)
+addition_closed = not counterexample_verified
+scalar_closed = True
+subspace = addition_closed and scalar_closed and zero_in_set
+show_step(r"Combine the three checks", addition_closed, scalar_closed, zero_in_set, subspace)
 ```
 
 ## Summary
 
-The answers, in order, are:
-
-1. Closed under vector addition: $\text{False}$
-2. Closed under scalar multiplication: $\text{True}$
-3. A subspace: $\text{False}$
-4. Contains the zero vector: $\text{True}$
+The answers, in blank order, are $(1)\ \text{False}$, $(2)\ \text{True}$, $(3)\ \text{False}$, and $(4)\ \text{True}$.
 
 ### What you learned
 
-- You will be able to check membership by testing whether $abc=0$.
-- You will be able to disprove addition closure using two members whose sum is not a member.
-- You will be able to check scalar closure by examining the product after scaling.
-- You will be able to check zero-vector membership and use all the checks to decide whether a set is a subspace.
+- A zero coordinate makes the product $abc$ equal to zero.
+- A pair of members whose sum is not a member disproves addition closure.
+- Scaling preserves a zero coordinate, and the zero vector belongs to the set.
+- A set that fails addition closure is not a subspace.
 
 ### Watch out for
 
-Showing that scalar multiplication works and that the zero vector is included is not enough: a subspace must also be closed under vector addition.
+Do not assume that a set is a subspace just because it contains the zero vector or is closed under scalar multiplication. You must also check closure under addition.
+
+```sage
+ANSWERS = [False, True, False, True]
+show_step(r"Answers for blanks $(1)$--$(4)$", *ANSWERS)
+```
 
 repair: accepted, verifier unverifiable, answers ['False', 'True', 'False', 'True'], error None

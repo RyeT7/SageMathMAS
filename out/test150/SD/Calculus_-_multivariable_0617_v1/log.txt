@@ -2,93 +2,92 @@
 
 ## What you will learn
 
-- You will be able to identify the starting and ending points of an oriented curve.
-- You will be able to use a potential function to evaluate a line integral.
-- You will be able to check a curve’s orientation before subtracting endpoint values.
+- You will be able to read the starting and ending points from an oriented curve.
+- You will be able to use a potential function to evaluate a line integral without tracing every point on the curve.
+- You will be able to use SageMath to calculate and display the result.
 
-This skill matters because it can turn a line integral along a curved path into a calculation at just two points.
+This method matters because it can turn a calculation along a curved path into a comparison at just two endpoints.
 
 ## The big idea
 
-When you hike, the change in elevation depends on where you start and finish, not on which trail you take. If your elevation changes from $20$ meters to $35$ meters, you have gained $15$ meters, whether the trail is short or winding.
+On a hike, a trail can wind in many ways, but the climb depends on where you finish compared with where you started. If a lookout is at $16$ meters and the trailhead is at $10$ meters, the rise is $6$ meters whichever route you take.
 
-- Elevation at a location = $\phi(x,y)=4x^{2}+3y^{4}$.
-- Elevation change from start to finish = $\int_C \vec{F}\cdot d\vec{r}$.
+Potential at a location $= \phi(x,y)=4x^{2}+3y^{4}$.
 
-The hiking picture does not explain how to find the field from the potential; here, the problem gives that relationship.
+The line integral for this gradient field equals the change in potential: $\int_C \vec{F}\cdot d\vec{r}=\phi(0,3)-\phi(3,0)$.
+
+The hike story does not tell us which endpoint comes first; the curve’s orientation does.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Find the start and finish by following the stated direction. | $(3,0)\to(0,3)$ |
-| 2 | Use the potential: only the start and finish matter. | $\int_C \vec{F}\cdot d\vec{r}=\phi(0,3)-\phi(3,0)$ |
-| 3 | Evaluate the potential at each endpoint and subtract. | $\phi(0,3)-\phi(3,0)$ |
+| 1 | Read the direction to identify the start and finish. | $(3,0)\longrightarrow(0,3)$ |
+| 2 | Use endpoint change, like the hike’s net rise. | $\int_C\vec{F}\cdot d\vec{r}=\phi(0,3)-\phi(3,0)$ |
+| 3 | Evaluate the potential at both endpoints and subtract. | $\phi(0,3)-\phi(3,0)$ |
 
 ## Step 1: Identify the endpoints
 
-The first-quadrant arc begins on the positive $x$-axis and ends on the positive $y$-axis. Counterclockwise orientation means we travel from the first endpoint to the second.
+Parameterize the arc by $(3\cos t,3\sin t)$. As $t$ increases from $0$ to $\frac{\pi}{2}$, the motion is counterclockwise, so these are the start and finish.
 
 ```sage
 var('x y t')
-start = vector([sqrt(9), 0])
-finish = vector([0, sqrt(9)])
-show_step(r"Endpoints in counterclockwise order", start, finish)
+start = (3*cos(0), 3*sin(0))
+finish = (3*cos(pi/2), 3*sin(pi/2))
+show_step(r"Find the start and finish", start, finish)
 ```
 
-Look for the quarter-circle arc, its direction, and the two labelled endpoints.
+Before the figure, look for the quarter-circle arc, its direction arrow, and the marked endpoints. The arrow shows that the motion goes from $(3,0)$ to the labelled finish point $(0,3)$.
 
 ```sage
 arc = parametric_plot((3*cos(t), 3*sin(t)), (t, 0, pi/2), color="navy", thickness=3)
-g = arc + point((start[0], start[1]), color="blue", size=45) + point((finish[0], finish[1]), color="blue", size=45)
-g += arrow((3*cos(pi/4), 3*sin(pi/4)), (3*cos(pi/4 + 0.08), 3*sin(pi/4 + 0.08)), color="red")
-g += text(r"$\mathrm{start}\ (3,0)$", (2.7, -0.3)) + text(r"$\mathrm{finish}\ (0,3)$", (-0.2, 3.3))
+marks = list_plot([start, finish], size=45, color="darkred")
+direction = arrow((3*cos(pi/6), 3*sin(pi/6)), (3*cos(pi/3), 3*sin(pi/3)), color="darkred")
+g = arc + marks + direction + text(r"$(3,0)\ \mathrm{start}$", (2.0, -0.3)) + text(r"$(0,3)\ \mathrm{finish}$", (0.15, 3.25))
 g.axes_labels([r"$x$", r"$y$"])
-g.show(aspect_ratio=1, xmin=-0.5, xmax=3.7, ymin=-0.5, ymax=3.7)
+g.set_axes_range(-0.5, 3.7, -0.5, 3.7)
+g.show()
 ```
 
-The arrow shows travel from $(3,0)$ to $(0,3)$, matching the counterclockwise orientation.
+## Step 2: Evaluate the potential at each endpoint
 
-## Step 2: Use the potential function
-
-Since $\vec{F}=\nabla\phi$, the line integral equals the potential at the finish minus the potential at the start. The shape of the path does not change this endpoint difference.
+The field is the gradient of the potential $\phi(x,y)=4x^{2}+3y^{4}$. Find the potential values at the start and finish; the direction tells us which value is the starting one.
 
 ```sage
 phi = 4*x^2 + 3*y^4
-grad_phi = vector([diff(phi, x), diff(phi, y)])
-show_step(r"Potential function and its gradient", phi, grad_phi)
+phi_start = phi.subs({x: start[0], y: start[1]})
+phi_finish = phi.subs({x: finish[0], y: finish[1]})
+show_step(r"Evaluate $\phi$ at the start $(3,0)$", phi_start)
+show_step(r"Evaluate $\phi$ at the finish $(0,3)$", phi_finish)
 ```
 
-## Step 3: Evaluate the endpoint difference
+## Step 3: Subtract the starting value from the finishing value
 
-Substitute each endpoint into $\phi$, then subtract the starting value from the finishing value.
+For a gradient field, the line integral is the potential at the finish minus the potential at the start. SageMath calculates that difference from the endpoint values above.
 
 ```sage
-start_value = phi.subs({x: start[0], y: start[1]})
-finish_value = phi.subs({x: finish[0], y: finish[1]})
-FINAL_ANSWER = finish_value - start_value
-show_step(r"Potential at the start", start_value)
-show_step(r"Potential at the finish", finish_value)
-show_step(r"Subtract start value from finish value", FINAL_ANSWER)
+work = phi_finish - phi_start
+show_step(r"Apply the endpoint-potential difference", work)
 ```
 
 ## Summary
 
-The path starts at $(3,0)$ and finishes at $(0,3)$. The line integral is the potential difference, $\phi(0,3)-\phi(3,0)=-9$.
+The requested line integral is the value displayed in the final SageMath result.
 
 ### What you learned
 
-- You will be able to identify endpoints by using the curve’s orientation.
-- You will be able to evaluate a line integral of a gradient field using its potential.
-- You will be able to subtract the starting potential from the finishing potential.
+- You will be able to identify the endpoints by following the curve’s orientation.
+- You will be able to evaluate a gradient-field line integral using its potential at the endpoints.
+- You will be able to compute the endpoint difference in SageMath.
 
 ### Watch out for
 
-The orientation determines the subtraction order: use finish minus start, not start minus finish.
+Do not reverse the subtraction: use the potential at the finish minus the potential at the start.
 
 ```sage
-ANSWERS = [FINAL_ANSWER]
-show_step(r"Final answer", FINAL_ANSWER)
+ANSWERS = [work]
+FINAL_ANSWER = work
+show_step(r"Evaluate the endpoint-potential difference", FINAL_ANSWER)
 ```
 
 repair: accepted, verifier verified, answers ['207'], error None

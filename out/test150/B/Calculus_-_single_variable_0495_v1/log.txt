@@ -2,87 +2,107 @@
 
 ## What you will learn
 
-- You will be able to use a differential to estimate how a small measurement error affects an area.
-- You will be able to evaluate that estimate in SageMath.
-- You will be able to interpret the sign and units of an estimated error.
+- You will be able to use a differential to estimate how an area changes when a side length has a small measurement error.
+- You will be able to evaluate the estimate at a measured value using SageMath.
+- You will be able to interpret the result as a two-sided error.
 
-This skill matters whenever a measured length is used to calculate a quantity such as area: a small error in the measurement can change the calculated result.
+This skill is useful when measurements are not exact and you need to estimate how much uncertainty they create in a calculated quantity.
 
 ## The big idea
 
-When you slightly widen a square patio, the added space is approximately a thin strip along its edges. For example, if a square’s side is $4$ ft and grows by $0.1$ ft, its area grows by about $0.8$ square ft.  
-The small side change is $ds=\pm 0.2$ ft, and its estimated effect on the area is $dA=2s\,ds$.  
-This strip picture estimates the area change; it does not calculate the exact difference between the two areas.
+On a gently sloping sidewalk, a short step forward changes your height according to how steep the sidewalk is right there. If it rises $2$ cm for each $1$ m forward, then a $0.1$ m step changes your height by about $0.2$ cm.
 
-## Approach
+- The sidewalk's steepness corresponds to how quickly the area changes with side length: $\frac{dA}{ds}=2s$.
+- A small step corresponds to the side-length error $ds=\pm 0.2\ \mathrm{ft}$; the resulting estimated area change is $dA$.
+
+The sidewalk story does not explain why the square's area is $A=s^2$; that comes from the geometry of a square.
+
+## The approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Write the area as a function of the side, then differentiate. | $A=s^2,\quad dA=2s\,ds$ |
-| 2 | Use the measured side and the size of its possible error. | $s=8,\quad \lvert ds\rvert=0.2$ |
-| 3 | Report the estimated error as a positive magnitude with a $\pm$ sign. | $\lvert dA\rvert\approx 2s\lvert ds\rvert$ |
+| 1 | Write the area model and its differential. | $A=s^2,\quad dA=\frac{dA}{ds}\,ds$ |
+| 2 | Find the rate of area change at the measured side length. | $\left.\frac{dA}{ds}\right|_{s=8}$ |
+| 3 | Left or right of the measurement? Use both error directions and report the magnitude. | $ds=\pm 0.2,\quad \lvert dA\rvert$ |
 
-## Step 1: Find the area’s rate of change
+## Step 1: Write the area differential
 
-The area of a square depends on its side length. Differentiating gives the area change estimate in terms of a small side change.
+The area of a square with side length $s$ is $A=s^2$. Differentiating gives a rate that we can use to estimate the effect of a small side-length change.
 
 ```sage
-s = var('s')
-area = s^2
-area_rate = diff(area, s)
-show_step(r"Write the area model and differentiate", area, area_rate)
+var('s ds dA')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Symbols", s, ds, dA)
 ```
 
-## Step 2: Use the measured side and its possible error
+```sage
+A = s^2
+differential = dA == diff(A, s)*ds
+show_step(r"Area model and differential", A, differential)
+```
 
-The differential estimates the area change using the area’s rate of change at the measured side. Since the side error can go either direction, we report the magnitude of the estimated area error.
+## Step 2: Evaluate the rate at the measured side length
+
+The side is measured as $8\ \mathrm{ft}$, so evaluate the rate of area change there. The possible side-length error is $0.2\ \mathrm{ft}$.
 
 ```sage
-side_measured = 8
+side = QQ(8)
 side_error = QQ(1)/5
-rate_at_measurement = area_rate.subs(s=side_measured)
-area_error = abs(rate_at_measurement * side_error)
-show_step(r"Evaluate the rate and estimated error magnitude", rate_at_measurement, area_error)
+rate = diff(A, s).subs(s=side)
+area_at_side = A.subs(s=side)
+show_step(r"Area rate and area at the measured side", diff(A, s), rate, area_at_side)
 ```
 
-Look for the marked side measurement and the nearby points corresponding to its possible error. The curve shows the area, while the tangent gives the differential estimate.
+## Step 3: Estimate the error in area
+
+Use the differential estimate $dA=\frac{dA}{ds}\,ds$ for both directions of the side-length error. The size of either estimated change is the error magnitude.
 
 ```sage
-area_at_measurement = area.subs(s=side_measured)
-tangent = area_at_measurement + rate_at_measurement*(s-side_measured)
-g = plot(area, (s, side_measured-2*side_error, side_measured+2*side_error), color="navy", legend_label=r"$A=s^2$")
-g += plot(tangent, (s, side_measured-2*side_error, side_measured+2*side_error), color="orange", linestyle="--", legend_label="tangent estimate")
-g += point([(side_measured, area_at_measurement)], size=45, color="black")
-g += point([(side_measured-side_error, area_at_measurement-rate_at_measurement*side_error), (side_measured+side_error, area_at_measurement+rate_at_measurement*side_error)], size=35, color="red")
-g += text(r"$dA\approx\pm %s$" % area_error.n(digits=3), (side_measured+side_error, area_at_measurement+rate_at_measurement*side_error+1), color="red")
-g.axes_labels([r"$s$ (ft)", r"$A$ (ft$^2$)"])
-g.show()
+dA_up = rate*side_error
+dA_down = rate*(-side_error)
+error = abs(dA_up)
+show_step(r"Estimated area changes and error magnitude", dA_up, dA_down, error, error.n(digits=3))
 ```
 
-The red points show the tangent’s estimated area changes for the two possible side errors. The label marks the estimated error magnitude.
-
-## Step 3: State the estimated error
-
-The differential gives an area error magnitude of $\frac{16}{5}$ square ft. Thus the estimated error is $\pm\frac{16}{5}$ square ft, or $\pm 3.2$ square ft.
+Before the figure, look for the measured side length, the two possible side-length changes, and the corresponding differential estimates on the area curve. The red markers and segments show the estimated area changes around the measured value.
 
 ```sage
-ANSWERS = [area_error]
-FINAL_ANSWER = area_error
-show_step(r"Estimated error magnitude in square feet", FINAL_ANSWER)
+interval = (side-2*side_error, side+2*side_error)
+tangent_expr = area_at_side + rate*(s-side)
+curve = plot(A, (s, interval[0], interval[1]), color="navy", legend_label=r"$A=s^2$")
+tangent_plot = plot(tangent_expr, (s, interval[0], interval[1]), color="orange", legend_label=r"$A(8)+A'(8)(s-8)$")
+marks = point([(side, area_at_side), (side+side_error, area_at_side+dA_up), (side-side_error, area_at_side+dA_down)], color="darkred", size=35)
+upper_segment = line([(side+side_error, area_at_side), (side+side_error, area_at_side+dA_up)], color="darkred")
+lower_segment = line([(side-side_error, area_at_side), (side-side_error, area_at_side+dA_down)], color="darkred")
+label = text("$\\pm " + latex(error) + r"\ \mathrm{ft}^2$", (side+side_error, area_at_side+dA_up/2), color="darkred")
+figure = curve + tangent_plot + marks + upper_segment + lower_segment + label
+figure.axes_labels([r"$s\ (\mathrm{ft})$", r"$A\ (\mathrm{ft}^2)$"])
+figure.show()
+```
+
+The graph shows that the differential uses the tangent line to estimate the area change near $s=8$. The estimated change is $\frac{16}{5}\ \mathrm{ft}^2$ in either direction, so the error is reported as $\pm\frac{16}{5}\ \mathrm{ft}^2$, or approximately $\pm 3.2\ \mathrm{ft}^2$.
+
+```sage
+FINAL_ANSWER = error
+ANSWERS = [error]
+show_step(r"Answer: $\pm$ error magnitude ($\mathrm{ft}^2$)", FINAL_ANSWER)
 ```
 
 ## Summary
 
-The estimated error in the calculated area is $\pm\frac{16}{5}$ square ft, or $\pm 3.2$ square ft.
+The estimated area error is $\pm\frac{16}{5}\ \mathrm{ft}^2$, or approximately $\pm 3.2\ \mathrm{ft}^2$.
 
 ### What you learned
 
-- You can model a square’s area with $A=s^2$.
-- You can use the differential $dA=2s\,ds$ to estimate the effect of a small side measurement error.
-- You can evaluate the estimate in SageMath and report the result with the correct units.
+- You can model a square's area with $A=s^2$.
+- You can use $dA=\frac{dA}{ds}\,ds$ to estimate the effect of a small change in side length.
+- You can evaluate the area rate at the measured side length and interpret the result as a two-sided error.
 
 ### Watch out for
 
-The side error, $0.2$ ft, is not itself the area error. Use the differential to convert a side change into an estimated area change.
+The differential estimate gives the **magnitude** of the error from a positive side-length uncertainty. Remember to report both possible directions as $\pm$ that magnitude.
 
-baseline: rejected, verifier incorrect, answers ['16/5'], error None
+baseline: accepted, verifier unverifiable, answers ['16/5'], error None

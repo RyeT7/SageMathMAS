@@ -1,220 +1,360 @@
-# Modeling Radioactive Decay with Exponential Functions
+# Exponential Decay: Half-Life and Time to Reach a Target Amount
 
 ## What you will learn
 
-- You will be able to turn a percentage decrease over time into an exponential decay model.
-- You will be able to use that model to find a half-life and a time to reach a target amount.
-- You will be able to check those results on a graph.
+- You will be able to build an exponential decay model from a percentage decrease.
+- You will be able to find a half-life using logarithms.
+- You will be able to calculate when a decaying sample reaches a specified amount.
 
-This skill is useful whenever an amount changes by a fixed percentage over equal time intervals, such as medication leaving the body or a battery losing charge.
+This skill is useful whenever something loses the same fraction of what remains over equal time intervals, such as radioactive material or a phone battery.
 
 ## The big idea
 
-When you check a phone battery after each hour, it may lose the same share of what is left, not the same number of points. For example, a battery might go from $100$ points to $80$, then to $64$. The amount at each check depends on what was left before.
+A phone starts at $100\%$ charge and keeps $80\%$ of its charge each hour. It has $80\%$ after one hour and $64\%$ after two hours.  
+The key idea is that the same fraction of what remains is kept over each equal time interval.
 
-- A fixed share remaining over time = $e^{kt}$.
-- The sample’s remaining radioactivity after $780$ days = $e^{780k}=1-\frac{46}{100}$.
-- The $100$ mg sample reaching $77$ mg = $e^{kt}=\frac{77}{100}$.
+- The remaining fraction after $780$ days is $54\%=\frac{27}{50}$.
+- Keeping that fraction over successive $780$-day intervals gives the factor $\left(\frac{27}{50}\right)^{t/780}$.
 
-The phone example illustrates the changing share; the $780$-day observation supplies the element’s decay rate.
+This story explains the repeated fractional decrease; it does not determine how many days are needed to reach a particular target.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Same share remains: use the observation to find the decay rate. | $e^{780k}=1-\frac{46}{100}$ |
-| 2 | Set the remaining amount to half and find the time. | $e^{kt}=\frac{1}{2}$ |
-| 3 | Set the remaining amount to the target fraction and find the time. | $e^{kt}=\frac{77}{100}$ |
+| 1 | Same share each interval: build the decay model. | $R(t)=R_0\left(\frac{27}{50}\right)^{t/780}$ |
+| 2 | Find when half the starting amount remains. | $\left(\frac{27}{50}\right)^{t/780}=\frac12$ |
+| 3 | Find when the $100$ mg sample reaches $77$ mg. | $\left(\frac{27}{50}\right)^{t/780}=\frac{77}{100}$ |
+| 4 | Check both target amounts on the decay curve. | $R(t)=100\left(\frac{27}{50}\right)^{t/780}$ |
 
-We use $e^{kt}$ for the fraction remaining after $t$ days, where $k$ is the decay rate. The rate is negative because the amount decreases.
+## Step 1: Build the decay model
+
+A decrease of $46\%$ means that $54\%$ remains after $780$ days. We use that remaining fraction as the factor for each $780$-day interval.
 
 ```sage
+var('t R0')
 def show_step(label, *values):
     display(Markdown(label))
     for value in values:
         display(Math(latex(value)))
+decay_factor = QQ(54)/100
+decay = R0 * decay_factor^(t/780)
+show_step(r"Decay factor and model", decay_factor, decay)
 ```
 
-### Step 1: Find the decay rate
+## Step 2: Find the half-life
 
-A decrease of $46\%$ means that $54\%$ remains after $780$ days. We use that remaining fraction to calculate $k$.
+At the half-life, half the starting amount remains. Take logarithms of both sides, then isolate the time in the resulting equation.
 
 ```sage
-var('t k')
-remaining_fraction = QQ(1) - QQ(46)/100
-decay_rate = log(remaining_fraction)/780
-show_step(r"Find the rate from the $780$-day observation", remaining_fraction, exp(780*k) == remaining_fraction, k == decay_rate, decay_rate.n(digits=8))
+half_equation = decay_factor^(t/780) == QQ(1)/2
+half_log_equation = (t/780)*log(decay_factor) == log(QQ(1)/2)
+half_time = 780*log(QQ(1)/2)/log(decay_factor)
+show_step(r"Half-life equation and logarithmic steps", half_equation, half_log_equation, half_time)
 ```
 
-### Step 2: Find the half-life
-
-At the half-life, half of the original radioactivity remains. We substitute that fraction into the model and calculate the time.
+Here is the half-life as a decimal number of days.
 
 ```sage
-half_life = log(QQ(1)/2)/decay_rate
-show_step(r"Set the remaining fraction to $\frac{1}{2}$", exp(decay_rate*half_life) == QQ(1)/2, half_life, half_life.n(digits=8))
+half_days = half_time.n(digits=8)
+show_step(r"Half-life in days", half_days)
 ```
 
-### Step 3: Find when the sample reaches $77$ mg
+## Step 3: Find when the sample reaches $77$ mg
 
-For a $100$ mg sample to reach $77$ mg, the remaining fraction is $\frac{77}{100}$. We use that fraction to calculate the time.
+For a starting amount of $100$ mg, reaching $77$ mg means that $\frac{77}{100}$ of the sample remains. Taking logarithms lets us isolate the time just as in the half-life calculation.
 
 ```sage
-time_to_77 = log(QQ(77)/100)/decay_rate
-show_step(r"Set the remaining fraction to $\frac{77}{100}$", exp(decay_rate*time_to_77) == QQ(77)/100, time_to_77, time_to_77.n(digits=8))
+sample_equation = 100*decay_factor^(t/780) == 77
+target_fraction_equation = decay_factor^(t/780) == QQ(77)/100
+target_log_equation = (t/780)*log(decay_factor) == log(QQ(77)/100)
+time_needed = 780*log(QQ(77)/100)/log(decay_factor)
+show_step(r"Target amount and logarithmic steps", sample_equation, target_fraction_equation, target_log_equation, time_needed)
 ```
 
-### Graph the decay
-
-Look for the decay curve and its three marked points: the amount remaining after $780$ days, the half-life point, and the point where the $100$ mg sample reaches $77$ mg. The horizontal axis is time in days; the vertical axis is sample mass in milligrams.
+The time in days is:
 
 ```sage
-remaining_780 = 100*remaining_fraction
-half_mass = QQ(100)/2
-target_mass = QQ(77)
-xmax = max(1300, 1.1*float(half_life), 1.1*float(time_to_77))
-g = plot(100*exp(decay_rate*t), (t, 0, xmax), ymin=0, ymax=105, color="navy")
-g += point((780, remaining_780), color="red", size=35)
-g += point((half_life, half_mass), color="green", size=35)
-g += point((time_to_77, target_mass), color="purple", size=35)
-g += text(r"$780$ days", (780, remaining_780 + 8), color="red") + text(r"$t_{1/2}$", (half_life, half_mass + 8), color="green") + text(r"$77$ mg", (time_to_77, target_mass + 6), color="purple")
-g.axes_labels([r"$t$ (days)", r"$M(t)$ (mg)"])
+time_days = time_needed.n(digits=8)
+show_step(r"Time needed in days", time_days)
+```
+
+## Step 4: Check both target amounts on a graph
+
+Look for the point at $780$ days, where $54\%$ remains, and the marked points at $50\%$ and $77\%$. The horizontal axis is time in days; the vertical axis is the percentage of the starting amount remaining.
+
+```sage
+g = plot(100*decay_factor^(t/780), (t, 0, 1400), color="black", legend_label=r"$100(27/50)^{t/780}$")
+g += point((780, 54), color="gray", size=35)
+g += point((half_days, 50), color="red", size=45)
+g += point((time_days, 77), color="blue", size=45)
+g += text(r"$780\ \mathrm{days},\ 54\%$", (780, 62), color="gray")
+g += text(r"$T_{1/2}$", (half_days, 43), color="red")
+g += text(r"$t_{77}$", (time_days, 83), color="blue")
+g.axes_labels([r"$t$ (days)", r"Remaining (%)"])
 g.show()
 ```
 
-The curve decreases over time. Its markers match the values used in the calculations: after $780$ days the sample has $54$ mg, the half-life marker is at $50$ mg, and the target marker is at $77$ mg.
+The curve passes through the measured point at $780$ days and $54\%$. Its marked crossings at $50\%$ and $77\%$ correspond to the half-life and the time for the $100$ mg sample to reach $77$ mg.
 
 ```sage
-ANSWERS = [half_life.n(digits=8), time_to_77.n(digits=8)]
-FINAL_ANSWER = ANSWERS[:]
-show_step(r"(1) Half-life in days", ANSWERS[0])
-show_step(r"(2) Time needed in days", ANSWERS[1])
-show_step(r"All requested values", FINAL_ANSWER)
+ANSWERS = [half_time, time_needed]
+FINAL_ANSWER = ANSWERS
+show_step(r"Exact answers in days: part (a), part (b)", *ANSWERS)
 ```
 
 ## Summary
 
-- **Part (a):** The half-life is the first value displayed above. Exactly, it is $\frac{\ln(1/2)}{\ln(27/50)/780}$ days.
-- **Part (b):** The time needed is the second value displayed above. Exactly, it is $\frac{\ln(77/100)}{\ln(27/50)/780}$ days.
+The half-life is $\displaystyle 780\frac{\log(1/2)}{\log(27/50)}$ days. The time for the $100$ mg sample to reach $77$ mg is $\displaystyle 780\frac{\log(77/100)}{\log(27/50)}$ days. SageMath displayed their decimal values above.
 
 ### What you learned
 
-- You can represent a constant-percentage decay with an exponential model.
-- You can use one observation to determine the decay rate.
-- You can find a half-life or a target time by substituting the appropriate remaining fraction.
-- You can use a graph to check how the amounts and times relate.
+- You built an exponential decay model from the remaining fraction.
+- You used logarithms to find the half-life.
+- You used a target fraction to find the time to reach a specified amount.
+- You checked the two target amounts on a graph.
 
 ### Watch out for
 
-A decrease of $46\%$ means $54\%$ remains. Using $46\%$ as the remaining fraction would give the wrong decay rate.
-# Modeling Radioactive Decay with Exponential Functions
+A decrease of $46\%$ means that $54\%$ remains. Using $46\%$ as the remaining fraction would give the wrong decay model.
+# Exponential Decay: Half-Life and Time to Reach a Target Amount
 
 ## What you will learn
 
-- You will be able to model a constant-percentage decrease with an exponential function.
-- You will be able to use an observed decrease to find a decay rate.
-- You will be able to use the model to find a half-life and a time to reach a target amount.
+- You will be able to build an exponential decay model from a percentage decrease.
+- You will be able to find a half-life using logarithms.
+- You will be able to calculate when a decaying sample reaches a specified amount.
 
-This skill is useful whenever a quantity changes by a fixed percentage over equal time intervals, such as medication leaving the body or a battery losing charge.
+This skill is useful whenever something loses the same fraction of what remains over equal time intervals, such as radioactive material or a phone battery.
 
 ## The big idea
 
-When you check a phone battery each hour, it may lose the same share of what remains, rather than the same number of points. For example, a battery might go from $100$ points to $80$, then to $64$. The amount at each check depends on what was left before.
+A phone starts at $100\%$ charge and keeps $80\%$ of its charge each hour. It has $80\%$ after one hour and $64\%$ after two hours.  
+The key idea is that the same fraction of what remains is kept over each equal time interval.
 
-- A fixed share remaining over time = $e^{kt}$.
-- The radioactivity remaining after $780$ days = $e^{780k}=1-\frac{46}{100}$.
-- The fraction remaining when the sample has $77$ mg out of $100$ mg = $\frac{77}{100}$.
+- The remaining fraction after $780$ days is $54\%=\frac{27}{50}$.
+- Keeping that fraction over successive $780$-day intervals gives the factor $\left(\frac{27}{50}\right)^{t/780}$.
 
-The phone example illustrates a changing share; the observation after $780$ days determines this element’s decay rate.
+This story explains the repeated fractional decrease; it does not determine how many days are needed to reach a particular target.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Use the observation to find the decay rate. | $e^{780k}=1-\frac{46}{100}$ |
-| 2 | Left or right of the halfway point? Set the remaining fraction to half and find the time. | $e^{kt}=\frac{1}{2}$ |
-| 3 | Set the remaining fraction to the target amount and find the time. | $e^{kt}=\frac{77}{100}$ |
+| 1 | Same share each interval: build the decay model. | $R(t)=R_0\left(\frac{27}{50}\right)^{t/780}$ |
+| 2 | Find when half the starting amount remains. | $\left(\frac{27}{50}\right)^{t/780}=\frac12$ |
+| 3 | Find when the $100$ mg sample reaches $77$ mg. | $\left(\frac{27}{50}\right)^{t/780}=\frac{77}{100}$ |
+| 4 | Check both target amounts on the decay curve. | $R(t)=100\left(\frac{27}{50}\right)^{t/780}$ |
 
-We model the fraction remaining after $t$ days by $e^{kt}$, where $k$ is the decay rate. Since the amount decreases, the rate is negative.
+## Step 1: Build the decay model
+
+A decrease of $46\%$ means that $54\%$ remains after $780$ days. We use that remaining fraction as the factor for each $780$-day interval.
 
 ```sage
+var('t R0')
 def show_step(label, *values):
     display(Markdown(label))
     for value in values:
         display(Math(latex(value)))
+decay_factor = QQ(54)/100
+decay = R0 * decay_factor^(t/780)
+show_step(r"Decay factor and model", decay_factor, decay)
 ```
 
-### Step 1: Find the decay rate
+## Step 2: Find the half-life
 
-A decrease of $46\%$ means that the fraction remaining is $1-\frac{46}{100}$. Use the observation after $780$ days to determine $k$.
+At the half-life, half the starting amount remains. Taking logarithms lets us isolate the time.
 
 ```sage
-var('t k')
-remaining_fraction = QQ(1) - QQ(46)/100
-decay_rate = log(remaining_fraction)/780
-show_step(r"Find the rate from the $780$-day observation", remaining_fraction, exp(780*k) == remaining_fraction, decay_rate, decay_rate.n(digits=8))
+half_equation = decay_factor^(t/780) == QQ(1)/2
+half_log_equation = (t/780)*log(decay_factor) == log(QQ(1)/2)
+half_time = 780*log(QQ(1)/2)/log(decay_factor)
+show_step(r"Half-life equation and logarithmic steps", half_equation, half_log_equation, half_time)
 ```
 
-### Step 2: Find the half-life
-
-At the half-life, half of the original radioactivity remains. Set the model equal to that fraction and calculate the time.
+Here is the half-life as a decimal number of days.
 
 ```sage
-half_life = log(QQ(1)/2)/decay_rate
-show_step(r"Set the remaining fraction to $\frac{1}{2}$", exp(decay_rate*t) == QQ(1)/2, half_life, half_life.n(digits=8))
+half_days = half_time.n(digits=8)
+show_step(r"Half-life in days", half_days)
 ```
 
-### Step 3: Find when the sample reaches $77$ mg
+## Step 3: Find when the sample reaches $77$ mg
 
-For a $100$ mg sample to reach $77$ mg, the fraction remaining is $\frac{77}{100}$. Set the model equal to that fraction and calculate the time.
+For a starting amount of $100$ mg, reaching $77$ mg means that $\frac{77}{100}$ of the sample remains. We take logarithms and isolate the time.
 
 ```sage
-time_to_77 = log(QQ(77)/100)/decay_rate
-show_step(r"Set the remaining fraction to $\frac{77}{100}$", exp(decay_rate*t) == QQ(77)/100, time_to_77, time_to_77.n(digits=8))
+sample_equation = 100*decay_factor^(t/780) == 77
+target_fraction_equation = decay_factor^(t/780) == QQ(77)/100
+target_log_equation = (t/780)*log(decay_factor) == log(QQ(77)/100)
+time_needed = 780*log(QQ(77)/100)/log(decay_factor)
+show_step(r"Target amount and logarithmic steps", sample_equation, target_fraction_equation, target_log_equation, time_needed)
 ```
 
-### Graph the decay
-
-Look for the decay curve and the marked points: the amount remaining after $780$ days, the half-life point, and the point where the sample reaches $77$ mg. The axes show time in days and sample mass in milligrams.
+The time in days is:
 
 ```sage
-remaining_780 = 100*remaining_fraction
-half_mass = QQ(100)/2
-target_mass = QQ(77)
-xmax = max(1300, 1.1*float(half_life), 1.1*float(time_to_77))
-g = plot(100*exp(decay_rate*t), (t, 0, xmax), ymin=0, ymax=105, color="navy")
-g += point((780, remaining_780), color="red", size=35)
-g += point((half_life, half_mass), color="green", size=35)
-g += point((time_to_77, target_mass), color="purple", size=35)
-g += text(r"$780$ days", (780, remaining_780 + 8), color="red") + text(r"$t_{1/2}$", (half_life, half_mass + 8), color="green") + text(r"$77$ mg", (time_to_77, target_mass + 6), color="purple")
-g.axes_labels([r"$t$ (days)", r"$M(t)$ (mg)"])
+time_days = time_needed.n(digits=8)
+show_step(r"Time needed in days", time_days)
+```
+
+## Step 4: Check both target amounts on a graph
+
+Look for the point at $780$ days, where $54\%$ remains, and the marked points at $50\%$ and $77\%$. The horizontal axis is time in days; the vertical axis is the percentage of the starting amount remaining.
+
+```sage
+g = plot(100*decay_factor^(t/780), (t, 0, 1400), color="black", legend_label=r"$100(27/50)^{t/780}$")
+g += point((780, 54), color="gray", size=35)
+g += point((half_days, 50), color="red", size=45)
+g += point((time_days, 77), color="blue", size=45)
+g += text(r"$780\ \mathrm{days},\ 54\%$", (780, 62), color="gray")
+g += text(r"$T_{1/2}$", (half_days, 43), color="red")
+g += text(r"$t_{77}$", (time_days, 83), color="blue")
+g.axes_labels([r"$t$ (days)", r"Remaining (%)"])
 g.show()
 ```
 
-The graph decreases over time. Its marked points correspond to the observation, the half-life, and the target amount.
-
-```sage
-ANSWERS = [half_life.n(digits=8), time_to_77.n(digits=8)]
-FINAL_ANSWER = [(ANSWERS[0], ANSWERS[1])]
-show_step(r"(1) Half-life in days", ANSWERS[0])
-show_step(r"(2) Time needed in days", ANSWERS[1])
-show_step(r"All requested values", FINAL_ANSWER)
-```
+The curve passes through the measured point at $780$ days and $54\%$. Its marked crossings at $50\%$ and $77\%$ correspond to the half-life and the time for the sample to reach $77$ mg.
 
 ## Summary
 
-- **Part (a):** The half-life is the first value displayed above. Exactly, it is $\frac{\ln(1/2)}{\ln(1-\frac{46}{100})/780}$ days.
-- **Part (b):** The time needed is the second value displayed above. Exactly, it is $\frac{\ln(77/100)}{\ln(1-\frac{46}{100})/780}$ days.
+The half-life is $\displaystyle 780\frac{\log(1/2)}{\log(27/50)}$ days. The time for the $100$ mg sample to reach $77$ mg is $\displaystyle 780\frac{\log(77/100)}{\log(27/50)}$ days. SageMath displays their decimal values above.
 
 ### What you learned
 
-- You can represent a constant-percentage decrease with an exponential model.
-- You can use one observation to determine the decay rate.
-- You can find a half-life or target time by setting the model equal to the appropriate remaining fraction.
-- You can use a graph to check how the amounts and times relate.
+- You built an exponential decay model from the remaining fraction.
+- You used logarithms to find the half-life.
+- You used a target fraction to find the time to reach a specified amount.
+- You checked the target amounts on a graph.
 
 ### Watch out for
 
-A decrease of $46\%$ means that $54\%$ remains. Using $46\%$ as the remaining fraction would give the wrong decay rate.
+A decrease of $46\%$ means that $54\%$ remains. Using $46\%$ as the remaining fraction would give the wrong decay model.
 
-repair: accepted, verifier unverifiable, answers ['877.42123', '330.84892'], error None
+```sage
+ANSWERS = [half_time, time_needed]
+FINAL_ANSWER = [(half_time, time_needed, decay_factor)]
+show_step(r"Exact answers in days: part (a), part (b)", *ANSWERS)
+```
+# Exponential Decay: Half-Life and Time to Reach a Target Amount
+
+## What you will learn
+
+- You will be able to build an exponential decay model from a percentage decrease.
+- You will be able to find a half-life using logarithms.
+- You will be able to calculate when a decaying sample reaches a specified amount.
+
+This skill is useful whenever something loses the same fraction of what remains over equal time intervals, such as radioactive material or a phone battery.
+
+## The big idea
+
+A phone starts at $100\%$ charge and keeps $80\%$ of its charge each hour. It has $80\%$ after one hour and $64\%$ after two hours.  
+The key idea is that the same fraction of what remains is kept over each equal time interval.
+
+- The remaining fraction after $780$ days is $54\%=\frac{27}{50}$.
+- Keeping that fraction over successive $780$-day intervals gives the factor $\left(\frac{27}{50}\right)^{t/780}$.
+
+This story explains the repeated fractional decrease; it does not determine how many days are needed to reach a particular target.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Same share each interval: build the decay model. | $R(t)=R_0\left(\frac{27}{50}\right)^{t/780}=R_0e^{-kt}$ |
+| 2 | Find when half the starting amount remains. | $e^{-kH}=\frac12$ |
+| 3 | Find when the $100$ mg sample reaches $77$ mg. | $e^{-kt}=\frac{77}{100}$ |
+| 4 | Check both target amounts on the decay curve. | $R(t)=100e^{-kt}$ |
+
+## Step 1: Build the decay model
+
+A decrease of $46\%$ means that $54\%$ remains after $780$ days. We use that remaining fraction to calculate the continuous decay rate $k$.
+
+```sage
+var('t R0 k')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+decay_factor = QQ(54)/100
+decay_rate = -log(decay_factor)/780
+decay = R0 * exp(-decay_rate*t)
+show_step(r"Remaining fraction, decay rate, and model", decay_factor, decay_rate, decay)
+```
+
+## Step 2: Find the half-life
+
+At the half-life $H$, half the starting amount remains. Taking logarithms gives the half-life in terms of the decay rate.
+
+```sage
+half_equation = exp(-decay_rate*t) == QQ(1)/2
+half_log_equation = -decay_rate*t == log(QQ(1)/2)
+half_time = -log(QQ(1)/2)/decay_rate
+show_step(r"Half-life equation and logarithmic steps", half_equation, half_log_equation, half_time)
+```
+
+Here is the half-life as a decimal number of days.
+
+```sage
+half_days = half_time.n(digits=8)
+show_step(r"Half-life in days", half_days)
+```
+
+## Step 3: Find when the sample reaches $77$ mg
+
+For a starting amount of $100$ mg, reaching $77$ mg means that $\frac{77}{100}$ of the sample remains. Taking logarithms lets us isolate the time.
+
+```sage
+sample_equation = 100*exp(-decay_rate*t) == 77
+target_fraction_equation = exp(-decay_rate*t) == QQ(77)/100
+target_log_equation = -decay_rate*t == log(QQ(77)/100)
+time_needed = -log(QQ(77)/100)/decay_rate
+show_step(r"Target amount and logarithmic steps", sample_equation, target_fraction_equation, target_log_equation, time_needed)
+```
+
+The time in days is:
+
+```sage
+time_days = time_needed.n(digits=8)
+show_step(r"Time needed in days", time_days)
+```
+
+## Step 4: Check both target amounts on a graph
+
+Look for the point at $780$ days, where $54\%$ remains, and the marked points at $50\%$ and $77\%$. The horizontal axis is time in days; the vertical axis is the percentage of the starting amount remaining.
+
+```sage
+g = plot(100*exp(-decay_rate*t), (t, 0, 1400), color="black", legend_label=r"$100e^{-kt}$")
+g += point((780, 54), color="gray", size=35)
+g += point((half_days, 50), color="red", size=45)
+g += point((time_days, 77), color="blue", size=45)
+g += text(r"$780\ \mathrm{days},\ 54\%$", (780, 62), color="gray")
+g += text(r"$H$", (half_days, 43), color="red")
+g += text(r"$t$", (time_days, 83), color="blue")
+g.axes_labels([r"$t$ (days)", r"Remaining (%)"])
+g.show()
+```
+
+The curve passes through the measured point at $780$ days and $54\%$. Its marked crossings at $50\%$ and $77\%$ correspond to the half-life and the time for the sample to reach $77$ mg.
+
+## Summary
+
+The half-life is $\displaystyle \frac{\log(1/2)}{-k}$ days, and the time for the $100$ mg sample to reach $77$ mg is $\displaystyle \frac{\log(77/100)}{-k}$ days, where $\displaystyle k=-\frac{\log(27/50)}{780}$. SageMath displays their decimal values above.
+
+### What you learned
+
+- You built an exponential decay model from the remaining fraction.
+- You calculated the continuous decay rate from a measured decrease.
+- You used logarithms to find the half-life and time to a target amount.
+- You checked the target amounts on a graph.
+
+### Watch out for
+
+A decrease of $46\%$ means that $54\%$ remains. Also, in the model $e^{-kt}$, the decay rate $k$ is positive, so it is calculated as $-\frac{\log(27/50)}{780}$.
+
+```sage
+ANSWERS = [half_time, time_needed]
+FINAL_ANSWER = [(decay_rate, half_time, time_needed)]
+show_step(r"Exact answers in days: part (a), part (b)", *ANSWERS)
+```
+
+repair: accepted, verifier verified, answers ['780*log(1/2)/log(27/50)', '780*log(77/100)/log(27/50)'], error None

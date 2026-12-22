@@ -1,116 +1,95 @@
-# Using a Potential Function to Evaluate a Line Integral
+# Evaluating a Line Integral from a Potential
 
 ## What you will learn
 
-- You will be able to identify the start and end points of an oriented curve.
-- You will be able to use a potential function to evaluate a line integral without integrating along the full path.
-- You will be able to check the orientation of a curve when finding the change in potential.
+- You will be able to recognize when a vector field is given as the gradient of a potential.
+- You will be able to use the curve’s orientation to identify its start and end points.
+- You will be able to use SageMath to evaluate and visualize a line integral exactly.
 
-This skill matters because a complicated path can sometimes be replaced by a simple calculation at its endpoints.
+This skill matters because, for a gradient field, a line integral can often be found without parametrizing and integrating along the whole curve.
 
 ## The big idea
 
-A staircase can take you from the second floor to the fifth floor by different routes. The change in floor number depends only on where you begin and end. For example, going from floor 2 to floor 5 changes the floor number by 3, whatever staircase you use.
+When you walk between floors in a building, the total change in floor level depends only on where you start and finish, not which hallway you take. For example, going from floor 2 to floor 7 is a rise of 5 floors.
 
-- The floor-reading change = $\phi(0,3)-\phi(3,0)$, where $\phi(x,y)=4x^{2}+3y^{4}$.
-- For $\vec F=\nabla\phi$, that change equals $\int_C \vec F\cdot d\vec r$.
-- The staircase story does not describe why the route is a quarter-circle; the curve determines the endpoints and the orientation.
+Start and finish on the route = $(3,0)$ and $(0,3)$.  
+Net change tracked by the potential = its value at $(0,3)$ minus its value at $(3,0)$.
+
+This story does not account for the quarter-circle shape; it only explains why the endpoints control the integral.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Find the start and end points from the curve and its direction. | $\gamma(0)$ and $\gamma\left(\frac{\pi}{2}\right)$ |
-| 2 | Start and finish floors: replace the path integral by the potential change. | $\int_C \vec F\cdot d\vec r=\phi(\text{end})-\phi(\text{start})$ |
-| 3 | Evaluate the potential at each endpoint and subtract in the oriented order. | $\phi\left(\gamma\left(\frac{\pi}{2}\right)\right)-\phi\left(\gamma(0)\right)$ |
+| 1 | Identify the potential and the route’s endpoints. | $\phi(x,y)=4x^2+3y^4,\quad (3,0)\to(0,3)$ |
+| 2 | Use the same-start-and-finish idea: the route’s details do not change the net potential difference. | $\int_C \nabla\phi\cdot d\vec r=\phi(0,3)-\phi(3,0)$ |
+| 3 | Evaluate the endpoint values and their difference in SageMath. | $\phi(0,3)-\phi(3,0)$ |
 
-First, set up the variables and a helper that displays SageMath results as rendered mathematics.
+The notebook setup provides `show_step`, which displays SageMath results as rendered mathematics.
+
+## Step 1: Define the potential and its gradient
+
+The given potential is $\phi(x,y)=4x^2+3y^4$. Differentiating it gives the vector field $\vec F=\nabla\phi$.
 
 ```sage
 var('x y t')
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-show_step(r"Variables", x, y, t)
+phi = 4*x^2 + 3*y^4
+F = vector([diff(phi, x), diff(phi, y)])
+show_step(r"Define the potential and compute its gradient", phi, F)
 ```
 
-## Step 1: Find the endpoints and the gradient field
+## Step 2: Find the oriented endpoints
 
-As the curve goes counterclockwise through the first quadrant, it starts at $(3,0)$ and ends at $(0,3)$. We can describe the quarter-circle using a parameter and verify these endpoints in SageMath.
+A counterclockwise trip along the first-quadrant arc starts at $(3,0)$ and finishes at $(0,3)$. We get these endpoints from a parametrization of the circle.
 
 ```sage
 gamma = vector([3*cos(t), 3*sin(t)])
-start = gamma.subs(t=0)
-finish = gamma.subs(t=pi/2)
-show_step(r"Start point", start)
-show_step(r"End point", finish)
+start = gamma.subs({t: 0})
+end = gamma.subs({t: pi/2})
+show_step(r"Find the start and end points", start, end)
 ```
 
-The given vector field is the gradient of the potential $\phi(x,y)=4x^{2}+3y^{4}$. Computing its gradient confirms the field components.
+## Step 3: Evaluate the potential difference
+
+For a gradient field, the line integral is the potential at the endpoint minus the potential at the starting point. SageMath evaluates both values and subtracts them.
 
 ```sage
-phi = 4*x^2 + 3*y^4
-F = vector([diff(phi, x), diff(phi, y)])
-show_step(r"Potential", phi)
-show_step(r"Gradient field", F)
+phi_start = phi.subs({x: start[0], y: start[1]})
+phi_end = phi.subs({x: end[0], y: end[1]})
+difference = phi_end - phi_start
+show_step(r"Evaluate the endpoint change", phi_end, phi_start, difference)
 ```
 
-## Step 2: Use the endpoint change
+## See the path and the result
 
-For a vector field that is the gradient of a potential, the line integral along an oriented curve equals the potential at the endpoint minus the potential at the starting point. This means the shape of the quarter-circle does not need to be integrated over directly.
-
-```sage
-start_value = phi.subs({x: start[0], y: start[1]})
-finish_value = phi.subs({x: finish[0], y: finish[1]})
-answer = finish_value - start_value
-show_step(r"Potential at the start", start_value)
-show_step(r"Potential at the end", finish_value)
-show_step(r"Endpoint potential change", answer)
-```
-
-## Step 3: View the oriented curve
-
-Look for the counterclockwise arrow, the two endpoint labels, and the line-integral value. The arrow shows why the potential at the endpoint must be subtracted from the potential at the start in that order.
+Look for the quarter-circle arc, the arrow showing its counterclockwise direction, and the marked endpoints. The annotation displays the evaluated integral.
 
 ```sage
-g = parametric_plot((3*cos(t), 3*sin(t)), (t, 0, pi/2), color="navy", thickness=3)
-g += arrow((3*cos(pi/4), 3*sin(pi/4)), (3*cos(pi/4)-QQ(3)/10, 3*sin(pi/4)+QQ(3)/10), color="darkred")
-g += point(start, color="darkgreen", size=40)
-g += point(finish, color="darkgreen", size=40)
-g += text("$" + latex(start) + "$", (3.15, -0.2), color="darkgreen")
-g += text("$" + latex(finish) + "$", (-0.3, 3.2), color="darkgreen")
-g += text("$\\int_C \\mathbf{F}\\cdot d\\mathbf{r} = " + latex(answer) + "$", (0.35, 2.3))
+g = parametric_plot((3*cos(t), 3*sin(t)), (t, 0, pi/2), color="navy", thickness=3, aspect_ratio=1) + point([start[0], start[1]], color="darkred", size=45) + point([end[0], end[1]], color="darkgreen", size=45) + arrow((3*cos(pi/4), 3*sin(pi/4)), (3*cos(pi/4)-0.35, 3*sin(pi/4)+0.35), color="orange", arrowsize=12) + text(r"$(3,0)$", (3.1, -0.25)) + text(r"$(0,3)$", (-0.15, 3.2)) + text(r"$\int_C \vec{F}\cdot d\vec{r} = " + latex(difference) + r"$", (0.2, 1.3), fontsize=10)
 g.axes_labels([r"$x$", r"$y$"])
-g.show(aspect_ratio=1, xmin=-0.5, xmax=3.7, ymin=-0.5, ymax=3.7)
+g.show()
 ```
 
-The plotted arc starts at $(3,0)$ and ends at $(0,3)$. The counterclockwise orientation agrees with the endpoint subtraction used above.
+The arrow confirms the direction from $(3,0)$ to $(0,3)$. The displayed value is the potential at the finish minus the potential at the start.
 
 ## Summary
 
-The curve is oriented from $(3,0)$ to $(0,3)$. Since $\vec F$ is the gradient of $\phi(x,y)=4x^{2}+3y^{4}$, the line integral is the endpoint potential minus the starting potential:
-
-$$
-\int_C \vec F\cdot d\vec r
-=\phi(0,3)-\phi(3,0)
-=207.
-$$
+The requested integral is $\displaystyle \int_C \vec F\cdot d\vec r=\boxed{207}$.
 
 ### What you learned
 
-- You will be able to identify the endpoints of an oriented curve.
-- You will be able to recognize a vector field given as the gradient of a potential.
-- You will be able to evaluate the line integral using the potential change at the endpoints.
+- A vector field given as a gradient has a potential function.
+- The orientation determines which endpoint value is subtracted from which.
+- SageMath can evaluate the potential difference exactly and plot the oriented curve.
 
 ### Watch out for
 
-The orientation matters: reversing the curve would reverse the order of subtraction and change the sign of the line integral.
+Reversing the endpoints changes the sign: use $\phi(\text{end})-\phi(\text{start})$, not the other way around.
 
 ```sage
-FINAL_ANSWER = answer
-ANSWERS = [FINAL_ANSWER]
-show_step(r"Final answer", FINAL_ANSWER)
+ANSWERS = [difference]
+FINAL_ANSWER = difference
+show_step(r"Read the evaluated endpoint change", FINAL_ANSWER)
 ```
 
 baseline: accepted, verifier verified, answers ['207'], error None

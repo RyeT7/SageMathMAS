@@ -1,109 +1,95 @@
-# Describing Parallel Planes with Level Surfaces
+# Building a Function from Parallel Planes
 
 ## What you will learn
 
-- You will be able to recognize a linear expression that describes a family of parallel planes.
-- You will be able to use that expression to define a function with those planes as its level surfaces.
-- You will be able to check the direction of the planes using normal vectors.
+- You will be able to rewrite a plane as a level surface of a function.
+- You will be able to choose a function whose level surfaces are parallel planes.
+- You will be able to check the choice using SageMath.
 
-This skill is useful whenever you need to describe a whole family of parallel surfaces with one function.
+This skill is useful whenever you want a function’s fixed-value sets to have a particular geometric shape.
 
 ## The big idea
 
-Picture slanted shelves in a store: each shelf leans the same way but sits at a different height. One shelf can be $5$ cm higher than another and still have the same tilt.
+At a furniture shop, several shelves lean in the same direction. One shelf can be higher or lower than another without changing how it leans. For example, moving a shelf edge up by $2$ cm keeps its lean the same.
 
-- The given shelf's plane = $z=7x+6y-6$.
-- Parallel level planes = $z=7x+6y+c$, which correspond to levels of $g(x,y,z)=z-7x-6y$.
-
-The shelf picture captures the shared tilt, but it does not tell us that the formula for the function is unique.
+Same lean = the coefficients in $z=7x+6y-k$ stay fixed.  
+Changing shelf height = choosing a different level $g(x,y,z)=k$, where $g(x,y,z)=7x+6y-z$.  
+This picture helps explain parallel planes, but it does not cover every possible formula for $g$.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Keep the plane's tilt by collecting its variable terms. | $z-7x-6y=-6$ |
-| 2 | Choose the expression that stays constant on each parallel plane. | $g(x,y,z)=z-7x-6y,\quad g(x,y,z)=c$ |
-| 3 | Check that the given plane and the level planes have the same normal direction. | $\nabla g=(-7,-6,1)$ |
+| 1 | Rewrite the given plane as one level of a function. | $7x+6y-z=6$ |
+| 2 | Keep the same tilt and let the level vary. | $g(x,y,z)=7x+6y-z$, with $g(x,y,z)=k$ |
+| 3 | Check that every level has the same normal direction. | $\nabla g=(7,6,-1)$ |
 
-We will rewrite the given plane, use its variable expression to define the function, and check the plane directions. The level value $c$ can vary, so the level surfaces form a family.
+## Step 1: Rewrite the given plane
+
+Look for two cross-sections with the same slope. The given plane is the $g=6$ level, and the second line shows one other level, $g=0$.
 
 ```sage
 var('x y z c')
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-show_step(r"Symbols for the variables and level", x, y, z, c)
-```
-
-### Step 1: Rewrite the given plane
-
-Collect the variable terms on one side. The expression involving $x$, $y$, and $z$ will be the same across the parallel planes.
-
-```sage
-plane_rhs = 7*x + 6*y - 6
-candidate = z - 7*x - 6*y
-show_step(r"Rewrite the given plane", z == plane_rhs, candidate == -6)
-```
-
-### Step 2: Use that expression to define the function
-
-Use the expression on the left as the function value. Setting that value equal to any constant $c$ gives one plane in the family.
-
-```sage
-g_value = candidate
-level_relation = (g_value == c)
-show_step(r"Define $g(x,y,z)$ and a general level", g_value, level_relation)
-```
-
-### Step 3: Check the direction of the planes
-
-A plane's normal vector describes its direction. We compare the normal vector of the given plane with the one from the level equation.
-
-```sage
-plane_residual = z - (7*x + 6*y - 6)
-normal_given = vector([diff(plane_residual, x), diff(plane_residual, y), diff(plane_residual, z)])
-normal_level = vector([diff(g_value, x), diff(g_value, y), diff(g_value, z)])
-show_step(r"Compare the normal vectors", normal_given, normal_level)
-```
-
-The vectors match, which confirms that the level planes have the same direction as the given plane.
-
-Now look at the cross-section where $y=0$. The figure shows the given plane's cross-section and the chosen level surface where $g=0$; look for their matching slopes and different heights.
-
-```sage
-given_section = (7*x + 6*0 - 6).simplify_full()
-answer_section = (7*x + 6*0).simplify_full()
-p1 = plot(given_section, (x, -1, 1), color='black', legend_label=r'given: $z=7x-6$')
-p2 = plot(answer_section, (x, -1, 1), color='red', legend_label=r'answer level: $g=0$')
+given = z == 7*x + 6*y - 6
+h = 7*x + 6*y - z
+given_z = given.rhs().subs(y=0)
+level_zero_z = (7*x + 6*y).subs(y=0)
+p1 = plot(given_z, (x, -1, 1), legend_label=r"$g=6$")
+p2 = plot(level_zero_z, (x, -1, 1), legend_label=r"$g=0$")
 fig = p1 + p2
-fig.axes_labels([r'$x$', r'$z$'])
+fig.axes_labels([r"$x$", r"$z$"])
 fig.show()
 ```
 
-The cross-sections are parallel lines, as expected. The normal-vector check establishes the matching direction for the full planes, not just this slice.
+The two cross-sections have the same slope, so they represent parallel planes. In the full three-dimensional picture, the given plane is the level $h=6$.
 
 ```sage
-ANSWERS = [g_value]
-show_step(r"Answer for blank $(1)$", ANSWERS[0])
+show_step(r"Rewrite the given plane as a level set", given, h == 6)
+```
+
+## Step 2: Let the level vary
+
+Keep the expression that gives the plane’s tilt, but allow its value to vary. Each value of $c$ gives another level surface.
+
+```sage
+g = h
+level_family = g == c
+level_as_plane = z == 7*x + 6*y - c
+show_step(r"Keep the same tilt and let the level vary", g, level_family, level_as_plane)
+```
+
+## Step 3: Check the common direction
+
+Parallel planes have the same normal direction. The gradient of this function gives that direction, and it stays the same for every level.
+
+```sage
+normal = vector([g.diff(x), g.diff(y), g.diff(z)])
+show_step(r"Check the normal direction of every level", normal)
 ```
 
 ## Summary
 
-A formula for the function is
+The function for blank (1) can be
+
 $$
-g(x,y,z)=z-7x-6y.
+g(x,y,z)=7x+6y-z.
 $$
-Its level surface at $c=-6$ is the given plane, and its other level surfaces are parallel to it.
+
+Its level surfaces satisfy $z=7x+6y-c$, so they are parallel to the given plane.
 
 ### What you learned
 
-- You will be able to recognize that collecting the variable terms gives an expression shared across parallel planes.
-- You will be able to use that expression as the value of a function whose levels describe the planes.
-- You will be able to check parallel directions by comparing normal vectors.
+- A plane can be written as a level surface of a function.
+- Keeping the same coefficients while changing the level produces parallel planes.
+- The gradient provides a check that the level surfaces share a normal direction.
 
 ### Watch out for
 
-A sign error when collecting terms can change the plane's direction. Check the formula against the original plane: its level value must be $-6$.
+Do not use $g(x,y,z)=z$ here: its level surfaces are horizontal planes, which are not parallel to the given plane.
 
-baseline: accepted, verifier unverifiable, answers ['-7*x - 6*y + z'], error None
+```sage
+ANSWERS = [g]
+show_step(r"Answer for blank (1)", ANSWERS[0])
+```
+
+baseline: accepted, verifier unverifiable, answers ['7*x + 6*y - z'], error None

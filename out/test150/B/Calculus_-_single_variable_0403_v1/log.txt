@@ -1,128 +1,121 @@
-# Maximizing the Area of a Rectangle
+# Maximizing the Area of a Rectangle with Fixed Perimeter
 
 ## What you will learn
 
-- You will be able to turn a fixed-perimeter condition into a one-variable area function.
+- You will be able to turn a fixed-perimeter condition into a formula for one side.
 - You will be able to use SageMath to find and check a maximum.
-- You will be able to interpret the maximizing dimensions in the original problem.
+- You will be able to visualize the feasible area and report the dimensions and maximum area.
 
-This skill is useful whenever a quantity must be made as large or small as possible while some resource is fixed.
+These skills are useful whenever a quantity is constrained: expressing it with fewer variables often makes optimization easier.
 
 ## The big idea
 
-You have 44 meters of edging to divide between the two directions of a garden. Using 20 meters in one direction and 24 in the other makes a 480-square-meter garden; dividing it 22 and 22 makes a 484-square-meter garden.
+Imagine you have a fixed amount of edging for a garden. A garden that is closer to square can cover more ground than a long, narrow one using the same edging. For example, gardens measuring $2$ meters by $4$ meters and $3$ meters by $3$ meters both use $12$ meters of edging, but the second covers more ground.
 
-- The two side lengths share the perimeter: \(2L+2W=88\), so \(L+W=44\).
-- The garden’s covered area is \(LW\).
+- The edging around the garden = $2L+2W=88$
+- The ground covered = $LW$
 
-This story captures how the two side lengths share a fixed total; it does not by itself specify which side is called \(L\) or \(W\).
+The story gives intuition, but it does not do the algebra needed to prove the maximum.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Write the perimeter condition and express one side using the other. | \(2L+2W=88\) |
-| 2 | Find the allowed widths and write area using width alone. | \(0\leq W\leq L\), \(A=LW\) |
-| 3 | Find the critical width and compare it with the endpoints. Balance the two side lengths. | \(A'(W)=0\), then compare candidate values |
+| 1 | Fixed fence, changing side lengths: write the perimeter condition and isolate one side. | $2L+2W=88$ |
+| 2 | Express the area using just one side. | $A=LW$ |
+| 3 | Find a candidate maximum and check that it is feasible and maximal. | $A'(W)=0$, $W\le L$, $A''(W)<0$ |
+| 4 | Plot the feasible area and report the dimensions and maximum area. | $\max A(W)$ |
 
-## Step 1: Express the length in terms of the width
-
-First declare the side-length symbols. Then use the perimeter condition to isolate \(L\).
+We will use exact symbolic calculations in SageMath. The setup cell defines a display helper and an equation-isolation helper.
 
 ```sage
-var('L W')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+def isolate(rel, x):
+    expr = rel.lhs() - rel.rhs(); a = expr.coefficient(x); b = expr.subs({x: 0})
+    return [x == -b/a]
+var('L W Amax'); show_step(r"Setup symbols", L, W, Amax)
+```
+
+## Step 1: Use the perimeter condition
+
+Each of the two lengths and two widths contributes to the perimeter. Isolate $L$ so we can write the area using only $W$.
+
+```sage
 perimeter = 2*L + 2*W == 88
-length_lines = isolate(perimeter, L)
-show_step(r"Isolate $L$ in the perimeter condition", *length_lines)
+lines = isolate(perimeter, L)
+show_step(r"Use the perimeter condition and isolate $L$", perimeter, *lines)
 ```
 
-The output gives the length as an expression involving the width. We will use that expression to write the area as a function of \(W\).
+## Step 2: Express the area using one variable
 
-## Step 2: Find the allowed widths and write the area function
-
-Because \(W\leq L\), substitute the expression for \(L\) into that condition and isolate \(W\). Side lengths must also be nonnegative. Then substitute \(L\) into the area formula \(A=LW\).
+The area is length times width. Substitute the expression for $L$ from the previous step, so the area becomes a function of $W$ alone.
 
 ```sage
-length_expr = length_lines[-1].rhs()
-lower_lines = isolate(W >= 0, W)
-upper_lines = isolate(W <= length_expr, W)
-show_step(r"Feasible width conditions", *lower_lines, *upper_lines)
+area_expr = L*W
+area_in_W = area_expr.subs({L: lines[-1].rhs()}).expand()
+show_step(r"Substitute into the area", area_expr, area_in_W)
 ```
-
-```sage
-area_expr = (length_expr * W).expand()
-show_step(r"Area as a function of width", area_expr)
-```
-
-The width conditions give the interval on which we need to check the area. The area function lets us use calculus while keeping the perimeter condition built in.
 
 ## Step 3: Find and check the maximum
 
-Differentiate the area function and find where its derivative is zero. A maximum can occur at a critical point or at an endpoint of the allowed interval, so we will compare the area at all three candidates.
+A maximum inside the feasible range must occur where the derivative is zero. We also check the second derivative: if it is negative, the area curve bends downward, so the candidate is a maximum.
 
 ```sage
-area_derivative = diff(area_expr, W)
-show_step(r"Area function and its derivative", area_expr, area_derivative)
+slope = diff(area_in_W, W)
+critical_lines = isolate(slope == 0, W)
+curvature = diff(slope, W)
+w_star = critical_lines[-1].rhs()
+show_step(r"Set the derivative to zero and check concavity", slope, slope == 0, *critical_lines, curvature)
 ```
 
+The three values below are, in order, the candidate width, the slack $L-W$, and the second derivative at the candidate. A positive width, nonnegative slack, and negative second derivative confirm feasibility and a maximum.
+
 ```sage
-critical_lines = isolate(area_derivative == 0, W)
-show_step(r"Set the derivative to zero", *critical_lines)
+l_star = lines[-1].rhs().subs({W: w_star})
+gap = l_star - w_star
+curvature_at_candidate = curvature.subs({W: w_star})
+show_step(r"Candidate width, slack $L-W$, and second derivative", w_star, gap, curvature_at_candidate)
 ```
 
-```sage
-candidate_widths = [lower_lines[-1].rhs(), critical_lines[-1].rhs(), upper_lines[-1].rhs()]
-candidate_areas = [area_expr.subs(W=w) for w in candidate_widths]
-candidate_pairs = [(w, a) for w, a in zip(candidate_widths, candidate_areas)]
-show_step(r"Candidate widths and their areas", candidate_pairs)
-```
+## Step 4: Plot the feasible area and report the results
 
-The list compares the areas at the lower endpoint, the critical width, and the upper endpoint. SageMath can select the largest area and the width where it occurs.
+The condition $W\le L$ sets the upper end of the feasible width range. From the perimeter formula, the length at $W=0$ gives the intercept; half of it is the point where the two sides are equal. We calculate that endpoint from the earlier result rather than entering it by hand.
+
+Look for the red marker at the top of the feasible area curve. The plot shows the area increasing up to that marked point.
 
 ```sage
-maximum_area = max(candidate_areas)
-best_index = candidate_areas.index(maximum_area)
-optimum_width = candidate_widths[best_index]
-optimum_length = length_expr.subs(W=optimum_width)
-show_step(r"Maximum area and dimensions", maximum_area, (optimum_length, optimum_width))
-```
-
-### Figure: area over the feasible widths
-
-Look for the peak of the area curve over the allowed width interval. The marked point identifies the width where that peak occurs.
-
-```sage
-g = plot(area_expr, (W, lower_lines[-1].rhs(), upper_lines[-1].rhs()), color='navy')
-g += point((optimum_width, maximum_area), color='red', size=55)
-g += text(r'$\mathrm{maximum}$', (optimum_width - 3, maximum_area - 35), color='red')
-g.axes_labels([r'$W$', r'$A$'])
+upper = lines[-1].rhs().subs({W: 0})/2
+area_star = area_in_W.subs({W: w_star})
+g = plot(area_in_W, (W, 0, upper), color='navy', legend_label=r"$A(W)$")
+g += point((w_star, area_star), color='red', size=50, legend_label=r"$\mathrm{maximum}$")
+g.axes_labels([r"$W$", r"$A(W)$"])
 g.show()
 ```
 
-The curve shows how the area changes as the width varies while the perimeter stays fixed. The marked point is the greatest area on the feasible interval.
-
-## Final answers
+The red marker is the maximum on the feasible range. The following output gives the requested length, width, and maximum area.
 
 ```sage
-ANSWERS = [optimum_length, optimum_width, maximum_area]
-FINAL_ANSWER = {'value': maximum_area, 'points': [(optimum_length, optimum_width)]}
-show_step(r"Length $L$", ANSWERS[0])
-show_step(r"Width $W$", ANSWERS[1])
-show_step(r"Maximum area", ANSWERS[2])
+ANSWERS = [l_star, w_star, area_star]
+FINAL_ANSWER = {'value': area_star, 'points': [(l_star, w_star)]}
+show_step(r"Final answers", L == l_star, W == w_star, Amax == FINAL_ANSWER['value'])
 ```
 
 ## Summary
 
-The final code cell displays the three requested answers in order: the length, the width, and the maximum area. The maximizing dimensions are the point listed in `FINAL_ANSWER`.
+The final displayed equations give the answers in order: the length, the width, and the maximum area. `FINAL_ANSWER` records the maximum area and the point where it is attained, in the order $(L,W)$.
 
 ### What you learned
 
-- You can use the perimeter condition to express one side length in terms of the other.
-- You can turn area into a one-variable function and restrict it to feasible widths.
-- You can check the critical point and the interval endpoints to identify the maximum.
+- You can turn a fixed-perimeter condition into a formula for one side.
+- You can substitute that formula into the objective to reduce the number of variables.
+- You can use derivatives and feasibility checks to verify a maximum.
+- You can plot the feasible objective and mark its maximum.
 
 ### Watch out for
 
-A critical point alone does not prove that a maximum has been found; check the endpoints of the feasible interval too.
+Remember that both lengths and both widths contribute to the perimeter, so the perimeter condition is $2L+2W=88$, not $L+W=88$.
 
 baseline: accepted, verifier unverifiable, answers ['22', '22', '484'], error None

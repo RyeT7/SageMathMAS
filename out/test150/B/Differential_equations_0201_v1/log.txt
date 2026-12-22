@@ -1,89 +1,101 @@
-# Applying Initial Conditions to Select a Specific Solution
+# Finding a Particular Solution from Initial Conditions
 
 ## What you will learn
 
-- You will be able to evaluate a given general solution and its derivative at an initial point.
-- You will be able to use initial conditions to determine arbitrary constants.
-- You will be able to verify and plot the resulting specific solution.
+- You will be able to use initial conditions to determine the arbitrary constants in a given family of solutions.
+- You will be able to use SageMath to differentiate and substitute into an expression.
+- You will be able to verify and plot a particular solution.
 
-This skill matters because a general solution can describe many possible curves, while initial conditions select the curve needed for a particular situation.
+This skill is useful whenever a general solution describes many possible curves, but starting information is given to select one specific curve.
 
 ## The big idea
 
-A phone can keep many home-screen settings, but its startup screen shows the one you actually chose. If the brightness slider reads $5$ out of $10$, that reading singles out one setting.
+A baker can adjust two ingredients until a cake has the required taste and texture. For example, if the two target readings are $1$ and $7$, the baker adjusts the ingredients until both readings match.
 
-- The starting readings correspond to $y(0)=1$ and $y'(0)=7$.
-- The adjustable settings correspond to $C_1$ and $C_2$.
+- The adjustable ingredients correspond to $C_1$ and $C_2$.
+- The target readings correspond to $y(0)=1$ and $y'(0)=7$.
 
-This story is about choosing the constants; it does not explain why the supplied family solves the differential equation.
+The story does not explain how the differential equation shapes the curve.
 
-## The approach
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Differentiate the supplied family and evaluate both expressions at the starting point. | $y(0)$ and $y'(0)$ |
-| 2 | Use the starting height to determine one constant. | $y(0)=1$ |
-| 3 | Use the starting slope to determine the other constant. | $y'(0)=7$ |
-| 4 | Substitute the constants, check the conditions, and plot the solution. | $y(x)$ and $y''+4y'+13y$ |
+| 1 | Find the starting value and starting rate from the given family. | Evaluate $y(0)$ and $y'(0)$. |
+| 2 | Match the first reading to determine $C_2$. | Use $y(0)=1$. |
+| 3 | Match the second reading to determine $C_1$. | Use $y'(0)=7$. |
+| 4 | Substitute the constants, check the result, and plot it. | Verify the equation and initial conditions. |
 
-## Step 1: Evaluate the family and its derivative
+We will use a small helper to display SageMath results as rendered mathematics and to isolate a variable in a linear equation.
 
-We need both the solution and its derivative at the starting point. The derivative is important because the second initial condition specifies the starting slope.
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+def isolate(rel, v):
+    expr = rel.lhs() - rel.rhs()
+    return [v == -expr.subs({v: 0}) / expr.coefficient(v)]
+show_step(r"Notebook setup")
+```
+
+### Step 1: Find the starting value and rate
+
+First, enter the given family of solutions. Differentiate it, then evaluate both the solution and its derivative at the starting point.
 
 ```sage
 var('x C1 C2')
-yg = exp(-2*x)*(C1*sin(3*x) + C2*cos(3*x))
-ypg = diff(yg, x)
-y0 = yg.subs(x=0)
-yp0 = ypg.subs(x=0)
-show_step(r"Differentiate the supplied family and evaluate at $x=0$", yg, ypg, y0, yp0)
+y = exp(-2*x)*(C1*sin(3*x) + C2*cos(3*x))
+dy = diff(y, x)
+y0 = y.subs(x=0)
+dy0 = dy.subs(x=0)
+show_step(r"Differentiate and evaluate at $x=0$", y, dy, y0, dy0)
 ```
 
-## Step 2: Use the starting height
+### Step 2: Match the first reading
 
-The condition $y(0)=1$ determines $C_2$. This is the first starting reading that narrows down the possible solutions.
+The initial value gives an equation for $C_2$. Isolate that constant.
 
 ```sage
-c2_lines = isolate(y0 == 1, C2)
-c2_val = c2_lines[-1].rhs()
-show_step(r"Use $y(0)=1$ to isolate $C_2$", *c2_lines)
+lines_C2 = isolate(y0 == 1, C2)
+show_step(r"Use $y(0)=1$", *lines_C2)
+C2_value = lines_C2[-1].rhs()
+show_step(r"Value of $C_2$", C2_value)
 ```
 
-## Step 3: Use the starting slope
+### Step 3: Match the second reading
 
-Now substitute the value of $C_2$ into the derivative condition. Isolating $C_1$ then fixes the remaining choice.
+Substitute the value of $C_2$ into the derivative at the starting point. Then isolate $C_1$.
 
 ```sage
-c1_lines = isolate(yp0.subs(C2=c2_val) == 7, C1)
-c1_val = c1_lines[-1].rhs()
-show_step(r"Use $y'(0)=7$ to isolate $C_1$", *c1_lines)
+rate_with_C2 = dy0.subs(C2=C2_value)
+lines_C1 = isolate(rate_with_C2 == 7, C1)
+show_step(r"Use $y'(0)=7$", rate_with_C2, *lines_C1)
+C1_value = lines_C1[-1].rhs()
+show_step(r"Value of $C_1$", C1_value)
 ```
 
-## Step 4: Build and verify the specific solution
+### Step 4: Substitute and verify
 
-Substitute both constants into the supplied family. Then check the differential equation and both initial conditions.
+Substitute both constants into the given family. SageMath checks that the resulting expression satisfies the differential equation and both initial conditions.
 
 ```sage
-y_specific = yg.subs({C1: c1_val, C2: c2_val}).simplify_full()
+y_specific = y.subs({C1: C1_value, C2: C2_value}).simplify_full()
 residual = (diff(y_specific, x, 2) + 4*diff(y_specific, x) + 13*y_specific).simplify_full()
-y_at_zero = y_specific.subs(x=0)
-slope_at_zero = diff(y_specific, x).subs(x=0)
-show_step(r"Check the residual, initial height, and initial slope", residual, y_at_zero, slope_at_zero)
+show_step(r"Specific solution and checks", y_specific, residual, y_specific.subs(x=0), diff(y_specific, x).subs(x=0))
 ```
 
-Before the figure, note that the curve represents the specific solution and the marked point shows its initial height. The short dashed segment indicates the initial slope.
+Before the figure, look for the marked starting point and how the curve passes through it. The plotted curve is the particular solution, and the marker shows the initial value.
 
 ```sage
-start = y_specific.subs(x=0)
-slope_start = diff(y_specific, x).subs(x=0)
-g = plot(y_specific, (x, -QQ(1)/10, 2), color="navy", legend_label=r"$y(x)$", title=r"$y^{\prime\prime}+4y^\prime+13y=0$")
-g += point((0, start), color="red", size=45, legend_label=r"$(0,y(0))$")
-g += plot(start + slope_start*x, (x, -QQ(1)/10, QQ(1)/10), color="orange", linestyle="--", legend_label=r"initial tangent")
-g.axes_labels([r"$x$", r"$y$"])
+initial_point = (0, y_specific.subs(x=0))
+g = plot(y_specific, (x, -QQ(1)/5, 2), color="blue", legend_label=r"$y(x)$")
+g += point(initial_point, color="red", size=45, legend_label=r"$y(0)=1$")
+g.axes_labels([r"$x$", r"$y(x)$"])
 g.show()
 ```
 
-The plotted curve passes through the initial point, and its tangent there has the required slope.
+The curve passes through the marked initial value. The earlier verification also checks the starting rate and the differential equation.
 
 ```sage
 FINAL_ANSWER = y_specific
@@ -93,20 +105,17 @@ show_step(r"Specific solution", FINAL_ANSWER)
 
 ## Summary
 
-The specific solution is
-$$
-y=e^{-2x}\left(3\sin(3x)+\cos(3x)\right).
-$$
+The specific solution is the expression displayed in the final SageMath cell.
 
 ### What you learned
 
-- You can evaluate a supplied general solution and its derivative at an initial point.
-- You can apply initial conditions to determine the arbitrary constants.
-- You can check a candidate solution against the equation and initial conditions.
-- You can use a plot to visualize the specific solution and its initial slope.
+- You can differentiate a given family and evaluate it at the initial point.
+- You can use the initial value to determine one arbitrary constant.
+- You can use the initial rate to determine another arbitrary constant.
+- You can verify the differential equation and plot the resulting solution.
 
 ### Watch out for
 
-When differentiating, remember that both the exponential factor and the trigonometric terms depend on $x$. The initial slope condition must be applied to the derivative of the entire product.
+When differentiating, apply the product rule to the exponential factor as well as differentiating the sine and cosine terms.
 
 baseline: accepted, verifier verified, answers ['(4*cos(x)^3 + 3*(4*cos(x)^2 - 1)*sin(x) - 3*cos(x))*e^(-2*x)'], error None

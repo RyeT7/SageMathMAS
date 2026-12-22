@@ -1,94 +1,87 @@
-# Updating a Quantity with Proportional Growth
+# Turning a Growth Rate into a Table
 
 ## What you will learn
 
-- You will be able to turn a proportional growth rate into a one-step update.
-- You will be able to repeat that update to fill a table.
-- You will be able to check the results with a plot.
+- You will be able to turn a growth rate into an update over one time interval.
+- You will be able to use SageMath to build a table of values step by step.
+- You will be able to plot the resulting values and read off the missing entries.
 
-This skill is useful whenever a quantity changes by an amount based on how large it is right now, such as a growing balance or a changing population.
+This skill is useful when a rate tells you how much something changes, but you need its value at specific times.
 
 ## The big idea
 
-Each round, a game adds bonus points equal to 80% of the score you have right then. If you have 10 points, it adds 8, so your score becomes 18.
-
-- Current score = \(y\)
-- Bonus points = \(0.8y\)
-- Score after one round = \(y+0.8y\)
-
-This story explains the update from one time to the next; the table gives the starting value.
+Imagine a savings balance that gains an amount equal to $80\%$ of its current balance during each interval. If the balance is $\$10$, the gain is $\$8$, so the new balance is $\$18$.  
+The gain in the savings story is $0.8y$, and the next balance is $y+0.8y$.  
+This story describes the one-interval update, not what happens between the listed times.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | One round of bonus points: turn the rate into an update. | \(y_{\text{next}}=y+0.8y\) |
-| 2 | Repeat the update across four unit intervals. | \(y_{n+1}=1.8y_n,\quad y_0=8\) |
-| 3 | Read the four missing entries and check them on a plot. | \(y_1,\ y_2,\ y_3,\ y_4\) |
+| 1 | Find the update for one interval. How much is added? | $\Delta y\approx 0.8y$, so $y_{\text{next}}=y+0.8y$ |
+| 2 | Start from the initial value and repeat the update. | $y_0=8$, $y_{n+1}=1.8y_n$ |
+| 3 | Display the completed table and plot its values. | $t=0,1,2,3,4$ |
 
-## Step 1: Turn the rate into an update
+## Step 1: Find the one-interval update
 
-Over one unit of time, the change in \(y\) is approximately its growth rate multiplied by the interval length. Here the interval length is \(1\), so each update adds \(0.8y\) to the current value.
+The rate gives the amount added during one unit interval. Add that gain to the current value to get the next value.
 
 ```sage
-var('y_n y_next')
-growth = QQ(4)/5
-update = y_next == y_n + growth*y_n
-simplified_update = y_next == (1 + growth)*y_n
-show_step(r"Turn one unit of growth into an update", update, simplified_update)
+var('y')
+rate = QQ(4)/5
+factor = 1 + rate
+gain = rate*y
+update = factor*y
+show_step(r"One-unit update", gain, update)
 ```
 
-## Step 2: Repeat the update
+## Step 2: Repeat the update to fill the table
 
-Start at \(y_0=8\). Apply the same update four times to obtain the values at \(t=1,2,3,4\).
+Start at $y=8$ and multiply by the same factor for each successive time. Sage keeps the values as exact fractions.
 
 ```sage
-yvals = [QQ(8)]
+times = list(range(5))
+y_values = [QQ(8)]
 for k in range(4):
-    yvals.append(yvals[-1]*(1 + growth))
-show_step(r"Start at $8$ and update once per interval", *yvals)
+    y_values.append(factor*y_values[-1])
+show_step(r"Completed table: first row $t$, second row $y$", matrix([times, y_values]))
 ```
 
-## Step 3: Check the table values on a plot
+## Step 3: Plot the table values
 
-Before the figure, look for the starting value and the four successive values. The plotted points show the values at the integer times used in the table; the connecting segments are only a visual guide between those points.
+Look for the four marked points at the missing time values. The plotted points show the values produced by applying the one-interval update repeatedly.
 
 ```sage
-g = list_plot([(k, yvals[k]) for k in range(5)], color="navy", size=45)
-g += line([(k, yvals[k]) for k in range(5)], color="steelblue")
-for k in range(5):
-    g += text("$" + latex(yvals[k]) + "$", (k, yvals[k] + QQ(3)/2), fontsize=10)
+g = line(list(zip(times, y_values)), color="steelblue", thickness=2)
+g += list_plot(list(zip(times, y_values)), color="steelblue", size=40)
+g += text(r"$y(1)$", (times[1], y_values[1] + 3), color="red")
+g += text(r"$y(2)$", (times[2], y_values[2] + 3), color="red")
+g += text(r"$y(3)$", (times[3], y_values[3] + 3), color="red")
+g += text(r"$y(4)$", (times[4], y_values[4] + 3), color="red")
 g.axes_labels([r"$t$", r"$y$"])
 g.show()
 ```
 
-The values increase because every update adds a positive amount based on the current value. The labels on the points give the exact table entries.
-
-The four missing entries are \(\frac{72}{5}\), \(\frac{648}{25}\), \(\frac{5832}{125}\), and \(\frac{52488}{625}\), respectively.
-
-```sage
-ANSWERS = yvals[1:]
-FINAL_ANSWER = ANSWERS[:]
-show_step(r"Four missing table entries", *ANSWERS)
-```
+The red labels identify the four missing entries. The line segments connect successive table values.
 
 ## Summary
 
-The completed row is
-\[
-8,\quad \boxed{\frac{72}{5}},\quad \boxed{\frac{648}{25}},\quad
-\boxed{\frac{5832}{125}},\quad \boxed{\frac{52488}{625}}.
-\]
-In decimal form, the four missing entries are \(14.4,\ 25.92,\ 46.656,\ 83.9808\).
+The missing entries are the four values in the final rendered list, in order.
 
 ### What you learned
 
-- Turn a proportional growth rate into an update for one time interval.
-- Apply the update repeatedly, using each new value as the next starting value.
-- Use a plot to check the sequence of table values.
+- A rate proportional to the current value gives an interval gain of $0.8y$.
+- The next value is the current value plus that gain.
+- Repeating the update fills the table, and plotting the values makes the progression visible.
 
 ### Watch out for
 
-Do not add \(0.8\) by itself at each step. The increase is \(0.8\) times the current value, so it changes as \(y\) changes.
+Do not replace the current value with just the gain. The next value includes both the current value and the gain.
 
-baseline: rejected, verifier format_error, answers ['72/5', '648/25', '5832/125', '52488/625'], error None
+```sage
+ANSWERS = [y_values[1], y_values[2], y_values[3], y_values[4]]
+FINAL_ANSWER = ANSWERS
+show_step(r"Missing entries, in order", ANSWERS)
+```
+
+baseline: accepted, verifier unverifiable, answers ['72/5', '648/25', '5832/125', '52488/625'], error None

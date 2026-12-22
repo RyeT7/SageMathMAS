@@ -1,99 +1,119 @@
-# Using the Chain Rule with Several Changing Inputs
+# Using the Chain Rule with Two Changing Inputs
 
 ## What you will learn
 
-- You will be able to identify how a quantity depends on changing inputs.
-- You will be able to apply the chain rule when more than one input varies with time.
-- You will be able to use SageMath to compute and visualize a derivative.
+- You will be able to identify how a quantity depends on inputs that change with time.
+- You will be able to apply the chain rule when two inputs vary.
+- You will be able to use SageMath to differentiate, simplify, and visualize the result.
 
-This skill is useful whenever an output depends on several quantities that are themselves changing, such as a changing cost, score, or measurement.
+This skill is useful whenever an outcome changes because several of its inputs are changing at once.
 
 ## The big idea
 
-A phone screen shows a score that changes when two settings change over time. If one setting rises by $2$ units each minute and each extra unit adds $3$ points, that change contributes $6$ points each minute. The screen's score can respond to both settings at once.
+A phone app’s comfort score changes as its brightness and power-saving controls move. At one moment, movement of one control might add $6$ points while movement of the other removes $2$, for a total change of $4$ points.
 
-Setting values $x=5t$ and $y=4-t^2$ = the two phone settings as time passes.  
-Screen reading $z=(x+y)e^y$ = the score shown on the screen.  
-The scene highlights how changes pass through the inputs; it does not explain the particular formula for the score.
+The app’s score = $z=(x+y)e^y$.  
+The changing controls = $x=5t$ and $y=4-t^2$.
 
-## The approach
+The story captures how both inputs can affect the score, but it does not explain the specific formula $(x+y)e^y$.
 
-| Step | What we do (plain words) | In math |
+## Approach
+
+| Step | What we do (plain words) | In math (LaTeX) |
 |---|---|---|
-| 1 | Track how both settings affect the output using the chain rule. | $\displaystyle \frac{dz}{dt}=\frac{\partial z}{\partial x}\frac{dx}{dt}+\frac{\partial z}{\partial y}\frac{dy}{dt}$ |
-| 2 | Find how quickly each input changes with time. | $\displaystyle \frac{dx}{dt},\quad \frac{dy}{dt}$ |
-| 3 | Substitute the changing inputs and simplify. | $\displaystyle x=5t,\quad y=4-t^2$ |
+| 1 | Find how $z$ responds to each input. | $\frac{\partial z}{\partial x}$ and $\frac{\partial z}{\partial y}$ |
+| 2 | Find how each input changes with time. | $\frac{dx}{dt}$ and $\frac{dy}{dt}$ |
+| 3 | Both controls change: combine their contributions with the chain rule. | $\frac{dz}{dt}=\frac{\partial z}{\partial x}\frac{dx}{dt}+\frac{\partial z}{\partial y}\frac{dy}{dt}$ |
+| 4 | Substitute the time-dependent inputs and simplify. | $x=5t,\ y=4-t^2$ |
 
-## Step 1: Set up the chain rule
+## Step 1: Find how the output responds to each input
 
-The output changes through both inputs. SageMath can find its partial derivatives and assemble the chain-rule expression.
+First, define $z$ in SageMath. Then differentiate with respect to $x$ and $y$, treating the other input as fixed each time.
 
 ```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
 var('x y t')
 z = (x + y)*exp(y)
-x_t = 5*t
-y_t = 4 - t^2
-dz_dx = diff(z, x)
-dz_dy = diff(z, y)
-chain_form = dz_dx*diff(x_t, t) + dz_dy*diff(y_t, t)
-show_step(r"Set up the chain rule", z, dz_dx, dz_dy, chain_form)
+show_step(r"Model the quantity", z)
 ```
-
-## Step 2: Find the input rates
-
-Differentiate each input with respect to time. These rates tell us how quickly the two inputs are changing.
 
 ```sage
-dx_dt = diff(x_t, t)
-dy_dt = diff(y_t, t)
-show_step(r"Differentiate the inputs", dx_dt, dy_dt)
+z_x = diff(z, x)
+z_y = diff(z, y)
+show_step(r"Find the input sensitivities", z_x, z_y)
 ```
 
-## Step 3: Substitute and simplify
+## Step 2: Find how each input changes with time
 
-Substitute the time-dependent inputs into the chain-rule expression. Then simplify to get the derivative as a function of time.
+Now enter the two time-dependent inputs. Differentiate each one with respect to $t$.
 
 ```sage
-combined = chain_form.subs({x: x_t, y: y_t})
-derivative = combined.expand().simplify_full()
-show_step(r"Substitute the inputs and simplify", combined, derivative)
+x_of_t = 5*t
+y_of_t = 4 - t^2
+x_rate = diff(x_of_t, t)
+y_rate = diff(y_of_t, t)
+show_step(r"Differentiate each input with respect to $t$", x_of_t, x_rate, y_of_t, y_rate)
 ```
 
-Before the figure, look for how the derivative varies as time changes. The red point marks the derivative's value at $t=0$.
+## Step 3: Combine both contributions
+
+Use the chain rule to add the contribution from each changing input. Then substitute the given expressions for $x$ and $y$.
 
 ```sage
-g = plot(derivative, (t, -QQ(7)/5, QQ(7)/5), legend_label=r"$\frac{dz}{dt}=e^{4-t^2}(2t^3-10t^2-10t+5)$")
-g += point((0, derivative.subs(t=0)), color="red", size=45)
-label = r"$t=0,\ \frac{dz}{dt}=" + latex(derivative.subs(t=0)) + r"$"
-g += text(label, (QQ(1)/10, 390), color="red")
-g.axes_labels([r"$t$", r"$dz/dt$"])
-g.show(ymin=-300, ymax=450)
+chain_rate = z_x*x_rate + z_y*y_rate
+substituted_rate = chain_rate.subs({x: x_of_t, y: y_of_t})
+show_step(r"Combine both input contributions", chain_rate, substituted_rate)
 ```
 
-The curve shows the rate of change for each plotted time. The marked point highlights the rate at $t=0$.
+## Step 4: Simplify and inspect the derivative
+
+SageMath simplifies the substituted expression to give the derivative as a function of $t$. The value at $t=0$ will also help us mark the graph.
+
+```sage
+answer = substituted_rate.simplify_full()
+rate_at_zero = answer.subs(t=0).simplify_full()
+show_step(r"Final derivative and its value at $t=0$", answer, rate_at_zero)
+```
+
+Before the figure, look for the original quantity $z(t)$ and its tangent at $t=0$. The tangent’s slope at the marked point is the derivative at that time.
+
+```sage
+z_of_t = z.subs({x: x_of_t, y: y_of_t})
+tangent = z_of_t.subs(t=0) + rate_at_zero*t
+g = plot(z_of_t, (t, -1, 1), color="blue", legend_label="$z(t)$")
+g += plot(tangent, (t, -1, 1), color="orange", linestyle="--", legend_label="Tangent; slope $z'(0)$")
+g += point((0, z_of_t.subs(t=0)), color="red", size=35, legend_label="$t=0$")
+g.axes_labels([r"$t$", r"$z(t)$"])
+g.show()
+```
+
+The blue curve shows $z(t)$, and the orange line is tangent to it at the red point. The tangent’s slope there is the value of $\frac{dz}{dt}$ at $t=0$; the full derivative is the expression found above.
+
+```sage
+ANSWERS = [answer]
+show_step(r"Answer", *ANSWERS)
+```
 
 ## Summary
 
-The chain rule gives
+The derivative is
 
 $$
-\boxed{\frac{dz}{dt}=e^{4-t^2}\left(2t^3-10t^2-10t+5\right)}.
+\frac{dz}{dt}=\left(2t^3-10t^2-10t+5\right)e^{4-t^2}.
 $$
 
 ### What you learned
 
-- You identified the two inputs that vary with time.
-- You applied the chain rule to account for both inputs.
-- You used SageMath to substitute, simplify, and plot the derivative.
+- You can differentiate with respect to one input while holding the other input fixed.
+- You can find how each input changes with time.
+- You can combine both input contributions using the chain rule.
+- You can use SageMath to simplify and graph a derivative.
 
 ### Watch out for
 
-A common mistake is to account for only one changing input. Include a chain-rule contribution for each input that depends on time.
+When both inputs depend on time, include a contribution from each one in the chain rule.
 
-```sage
-FINAL_ANSWER = derivative
-ANSWERS = [FINAL_ANSWER]
-show_step(r"Final derivative", FINAL_ANSWER)
-```
-
-baseline: accepted, verifier verified, answers ['(2*t^3*e^4 - 10*t^2*e^4 - 10*t*e^4 + 5*e^4)*e^(-t^2)'], error None
+baseline: accepted, verifier unverifiable, answers ['(2*t^3*e^4 - 10*t^2*e^4 - 10*t*e^4 + 5*e^4)*e^(-t^2)'], error None

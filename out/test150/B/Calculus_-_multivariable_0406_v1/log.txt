@@ -1,104 +1,115 @@
-# Evaluating a Triple Integral with SageMath
+# Evaluating a Triple Integral with Separable Factors
 
 ## What you will learn
 
-- You will be able to evaluate a triple integral by integrating one variable at a time.
-- You will be able to use a factor that depends on only one variable to simplify an integral.
-- You will be able to use SageMath to check exact results and visualize the integration region.
+- You will be able to recognize when a factor in a triple integral depends on only one variable.
+- You will be able to evaluate an iterated integral in SageMath using exact values.
+- You will be able to interpret positive and negative parts of an integrand as signed contributions.
 
-This skill matters when a quantity varies across several dimensions, as it does in problems from physics, probability, and geometry.
+This skill matters because separating independent factors can turn a triple integral into simpler one-variable calculations.
 
 ## The big idea
 
-A phone bill can include tiny credits and charges for many different settings. If one entry adds $5$ cents and another removes $2$ cents, together they change the bill by $3$ cents. Adding all the tiny signed changes gives the total change.
+At a phone shop, a balance can rise and fall as purchases and top-ups are recorded. A rise of $5 and a fall of $5 leave the balance unchanged.  
+Mini example: a $5 rise followed by a $5 fall makes no overall change.
 
-- All signed contributions over the given ranges = $$\int_5^7\int_0^\pi\int_0^\pi x^3\cos(y+z)\,dz\,dy\,dx$$
-- The contribution at a particular setting = $$x^3\cos(y+z)$$
-
-The story illustrates adding contributions; it does not explain how to evaluate this particular integral.
+- A rise or fall at each $(y,z)$ location = the sign and size of $\cos(y+z)$.
+- Adding those signed contributions over the square = $\int_0^\pi\int_0^\pi \cos(y+z)\,dz\,dy$.
+- The story does not account for the changing multiplier $x^3$ or its range.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Add contributions along the $x$ range. | $\int_5^7 x^3\,dx$ |
-| 2 | Integrate over the $z$ and $y$ ranges. | $\int_0^\pi\int_0^\pi \cos(y+z)\,dz\,dy$ |
-| 3 | Combine the two factors. | $\left(\int_5^7 x^3\,dx\right)\left(\int_0^\pi\int_0^\pi \cos(y+z)\,dz\,dy\right)$ |
+| 1 | Separate the factor that depends only on $x$. | $\left(\int_5^7 x^3\,dx\right)\left(\int_0^\pi\int_0^\pi \cos(y+z)\,dz\,dy\right)$ |
+| 2 | Evaluate the $x$-integral. | $\int_5^7 x^3\,dx$ |
+| 3 | Add the signed contributions over the $yz$ square. | $\int_0^\pi\int_0^\pi \cos(y+z)\,dz\,dy$ |
+| 4 | Multiply the two exact results. | $\left(\int_5^7 x^3\,dx\right)\left(\int_0^\pi\int_0^\pi \cos(y+z)\,dz\,dy\right)$ |
 
-## Step 1: Separate and integrate the $x$ factor
-
-The factor $x^3$ depends only on $x$, so we can evaluate its integral separately from the factor involving $y$ and $z$. First, let SageMath represent the integrand.
+Here, let $I$ denote the triple integral. In the figure, look for the square of integration and the label giving $I$. The colors show the sign of the factor $\cos(y+z)$; the title records the range of $x$.
 
 ```sage
-var('x y z')
-f = x^3*cos(y + z)
-show_step(r"Integrand", f)
+from sage.all import *
+var("x y z")
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+f = x^3*cos(y+z)
+show_step(r"Set up the integrand", f)
 ```
 
-The integral can be separated because its ranges form a rectangular box and its integrand is a product of an $x$-only factor and a factor involving only $y$ and $z$:
-
-$$
-\int_5^7\int_0^\pi\int_0^\pi x^3\cos(y+z)\,dz\,dy\,dx
-=
-\left(\int_5^7 x^3\,dx\right)
-\left(\int_0^\pi\int_0^\pi \cos(y+z)\,dz\,dy\right).
-$$
-
-Now evaluate the $x$ factor.
-
 ```sage
-xpart = integral(x^3, x, 5, 7)
-show_step(r"Integrate the $x$ factor", integral(x^3, x, 5, 7), xpart)
+x_part = integral(x^3, x, 5, 7)
+inner = integral(cos(y+z), z, 0, pi).simplify_trig()
+yz_part = integral(inner, y, 0, pi)
+total = x_part * yz_part
+g = contour_plot(cos(y+z), (y, 0, pi), (z, 0, pi), fill=True, cmap="coolwarm")
+g.set_title(r"$5\leq x\leq 7,\quad 0\leq y,z\leq\pi$")
+g += text(r"$I=" + latex(total) + r"$", (pi/2, pi/2), fontsize=14, color="black")
+g.axes_labels([r"$y$", r"$z$"])
+g.show()
 ```
 
-## Step 2: Integrate over $z$ and $y$
+The diagonal color bands show where $\cos(y+z)$ is positive or negative. The plotted square is the $yz$ integration region, and the label gives the exact value of the full integral.
 
-Keep $\cos(y+z)$ together while integrating; it is not a product of separate cosine factors. Integrate first with respect to $z$, then integrate the result with respect to $y$.
+## Step 1: Separate the independent factors
+
+The factor $x^3$ does not depend on $y$ or $z$, so it can be integrated separately. The cosine factor remains together as $\cos(y+z)$.
 
 ```sage
-zpart = integral(cos(y + z), z, 0, pi)
-yzpart = integral(zpart, y, 0, pi)
-show_step(r"Integrate across $z$, then $y$", integral(cos(y + z), z, 0, pi), zpart, integral(zpart, y, 0, pi), yzpart)
+x_factor = x^3
+yz_factor = f / x_factor
+show_step(r"Separate the independent factors", f, x_factor, yz_factor)
 ```
 
-## Step 3: Combine the factors
+## Step 2: Integrate in $x$
 
-Multiply the two evaluated factors to get the value of the triple integral.
+Integrate the $x$-factor over its given range. Sage keeps the calculation exact.
 
 ```sage
-total = xpart * yzpart
-show_step(r"Combine the factors", xpart, yzpart, total)
+x_integral = integral(x^3, x, 5, 7, hold=True)
+x_part = integral(x^3, x, 5, 7)
+show_step(r"Integrate in $x$", x_integral, x_part)
 ```
 
-The figure shows the square of allowed $(y,z)$ values. The annotation also gives the $x$ range and labels the computed total.
+## Step 3: Add the signed contributions over the square
+
+Integrate first with respect to $z$, then with respect to $y$. This keeps the cosine as $\cos(y+z)$ rather than incorrectly splitting it into separate factors.
 
 ```sage
-reg = region_plot([y >= 0, y <= pi, z >= 0, z <= pi], (y, 0, pi), (z, 0, pi), incol="lightblue", bordercol="navy")
-reg += text(r"$x\in[5,7]$", (pi/2, 2*pi/3), fontsize=12)
-reg += text(r"$I=" + latex(total) + r"$", (pi/2, pi/3), fontsize=14)
-reg.axes_labels([r"$y$", r"$z$"])
-reg.show()
+inner = integral(cos(y+z), z, 0, pi).simplify_trig()
+outer_hold = integral(inner, y, 0, pi, hold=True)
+yz_part = integral(inner, y, 0, pi)
+show_step(r"Integrate over $z$, then $y$", integral(cos(y+z), z, 0, pi, hold=True), inner, outer_hold, yz_part)
 ```
 
-The shaded square is the integration region in the $y,z$ directions; the label records the full integral’s value.
+## Step 4: Multiply the exact results
+
+The original integral is the product of the $x$-integral and the $yz$-integral. Multiply those results to get the value.
 
 ```sage
-ANSWERS = [total]
-show_step(r"Answer for the blank", total)
+total = x_part * yz_part
+show_step(r"Multiply the two exact results", x_part, yz_part, total)
 ```
 
 ## Summary
 
-**Answer:** The triple integral is the value shown in the final SageMath output.
+The answer to blank (1) is $\boxed{-1776}$.
 
 ### What you learned
 
-- You can evaluate a triple integral by integrating one variable at a time.
-- You can separate an $x$-only factor from a factor involving the other variables when the region is a rectangular box.
-- You can use SageMath to compute and visualize an exact integral.
+- You can separate an integrand when one factor depends on only one variable.
+- You can evaluate each resulting integral exactly in SageMath.
+- You can interpret positive and negative values of an integrand as signed contributions.
 
 ### Watch out for
 
-Do not rewrite $\cos(y+z)$ as a product of separate cosine terms; integrate it as a function of the sum $y+z$.
+Do not assume the positive and negative regions cancel completely. Also, $\cos(y+z)$ does not split into $\cos(y)\cos(z)$; keep the sum inside the cosine when integrating.
 
-baseline: accepted, verifier unverifiable, answers ['-1776'], error None
+```sage
+ANSWERS = [total]
+show_step(r"\text{Answer to (1)}", *ANSWERS)
+```
+
+baseline: rejected, verifier unverifiable, answers None, error the notebook did not run to the end: AttributeError: 'Graphics' object has no attribute 'set_title'

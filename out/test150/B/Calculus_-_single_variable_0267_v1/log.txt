@@ -1,137 +1,116 @@
-# Cost, Revenue, and the Minimum Sales Needed for Profit
+# Cost, Revenue, and the First Profitable Output
 
 ## What you will learn
 
-- You will be able to write linear cost and revenue functions from a company’s prices.
-- You will be able to compare revenue with cost to express when a company makes a profit.
-- You will be able to use SageMath to find the smallest whole-number production amount that makes a profit.
+- You will be able to write cost and revenue functions from a description.
+- You will be able to express profit as a comparison between revenue and cost.
+- You will be able to find the smallest whole-number production amount that makes profit.
 
-These skills help turn a business situation into equations and make it easier to check whether a production target will be profitable.
+These skills help businesses compare money coming in with money going out and make practical production decisions.
 
 ## The big idea
 
-At a snack stand, money from orders has to cover what was spent. If orders bring in $10 and supplies cost $8, $2 is left.
+At a food stall, money comes in when people buy lunch, while money goes out to buy ingredients. If lunch sales bring in $\$10$ and ingredients cost $\$7$, the stall has $\$3$ left.
 
-Money from sales \(=R(x)\); money spent \(=C(x)\).  
-Making a profit \(=R(x)>C(x)\).  
-This story does not describe the company’s particular start-up and per-item costs.
+Money from sales $=R(x)=4.86x$  
+Money spent $=C(x)=40108+2.75x$
 
-## The approach
+This picture explains comparing money received with money spent; it does not explain why the number of items must be a whole number.
+
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Write the cost and revenue functions from the given prices. | \(C(x)=40108+\frac{11}{4}x,\quad R(x)=\frac{243}{50}x\) |
-| 2 | Sales money versus spending: express profit as an inequality and find its boundary. | \(R(x)>C(x)\) |
-| 3 | Convert the boundary into the smallest whole-number production amount that gives a profit. | \(x\in\mathbb{Z}_{\geq 0}\) |
+| 1 | Write the cost and revenue functions from the given amounts. | $C(x)=40108+2.75x,\quad R(x)=4.86x$ |
+| 2 | More money in than out? Write and solve the profit condition. | $R(x)>C(x)$ |
+| 3 | Use the whole-number restriction to choose the first profitable production amount. | $x\in\mathbb{Z}_{\ge 0}$ |
 
-## Step 1: Set up the functions
-
-The cost is the start-up cost plus the cost of making each item. Revenue is the selling price per item multiplied by the number sold. SageMath will keep the prices as exact fractions.
+The setup cell defines small helpers for displaying results and isolating $x$ in a linear relation. The helper changes the inequality direction when multiplying by a negative number.
 
 ```sage
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
 var('x')
-show_step(r"Setup", x)
+from operator import lt, le, gt, ge, eq, ne
+show_step = lambda label, *values: display(Math(label), *(Math(latex(value)) for value in values))
+reverse = {lt: gt, le: ge, gt: lt, ge: le, eq: eq, ne: ne}
+scale = lambda rel, c: (rel.operator() if c > 0 else reverse[rel.operator()])(c*rel.lhs(), c*rel.rhs())
+reduced = lambda rel, sym: rel.operator()((rel.lhs()-rel.rhs()).coefficient(sym)*sym, -((rel.lhs()-rel.rhs()).subs({sym: 0})))
+isolate = lambda rel, sym: [rel, reduced(rel, sym), scale(reduced(rel, sym), 1/(rel.lhs()-rel.rhs()).coefficient(sym))]
+show_step(r"\text{Sage helpers ready}", 1)
 ```
 
+## Step 1: Write the cost and revenue functions
+
+The cost includes a fixed start-up cost and a cost for each item. Revenue is the amount charged per item multiplied by the number sold. Enter the prices as exact fractions so Sage can keep the arithmetic exact.
+
 ```sage
-from operator import gt, ge, lt, le
-def isolate(rel, x):
-    e = (rel.lhs() - rel.rhs()).expand()
-    a = e.coefficient(x)
-    op = rel.operator() if a > 0 else {gt: lt, ge: le, lt: gt, le: ge}[rel.operator()]
-    return [op(x, -e.subs(x=0)/a)]
-show_step(r"Linear-inequality helper ready", x)
+startup = 40108
+unit_cost = QQ(275)/100
+unit_price = QQ(486)/100
+cost = startup + unit_cost*x
+revenue = unit_price*x
+Cfun = function('C')
+Rfun = function('R')
+show_step(r"\text{Write the cost and revenue functions}", Cfun(x) == cost, Rfun(x) == revenue)
 ```
 
-Now build both functions from the given amounts. The fractions represent the per-item prices exactly.
+## Step 2: Find the production threshold for profit
+
+Profit occurs when revenue is greater than cost. Sage shows the original inequality, the collected linear inequality, and the result after isolating $x$.
 
 ```sage
-start_cost = 40108
-unit_cost = QQ(11)/4
-selling_price = QQ(243)/50
-C = start_cost + unit_cost*x
-R = selling_price*x
-show_step(r"Cost function", C)
-show_step(r"Revenue function", R)
+profit_condition = revenue > cost
+lines = isolate(profit_condition, x)
+show_step(r"\text{More revenue than cost: isolate }x", *lines)
 ```
 
-## Step 2: Find when revenue exceeds cost
+## Step 3: Choose the smallest whole-number output
 
-A profit occurs when revenue is greater than cost. Form that inequality using the functions, then ask SageMath to isolate \(x\).
+The threshold is strict: producing exactly at the break-even amount is not enough to make a profit. Since the production amount must be a whole number, the first possible profitable amount is the next integer above the threshold. Check that this amount makes a profit while the previous integer does not.
 
 ```sage
-profit_rel = R - C > 0
-show_step(r"Profit condition", profit_rel)
+threshold = lines[-1].rhs()
+minimum_units = floor(threshold) + 1
+previous_units = minimum_units - 1
+profit_margin = revenue - cost
+show_step(r"\text{Check the previous and first profitable whole-number outputs}", x == previous_units, profit_margin.subs(x=previous_units), x == minimum_units, profit_margin.subs(x=minimum_units))
 ```
 
+Look for where the revenue line passes above the cost line. The marked point is the first whole-number production amount that lies in the profitable region.
+
 ```sage
-lines = isolate(profit_rel, x)
-show_step(r"Solve the inequality for $x$", *lines)
+cost_graph = plot(cost, (x, 0, 24000), color='red', legend_label=r"$C(x)$: cost")
+revenue_graph = plot(revenue, (x, 0, 24000), color='blue', legend_label=r"$R(x)$: revenue")
+answer_marker = point((minimum_units, revenue.subs(x=minimum_units)), color='green', size=45, legend_label=rf"First profitable output: $x={minimum_units}$")
+graph = cost_graph + revenue_graph + answer_marker
+graph.axes_labels([r"$x$ (items)", "Dollars"])
+graph.show()
 ```
 
-The inequality gives the production amounts that would make a profit if fractional amounts were possible. Since items are counted in whole numbers, we will use the boundary to find the first whole-number amount that satisfies the inequality.
+The graph shows that revenue is above cost at the marked output. The nearby crossing is the break-even threshold, but a whole-number production amount must be strictly beyond it to make a profit.
 
 ```sage
-profitable_set = RealSet(lines[-1])
-show_step(r"Profitable amounts on the real number line", profitable_set)
-```
-
-## Step 3: Find the minimum whole-number amount
-
-Because the inequality is strict, the production amount must be greater than its boundary. The smallest whole number strictly above a boundary is one more than its floor.
-
-```sage
-bound = lines[-1].rhs()
-x_min = floor(bound) + 1
-show_step(r"Boundary and minimum whole-number production amount", bound, x_min)
-```
-
-## Step 4: View the cost and revenue graph
-
-Look for where the revenue curve crosses above the cost curve. The marked point shows the revenue at the minimum whole-number production amount that makes a profit.
-
-```sage
-y_min = R.subs(x=x_min)
-g = plot(C, (x, 0, 23000), color="blue", legend_label=r"$C(x)$")
-g += plot(R, (x, 0, 23000), color="orange", legend_label=r"$R(x)$")
-g += line([(x_min, 0), (x_min, y_min)], color="gray", linestyle="--")
-g += point((x_min, y_min), color="red", size=45, legend_label=r"$x_{\min}$")
-g += text(r"$x_{\min}$", (x_min + 500, y_min + 3500), color="red")
-g.axes_labels([r"$x$", r"$\mathrm{dollars}$"])
-g.show()
-```
-
-The marked production amount is just to the right of the point where revenue and cost meet. There, revenue is greater than cost.
-
-## Final answers
-
-The cost function is \(C(x)=40108+\frac{11}{4}x\), and the revenue function is \(R(x)=\frac{243}{50}x\). The minimum whole-number production amount that makes a profit is \(19008\).
-
-```sage
-ANSWERS = [C, R, x_min]
-FINAL_ANSWER = {'value': x_min, 'points': [x_min]}
-show_step(r"Final results", C, R, x_min)
+ANSWERS = [cost, revenue, minimum_units]
+FINAL_ANSWER = {'value': minimum_units, 'points': [minimum_units]}
+show_step(r"\text{Answers in blank order, followed by the minimum-output point}", Cfun(x) == ANSWERS[0], Rfun(x) == ANSWERS[1], ANSWERS[2], x == FINAL_ANSWER['points'][0])
 ```
 
 ## Summary
 
-- Cost function: \(C(x)=40108+\frac{11}{4}x\).
-- Revenue function: \(R(x)=\frac{243}{50}x\).
-- Minimum number of items to produce and sell for a profit: \(19008\).
+**Answers:**
+
+- Cost function: $C(x)=40108+2.75x$.
+- Revenue function: $R(x)=4.86x$.
+- Minimum number to produce and sell for a profit: $19009$ thing-a-ma-bobs.
 
 ### What you learned
 
-- You will be able to build a cost function from a start-up cost and a per-item cost.
-- You will be able to build a revenue function from a selling price and a quantity.
-- You will be able to express profit with the strict inequality \(R(x)>C(x)\).
-- You will be able to convert a strict boundary into a minimum whole-number quantity.
+- You can model a fixed start-up cost plus a per-item cost with a cost function.
+- You can model sales income with a revenue function.
+- You can express making a profit as revenue being greater than cost.
+- You can use the whole-number restriction to identify the first production amount that makes a profit.
 
 ### Watch out for
 
-Profit requires revenue to be **greater than** cost, not merely equal to it. The break-even amount itself does not make a profit.
+The break-even amount does not make a profit: the condition is $R(x)>C(x)$, not $R(x)\ge C(x)$. Since items are counted in whole numbers, use the next integer above the strict threshold.
 
 baseline: accepted, verifier unverifiable, answers ['11/4*x + 40108', '243/50*x', '19009'], error None

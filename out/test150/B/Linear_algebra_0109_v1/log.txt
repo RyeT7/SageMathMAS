@@ -2,109 +2,123 @@
 
 ## What you will learn
 
-- You will be able to represent a fixed monthly fee plus a per-minute charge.
-- You will be able to write an equation for when two monthly bills are equal.
-- You will be able to use SageMath to solve and check the equation.
+- You will be able to write a monthly cost expression for each phone plan.
+- You will be able to set the expressions equal and solve for the talk time.
+- You will be able to check a solution by evaluating both costs and viewing their graphs.
 
-This skill is useful whenever two pricing plans charge different starting fees and different rates.
+Finding where two costs match is useful when comparing plans: it tells you how much you would need to use a service before one plan becomes cheaper than another.
 
 ## The big idea
 
-On a phone bill, one plan may start higher but add less for each minute. Another may start lower but add more. If one snack shop charges $10 to join and $2 per snack, while another charges $16 and $1 per snack, five snacks cost $20 either way.
+At a snack counter, two orders can have different items but leave the same bill. For example, a $5 sandwich plus a $2 drink and a $7 combo both cost $7.
 
-- Company A’s monthly bill, $49.00 plus $0.04 per minute, is $49.00 + $0.04m$.
-- Company B’s monthly bill, $35.00 plus $0.09 per minute, is $35.00 + $0.09m$.
-- The same bill means $49.00 + $0.04m = 35.00 + 0.09m$.
-
-The snack-shop scene captures only the idea of equal totals; it does not tell us how many minutes make these phone bills equal.
+- Same snack bill = $49+0.04m$ and $35+0.09m$ having equal values.
+- This scene illustrates matching totals; it does not explain how talk time changes each company’s bill.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Write a monthly-cost expression for each company. | $C_A(m)=49+0.04m,\quad C_B(m)=35+0.09m$ |
-| 2 | Same bill? Set the two costs equal. | $49+0.04m=35+0.09m$ |
-| 3 | Solve the equation for the talk time. | $m=\text{the value that makes the costs equal}$ |
-| 4 | Check the costs and mark the meeting point on a graph. | $C_A(m)=C_B(m)$ |
+| 1 | Write one monthly cost expression for each company. | $C_A(m)=49+0.04m,\quad C_B(m)=35+0.09m$ |
+| 2 | Set the monthly charges equal. Left or right of the snack counter, the total can match. | $49+0.04m=35+0.09m$ |
+| 3 | Rearrange the equation and isolate the talk time. | $49+0.04m=35+0.09m \;\longrightarrow\; m=\text{?}$ |
+| 4 | Check the matching bills and mark where the two cost graphs meet. | $C_A(m)=C_B(m)$ |
 
-## Step 1: Write the monthly costs
+## Step 1: Write the cost models
 
-Let $m$ be the number of talk-time minutes. We use exact fractions for the per-minute charges so SageMath can keep the calculations exact.
+We use $m$ for the number of talk-time minutes. Enter the monthly fees and per-minute charges as exact fractions so SageMath can keep the arithmetic exact.
 
 ```sage
-var('m')
-cost_a = QQ(49) + QQ(4)/100*m
-cost_b = QQ(35) + QQ(9)/100*m
-show_step(r"Monthly costs", cost_a, cost_b)
+from IPython.display import display, Markdown, Math
+def show_step(label, *values):
+    display(Markdown(label))
+    display(Math(r"\begin{aligned}" + r"\\ ".join(latex(v) for v in values) + r"\end{aligned}"))
+def isolate(rel, x):
+    expr = (rel.lhs() - rel.rhs()).expand()
+    a = expr.coefficient(x, 1)
+    b = expr.subs(x=0)
+    sign = -1 if a < 0 else 1
+    return [sign*a*x == -sign*b, x == -b/a]
+show_step(r"Setup complete", 1)
 ```
 
-## Step 2: Set the costs equal
+```sage
+m = var('m')
+fee_a, rate_a = QQ(49), QQ(4)/100
+fee_b, rate_b = QQ(35), QQ(9)/100
+cost_a = fee_a + rate_a*m
+cost_b = fee_b + rate_b*m
+show_step(r"Monthly cost models", cost_a, cost_b)
+```
 
-The plans cost the same when their monthly-cost expressions are equal. This gives the equation SageMath will solve.
+The first expression is Company A’s monthly charge, and the second is Company B’s. We will find the talk time at which these charges agree.
+
+## Step 2: Set the monthly charges equal
+
+The two plans cost the same when their cost expressions have equal values. This gives us one equation to solve.
 
 ```sage
-eq = cost_a == cost_b
-show_step(r"Equal-cost equation", eq)
+monthly_eq = cost_a == cost_b
+show_step(r"Set the monthly charges equal", monthly_eq)
 ```
 
 ## Step 3: Solve for the talk time
 
-We isolate $m$ in the equation. SageMath displays the steps and returns the solved equation in the last line.
+Subtract Company B’s fixed fee from both sides, then subtract Company A’s per-minute charge from both sides. SageMath’s `isolate` helper shows the rearranged equation and the resulting value of $m$.
 
 ```sage
-lines = isolate(eq, m)
-show_step(r"Isolate $m$", *lines)
+eq1 = monthly_eq.lhs() - fee_b == monthly_eq.rhs() - fee_b
+eq2 = eq1.lhs() - rate_a*m == eq1.rhs() - rate_a*m
+lines = isolate(eq2, m)
+minutes = lines[-1].rhs()
+answer_set = RealSet(lines[-1])
+show_step(r"Subtract the fixed fee and Company A's rate", eq1, eq2, *lines)
 ```
 
-The talk time is the right-hand side of the final solved line. We also calculate the common bill from Company A’s cost expression.
+The equation gives one talk-time value. We will now check that both plans produce the same bill there.
+
+## Step 4: Check the answer on the cost graphs
+
+Look for the point where the two lines cross: at that point, the companies charge the same amount. The marked point represents the matching monthly bills.
 
 ```sage
-m_eq = lines[-1].rhs()
-bill_eq = cost_a.subs(m=m_eq)
-show_step(r"Talk time in minutes", m_eq)
+same_cost = cost_a.subs(m=minutes)
+g = plot(cost_a, (m, 0, 400), color="blue", legend_label=r"$C_A(m)=49+0.04m$")
+g += plot(cost_b, (m, 0, 400), color="green", legend_label=r"$C_B(m)=35+0.09m$")
+g += point((minutes, same_cost), color="red", size=45)
+g += text("same bill", (minutes, same_cost + 3), color="red")
+g.axes_labels([r"$m$ (minutes)", r"$C$ (dollars)"])
+g.show()
 ```
 
-```sage
-show_step(r"Common monthly bill in dollars", bill_eq)
-```
-
-## Step 4: Check the result on a graph
-
-Look for the point where the two cost lines meet. The marked point is the equal-bill point, and its horizontal coordinate gives the matching talk time.
+The crossing marks where the costs match. Substituting the talk time into each cost expression confirms that both companies charge the same amount.
 
 ```sage
-graph = plot(cost_a, (m, 0, 400), color="blue") + plot(cost_b, (m, 0, 400), color="green") + point((m_eq, bill_eq), color="red", size=50) + text(r"equal bill", (m_eq + 20, bill_eq + 5), color="red")
-graph.axes_labels([r"$m$ (minutes)", r"$C(m)$ (dollars)"])
-graph.show()
-```
-
-The two lines meet at the marked point. We can also substitute the talk time into both cost expressions to confirm that they give the same monthly bill.
-
-```sage
-show_step(r"Company A and Company B costs at the matching time", cost_a.subs(m=m_eq), cost_b.subs(m=m_eq))
-```
-
-The matching talk time is displayed as a rendered value in the final SageMath result below.
-
-```sage
-ANSWERS = [m_eq]
-FINAL_ANSWER = [m_eq]
-show_step(r"Answer: talk time in minutes", m_eq)
+show_step(r"Bills at the match: Company A, then Company B",
+          cost_a.subs(m=minutes), cost_b.subs(m=minutes))
 ```
 
 ## Summary
 
-The two plans match at the talk time shown in the final SageMath result above.
+### Answer
+
+The talk time for the blank is displayed below.
+
+```sage
+ANSWERS = [minutes]
+FINAL_ANSWER = [minutes]
+show_step(r"Answer in minutes", ANSWERS[0])
+```
 
 ### What you learned
 
-- You represented each plan with a fixed fee and a per-minute charge.
-- You translated “the bills are the same” into an equation.
-- You used SageMath to isolate the talk time and check both costs.
-- You interpreted the intersection of the cost lines on a graph.
+- You wrote each company’s monthly cost as a function of talk time.
+- You set the two cost expressions equal.
+- You solved for the talk time that makes the charges match.
+- You checked the result by evaluating both costs and viewing their graphs.
 
 ### Watch out for
 
-Keep the fixed monthly fee separate from the per-minute rate: the rate is multiplied by the number of minutes.
+Make sure the per-minute charges are multiplied by the number of minutes, while the monthly fees are added just once.
 
-baseline: rejected, verifier incorrect, answers ['280'], error None
+baseline: rejected, verifier execution_error, answers None, error the notebook did not run to the end: ValueError: m == -m + 280 does not determine real interval

@@ -1,212 +1,222 @@
-# Finding the Exponent and Coefficient of a Power Function
+# Recovering a Power Function from Derivative Values
 
 ## What you will learn
 
-- You will be able to differentiate a power function.
-- You will be able to compare two derivative values to find an exponent.
-- You will be able to substitute the exponent to find a coefficient.
+- You will be able to differentiate a power function with an unknown exponent.
+- You will be able to use a ratio to find an unknown exponent.
+- You will be able to substitute back to find an unknown coefficient.
 
-This skill is useful when two measurements of how a quantity changes are given and you need to identify the rule that produced them.
+This skill is useful when measurements reveal the behavior of a model but its parameters are not yet known.
 
 ## The big idea
 
-At an arcade, a game gives more points at higher levels according to one fixed pattern. Going from level \(2\) to level \(6\) triples the level number, while the points display goes from \(30\) to \(2430\). For example, if the level number triples and the display becomes \(81\) times as large, that tells us how strongly the game rewards higher levels.
+Imagine enlarging a square patio: if its side changes from 2 meters to 6 meters, its area changes from 4 square meters to 36 square meters—nine times as much. When the input is multiplied by 3, a power-based output is multiplied by a corresponding power of 3.
 
-The level numbers changing from \(2\) to \(6\) = the input ratio \(\frac{6}{2}=3\).  
-The two displayed values = the derivative ratio \(\frac{f'(6)}{f'(2)}=\frac{2430}{30}\); comparing them cancels the shared factor \(an\), leaving \(3^{n-1}\).
-
-This story explains how comparing the derivative values reveals \(n\); it does not explain how to recover \(a\) afterward.
+For this problem, changing the input from \(2\) to \(6\) multiplies it by \(3\), and the derivative ratio is \(\dfrac{f'(6)}{f'(2)}=3^{n-1}\). The patio story illustrates scaling, but it does not explain why differentiating \(f(x)=ax^n\) produces the exponent \(n-1\); the derivative rule gives that.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1. Differentiate | Find the derivative and use the two given inputs. | \(f'(x)=anx^{n-1}\), with \(f'(2)=30\) and \(f'(6)=2430\) |
-| 2. Compare values | Three times the level: compare the outputs to isolate the exponent. | \(\frac{f'(6)}{f'(2)}=3^{n-1}=\frac{2430}{30}\) |
-| 3. Find \(n\) | Take logarithms and isolate the exponent. | \(n=1+\frac{\log(81)}{\log(3)}\) |
-| 4. Find \(a\) | Substitute the exponent into the first derivative condition. | \(a n 2^{n-1}=30\) |
+| 1 | Differentiate and use the two measurements. | \(f'(x)=anx^{n-1}\), \(f'(2)=30\), \(f'(6)=2430\) |
+| 2 | Compare the measurements. Left or right of the shop? Here, compare the scaling from \(2\) to \(6\). | \(\dfrac{f'(6)}{f'(2)}=3^{n-1}\) |
+| 3 | Match powers of \(3\) to find the exponent. | \(3^{n-1}=81=3^4\) |
+| 4 | Substitute the exponent into one measurement to find the coefficient. | \(30=an2^{n-1}\) |
 
-## Step 1: Differentiate and use the given inputs
+### Step 1: Differentiate and use the measurements
 
-The power rule gives the derivative. Substituting \(2\) and \(6\) gives the two conditions we will compare.
+The power rule gives the derivative. Substituting \(x=2\) and \(x=6\) expresses each measurement using \(a\) and \(n\).
 
 ```sage
-var('x a n')
+var('x n a')
+def show_step(label, *values):
+    display(Math(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Symbols", x, n, a)
+```
+
+```sage
 f = a*x^n
-fp = diff(f, x)
-show_step(r"Differentiate and apply the given inputs", fp, fp.subs(x=2) == 30, fp.subs(x=6) == 2430)
+fprime = diff(f, x)
+at_2 = fprime.subs(x=2)
+at_6 = fprime.subs(x=6)
+show_step(r"Differentiate and evaluate", fprime, at_2, at_6)
 ```
 
-## Step 2: Compare the derivative values
+### Step 2: Compare the two measurements
 
-Divide the derivative value at \(6\) by the one at \(2\). The shared factor \(an\) cancels, leaving an equation involving only \(n\).
+The shared factors \(a\) and \(n\) cancel in the ratio. Since \(6\) is \(3\) times \(2\), the remaining ratio is \(3^{n-1}\).
 
 ```sage
-ratio = (fp.subs(x=6) / fp.subs(x=2)).simplify_full()
-ratio_eq = ratio == QQ(2430)/30
-show_step(r"Compare the two derivative values", ratio, ratio_eq)
+ratio_data = QQ(2430)/30
+ratio_expr = (at_6/at_2).simplify_full()
+show_step(r"Compare the measurements", ratio_data, ratio_expr)
 ```
 
-## Step 3: Find the exponent
+### Step 3: Find the exponent
 
-The input ratio is \(3\), and the derivative ratio is \(81\). Taking logarithms lets us isolate \(n\).
+The ratio is \(81=3^4\). Matching the powers of \(3\) gives the exponent \(n\).
 
 ```sage
-n_expression = 1 + log(QQ(81))/log(QQ(3))
-n_value = n_expression.simplify_full()
-show_step(r"Take logarithms and isolate the exponent", (n - 1)*log(3) == log(81), n == n_expression, n_value)
+factor_ratio = ZZ(ratio_data).factor()
+n_value = 1 + factor_ratio[0][1]
+show_step(r"Match powers of $3$", factor_ratio, n_value)
 ```
 
-## Step 4: Find the coefficient
+### Step 4: Find the coefficient
 
-Use \(f'(2)=30\) and substitute the exponent just found. This determines \(a\).
+Now use the measurement at \(x=2\). Substitute the exponent found above, then isolate the coefficient \(a\).
 
 ```sage
-a_condition = (a*n*2^(n-1) == 30).subs(n=n_value)
-a_value = (QQ(30)/(n_value*2^(n_value-1))).simplify_full()
-show_step(r"Substitute the exponent and isolate the coefficient", a_condition, a == a_value)
+a_value = QQ(30)/(n_value*2^(n_value-1))
+show_step(r"Use the measurement at $x=2$", a_value)
 ```
 
-## Check the result visually
+### Visual check
 
-Look for a curve that passes through both supplied derivative data points. The plotted curve uses the values of \(n\) and \(a\) found above.
+Look for a derivative curve passing through both measured points. The annotation marks the parameter values that produce that curve.
 
 ```sage
-candidate_derivative = fp.subs({a: a_value, n: n_value})
-g = plot(candidate_derivative, (x, 0, 6.5), ymin=0, ymax=2600, color="navy")
-g += point([(2, 30), (6, 2430)], color="red", size=35)
-g += text(r"$(2,30)$", (2.5, 180), color="red")
-g += text(r"$(6,2430)$", (4.8, 2450), color="red")
+derivative_curve = fprime.subs(a=a_value, n=n_value)
+g = plot(derivative_curve, (x, 0, 6.3), legend_label=r"$f'(x)$")
+g += list_plot([(2, 30), (6, 2430)], size=35, color="red")
+g += text(r"$(2,30)$", (2.35, 120), color="red")
+g += text(r"$(6,2430)$", (4.65, 2250), color="red")
+g += text("$n="+latex(n_value)+",\\ a="+latex(a_value)+"$", (3.2, 700))
 g.axes_labels([r"$x$", r"$f'(x)$"])
-g.show()
+g.show(ymin=0, ymax=2600)
 ```
-
-The curve passes through both marked points, confirming that the derivative matches the two given values.
 
 ## Summary
 
-The exponent is \(n=5\), and the coefficient is \(a=\frac{3}{8}\).
+The requested values are \(n=5\) and \(a=\dfrac{3}{8}\).
 
 ### What you learned
 
-- You differentiated a power function using the power rule.
-- You compared derivative values so the shared coefficient canceled.
-- You used logarithms to find the exponent.
-- You substituted the exponent to find the coefficient.
+- You will be able to differentiate a power function with an unknown exponent.
+- You will be able to compare two derivative measurements using a ratio.
+- You will be able to match powers to find an exponent, then substitute to find a coefficient.
 
 ### Watch out for
 
-When dividing the two derivative conditions, keep the exponent \(n-1\): the derivative of \(x^n\) is \(nx^{n-1}\), not \(nx^n\).
+When taking the ratio, the exponent is \(n-1\), because differentiating \(ax^n\) lowers the power by one.
 
 ```sage
 ANSWERS = [n_value, a_value]
-FINAL_ANSWER = [(n_value, a_value)]
-show_step(r"Final answers", *ANSWERS, FINAL_ANSWER)
+FINAL_ANSWER = [n_value, a_value]
+show_step(r"Final values", *ANSWERS)
 ```
-# Finding the Exponent and Coefficient of a Power Function
+# Recovering a Power Function from Derivative Values
 
 ## What you will learn
 
-- You will be able to differentiate a power function.
-- You will be able to compare two derivative values to find an exponent.
-- You will be able to substitute the exponent to find a coefficient.
+- You will be able to differentiate a power function with an unknown exponent.
+- You will be able to compare two derivative values to find an unknown exponent.
+- You will be able to substitute back to find an unknown coefficient.
 
-These skills are useful when measurements of how a quantity changes are given and you need to identify the rule behind them.
+These techniques are useful when measurements are known but the parameters of a mathematical model are not.
 
 ## The big idea
 
-Imagine a game that awards points according to a fixed pattern as you move through its levels. If the level number triples and the points earned per level step grow by a factor of \(81\), that comparison gives a clue about the pattern. For example, a display reading of \(30\) that grows to \(2430\) has grown by a factor of \(81\).
+Imagine enlarging a square patio: if its side changes from 2 meters to 6 meters, the side becomes 3 times as long. The area becomes 9 times as large, because the area scales with the square of the side length.
 
-The level numbers changing from \(2\) to \(6\) = the input ratio \(\frac{6}{2}=3\).  
-The derivative values = the ratio \(\frac{f'(6)}{f'(2)}=\frac{2430}{30}\), which cancels the shared factor \(an\) and leaves \(3^{n-1}\).
+Here, the input changes from \(2\) to \(6\), a factor of \(3\), and the derivative values have ratio \(\dfrac{f'(6)}{f'(2)}\). For a power \(x^{n-1}\), multiplying the input by \(3\) multiplies the output by \(3^{n-1}\).
 
-This comparison reveals \(n\); it does not determine \(a\) until we use one of the original derivative conditions.
+The patio illustrates scaling; it does not explain the differentiation rule that makes the derivative's exponent \(n-1\).
 
 ## Approach
 
-| Step | What we do (plain words) | In math |
+| Step | What we do (plain words) | In math (LaTeX) |
 |---|---|---|
-| 1. Differentiate | Find the derivative and apply the two given inputs. | \(f'(x)=anx^{n-1}\), with \(f'(2)=30\) and \(f'(6)=2430\) |
-| 2. Compare values | Compare the outputs to isolate the exponent. | \(\frac{f'(6)}{f'(2)}=3^{n-1}=\frac{2430}{30}\) |
-| 3. Find \(n\) | Take logarithms and isolate the exponent. | \(n=1+\frac{\log(81)}{\log(3)}\) |
-| 4. Find \(a\) | Substitute the exponent into the first derivative condition. | \(an2^{n-1}=30\) |
+| 1 | Differentiate and substitute the two measured inputs. | \(f'(x)=anx^{n-1}\), \(f'(2)=30\), \(f'(6)=2430\) |
+| 2 | Compare the measurements using their scale factor. Same scale-up? | \(\dfrac{f'(6)}{f'(2)}=3^{n-1}\) |
+| 3 | Match powers to determine the exponent. | \(3^{n-1}=81\) |
+| 4 | Substitute the exponent into one measurement to find the coefficient. | \(30=an2^{n-1}\) |
 
-## Step 1: Differentiate and use the given inputs
+### Step 1: Differentiate and use the measurements
 
-The power rule gives the derivative. Substituting \(2\) and \(6\) gives the two conditions we will compare.
+The power rule gives the derivative. Substituting the two inputs expresses each measured value using \(a\) and \(n\).
 
 ```sage
-var('x a n')
+var('x n a')
+def show_step(label, *values):
+    display(Math(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Symbols", x, n, a)
+```
+
+```sage
 f = a*x^n
-fp = diff(f, x)
-show_step(r"Differentiate and apply the given inputs", fp, fp.subs(x=2) == 30, fp.subs(x=6) == 2430)
+fprime = diff(f, x)
+at_2 = fprime.subs(x=2)
+at_6 = fprime.subs(x=6)
+show_step(r"Differentiate and evaluate", fprime, at_2, at_6)
 ```
 
-## Step 2: Compare the derivative values
+### Step 2: Compare the measurements
 
-Divide the derivative value at \(6\) by the one at \(2\). The shared factor \(an\) cancels, leaving an equation involving only \(n\).
+The factors \(a\) and \(n\) cancel when we divide the two derivative values. The input ratio is \(6/2=3\), so the remaining ratio involves \(3^{n-1}\).
 
 ```sage
-ratio = (fp.subs(x=6) / fp.subs(x=2)).simplify_full()
-ratio_eq = ratio == QQ(2430)/30
-show_step(r"Compare the two derivative values", ratio, ratio_eq)
+ratio_data = QQ(2430)/30
+ratio_expr = (at_6/at_2).simplify_full()
+show_step(r"Compare the measurements", ratio_data, ratio_expr)
 ```
 
-## Step 3: Find the exponent
+### Step 3: Find the exponent
 
-The input ratio is \(3\), and the derivative ratio is \(81\). Taking logarithms lets us isolate \(n\).
+Factor the measured ratio as a power of \(3\). Comparing exponents in \(3^{n-1}=81\) determines \(n\).
 
 ```sage
-n_expression = 1 + log(QQ(81))/log(QQ(3))
-n_value = n_expression.simplify_full()
-show_step(r"Take logarithms and isolate the exponent", (n - 1)*log(3) == log(81), n == n_expression, n_value)
+factor_ratio = ZZ(ratio_data).factor()
+n_value = 1 + factor_ratio[0][1]
+show_step(r"Match powers of $3$", factor_ratio, n_value)
 ```
 
-## Step 4: Find the coefficient
+### Step 4: Find the coefficient
 
-Use \(f'(2)=30\) and substitute the exponent just found. This determines \(a\).
+Substitute the exponent into the measurement at \(x=2\), then isolate \(a\).
 
 ```sage
-a_condition = (a*n*2^(n-1) == 30).subs(n=n_value)
-a_value = (QQ(30)/(n_value*2^(n_value-1))).simplify_full()
-show_step(r"Substitute the exponent and isolate the coefficient", a_condition, a == a_value)
+a_value = QQ(30)/(n_value*2^(n_value-1))
+show_step(r"Use the measurement at $x=2$", a_value)
 ```
 
-## Check the result visually
+### Visual check
 
-Look for the curve to pass through both marked derivative data points. The curve below uses the values of \(n\) and \(a\) found above.
+Look for a derivative curve passing through both measured points. The labels show the parameter values used for the curve.
 
 ```sage
-candidate_derivative = fp.subs({a: a_value, n: n_value})
-g = plot(candidate_derivative, (x, 0, 6.5), ymin=0, ymax=2600, color="navy")
-g += point([(2, 30), (6, 2430)], color="red", size=35)
-g += text(r"$(2,30)$", (2.5, 180), color="red")
-g += text(r"$(6,2430)$", (4.8, 2450), color="red")
+derivative_curve = fprime.subs(a=a_value, n=n_value)
+g = plot(derivative_curve, (x, 0, 6.3), legend_label=r"$f'(x)$")
+g += list_plot([(2, 30), (6, 2430)], size=35, color="red")
+g += text(r"$(2,30)$", (2.35, 120), color="red")
+g += text(r"$(6,2430)$", (4.65, 2250), color="red")
+g += text("$n="+latex(n_value)+",\\ a="+latex(a_value)+"$", (3.2, 700))
 g.axes_labels([r"$x$", r"$f'(x)$"])
-g.show()
+g.show(ymin=0, ymax=2600)
 ```
-
-The curve passes through both marked points, matching the two given derivative values.
 
 ## Summary
 
-The answers are \(n=5\) and \(a=\frac{3}{8}\).
+The requested values are \(n=5\) and \(a=\dfrac{3}{8}\).
 
 ### What you learned
 
-- You differentiated a power function using the power rule.
-- You compared derivative values so the shared factor canceled.
-- You used logarithms to find the exponent.
-- You substituted the exponent to find the coefficient.
+- You will be able to differentiate a power function with an unknown exponent.
+- You will be able to use a ratio of derivative values to find an exponent.
+- You will be able to substitute back to find a coefficient.
 
 ### Watch out for
 
-When differentiating \(x^n\), the exponent becomes \(n-1\). Keeping that exponent is essential when comparing the two derivative values.
+The derivative of \(ax^n\) has exponent \(n-1\), not \(n\). Be sure to use \(n-1\) when comparing how the derivative scales.
 
 ```sage
 ANSWERS = [n_value, a_value]
 FINAL_ANSWER = [(a_value, n_value)]
-show_step(r"Final answers", *ANSWERS, FINAL_ANSWER)
+show_step(r"Final values: $n$, then $a$", *ANSWERS)
 ```
 
 repair: accepted, verifier verified, answers ['5', '3/8'], error None

@@ -1,122 +1,125 @@
-# Polar Arc Length: Two Ways to Measure the Same Segment
+# Polar Curve Length: Two Ways to Measure the Same Segment
 
 ## What you will learn
 
-- You will be able to convert a polar curve to Cartesian coordinates to sketch it.
-- You will be able to find a curve’s length using the polar arc-length formula.
-- You will be able to check the length using a trigonometric description of the segment.
+- You will be able to convert a polar curve to Cartesian coordinates.
+- You will be able to set up and evaluate a polar arc-length integral.
+- You will be able to use a straight-line sketch to check a length calculation.
 
-Arc length is useful whenever you need to measure a curved path, and checking it in two different ways can reveal mistakes.
+These skills matter because a polar equation can describe a familiar shape, and recognizing it gives you a second way to check your calculus.
 
 ## The big idea
 
-On a phone map, you can move outward from a landmark while also changing direction. If you move 3 steps outward and 4 steps sideways, the direct little move is 5 steps.
+At a street corner, imagine looking toward a straight wall one step east of you. As you turn your head upward, the view gets longer, but the wall stays one step east. If your view turns sixty degrees, a two-step sightline still lands one step east.
 
-- Outward change \(d(\sec\theta)\) corresponds to changing the radius \(r=\sec\theta\).
-- Sideways change \(\sec\theta\,d\theta\) corresponds to changing direction at radius \(r=\sec\theta\).
-- The combined small path length is \(ds=\sqrt{(d(\sec\theta))^2+(\sec\theta\,d\theta)^2}\).
+- The eastward position is \(r\cos\theta=\sec\theta\cos\theta=1\).
+- The height along the wall is \(r\sin\theta=\sec\theta\sin\theta=\tan\theta\).
 
-This picture explains the polar length formula, not why this particular curve is a vertical segment.
+The story explains why the curve lies on a straight wall, but it does not explain how to set up the polar arc-length integral.
 
-## The approach
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Convert to Cartesian coordinates and sketch the segment. | \(x=r\cos\theta,\quad y=r\sin\theta\) |
-| 2 | A small step outward and sideways: set up the polar length integral. | \(L=\displaystyle\int_0^{\pi/8}\sqrt{r^2+\left(\frac{dr}{d\theta}\right)^2}\,d\theta\) |
-| 3 | Evaluate the integral. | \(r=\sec\theta\) |
-| 4 | Use the endpoint heights to check the length with trigonometry. | \(x=1,\quad y=\tan\theta\) |
+| 1 | Where is the wall? Convert to Cartesian coordinates and sketch the segment. | \(x=r\cos\theta=1,\quad y=r\sin\theta=\tan\theta\) |
+| 2 | Set up the polar arc-length expression. | \(ds=\sqrt{r^2+\left(\dfrac{dr}{d\theta}\right)^2}\,d\theta\) |
+| 3 | Evaluate the integral over the given angle interval. | \(L=\displaystyle\int_0^{\pi/8}\sec^2\theta\,d\theta\) |
+| 4 | Check the length using the vertical change between the endpoints. | \(L=y(\pi/8)-y(0)\) |
 
-## Step 1: Convert the curve to Cartesian coordinates
-
-Substitute \(r=\sec\theta\) into \(x=r\cos\theta\) and \(y=r\sin\theta\). This reveals the shape to sketch.
+We will use SageMath to simplify the coordinates and calculate the exact lengths.
 
 ```sage
-var("theta")
 def show_step(label, *values):
     display(Markdown(label))
     for value in values:
         display(Math(latex(value)))
-show_step(r"Symbol for the angle", theta)
+var('theta')
+show_step(r"Setup", theta)
 ```
+
+### Step 1: Convert to Cartesian coordinates and sketch
+
+Use \(x=r\cos\theta\) and \(y=r\sin\theta\). These coordinates reveal the shape of the segment and locate its endpoints.
 
 ```sage
 r = sec(theta)
-x_curve = (r*cos(theta)).simplify_trig()
-y_curve = (r*sin(theta)).simplify_trig()
-show_step(r"Cartesian coordinates", x_curve, y_curve)
+x_coord = (r*cos(theta)).simplify_trig()
+y_coord = (r*sin(theta)).simplify_trig()
+endpoint_y = y_coord.subs(theta=pi/8).simplify_full()
+show_step(r"Cartesian coordinates and endpoint height", x_coord, y_coord, endpoint_y)
 ```
 
-Look for a vertical segment and mark both endpoints. The figure shows the curve in the \(xy\)-plane, with the endpoint at \(\theta=0\) and the endpoint at \(\theta=\pi/8\).
+Look for a vertical segment and its two marked endpoints in the figure. The labels show the start and end coordinates.
 
 ```sage
-end_y = y_curve.subs(theta=pi/8)
-g = parametric_plot((x_curve, y_curve), (theta, 0, pi/8), color="navy", thickness=3)
-g += point([(x_curve.subs(theta=0), y_curve.subs(theta=0)), (1, end_y)], size=35, color="darkorange")
-g += text(r"$(1,0)$", (1.03, 0), color="black")
-g += text(r"$(1,\tan(\pi/8))$", (1.03, end_y), color="black")
+curve = parametric_plot((x_coord, y_coord), (theta, 0, pi/8), plot_points=100, thickness=3)
+g = curve + point((1, 0), color='red', size=35) + point((1, endpoint_y), color='red', size=35)
+g += text(r"$(1,0)$", (1.1, 0), fontsize=12) + text(r"$(1,\tan(\pi/8))$", (1.1, endpoint_y), fontsize=12)
 g.axes_labels([r"$x$", r"$y$"])
-g.show(xmin=0.7, xmax=1.4, ymin=-0.1, ymax=0.55, aspect_ratio=1)
+g.show(xmin=0.7, xmax=1.5, ymin=-0.1, ymax=0.6, aspect_ratio=1)
 ```
 
-The plotted segment is vertical: its \(x\)-coordinate stays fixed while its \(y\)-coordinate changes.
+The segment is vertical: its horizontal coordinate stays at \(1\), while its height ranges from \(0\) to \(\tan(\pi/8)\).
 
-## Step 2: Set up the polar arc-length integral
+### Step 2: Set up the polar arc length
 
-For a polar curve, the length element is \(ds=\sqrt{r^2+(dr/d\theta)^2}\,d\theta\). Differentiate \(r\), then simplify the expression under the square root.
+For a polar curve, the arc-length density is \(\sqrt{r^2+(dr/d\theta)^2}\). Differentiate \(r\), then simplify this density using the identity \(1+\tan^2\theta=\sec^2\theta\).
 
 ```sage
 dr = diff(r, theta)
-speed_squared = (r^2 + dr^2).trig_reduce().simplify_full()
-show_step(r"Differentiate and simplify the squared speed", dr, speed_squared)
+raw_density = sqrt(r^2 + dr^2)
+density = raw_density.simplify_trig().simplify_full()
+held_length = integral(density, theta, 0, pi/8, hold=True)
+show_step(r"Polar arc-length setup", dr, raw_density, density, held_length)
 ```
 
-Using \(1+\tan^2\theta=\sec^2\theta\), the squared speed is \(\sec^4\theta\). Since \(\sec^2\theta\) is positive on the given interval, the speed is \(\sec^2\theta\).
+On the interval \(0\leq\theta\leq\pi/8\), \(\sec\theta\) is positive, so the density simplifies to \(\sec^2\theta\). Thus the integral measures the length of the segment as the angle runs through the given interval.
 
-## Step 3: Evaluate the polar length integral
+### Step 3: Evaluate the polar integral
 
-Integrate the speed over the angle interval. The first displayed expression is the integral before evaluation; the second is its exact value.
+Integrate the simplified density over the angle interval. Sage returns the exact length.
 
 ```sage
-polar_integrand = sec(theta)^2
-polar_length = integral(polar_integrand, theta, 0, pi/8).simplify_full()
-show_step(r"Polar arc length", integral(polar_integrand, theta, 0, pi/8, hold=True), polar_length)
+L_polar = integral(density, theta, 0, pi/8).simplify_full()
+show_step(r"Polar length", L_polar)
 ```
 
-## Step 4: Check the length using trigonometry
+### Step 4: Check the length using trigonometry
 
-The Cartesian form has constant \(x\)-coordinate, so the segment’s length is the difference between its endpoint heights. The height is \(y=\tan\theta\).
+Because the segment is vertical, its length is the change in height between its endpoints. Find both endpoint heights and subtract.
 
 ```sage
-start_point = (x_curve.subs(theta=0), y_curve.subs(theta=0))
-finish_point = (x_curve.subs(theta=pi/8), y_curve.subs(theta=pi/8))
-trig_length = (finish_point[1] - start_point[1]).simplify_full()
-show_step(r"Endpoints and trigonometric length", start_point, finish_point, trig_length)
+start_height = y_coord.subs(theta=0).simplify_full()
+end_height = y_coord.subs(theta=pi/8).simplify_full()
+L_trig = (end_height - start_height).simplify_full()
+show_step(r"Start height, end height, and trigonometric length", start_height, end_height, L_trig)
 ```
 
-The right-triangle definition of tangent gives the endpoint height as \(\tan(\pi/8)\), matching the length found by integration.
+The trigonometric calculation agrees with the polar integral: both give the same exact length.
+
+### Answer
+
+```sage
+ANSWERS = [L_polar]
+show_step(r"Segment length", *ANSWERS)
+```
 
 ## Summary
 
-The segment is the vertical line segment from \((1,0)\) to \((1,\tan(\pi/8))\). Both methods give
-$$
-L=\sqrt{2}-1.
-$$
+The curve is the vertical segment \(x=1\), from \((1,0)\) to \((1,\tan(\pi/8))\). Both the polar integral and the endpoint-height calculation give
+
+\[
+\boxed{L=\sqrt{2}-1}.
+\]
 
 ### What you learned
 
-- Convert a polar curve to Cartesian coordinates to identify and sketch its shape.
-- Use \(ds=\sqrt{r^2+(dr/d\theta)^2}\,d\theta\) to set up polar arc length.
-- Check a length calculation by describing the segment using its endpoints and trigonometry.
+- You converted the polar coordinates into Cartesian coordinates.
+- You used the polar arc-length formula to set up an integral.
+- You evaluated the integral and checked it using the straight-line geometry.
 
 ### Watch out for
 
-Do not treat the change in radius alone as the curve’s length: a polar curve can also move sideways as its angle changes.
+The polar arc-length density is \(\sqrt{r^2+(dr/d\theta)^2}\), not just \(r\). Also, when simplifying a square root on an interval, check whether the expressions involved are positive.
 
-```sage
-ANSWERS = [polar_length]
-FINAL_ANSWER = polar_length
-show_step(r"Final length", FINAL_ANSWER)
-```
-
-repair: accepted, verifier verified, answers ['sqrt(2) - 1'], error None
+repair: accepted, verifier unverifiable, answers ['sqrt(2) - 1'], error None

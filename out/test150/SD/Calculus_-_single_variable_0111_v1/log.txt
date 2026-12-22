@@ -1,109 +1,94 @@
-# Finding a Derivative from a Change Formula
+# Finding a Derivative from a Difference
 
 ## What you will learn
 
-- You will be able to connect a change over a short interval to an instantaneous rate.
-- You will be able to form and simplify a difference quotient in SageMath.
-- You will be able to use a limit to find a derivative and visualize the result.
+- You will be able to build a difference quotient from a given change in a function.
+- You will be able to simplify the quotient and take its limit.
+- You will be able to visualize how the quotient approaches the derivative.
 
-This skill is useful whenever you know how a quantity changes over an interval and want to find its rate of change at one instant.
+This skill is useful when you know how a quantity changes over a short interval and want its rate of change at one input.
 
 ## The big idea
 
-A phone’s fitness app compares how far you walk during a short time to estimate your speed. If you walk $10$ meters in $2$ seconds, your average speed is $5$ meters per second. As the time interval gets shorter, the average speed approaches your speed at one instant.
+On a walk, you can compare how far you move with how much time passes. If you go $12$ meters in $3$ seconds, that is $4$ meters each second; looking over tinier time windows tells you how fast you are moving at one instant.
 
-- Change over the interval = $f(x+h)-f(x)=4hx^2+hx+2h^2x+4h^2-3h^3$
-- Interval size = $h$; instantaneous rate as the interval shrinks = $f'(x)=\lim_{h\to 0}\frac{f(x+h)-f(x)}{h}$
+Change in position over a short time $h$ = $\dfrac{f(x+h)-f(x)}{h}$  
+Speed at one instant = $f'(x)$
 
-The walking scene does not cover the algebra needed to simplify the given change formula.
+The walking picture does not explain why the given change has its particular algebraic terms.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Average rate over a short interval: form the difference quotient. | $\displaystyle f'(x)=\lim_{h\to 0}\frac{f(x+h)-f(x)}{h}$ |
-| 2 | Divide each term in the change formula by $h$ and simplify. | $\displaystyle \frac{4hx^2+hx+2h^2x+4h^2-3h^3}{h}$ |
-| 3 | Shrink the interval to zero and read off the derivative. | $\displaystyle f'(x)=\lim_{h\to 0}\left(4x^2+x+2hx+4h-3h^2\right)$ |
+| 1 | Form the change per unit of input and simplify. | $\dfrac{f(x+h)-f(x)}{h}$ |
+| 2 | Let the interval shrink to zero. | $\displaystyle f'(x)=\lim_{h\to 0}\dfrac{f(x+h)-f(x)}{h}$ |
+| 3 | Check the limiting behavior in a sample plot. | $x=1$ |
 
-The setup cell defines a helper that displays each result as rendered mathematics.
+The setup cell provides a small display helper and declares the symbols.
 
 ```sage
+var('x h')
 def show_step(label, *values):
     display(Markdown(label))
     for value in values:
         display(Math(latex(value)))
-show_step(r"Display helper ready")
+show_step(r"Symbols for the calculation", x, h)
 ```
 
-## Step 1: Record the given change
+## Step 1: Form and simplify the difference quotient
 
-We store the right-hand side of the given change formula. This will let SageMath build the difference quotient directly from the formula.
+Divide the given change by $h$ to get the change per unit of input. Sage simplifies the quotient, including the common factor of $h$.
 
 ```sage
-var('x h')
-change = 4*h*x^2 + h*x + 2*h^2*x + 4*h^2 - 3*h^3
-show_step(r"Given change over an interval of size $h$", change)
+change = 4*h*x^2 + 1*h*x + 2*h^2*x + 4*h^2 - 3*h^3
+quotient = change/h
+q = quotient.simplify_full()
+show_step(r"Given change, then simplified quotient", change, q)
 ```
 
-## Step 2: Form and simplify the difference quotient
+## Step 2: Take the limit
 
-For $h\ne 0$, divide the change by the interval size $h$. This gives the average rate over the interval.
+The derivative is the value approached by the difference quotient as $h$ approaches zero. Take that limit after simplifying the quotient.
 
 ```sage
-quotient = (change / h).simplify_full()
-show_step(r"Divide the change by $h$", quotient)
+answer_expr = limit(q, h=0)
+show_step(r"Limit of the quotient as $h$ approaches $0$", answer_expr)
 ```
 
-## Step 3: Let the interval shrink
+## Step 3: Visualize the limit at a sample input
 
-The derivative is the limit of the difference quotient as $h$ approaches zero. SageMath evaluates that limit.
-
-```sage
-derivative = limit(quotient, h=0)
-show_step(r"Take the limit as $h$ approaches $0$", quotient, derivative)
-```
-
-To visualize the quotient, look at it for the sample input $x=1$ as $h$ varies. The marked point shows the limiting derivative value at that input.
+The curve shows the difference quotient for the sample input $x=1$ as $h$ approaches zero. The marked point is the limiting value, so it represents the derivative at that input.
 
 ```sage
 sample_x = 1
-sample_value = derivative.subs(x=sample_x)
-show_step(r"Limiting value at $x=1$", sample_value)
-```
-
-The curve shows the difference quotient near $h=0$; the labelled point marks its limiting value there.
-
-```sage
-g = plot(quotient.subs(x=sample_x), (h, -1, 1), color="navy")
-g += point((0, sample_value), color="red", size=45)
-g += text(r"$f'(1)$", (QQ(1)/5, sample_value + QQ(1)/2), color="red")
-g.axes_labels([r"$h$", r"Difference quotient"])
+q_at_sample = q.subs(x=sample_x)
+y_at_sample = answer_expr.subs(x=sample_x)
+g = plot(q_at_sample, (h, -1, 1)) + point((0, y_at_sample), size=45, color='red') + text(r"$f'(1)$", (QQ(1)/5, y_at_sample + 1), color='red')
+g.axes_labels([r"$h$", r"$\frac{f(x+h)-f(x)}{h}$"])
 g.show()
 ```
 
-The quotient approaches the marked value as $h$ approaches zero. The symbolic limit above gives the derivative for every $x$.
-
-## Final answer
-
-```sage
-ANSWERS = [derivative]
-FINAL_ANSWER = derivative
-show_step(r"Derivative", FINAL_ANSWER)
-```
+As $h$ approaches zero from either side, the curve approaches the marked value. This illustrates why the limit gives the derivative at the sample input.
 
 ## Summary
 
-The derivative is $\displaystyle f'(x)=4x^2+x$.
+The derivative is $f'(x)=4x^2+x$.
 
 ### What you learned
 
-- A derivative can be found by taking the limit of a difference quotient.
-- Dividing the full change by $h$ gives the average rate over the interval.
-- Taking the limit as $h$ approaches zero gives the instantaneous rate.
-- A plot can show how the quotient approaches its limiting value.
+- You can form a difference quotient from a given change in a function.
+- You can simplify the quotient before taking its limit.
+- You can interpret the derivative as the limiting value of the quotient.
+- You can use a plot to visualize that limiting behavior.
 
 ### Watch out for
 
-When forming the difference quotient, divide every term in the change formula by $h$ before taking the limit.
+Do not substitute $h=0$ into the original quotient before simplifying it: the quotient is undefined there. Simplify first, then take the limit.
 
-repair: accepted, verifier verified, answers ['4*x^2 + x'], error None
+```sage
+ANSWERS = [answer_expr]
+show_step(r"Answer", ANSWERS[0])
+```
+
+repair: accepted, verifier unverifiable, answers ['4*x^2 + x'], error None

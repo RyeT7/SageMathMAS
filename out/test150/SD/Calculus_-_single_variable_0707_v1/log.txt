@@ -1,92 +1,99 @@
-# Finding the Length of a Curve with SageMath
+# Finding the Length of a Curve
 
 ## What you will learn
 
-- You will be able to set up the arc-length integral for a curve.
-- You will be able to use SageMath to find an antiderivative and evaluate it at the endpoints.
-- You will be able to check the curve and its endpoints in a plot.
+- You will be able to identify the speed along a curve.
+- You will be able to use the arc-length formula for a graph.
+- You will be able to evaluate the resulting integral in SageMath.
 
-This skill matters when you need the distance traveled along a bend, rather than the straight-line distance between its endpoints.
+Arc length is useful whenever you need the distance travelled along a curved path, rather than the distance between its endpoints.
 
 ## The big idea
 
-When you walk around a bend, the distance along the path is longer than the straight shortcut. You can think of the path as many tiny steps added together. If one part is $3$ meters and the next part is $4$ meters, you travel $7$ meters along the route.
+Imagine walking along a winding path in a park. The distance you walk follows the path, even if the two ends are close together. For example, walking $3$ blocks and then $4$ blocks around a corner covers $7$ blocks of path.
 
-Path distance along the curve = $$\int_0^{1.3}\sqrt{1+\left(\frac{d}{dx}\ln(\sec x)\right)^2}\,dx$$
+- Distance walked along the path = the length of the curve $y=\ln(\sec x)$ for $0\leq x\leq 1.3$.
+- This walking story does not explain how to calculate the curve’s changing steepness.
 
-This walking picture does not explain why the integrand simplifies on this particular interval.
-
-## The approach
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Plot the curve and mark the interval. | $y=\ln(\sec x)$, $0\leq x\leq 1.3$ |
-| 2 | Add tiny route pieces. | $\displaystyle \int_0^{1.3}\sqrt{1+\left(\frac{dy}{dx}\right)^2}\,dx$ |
-| 3 | Simplify the integrand and integrate. | $\sqrt{1+\tan^2 x}=\sec x$ on this interval |
-| 4 | Evaluate at the endpoints. | $\displaystyle \int_0^{1.3}\sec x\,dx$ |
+| 1 | Walk the selected curve. | The graph of $y=\ln(\sec x)$ for $0\leq x\leq 1.3$ |
+| 2 | Find how steep the curve is. | Differentiate $y=\ln(\sec x)$ |
+| 3 | Turn steepness into speed along the curve. | Use $\sqrt{1+\left(y'\right)^2}$ |
+| 4 | Add up the distance along the curve. | Integrate the speed from $0$ to $1.3$ |
 
-## Step 1: Plot the curve
+## Step 1: Mark the curve segment
 
-The first figure shows the curve over the requested interval, with both endpoints marked. Look for the full curved section between those marked endpoints.
+The highlighted path is the part whose length we want. Look for its two endpoints and the label marking the requested arc.
 
 ```sage
 var('x')
-curve_plot = plot(log(sec(x)), (x, 0, QQ(13)/10), color='navy', thickness=3)
-endpoints = point([(0, 0), (QQ(13)/10, log(sec(QQ(13)/10)))], color='red', size=35)
-g = curve_plot + endpoints + text(r"$L$", (0.75, 0.35), color='darkgreen')
-g.axes_labels([r"$x$", r"$y$"])
+b = QQ(13)/10
+f = log(sec(x))
+curve = plot(f, (x, 0, b), color="blue", thickness=3, legend_label=r"$y=\ln(\sec x)$")
+endpoints = point([(0, 0), (b, f.subs(x=b))], color="red", size=35)
+g = curve + endpoints + text(r"$L$", (0.8, 0.5), color="red", fontsize=14)
+g.axes_labels(["$x$", "$y$"])
 g.show()
 ```
 
-## Step 2: Build the arc-length integrand
+The red points mark the ends of the selected curve segment, and $L$ labels the length we are finding.
 
-The derivative tells us how steep the curve is at each point. The arc-length formula combines that slope with the horizontal change.
+## Step 2: Differentiate the curve
+
+The arc-length formula uses the derivative of the curve. We differentiate $f(x)=\ln(\sec x)$ and form the speed expression.
 
 ```sage
-f = log(sec(x))
-df = f.diff(x)
-speed = sqrt(1 + df^2)
-show_step(r"Differentiate and form the arc-length integrand", df, speed)
+dy = diff(f, x)
+speed_expression = sqrt(1 + dy^2)
+show_step(r"Differentiate and form the speed expression", dy, speed_expression)
 ```
 
-## Step 3: Simplify and integrate
+## Step 3: Simplify the speed
 
-On this interval, $\cos x$ is positive, so $\sqrt{1+\tan^2 x}=\sec x$. SageMath can now find an antiderivative of the simplified integrand.
+The identity $1+\tan^2 x=\sec^2 x$ simplifies the expression. Since $0\leq x\leq 1.3<\pi/2$, $\sec x$ is positive on this interval, so the speed is $\sec x$.
 
 ```sage
-anti = integral(sec(x), x)
-show_step(r"Integrate $\sec(x)$", sec(x), anti, anti.diff(x))
+speed_squared = 1 + dy^2
+identity_check = (speed_squared - sec(x)^2).simplify_trig()
+speed = sec(x)
+show_step(r"Use the trigonometric identity and positivity", speed_squared, identity_check, speed)
 ```
 
-## Step 4: Evaluate at the endpoints
+## Step 4: Integrate the speed
 
-Substitute the two endpoint values into the antiderivative and subtract. SageMath displays both the exact length and a decimal approximation.
+An antiderivative of $\sec x$ is $\ln(\sec x+\tan x)$. SageMath checks this by differentiating the expression, then evaluates it at the two endpoints.
 
 ```sage
-upper = anti.subs(x=QQ(13)/10)
-lower = anti.subs(x=0)
-L = (upper - lower).simplify_full()
-show_step(r"Evaluate at the endpoints", L, N(L, digits=8))
+antiderivative = log(sec(x) + tan(x))
+derivative_check = diff(antiderivative, x)
+length_exact = (antiderivative.subs(x=b) - antiderivative.subs(x=0)).simplify_full()
+length_decimal = length_exact.n(digits=8)
+show_step(r"Find an antiderivative and evaluate at the endpoints", antiderivative, derivative_check, length_exact, length_decimal)
+```
+
+The exact length is $\ln\!\left(\sec\left(\frac{13}{10}\right)+\tan\left(\frac{13}{10}\right)\right)$. The decimal shown above is its numerical approximation.
+
+```sage
+ANSWERS = [length_exact]
+show_step(r"Answer for the blank", ANSWERS[0])
 ```
 
 ## Summary
 
-The curve’s length from $x=0$ to $x=1.3$ is the exact value displayed below; the same cell also shows its decimal approximation.
+The curve’s length is $\ln\!\left(\sec\left(\frac{13}{10}\right)+\tan\left(\frac{13}{10}\right)\right)$.
 
 ### What you learned
 
-- You will be able to set up an arc-length integral from the derivative of a curve.
-- You will be able to use SageMath to compute and evaluate an antiderivative.
-- You will be able to use a plot to check the curve and the interval.
+- Arc length measures distance along a curve.
+- The derivative gives the curve’s steepness.
+- The speed along a graph is $\sqrt{1+\left(y'\right)^2}$.
+- Integrating that speed gives the curve’s length.
 
 ### Watch out for
 
-Do not integrate the curve’s height to find its length. Arc length uses the derivative inside $\sqrt{1+(dy/dx)^2}$.
-
-```sage
-ANSWERS = [L]
-FINAL_ANSWER = L
-show_step(r"Curve length", FINAL_ANSWER, N(FINAL_ANSWER, digits=8))
-```
+Do not use just the horizontal distance between the endpoints. Arc length follows the curve, so it accounts for how steep the curve is along the way.
 
 repair: accepted, verifier unverifiable, answers ['log((sin(13/10) + 1)/cos(13/10))'], error None

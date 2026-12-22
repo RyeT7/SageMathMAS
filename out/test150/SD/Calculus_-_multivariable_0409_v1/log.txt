@@ -1,181 +1,101 @@
-# Finding a Volume with a Triple Integral
+# Finding a Paraboloid’s Volume with a Triple Integral
 
 ## What you will learn
 
-- You will be able to describe a solid using cylindrical coordinates.
-- You will be able to set up a triple integral for its volume.
-- You will be able to evaluate the integral with SageMath.
+- You will be able to use cylindrical coordinates when a solid is circularly symmetric around an axis.
+- You will be able to find integration limits from the surfaces that enclose a solid.
+- You will be able to evaluate a triple integral in SageMath.
 
-This skill is useful when a solid is easier to describe using circular symmetry than using rectangular coordinates.
+This skill is useful for finding volumes when a solid has circular symmetry, because cylindrical coordinates can make its bounds and integral simpler.
 
 ## The big idea
 
-At a circular running track, an outer lane goes farther around than an equally wide inner lane. A lane 2 meters from the center goes twice as far around as one 1 meter from the center.
+At a circular fountain, if you stand $2$ metres from its center, you stay $2$ metres away while walking all the way around it. The direction changes, but the distance from the center stays the same.
 
-Distance from the $x$-axis = $r=\sqrt{y^2+z^2}$; the radial factor in the volume element = $r$ in $dV=r\,dx\,dr\,d\theta$.
+Distance from the $x$-axis = $\rho=\sqrt{y^2+z^2}$  
+One complete turn = $0\leq\theta\leq2\pi$, with circular area element $\rho\,d\rho\,d\theta$.
 
-The track picture explains the radial factor, but not the solid’s boundaries or the integration.
+The fountain story does not tell us how far the solid extends along the $x$-axis; the two surfaces set those bounds.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Outer lanes count more: use cylindrical coordinates around the $x$-axis and find the bounds. | $r=\sqrt{y^2+z^2}$, with bounds for $x$, $r$, and $\theta$ |
-| 2 | Set up the triple integral, including the radial factor. | $\displaystyle \int_0^{2\pi}\int_0^1\int_{7r^2}^{7} r\,dx\,dr\,d\theta$ |
-| 3 | Evaluate the integral in the chosen order. | Integrate first in $x$, then $r$, then $\theta$. |
+| 1 | Use the fountain’s equal-distance idea to describe the circular symmetry. | $\rho=\sqrt{y^2+z^2}$ and $dV=\rho\,dx\,d\rho\,d\theta$ |
+| 2 | Find the radial and $x$-limits from the surfaces. | $0\leq\rho\leq1$, $7\rho^2\leq x\leq7$, $0\leq\theta\leq2\pi$ |
+| 3 | Integrate in the stated order and evaluate. | $\displaystyle V=\int_0^{2\pi}\int_0^1\int_{7\rho^2}^{7}\rho\,dx\,d\rho\,d\theta$ |
 
-## Step 1: Choose coordinates and find the bounds
+## 1. View the enclosed cross-section
 
-The two surfaces meet where $7r^2=7$, which determines the outer radius. The angle runs all the way around the $x$-axis.
-
-```sage
-var('x r theta')
-rmax = sqrt(7/7)
-show_step(r"Choose cylindrical coordinates", (x, 7*r^2, 7), (r, 0, rmax), (theta, 0, 2*pi))
-```
-
-Before the figure, look for the shaded cross-section between the paraboloid and the plane. The label $R$ marks the region that is being rotated around the $x$-axis.
+The plot uses $x$ horizontally and $\rho$ vertically. Look for the shaded region between the paraboloid’s profile and the plane; revolving that region around the $x$-axis gives the solid.
 
 ```sage
-g = region_plot((x >= 7*r^2) & (x <= 7), (r, 0, rmax), (x, 0, 7), incol='lightblue', plot_points=100)
-g += plot(7*r^2, (r, 0, rmax), color='black')
-g += plot(7, (r, 0, rmax), color='black')
-g += text(r"$R$", (0.45, 3))
-g.axes_labels([r"$r$", r"$x$"])
+var('x rho theta')
+g = region_plot([x >= 7*rho^2, x <= 7], (x, 0, 7.5), (rho, 0, 1.1), incol='lightblue')
+g += parametric_plot((7*rho^2, rho), (rho, 0, 1), color='navy')
+g += line([(7, 0), (7, 1)], color='darkred')
+g += text(r"$x=7\rho^2$", (2.6, 0.72), color='navy')
+g += text(r"$x=7$", (6.4, 0.52), color='darkred')
+g += text(r"$V$", (3.8, 0.3), fontsize=14)
+g.axes_labels([r"$x$", r"$\rho$"])
 g.show()
 ```
 
-The shaded cross-section shows $7r^2\leq x\leq 7$ for radii from $0$ to $1$. Rotating it around the $x$-axis gives the solid.
+The shaded cross-section is enclosed by $x=7\rho^2$ and $x=7$. It reaches $\rho=1$ where the two surfaces meet.
 
-## Step 2: Set up the triple integral
+## 2. Set up the triple integral
 
-In cylindrical coordinates around the $x$-axis, the volume element includes the factor $r$. The bounds from Step 1 therefore give the following integral.
+In cylindrical coordinates around the $x$-axis, the paraboloid becomes $x=7\rho^2$. At a fixed $\rho$, $x$ runs from the paraboloid to the plane; the outer bounds cover the full circular cross-section.
+
+Thus the volume is
+$$
+V=\int_0^{2\pi}\int_0^1\int_{7\rho^2}^{7}\rho\,dx\,d\rho\,d\theta.
+$$
+
+The factor $\rho$ is part of the cylindrical-coordinate volume element.
+
+## 3. Integrate with respect to $x$
+
+For the first integration, $\rho$ is constant with respect to $x$. SageMath will integrate the volume-element factor over the $x$-bounds.
 
 ```sage
-inner = integral(r, x, 7*r^2, 7, hold=True)
-radial = integral(inner, r, 0, rmax, hold=True)
-triple = integral(radial, theta, 0, 2*pi, hold=True)
-show_step(r"Set up the volume integral", triple)
+inner = integral(rho, x, 7*rho^2, 7)
+show_step(r"Integrate in $x$", rho, inner)
 ```
 
-## Step 3: Evaluate the integral
+## 4. Integrate over the circular cross-section and the full turn
 
-Integrate in the order $x$, then $r$, then $\theta$. Sage carries out each integration using the bounds already set.
+Now integrate the result over $0\leq\rho\leq1$, then over one full turn, $0\leq\theta\leq2\pi$.
 
 ```sage
-x_done = integral(r, x, 7*r^2, 7)
-r_done = integral(x_done, r, 0, rmax)
-volume = integral(r_done, theta, 0, 2*pi)
-show_step(r"Integrate in the order $x$, $r$, then $\theta$", x_done, r_done, volume)
+radial = integral(inner, rho, 0, 1)
+show_step(r"Integrate in $\rho$", inner, radial)
 ```
 
 ```sage
-ANSWERS = [volume]
-show_step(r"Record the final volume", ANSWERS[0])
+total = integral(radial, theta, 0, 2*pi)
+show_step(r"Integrate in $\theta$", radial, total)
+```
+
+```sage
+FINAL_ANSWER = total
+ANSWERS = [FINAL_ANSWER]
+show_step(r"Volume", FINAL_ANSWER)
 ```
 
 ## Summary
 
-The volume is $\boxed{V=\dfrac{7\pi}{2}}$.
+The volume is $\displaystyle \frac{7\pi}{2}$.
 
 ### What you learned
 
-- You can use cylindrical coordinates when a solid has circular symmetry around an axis.
-- The factor $r$ accounts for the changing circumference of circular slices.
-- The bounds describe the solid, and the triple integral adds up its volume.
+- Cylindrical coordinates are useful when a solid is circularly symmetric around an axis.
+- The surfaces determine the integration bounds: $7\rho^2\leq x\leq7$ and $0\leq\rho\leq1$.
+- The factor $\rho$ belongs in the cylindrical-coordinate volume element.
+- Integrating over the full turn gives the volume $\displaystyle \frac{7\pi}{2}$.
 
 ### Watch out for
 
-Do not omit the factor $r$ in $dV=r\,dx\,dr\,d\theta$. Without it, the integral does not correctly account for the circular geometry.
-# Finding a Volume with a Triple Integral
+Do not forget the factor $\rho$ in $dV=\rho\,dx\,d\rho\,d\theta$; leaving it out gives the wrong volume.
 
-## What you will learn
-
-- You will be able to choose cylindrical coordinates for a solid with circular symmetry.
-- You will be able to use the solid’s surfaces to determine integration bounds.
-- You will be able to evaluate a triple integral with SageMath.
-
-These skills help turn a three-dimensional shape into an integral that can be evaluated systematically.
-
-## The big idea
-
-At a circular running track, an outer lane goes farther around than an inner lane. A lane 2 meters from the center goes twice as far around as a lane 1 meter from the center.
-
-Distance from the $x$-axis = $r=\sqrt{y^2+z^2}$; the radial factor in the volume element = $r$ in $dV=r\,dx\,dr\,d\theta$.
-
-The track picture explains the radial factor, but not the solid’s boundaries or the integration.
-
-## Approach
-
-| Step | What we do (plain words) | In math |
-|---|---|---|
-| 1 | Find the bounds using cylindrical coordinates around the $x$-axis. | $r=\sqrt{y^2+z^2}$, with bounds for $x$, $r$, and $\theta$ |
-| 2 | Outer lanes count more: include the radial factor in the volume integral. | $\displaystyle \int_0^{2\pi}\int_0^1\int_{7r^2}^{7} r\,dx\,dr\,d\theta$ |
-| 3 | Evaluate the integral in the chosen order. | Integrate first in $x$, then $r$, then $\theta$. |
-
-## Step 1: Choose coordinates and find the bounds
-
-Let $r=\sqrt{y^2+z^2}$. The paraboloid becomes $x=7r^2$, and the plane is $x=7$. Their intersection determines the largest radius.
-
-```sage
-var('x r theta')
-rmax = sqrt(7/7)
-show_step(r"Choose cylindrical coordinates", (x, 7*r^2, 7), (r, 0, rmax), (theta, 0, 2*pi))
-```
-
-Before the figure, look for the shaded cross-section between the two surfaces. The label $R$ marks the cross-section of the solid.
-
-```sage
-g = region_plot([x >= 7*r^2, x <= 7], (r, 0, rmax), (x, 0, 7), incol='lightblue', plot_points=100)
-g += plot(7*r^2, (r, 0, rmax), color='black')
-g += plot(7, (r, 0, rmax), color='black')
-g += text(r"$R$", (0.45, 3))
-g.axes_labels([r"$r$", r"$x$"])
-g.show()
-```
-
-The shaded region shows $7r^2\leq x\leq 7$ for $0\leq r\leq 1$. It rotates all the way around the $x$-axis, so $0\leq\theta\leq 2\pi$.
-
-## Step 2: Set up the triple integral
-
-In these cylindrical coordinates, the volume element is $dV=r\,dx\,dr\,d\theta$. Use it with the bounds from Step 1.
-
-```sage
-inner = integral(r, x, 7*r^2, 7, hold=True)
-radial = integral(inner, r, 0, rmax, hold=True)
-triple = integral(radial, theta, 0, 2*pi, hold=True)
-show_step(r"Set up the volume integral", triple)
-```
-
-## Step 3: Evaluate the integral
-
-Integrate in the order $x$, then $r$, then $\theta$. Sage evaluates each integral using the bounds already found.
-
-```sage
-x_done = integral(r, x, 7*r^2, 7)
-r_done = integral(x_done, r, 0, rmax)
-volume = integral(r_done, theta, 0, 2*pi)
-show_step(r"Integrate in the order $x$, $r$, then $\theta$", x_done, r_done, volume)
-```
-
-## Summary
-
-The volume is $\boxed{\dfrac{7\pi}{2}}$.
-
-### What you learned
-
-- You can use cylindrical coordinates when a solid is symmetric around an axis.
-- The bounds come from the surfaces that enclose the solid.
-- The factor $r$ in the volume element accounts for the circular geometry.
-- A triple integral adds up the volume over the full range of coordinates.
-
-### Watch out for
-
-Do not omit the factor $r$ in $dV=r\,dx\,dr\,d\theta$. Without it, the integral does not correctly account for the circular geometry.
-
-```sage
-ANSWERS = [volume]
-show_step(r"Record the final volume", ANSWERS[0])
-```
-
-repair: accepted, verifier unverifiable, answers ['7/2*pi'], error None
+repair: accepted, verifier verified, answers ['7/2*pi'], error None

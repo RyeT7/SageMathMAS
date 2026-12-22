@@ -2,221 +2,103 @@
 
 ## What you will learn
 
-- You will be able to compute Taylor coefficients from derivatives.
-- You will be able to build second- and third-degree Taylor polynomials centered at a given point.
-- You will be able to use SageMath to display and compare the polynomials with the original function.
+- You will be able to find the derivatives needed for Taylor polynomials.
+- You will be able to use derivative values at the center to construct Taylor polynomials.
+- You will be able to use SageMath to check the result near the center.
 
-Taylor polynomials are useful for estimating a function near a point, even when the function itself is difficult to work with.
+Taylor polynomials give useful local approximations to functions, and SageMath can help keep the derivative calculations exact.
 
 ## The big idea
 
-When you check a phone’s battery, its displayed level near a particular time can be estimated from its reading and how quickly it is changing. For example, if it reads $60\%$ at noon and drops by $2$ percentage points per hour, a one-hour estimate is $58\%$.
+On a familiar walking route, you estimate your position near a bus stop using where you are and how quickly you are moving. If you walk at 3 meters per minute for 2 minutes, a simple estimate adds 6 meters. Using more information about how your pace changes can improve the estimate nearby.
 
-The chosen time, $x=8$, is like the time you check the phone. The local reading and change are captured by $f(8)$ and $f'(8)$, with further local behavior captured by higher derivatives.  
-The battery story does not explain the specific higher-degree terms in $T_2(x)$ and $T_3(x)$.
+- Starting reading \(= f(8)=e^{-8}+e^{-16}\)
+- Initial rate \(= f'(8)\); further local changes use \(f''(8)\) and \(f'''(8)\)
 
-## The approach
+This scene explains local matching, not how to differentiate this particular exponential function.
+
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1. Set the center | Identify the function and the point to expand around. | $f(x)=e^{-x}+e^{-2x}$ and $x=8$ |
-| 2. Find local information | Use the function’s value and derivatives at the center. | $f^{(k)}(8)$ for $k=0,1,2,3$ |
-| 3. Build the polynomials | Use the derivative values to form each polynomial. | $T_n(x)=\displaystyle\sum_{k=0}^{n}\frac{f^{(k)}(8)}{k!}(x-8)^k$ |
-| 4. Check and read off | Compare the curves, then match each coefficient to a blank. | $T_2(x)$ and $T_3(x)$ |
+| 1. Set up local information | Starting point and pace: find the derivatives needed. | \(f(8), f'(8), f''(8), f'''(8)\) |
+| 2. Evaluate at the center | Substitute \(x=8\) into each derivative. | \(f^{(k)}(8)\), for \(0\leq k\leq 3\) |
+| 3. Build the polynomials | Divide each derivative value by its factorial and assemble the terms. | \(\displaystyle T_n(x)=\sum_{k=0}^{n}\frac{f^{(k)}(8)}{k!}(x-8)^k\) |
+| 4. Check the graph | Compare the function and both polynomials near the center. | \(f(x), T_2(x), T_3(x)\) |
 
-## Step 1: Set the function and center
+### Step 1: Find the derivatives
 
-We will expand the given function around $x=8$. SageMath will keep the exponential values exact.
+We need derivatives through order three because the highest polynomial degree is three. SageMath will show the function and each derivative.
 
 ```sage
 def show_step(label, *values):
     display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-var('x A B C D E F G')
+    display(*[Math(latex(value)) for value in values])
+x = var('x')
+show_step(r"\text{Symbol}", x)
+```
+
+```sage
 f = exp(-x) + exp(-2*x)
-center = 8
-show_step(r"Set the function and center", f, center)
+d1, d2, d3 = diff(f, x), diff(f, x, 2), diff(f, x, 3)
+show_step(r"\text{Function and derivatives}", f, d1, d2, d3)
 ```
 
-## Step 2: Find the derivatives and Taylor coefficients
+### Step 2: Evaluate at the center
 
-For a Taylor polynomial centered at $x=8$, the coefficient of $(x-8)^k$ is $f^{(k)}(8)/k!$. We calculate the derivatives first, then evaluate them at the center and divide by the appropriate factorial.
+Substituting \(x=8\) gives the function value and derivative values that determine the Taylor coefficients.
 
 ```sage
-d1 = diff(f, x)
-d2 = diff(f, x, 2)
-d3 = diff(f, x, 3)
-show_step(r"Differentiate the function", d1, d2, d3)
+at8 = vector([expr.subs(x=8) for expr in [f, d1, d2, d3]])
+show_step(r"\bigl(f(8),f'(8),f''(8),f'''(8)\bigr)", at8)
 ```
+
+### Step 3: Assemble \(T_2(x)\) and \(T_3(x)\)
+
+The coefficient of \((x-8)^k\) is \(f^{(k)}(8)/k!\). In particular, the second- and third-degree coefficients include division by \(2!\) and \(3!\).
 
 ```sage
-coeffs = [f.subs(x=center), d1.subs(x=center),
-          d2.subs(x=center)/factorial(2), d3.subs(x=center)/factorial(3)]
-show_step(r"Evaluate and scale the derivatives", *coeffs)
+A, B, C = at8[0], at8[1], at8[2]/factorial(2)
+D, E, F, G = at8[0], at8[1], at8[2]/factorial(2), at8[3]/factorial(3)
+T2 = A + B*(x-8) + C*(x-8)^2
+T3 = D + E*(x-8) + F*(x-8)^2 + G*(x-8)^3
+show_step(r"T_2\text{ coefficients }(A,B,C)", vector([A, B, C]), T2)
+show_step(r"T_3\text{ coefficients }(D,E,F,G)", vector([D, E, F, G]), T3)
 ```
 
-## Step 3: Build and compare the polynomials
+### Step 4: Compare the curves near \(x=8\)
 
-The first three entries of `coeffs` give the coefficients of $T_2(x)$; all four entries give the coefficients of $T_3(x)$. The figure compares both polynomials with the original function and marks the center point $x=8$.
+Look near \(x=8\) to see how the two Taylor polynomials track the function. The marked point identifies the center used to build both approximations.
 
 ```sage
-T2 = coeffs[0] + coeffs[1]*(x-center) + coeffs[2]*(x-center)^2
-T3 = T2 + coeffs[3]*(x-center)^3
-show_step(r"Form the Taylor polynomials", T2, T3)
+p = plot(f, (x, QQ(15)/2, QQ(17)/2), color="black", legend_label=r"$f(x)$")
+p += plot(T2, (x, QQ(15)/2, QQ(17)/2), color="blue", legend_label=r"$T_2(x)$")
+p += plot(T3, (x, QQ(15)/2, QQ(17)/2), color="green", legend_label=r"$T_3(x)$")
+p += point((8, at8[0]), color="red", size=35, legend_label=r"$x=8$")
+p.axes_labels([r"$x$", r"$y$"])
+p.show()
 ```
 
-```sage
-g = plot(f, (x, 13/2, 19/2), color="black", legend_label=r"$f(x)$")
-g += plot(T2, (x, 13/2, 19/2), color="blue", legend_label=r"$T_2(x)$")
-g += plot(T3, (x, 13/2, 19/2), color="green", legend_label=r"$T_3(x)$")
-g += point((center, f.subs(x=center)), color="red", size=35, legend_label=r"center $x=8$")
-g += text((center+QQ(1)/10, f.subs(x=center)), r"$x=8$", color="red")
-g.axes_labels([r"$x$", r"$y$"])
-g.show()
-```
-
-Look near the marked center to see how closely the polynomials follow the original function. Both are built to match it at $x=8$, and the third-degree polynomial also uses one more derivative value.
-
-## Step 4: Read off the seven coefficients
-
-The constant, linear, and quadratic coefficients appear in both polynomials. The cubic coefficient appears only in $T_3(x)$.
-
-```sage
-show_step(r"Match the coefficients to the blanks",
-          A == coeffs[0], B == coeffs[1], C == coeffs[2],
-          D == coeffs[0], E == coeffs[1], F == coeffs[2], G == coeffs[3])
-```
-
-```sage
-ANSWERS = [coeffs[0], coeffs[1], coeffs[2],
-           coeffs[0], coeffs[1], coeffs[2], coeffs[3]]
-show_step(r"Answers in blank order", *ANSWERS)
-```
+The curves agree at the center. The graph also lets you compare how closely each polynomial follows the function nearby.
 
 ## Summary
 
-The displayed coefficient equations give the answers for all seven blanks, in order from $A$ through $G$. The displayed polynomial expressions give $T_2(x)$ and $T_3(x)$.
+The coefficients for the requested forms are \(A,B,C\) for \(T_2(x)\) and \(D,E,F,G\) for \(T_3(x)\). The final rendered vector lists all seven blanks in order, from \((1)\) through \((7)\).
 
 ### What you learned
 
-- Taylor coefficients come from derivative values at the center, divided by factorials.
-- The powers in these polynomials are powers of $(x-8)$ because the center is $8$.
-- The quadratic polynomial uses derivatives through order $2$; the cubic polynomial also uses the third derivative.
-- SageMath can keep the coefficients exact and compare the resulting polynomials with the original function.
+- You can find the derivatives needed for a Taylor polynomial.
+- You can evaluate those derivatives at the center.
+- You can divide by the appropriate factorials to obtain the coefficients.
+- You can compare the function and its Taylor polynomials near the center.
 
 ### Watch out for
 
-The coefficient of $(x-8)^k$ is $f^{(k)}(8)/k!$, not just $f^{(k)}(8)$.
-# Taylor Polynomials Centered at a Point
-
-## What you will learn
-
-- You will be able to compute Taylor coefficients from derivatives.
-- You will be able to build second- and third-degree Taylor polynomials centered at a given point.
-- You will be able to use SageMath to display and compare the polynomials with the original function.
-
-Taylor polynomials are useful for estimating a function near a point, even when the function itself is difficult to work with.
-
-## The big idea
-
-When you check a phone’s battery, its displayed level near a particular time can be estimated from its reading and how quickly it is changing. For example, if it reads $60\%$ at noon and drops by $2$ percentage points per hour, a one-hour estimate is $58\%$.
-
-The chosen time, $x=8$, is like the time you check the phone. The local reading and change are captured by $f(8)$ and $f'(8)$, with further local behavior captured by higher derivatives.  
-The battery story does not explain the specific higher-degree terms in $T_2(x)$ and $T_3(x)$.
-
-## The approach
-
-| Step | What we do (plain words) | In math |
-|---|---|---|
-| 1. Set the center | Identify the function and the point to expand around. | $f(x)=e^{-x}+e^{-2x}$ and $x=8$ |
-| 2. Find local information | Use the reading and how it changes at the center. | $f^{(k)}(8)$ for $k=0,1,2,3$ |
-| 3. Build the polynomials | Use the derivative values to form each polynomial. | $T_n(x)=\displaystyle\sum_{k=0}^{n}\frac{f^{(k)}(8)}{k!}(x-8)^k$ |
-| 4. Check and read off | Compare the curves, then match each coefficient to a blank. | $T_2(x)$ and $T_3(x)$ |
-
-## Step 1: Set the function and center
-
-We will expand the given function around $x=8$. SageMath will keep the exponential values exact.
+Do not use \(f''(8)\) directly as the coefficient of \((x-8)^2\), or \(f'''(8)\) directly as the coefficient of \((x-8)^3\). Divide by \(2!\) and \(3!\), respectively.
 
 ```sage
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-var('x A B C D E F G')
-f = exp(-x) + exp(-2*x)
-center = 8
-show_step(r"Set the function and center", f, center)
+ANSWERS = [A, B, C, D, E, F, G]
+show_step(r"\bigl((1),(2),(3),(4),(5),(6),(7)\bigr)", vector(ANSWERS))
 ```
-
-## Step 2: Find the derivatives and Taylor coefficients
-
-For a Taylor polynomial centered at $x=8$, the coefficient of $(x-8)^k$ is $f^{(k)}(8)/k!$. We calculate the derivatives first, then evaluate them at the center and divide by the appropriate factorial.
-
-```sage
-d1 = diff(f, x)
-d2 = diff(f, x, 2)
-d3 = diff(f, x, 3)
-show_step(r"Differentiate the function", d1, d2, d3)
-```
-
-```sage
-coeffs = [f.subs(x=center), d1.subs(x=center),
-          d2.subs(x=center)/factorial(2), d3.subs(x=center)/factorial(3)]
-show_step(r"Evaluate and scale the derivatives", *coeffs)
-```
-
-## Step 3: Build and compare the polynomials
-
-The first three entries of `coeffs` give the coefficients of $T_2(x)$; all four entries give the coefficients of $T_3(x)$. The figure compares both polynomials with the original function and marks the center $x=8$.
-
-```sage
-T2 = coeffs[0] + coeffs[1]*(x-center) + coeffs[2]*(x-center)^2
-T3 = T2 + coeffs[3]*(x-center)^3
-show_step(r"Form the Taylor polynomials", T2, T3)
-```
-
-Look near the marked center to see how closely the polynomials follow the original function. Both match it at $x=8$, and the third-degree polynomial also uses the third derivative.
-
-```sage
-g = plot(f, (x, 13/2, 19/2), color="black", legend_label=r"$f(x)$")
-g += plot(T2, (x, 13/2, 19/2), color="blue", legend_label=r"$T_2(x)$")
-g += plot(T3, (x, 13/2, 19/2), color="green", legend_label=r"$T_3(x)$")
-g += point((center, f.subs(x=center)), color="red", size=35, legend_label=r"center $x=8$")
-g += text(r"$x=8$", (center+QQ(1)/10, f.subs(x=center)), color="red")
-g.axes_labels([r"$x$", r"$y$"])
-g.show()
-```
-
-## Step 4: Read off the seven coefficients
-
-The constant, linear, and quadratic coefficients appear in both polynomials. The cubic coefficient appears only in $T_3(x)$.
-
-```sage
-show_step(r"Match the coefficients to the blanks",
-          A == coeffs[0], B == coeffs[1], C == coeffs[2],
-          D == coeffs[0], E == coeffs[1], F == coeffs[2], G == coeffs[3])
-```
-
-```sage
-ANSWERS = [coeffs[0], coeffs[1], coeffs[2],
-           coeffs[0], coeffs[1], coeffs[2], coeffs[3]]
-show_step(r"Answers in blank order", *ANSWERS)
-```
-
-## Summary
-
-The displayed coefficient equations give the answers for all seven blanks, in order from $A$ through $G$. The displayed polynomial expressions give $T_2(x)$ and $T_3(x)$.
-
-### What you learned
-
-- Taylor coefficients come from derivative values at the center, divided by factorials.
-- The powers in these polynomials are powers of $(x-8)$ because the center is $8$.
-- The quadratic polynomial uses derivatives through order $2$; the cubic polynomial also uses the third derivative.
-- SageMath can keep the coefficients exact and compare the resulting polynomials with the original function.
-
-### Watch out for
-
-The coefficient of $(x-8)^k$ is $f^{(k)}(8)/k!$, not just $f^{(k)}(8)$.
 
 repair: accepted, verifier unverifiable, answers ['e^(-8) + e^(-16)', '-e^(-8) - 2*e^(-16)', '1/2*e^(-8) + 2*e^(-16)', 'e^(-8) + e^(-16)', '-e^(-8) - 2*e^(-16)', '1/2*e^(-8) + 2*e^(-16)', '-1/6*e^(-8) - 4/3*e^(-16)'], error None

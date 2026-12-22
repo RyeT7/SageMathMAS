@@ -2,126 +2,105 @@
 
 ## What you will learn
 
-- You will be able to find how an output changes when two inputs depend on time.
-- You will be able to apply the multivariable chain rule in SageMath.
-- You will be able to check a derivative by plotting the function and a tangent line.
+- You will be able to identify how each changing input affects an output.
+- You will be able to combine those effects with the chain rule.
+- You will be able to use SageMath to simplify and visualize a derivative.
 
-This skill is useful whenever a quantity depends on several things that are changing, such as in motion, science, or economics.
+This skill matters whenever a quantity depends on several inputs that change over time.
 
 ## The big idea
 
-A shopping basket total can change as two prices change. If one price goes up by $2 in an hour and each dollar raises the basket total by $3, that price adds $6 to the basket total in that hour.
+At a food stall, the bill can change because the number of items changes and because the price changes. If one change adds 6 dollars per minute and the other adds 2 dollars per minute, together they add 8 dollars per minute. The bill follows both changes at once.
 
-Basket total changing over time $= \frac{dz}{dt}$; the two changing inputs $= \frac{dx}{dt}$ and $\frac{dy}{dt}$.
+The two changing inputs = $x=5t$ and $y=4-t^2$  
+The quantity being tracked = $z=(x+y)e^y$  
+The total rate accounts for the effect through each input = $\frac{dz}{dt}$
 
-Here, the basket total is $z=(x+y)e^y$, with $x=5t$ and $y=4-t^2$.
-
-The story captures how changes in inputs combine; it does not explain the specific formula $(x+y)e^y$.
+The story does not capture the specific exponential dependence in $z=(x+y)e^y$.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Find how $z$ changes with each input. | $z_x,\ z_y$ |
-| 2 | Find how each input changes with time. | $\frac{dx}{dt},\ \frac{dy}{dt}$ |
-| 3 | Combine both contributions. Both inputs are changing. | $\frac{dz}{dt}=z_x\frac{dx}{dt}+z_y\frac{dy}{dt}$ |
-| 4 | Substitute the given paths and simplify. | $x=5t,\ y=4-t^2$ |
+| 1 | Find how the output changes with each input, then combine their contributions. | $\frac{dz}{dt}=\frac{\partial z}{\partial x}\frac{dx}{dt}+\frac{\partial z}{\partial y}\frac{dy}{dt}$ |
+| 2 | Find how quickly each input changes with time. | $\frac{dx}{dt}$ and $\frac{dy}{dt}$ |
+| 3 | Substitute the given paths and simplify the resulting rate. | $x=5t,\quad y=4-t^2$ |
 
-## Step 1: Differentiate with respect to each input
+## Step 1: Find each input's effect
 
-Treat $x$ and $y$ as separate inputs. Find the partial derivatives of $z$ with respect to each one.
+We first differentiate $z$ with respect to $x$ and $y$ separately. The chain rule then combines those effects with the rates at which $x$ and $y$ change.
 
 ```sage
+var('x y t x_rate y_rate')
 def show_step(label, *values):
     display(Markdown(label))
     for value in values:
         display(Math(latex(value)))
+show_step(r"Setup ready")
 ```
 
 ```sage
-var('x y t')
-z = (x + y)*exp(y)
-show_step(r"Model", z)
+z_expr = (x + y)*exp(y)
+zx = diff(z_expr, x)
+zy = diff(z_expr, y)
+chain_rule = zx*x_rate + zy*y_rate
+show_step(r"Find both input effects and combine them", zx, zy, chain_rule)
 ```
 
-```sage
-z_x = z.diff(x)
-z_y = z.diff(y)
-show_step(r"Partial derivatives", z_x, z_y)
-```
+The results appear in order: first the effect through $x$, then the effect through $y$, then their combined contribution.
 
-## Step 2: Find how the inputs change with time
+## Step 2: Find how quickly the inputs change
 
-Differentiate each given path with respect to $t$. These are the input changes used in the chain rule.
+Differentiate each given input with respect to $t$. These rates will be used in the chain rule.
 
 ```sage
 x_path = 5*t
 y_path = 4 - t^2
-dxdt = x_path.diff(t)
-dydt = y_path.diff(t)
-show_step(r"Input changes", dxdt, dydt)
+dx_dt = diff(x_path, t)
+dy_dt = diff(y_path, t)
+show_step(r"Differentiate both input paths", dx_dt, dy_dt)
 ```
 
-## Step 3: Combine the contributions
+## Step 3: Substitute the paths and simplify
 
-Apply the chain rule: the change in $z$ comes from its dependence on both $x$ and $y$. Then substitute the paths from the problem.
+Use the input rates in the chain rule, then substitute the given expressions for $x$ and $y$. SageMath simplifies the resulting expression.
 
 ```sage
-rate_xy = z_x*dxdt + z_y*dydt
-rate_t = rate_xy.subs({x: x_path, y: y_path})
-show_step(r"Chain rule and substitution", rate_xy, rate_t)
+rate_expr = (zx*dx_dt + zy*dy_dt).subs({x: x_path, y: y_path})
+dz_dt = rate_expr.simplify_full()
+show_step(r"Substitute the paths and simplify", rate_expr, dz_dt)
 ```
 
-## Step 4: Simplify the derivative
+## Visual check
 
-Simplify the substituted expression to obtain $\frac{dz}{dt}$.
+Look for the output $z(t)$ and the rate $\frac{dz}{dt}$ on the same axes. The rate curve is the answer as a function of time.
 
 ```sage
-answer = rate_t.simplify_full().factor()
-show_step(r"Simplified derivative", answer)
+z_path = ((x_path + y_path)*exp(y_path)).simplify_full()
+g = plot(z_path, (t, -2, 3), color="blue", legend_label=r"$z(t)$") + plot(dz_dt, (t, -2, 3), color="red", legend_label=r"$\frac{dz}{dt}$")
+g.axes_labels([r"$t$", r"Value"])
+g.show()
 ```
 
-## Check the result with a plot
-
-The first plot shows $z$ along the given paths, together with its tangent at $t=0$. Look for the marked point and the tangent there; its slope is the derivative at that time.
+The blue curve shows the quantity along the given paths; the red curve shows its rate of change at each time.
 
 ```sage
-z_t = z.subs({x: x_path, y: y_path})
-z0 = z_t.subs(t=0)
-slope0 = answer.subs(t=0)
-show_step(r"Function value and slope at $t=0$", z0, slope0)
-curve = plot(z_t, (t, -QQ(3)/20, QQ(3)/20), color="navy")
-tangent_curve = plot(z0 + slope0*t, (t, -QQ(3)/20, QQ(3)/20), color="orange")
-graph = curve + tangent_curve + point((0, z0), color="red", size=35) + text("$\\frac{dz}{dt}=" + latex(slope0) + "$", (QQ(1)/100, z0 + 8), color="black")
-graph.axes_labels([r"$t$", r"$z(t)$"])
-graph.show()
+ANSWERS = [dz_dt]
+show_step(r"Answer for the blank", *ANSWERS)
 ```
-
-The red point is where $t=0$. The orange line is tangent to the curve there, and the slope label shows the derivative at that point.
 
 ## Summary
 
-The answer is
-
-$$
-\frac{dz}{dt}=(2t^3-10t^2-10t+5)e^{4-t^2}.
-$$
+The derivative is $\boxed{\frac{dz}{dt}=e^{4-t^2}\left(2t^3-10t^2-10t+5\right)}$.
 
 ### What you learned
 
-- You can find the separate partial derivatives of an output with respect to its inputs.
-- You can differentiate each time-dependent input.
-- You can combine the input contributions using the chain rule.
-- You can use a tangent line to check a derivative at a chosen time.
+- You will be able to find how an output changes with respect to each input.
+- You will be able to combine the input rates using the chain rule.
+- You will be able to substitute time-dependent inputs and simplify with SageMath.
 
 ### Watch out for
 
-Do not omit the contribution from $y$: it appears both in $x+y$ and in $e^y$.
+A common mistake is to include only one input's contribution. When both $x$ and $y$ depend on $t$, the chain rule must account for both.
 
-```sage
-ANSWERS = [answer]
-FINAL_ANSWER = answer
-show_step(r"Final answer", FINAL_ANSWER)
-```
-
-repair: accepted, verifier verified, answers ['(2*t^3 - 10*t^2 - 10*t + 5)*e^(-t^2 + 4)'], error None
+repair: accepted, verifier unverifiable, answers ['(2*t^3*e^4 - 10*t^2*e^4 - 10*t*e^4 + 5*e^4)*e^(-t^2)'], error None

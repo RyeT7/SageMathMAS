@@ -1,124 +1,118 @@
-# Gram–Schmidt for a Space of Matrices
+# Gram–Schmidt for Matrices
 
 ## What you will learn
 
-- You will be able to use the Frobenius inner product to compare matrices.
-- You will be able to apply Gram–Schmidt to two matrices and normalize the results.
-- You will be able to check that the resulting matrices are an orthonormal basis.
+- You will be able to use the matrix inner product to measure overlap.
+- You will be able to apply Gram–Schmidt by removing a projection and then normalizing.
+- You will be able to check whether matrices form an orthonormal basis.
 
-These skills help turn spanning sets into orthonormal bases, which are useful for expressing and comparing vectors in many different spaces.
+These skills help turn a spanning set into a basis whose members are easier to compare and use in later calculations.
 
 ## The big idea
 
-At a bus stop, two walking routes can share some of the same eastward travel. If one route is $2$ blocks east and $4$ blocks north, removing the shared $2$ eastward blocks leaves the new part of the route: $4$ blocks north.
+Imagine two brightness overlays on a tiny phone screen. At one position, one overlay adds $3$ units while the other removes $3$ units, so their shared total is $3-3=0$. Removing the part two overlays share leaves a new pattern with no overlap with the first.
 
-- Shared part of $M_2$ along the first unit matrix $q_1$ $= \langle M_2,q_1\rangle q_1$
-- New part of $M_2$ $= M_2-\langle M_2,q_1\rangle q_1$
+- A screen pattern corresponds to a matrix such as $M_1$ or $M_2$.
+- Shared brightness corresponds to the inner product $\langle M_1,M_2\rangle=\operatorname{trace}(M_1^T M_2)$.
+- Removing the repeated part corresponds to $M_2-\langle M_2,q_1\rangle q_1$.
 
-This story explains removing a shared part; it does not explain how the matrix inner product measures lengths or how to normalize a matrix.
+This story explains overlap, but it does not explain why we rescale each matrix to have length $1$.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Normalize the first matrix to get a unit direction. | $q_1=\dfrac{M_1}{\sqrt{\langle M_1,M_1\rangle}}$ |
-| 2 | Left or right of the shop? Remove from $M_2$ the part along $q_1$. | $u_2=M_2-\langle M_2,q_1\rangle q_1$ |
-| 3 | Normalize the remaining matrix. | $q_2=\dfrac{u_2}{\sqrt{\langle u_2,u_2\rangle}}$ |
-| 4 | Check lengths and perpendicularity, then state the basis. | $\langle q_1,q_1\rangle=\langle q_2,q_2\rangle=1,\quad \langle q_1,q_2\rangle=0$ |
+| 1 | Normalize the first matrix. | $q_1=\dfrac{M_1}{\sqrt{\langle M_1,M_1\rangle}}$ |
+| 2 | Remove the repeated pattern from the second matrix. | $u_2=M_2-\langle M_2,q_1\rangle q_1$ |
+| 3 | Normalize the remaining matrix and check the result. | $q_2=\dfrac{u_2}{\sqrt{\langle u_2,u_2\rangle}}$ |
+| 4 | Display the basis matrices and their coordinates. | $\{q_1,q_2\}$ |
 
-## Step 1: Set up the matrices and inner product
+## Step 1: Normalize the first matrix
 
-For matrices, the given inner product is the sum of the products of corresponding entries. We define it using the trace of $A^T B$, then enter the two matrices.
+We calculate the length of $M_1$ and divide by it. This gives the first unit matrix, $q_1$.
 
 ```sage
 M1 = matrix(SR, [[1, 1], [1, 1]])
 M2 = matrix(SR, [[-4, 0], [0, -1]])
-ip = lambda A, B: (A.transpose() * B).trace()
-show_step(r"Input matrices $M_1$ and $M_2$", M1, M2)
-```
-
-## Step 2: Normalize the first matrix
-
-First compute the squared length of $M_1$, then its length. Dividing by that length gives the first unit matrix, $q_1$.
-
-```sage
-n1_squared = ip(M1, M1)
-n1 = sqrt(n1_squared)
+def inner(A, B):
+    return (A.transpose() * B).trace()
+n1 = sqrt(inner(M1, M1))
 q1 = M1 / n1
-show_step(r"Normalize $M_1$", n1_squared, n1, q1)
+show_step(r"Normalize $M_1$", inner(M1, M1), n1, q1)
 ```
 
-## Step 3: Remove the part of $M_2$ along $q_1$
+## Step 2: Remove the repeated pattern
 
-The coefficient $\langle M_2,q_1\rangle$ tells us how much of $M_2$ lies along $q_1$. Subtracting that part leaves a matrix perpendicular to $q_1$.
+Left or right of the shop? Here, we remove from $M_2$ the part pointing in the same direction as $q_1$. The remainder, $u_2$, is perpendicular to $q_1$.
 
 ```sage
-alpha = ip(M2, q1)
-u2 = M2 - alpha * q1
-show_step(r"Subtract the component along $q_1$", alpha, u2, ip(u2, q1))
+c = inner(M2, q1)
+u2 = M2 - c * q1
+show_step(r"Remove the projection onto $q_1$", c, c * q1, u2)
 ```
 
-## Step 4: Normalize the remaining matrix
+## Step 3: Normalize and check
 
-Divide $u_2$ by its length to get the second unit matrix, $q_2$. The displayed inner products check that both matrices have length $1$ and are perpendicular.
+We divide the remainder by its length to obtain $q_2$. Then we check that the two matrices have length $1$ and are perpendicular.
 
 ```sage
-n2_squared = ip(u2, u2)
-n2 = sqrt(n2_squared)
-q2 = u2 / n2
-show_step(r"Normalize $u_2$", n2_squared, n2, q2)
+n2 = sqrt(inner(u2, u2))
+q2 = (u2 / n2).apply_map(lambda z: z.simplify_full())
+show_step(r"Normalize and check", n2, q2, inner(q1, q2), inner(q1, q1), inner(q2, q2))
 ```
+
+## Step 4: View the answer
+
+The plot uses coordinates along the orthonormal directions $q_1$ and $q_2$. Look for the original matrices and the two unit basis directions; the original matrices are represented in these coordinates.
 
 ```sage
-show_step(r"Check orthonormality", ip(q1, q1), ip(q2, q2), ip(q1, q2))
+p1 = (inner(M1, q1), inner(M1, q2))
+p2 = (inner(M2, q1), inner(M2, q2))
+g = arrow((0, 0), (RDF(p1[0]), RDF(p1[1])), color="steelblue")
+g += arrow((0, 0), (RDF(p2[0]), RDF(p2[1])), color="darkorange")
+g += arrow((0, 0), (1, 0), color="black", linestyle="--")
+g += arrow((0, 0), (0, 1), color="black", linestyle="--")
+g += point((1, 0), color="black", size=35) + point((0, 1), color="black", size=35)
+g += text(r"$M_1$", (2.05, 0.15), color="steelblue") + text(r"$M_2$", (-2.8, 3.35), color="darkorange")
+g += text(r"$q_1$", (1.05, -0.18)) + text(r"$q_2$", (0.08, 1.08))
+g.axes_labels([r"$q_1$ coordinate", r"$q_2$ coordinate"])
+g.show(xmin=-3, xmax=3, ymin=-0.25, ymax=3.7)
 ```
 
-The construction keeps the same span: $q_1$ is a rescaling of $M_1$, and $u_2$ is $M_2$ minus a multiple of $q_1$. Normalizing $u_2$ does not change its span either.
+The dashed arrows mark the orthonormal basis directions. The blue and orange arrows show $M_1$ and $M_2$ in the same coordinate system.
 
-To visualize the result, use coordinates in the orthonormal directions $q_1$ and $q_2$. The arrows for $M_1$ and $M_2$ show the input matrices in these coordinates; the labelled points $q_1$ and $q_2$ mark the answer.
-
-```sage
-c1 = vector(SR, [ip(M1, q1), ip(M1, q2)])
-c2 = vector(SR, [ip(M2, q1), ip(M2, q2)])
-show_step(r"Coordinates of the input matrices in the $q_1,q_2$ directions", c1, c2)
-```
-
-The two input arrows are expressed using the answer directions as coordinate axes. The answer points lie on the axes, one unit from the origin.
-
-```sage
-g = arrow((0, 0), tuple(map(float, c1)), color="blue")
-g += arrow((0, 0), tuple(map(float, c2)), color="red")
-g += point([c1, c2, vector(SR, [1, 0]), vector(SR, [0, 1])], size=35)
-g += text(r"$M_1$", tuple(map(float, c1)), color="blue", vertical_alignment="bottom")
-g += text(r"$M_2$", tuple(map(float, c2)), color="red", vertical_alignment="bottom")
-g += text(r"$q_1$", (1, 0), color="black", vertical_alignment="top")
-g += text(r"$q_2$", (0, 1), color="black", horizontal_alignment="right")
-g.axes_labels([r"coefficient of $q_1$", r"coefficient of $q_2$"])
-g.set_aspect_ratio(1)
-g.show()
-```
+The resulting orthonormal basis is
+$$
+\left\{
+\begin{bmatrix}
+\frac{1}{2} & \frac{1}{2}\\
+\frac{1}{2} & \frac{1}{2}
+\end{bmatrix},
+\begin{bmatrix}
+-\frac{11}{2\sqrt{43}} & \frac{5}{2\sqrt{43}}\\
+\frac{5}{2\sqrt{43}} & \frac{1}{2\sqrt{43}}
+\end{bmatrix}
+\right\}.
+$$
 
 ## Summary
 
-The orthonormal basis is the pair of matrices displayed by the final Sage cell. Gram–Schmidt preserves the original span, so this pair is an orthonormal basis for the subspace spanned by the two input matrices.
+The orthonormal basis is the pair of matrices displayed above. In the order of the eight blanks, the entries are the four entries of the first matrix, followed by the four entries of the second matrix.
 
 ### What you learned
 
-- The Frobenius inner product compares matrices using corresponding entries.
-- Normalize the first matrix to get the first unit matrix.
-- Subtract the component along the first unit matrix, then normalize what remains.
-- Check that each basis matrix has unit length and that their inner product is zero.
+- You can use the matrix inner product to measure overlap.
+- You can subtract a projection to make a matrix perpendicular to the first one.
+- You can normalize the resulting matrices and check their lengths and inner product.
 
 ### Watch out for
 
-Subtract the component along the **unit** matrix $q_1$, not along the unnormalized matrix $M_1$. Forgetting this changes the amount being removed.
+When computing the matrix inner product, use the transpose in $\operatorname{trace}(A^T B)$. Omitting it can give the wrong overlap.
 
 ```sage
 ANSWERS = [q1[0, 0], q1[0, 1], q1[1, 0], q1[1, 1],
            q2[0, 0], q2[0, 1], q2[1, 0], q2[1, 1]]
-FINAL_ANSWER = [q1, q2]
-show_step(r"Answer entries in blank order", *ANSWERS)
-show_step(r"Orthonormal basis", *FINAL_ANSWER)
+show_step(r"Entries for the eight blanks", *ANSWERS)
 ```
 
-baseline: rejected, verifier format_error, answers ['1/2', '1/2', '1/2', '1/2', '-11/86*sqrt(43)', '5/86*sqrt(43)', '5/86*sqrt(43)', '1/86*sqrt(43)'], error None
+baseline: accepted, verifier unverifiable, answers ['1/2', '1/2', '1/2', '1/2', '-11/86*sqrt(43)', '5/86*sqrt(43)', '5/86*sqrt(43)', '1/86*sqrt(43)'], error None

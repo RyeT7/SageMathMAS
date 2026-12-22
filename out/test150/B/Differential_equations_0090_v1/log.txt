@@ -1,100 +1,110 @@
-# Finding the Deposit for an Indefinite Payout
+# Valuing an Annuity That Pays Forever
 
 ## What you will learn
 
-- You will be able to model an annual payout using the interest earned on a deposit.
-- You will be able to solve a linear equation in SageMath and interpret its answer.
-- You will be able to check why the deposit you find is the minimum.
+- You will be able to model a level payment stream that continues indefinitely.
+- You will be able to evaluate its present value using exact SageMath arithmetic.
+- You will be able to interpret the minimum as a threshold and check it visually.
 
-This skill is useful when estimating how much money a fund needs to support regular payments without spending down its original balance.
+This skill is useful when comparing long-term income streams or estimating the fund needed to support regular withdrawals.
 
 ## The big idea
 
-Imagine a savings account that adds money each year. You take out just the new money, leaving the original balance untouched. For example, a $\$100$ balance that adds $\$4$ can pay out $\$4$ each year.
+Imagine a savings account that keeps earning money while you take out the same amount each year. If it earns $100 in a year and you take out $100, the balance stays the same.
 
-- Yearly money added to the account = $4\%$ of the initial deposit $D$.
-- The annual payout = $\$1{,}700$, so the interest must cover $\$1{,}700$.
-- This story does not account for taxes, fees, or changing interest rates.
+- A year's interest on an initial deposit of $P$ = $0.04P$.
+- The yearly withdrawal = $\$1{,}700$.
+
+This picture does not specify when the first payment occurs, so we use the usual assumption that each payment is made at the end of a year.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Only the new money pays out: set yearly interest equal to the payout. | $0.04D = 1700$ |
-| 2 | Solve the equation for the initial deposit. | $D = \dfrac{1700}{0.04}$ |
-| 3 | Check that this deposit is the minimum. | $0.04D \ge 1700$ |
+| 1 | Find the threshold where yearly interest covers the payout. | $0.04P \ge 1700$ |
+| 2 | Check the threshold by adding the present values of all payments. | $\displaystyle \sum_{n=1}^{\infty}\frac{1700}{(1+0.04)^n}$ |
+| 3 | Plot the interest threshold and the successive partial sums. | $0.04P=1700$; $\displaystyle S_N=\sum_{n=1}^{N}\frac{1700}{(1+0.04)^n}$ |
 
-First, we will write the annual interest rate as an exact fraction and set up the equation.
+## Step 1 — Find the interest threshold
 
-```sage
-D = var('D')
-def show_step(label, *values):
-    display(Math(label), *[Math(latex(value)) for value in values])
-def isolate(rel, x):
-    expr = rel.lhs() - rel.rhs()
-    a = expr.coefficient(x)
-    b = expr.subs(x=0)
-    return [rel, x == -b/a]
-```
-
-The deposit earns interest equal to the rate multiplied by the deposit. We set that yearly interest equal to the annual payout.
+At the minimum, the yearly interest must cover the yearly payout. Isolate the deposit in this inequality to find the threshold.
 
 ```sage
+var('P n')
 rate = QQ(4)/100
-payout = 1700
-model = rate*D == payout
-show_step(r"Interest equals the payout", model)
+payment = 1700
+condition = rate*P >= payment
+lines = isolate(condition, P)
+minimum_deposit = lines[-1].rhs()
+show_step(r"Annual interest must cover the payout", condition, *lines)
+show_step(r"Minimum deposit and feasible deposits", minimum_deposit, RealSet(lines[-1]))
 ```
 
-Now isolate $D$. Sage will display the original equation and the equation with the deposit isolated.
+The plot shows annual interest and the payout as the deposit changes. Look for their intersection, marked by $P_{\min}$.
 
 ```sage
-lines = isolate(model, D)
-deposit_value = lines[-1].rhs()
-show_step(r"Solve the equation for $D$", *lines)
-show_step(r"Initial deposit", deposit_value)
+g = plot(rate*P, (P, 0, 2*minimum_deposit), color="blue", legend_label=r"$0.04P$")
+g += plot(payment, (P, 0, 2*minimum_deposit), color="orange", legend_label=r"$1700$")
+g += point((minimum_deposit, payment), color="red", size=40)
+g += text(r"$P_{\min}$", (minimum_deposit, payment + payment/10), color="red")
+g.axes_labels([r"$P$ (dollars)", r"Annual amount (dollars)"])
+g.show(legend_loc="upper left")
 ```
 
-Look for the point where the annual-interest curve meets the payout line. The marked point shows the deposit at which the interest just covers the payout.
+At the marked deposit, annual interest just matches the payout. Larger deposits earn more interest than the payout; smaller ones do not meet the threshold.
+
+## Step 2 — Add the present values of the payments
+
+A payment received later is worth less today, so discount the payment from year $n$ by $(1+0.04)^n$. Then add the discounted payments for all years.
 
 ```sage
-graph = plot(rate*D, (D, 0, 2*deposit_value), color="blue", legend_label=r"$\frac{1}{25}D$") + plot(payout + 0*D, (D, 0, 2*deposit_value), color="green", legend_label=r"$1700$")
-graph += point((deposit_value, payout), color="red", size=35) + text(r"$D_{\min}$", (deposit_value, payout), color="red")
-graph.axes_labels([r"Deposit $D$ (dollars)", r"Annual amount (dollars)"])
-graph.show()
+term = payment/(1 + rate)^n
+show_step(r"Discount one end-of-year payment", term)
 ```
 
-The intersection is where the interest earned equals the payout. Since a smaller deposit earns less interest at the same positive rate, it cannot cover the full payout.
-
-We can check the interest at the deposit we found against the required payout.
+SageMath evaluates the infinite geometric series exactly. The result agrees with the threshold from Step 1.
 
 ```sage
-earned = (rate*D).subs(D=deposit_value)
-show_step(r"Interest at the deposit", earned)
-show_step(r"Required annual payout", payout)
+present_value = sum(term, n, 1, infinity)
+show_step(r"Evaluate the infinite series", term, present_value)
+show_step(r"Compare with the interest threshold", present_value, minimum_deposit)
 ```
 
-Here is the answer in the format required for the answer blank. The minimum-value record identifies the deposit where that minimum is attained.
+## Step 3 — Visualize the successive partial sums
+
+The points show the required deposit after including the first $N$ payments. Look for the partial sums approaching the horizontal line labelled $P_{\min}$.
 
 ```sage
-ANSWERS = [deposit_value]
-FINAL_ANSWER = {'value': deposit_value, 'points': [deposit_value]}
+steps = list(range(1, 101))
+partials = [sum([payment/(1 + rate)^j for j in (1..k)]) for k in steps]
+h = list_plot(list(zip(steps, partials)), plotjoined=True, marker='o')
+h += plot(present_value, (n, 1, 100), linestyle="--", color="red")
+h += point((100, present_value), color="red", size=40)
+h += text(r"$P_{\min}$", (85, present_value + payment), color="red")
+h.axes_labels([r"$N$ (payments)", r"$S_N$ (dollars)"])
+h.show()
+```
+
+Each added payment increases the partial sum, while the sums approach the same minimum shown by the interest threshold.
+
+```sage
+ANSWERS = [minimum_deposit]
+FINAL_ANSWER = {'value': minimum_deposit, 'points': [minimum_deposit]}
 show_step(r"Minimum initial deposit", ANSWERS[0])
 ```
 
 ## Summary
 
-The minimum initial deposit is $\$\!42{,}500$.
+The blank is the minimum initial deposit displayed in the final SageMath result, in dollars.
 
 ### What you learned
 
-- You can model annual interest as the rate multiplied by the deposit.
-- You can set that interest equal to the required annual payout.
-- You can use SageMath to isolate the deposit and check the result.
-- At a fixed positive interest rate, a smaller deposit earns less interest.
+- You translated the payout requirement into an inequality for the deposit.
+- You evaluated the infinite stream of discounted payments with exact arithmetic.
+- You used plots to interpret the threshold and the successive partial sums.
 
 ### Watch out for
 
-Convert a percentage to a decimal or exact fraction before using it: $4\%=\dfrac{4}{100}$, not $4$.
+Do not treat $4\%$ as $4$; use the rate $0.04$. The calculation also assumes payments occur at the end of each year.
 
-baseline: rejected, verifier execution_error, answers None, error the notebook did not run to the end: TypeError: unable to simplify to float approximation
+baseline: accepted, verifier unverifiable, answers ['42500'], error None

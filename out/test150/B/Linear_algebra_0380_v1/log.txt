@@ -2,102 +2,90 @@
 
 ## What you will learn
 
-- You will be able to use the dot product and vector lengths to find the angle between two vectors.
-- You will be able to use SageMath to calculate the exact angle and an approximate angle in degrees.
-- You will be able to draw the vectors and their angle in a two-dimensional view of their span.
+- You will be able to compute a dot product and vector lengths in SageMath.
+- You will be able to use these values to find the angle between two vectors.
+- You will be able to report the angle exactly and in degrees.
 
-This skill is useful whenever you need to compare the directions of vectors, such as in geometry, physics, or computer graphics.
+This skill is useful in geometry, physics, and data science whenever you need to compare directions.
 
 ## The big idea
 
-On a map, two walking routes can leave the same corner in different directions. Two routes of three blocks east and five blocks east point the same way, so the turn between them is zero degrees.
+Imagine two people leaving the same bench along different paths. The turn between their paths tells you how differently they are heading. For example, if the cosine of that turn is $\frac{1}{2}$, the angle is $60^\circ$.
 
-- Directional match between the given routes = \(\dfrac{\begin{bmatrix}3\\1\\-2\end{bmatrix}\cdot\begin{bmatrix}1\\2\\-2\end{bmatrix}}{\left\lVert\begin{bmatrix}3\\1\\-2\end{bmatrix}\right\rVert\left\lVert\begin{bmatrix}1\\2\\-2\end{bmatrix}\right\rVert}=\cos\alpha\)
-- Turn between the given routes = \(\alpha\)
+The paths’ alignment = $\begin{bmatrix}3\\1\\-2\end{bmatrix}\cdot\begin{bmatrix}1\\2\\-2\end{bmatrix}$  
+The turn between the paths = $\alpha$, found from the alignment and the two vector lengths.
 
-The walking scene does not explain how to calculate the lengths of the given vectors.
+This story explains the angle idea, but not how to calculate the alignment from the vectors’ coordinates.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Find the dot product and the length of each vector. | \(\mathbf{u}\cdot\mathbf{v}\), \(\lVert\mathbf{u}\rVert\), \(\lVert\mathbf{v}\rVert\) |
-| 2 | Left or right of the same direction? Compare the vectors using their normalized dot product. | \(\cos\alpha=\dfrac{\mathbf{u}\cdot\mathbf{v}}{\lVert\mathbf{u}\rVert\lVert\mathbf{v}\rVert}\) |
-| 3 | Find the angle from its cosine. | \(\alpha=\arccos(\cos\alpha)\) |
-| 4 | Draw the vectors in a two-dimensional view of their span and mark the angle. | \(\alpha\) |
+| 1 | Compute the alignment and length of each vector. | $\mathbf{u}\cdot\mathbf{v}$, $\lVert\mathbf{u}\rVert$, $\lVert\mathbf{v}\rVert$ |
+| 2 | How aligned are the routes? Use the cosine formula to find the angle. | $\cos(\alpha)=\dfrac{\mathbf{u}\cdot\mathbf{v}}{\lVert\mathbf{u}\rVert\lVert\mathbf{v}\rVert}$ |
+| 3 | Give the exact angle and its degree measure. | $\alpha=\arccos(\cos(\alpha))$ |
 
-## Step 1: Find the dot product and lengths
+## Step 1: Compute the dot product and lengths
 
-The dot product measures how much the vectors point in common. We also need both lengths to turn that measure into an angle.
+The dot product measures the vectors’ alignment. Their lengths are needed to turn that alignment into an angle.
 
 ```sage
-var('t')
-u = vector(SR, [3, 1, -2])
-v = vector(SR, [1, 2, -2])
-dot_uv = u.dot_product(v)
-length_u = sqrt(u.dot_product(u))
-length_v = sqrt(v.dot_product(v))
-show_step(r"Find the dot product and vector lengths", u, v, dot_uv, length_u, length_v)
+u = vector(QQ, [3, 1, -2])
+v = vector(QQ, [1, 2, -2])
+dot = u.dot_product(v)
+norm_u = sqrt(u.dot_product(u))
+norm_v = sqrt(v.dot_product(v))
+show_step(r"Compute the dot product and lengths", u, v, dot, norm_u, norm_v)
 ```
 
-## Step 2: Find the cosine of the angle
+## Step 2: Use the cosine formula
 
-Divide the dot product by the product of the lengths. This gives the directional match, which is the cosine of the angle.
-
-```sage
-cos_alpha = (dot_uv / (length_u * length_v)).simplify_full()
-show_step(r"Normalize the dot product", cos_alpha)
-```
-
-## Step 3: Find the angle
-
-Use the inverse cosine to get the angle. SageMath gives the exact answer in radians; converting to degrees gives a familiar approximation.
+Divide the dot product by the product of the lengths, then take the inverse cosine. The diagram below shows the same angle in a flat view; it preserves the angle but not the vectors’ three-dimensional coordinates.
 
 ```sage
+cos_ratio = dot / (norm_u * norm_v)
+cos_alpha = cos_ratio.simplify_full()
 alpha = arccos(cos_alpha)
 alpha_degrees = (alpha * 180 / pi).n(digits=6)
-show_step(r"Evaluate the inverse cosine", alpha, alpha_degrees)
+show_step(r"Apply the cosine formula and take the inverse cosine", cos_ratio, cos_alpha, alpha, alpha_degrees)
 ```
 
-## Step 4: See the angle in a figure
-
-The figure uses a two-dimensional coordinate view of the vectors’ span, so it preserves the angle between the original three-dimensional vectors. Look for the two arrows and the marked arc labeled \(\alpha\): the arc shows the angle we calculated.
+Look for the two direction arrows and the marked angle between them. The angle label corresponds to the value found from the cosine formula.
 
 ```sage
-u_len_plot = length_u.n()
-vx = (dot_uv / length_u).n()
-vy = sqrt(length_v^2 - (dot_uv / length_u)^2).n()
-arc_r = u_len_plot / 4
-g = arrow((0, 0), (u_len_plot, 0), color="blue") + arrow((0, 0), (vx, vy), color="red")
-g += parametric_plot((arc_r*cos(t), arc_r*sin(t)), (t, 0, alpha.n()), color="black")
-g += text(r"$\mathbf{u}$", (u_len_plot * 0.82, -arc_r / 2), color="blue")
-g += text(r"$\mathbf{v}$", (vx * 0.78, vy * 0.85), color="red")
-g += text(r"$\alpha$", (arc_r*cos(alpha.n()/2), arc_r*sin(alpha.n()/2)), color="black")
-g.axes_labels(["along u", "perpendicular to u"])
+t = var('t')
+alpha_num = alpha.n()
+g = arrow((0, 0), (1, 0), color='blue') + arrow((0, 0), (cos(alpha_num), sin(alpha_num)), color='red')
+g += parametric_plot((cos(t), sin(t)), (t, 0, alpha_num), color='green')
+g += text(r"$\hat{\mathbf{u}}$", (0.9, 0.08))
+g += text(r"$\hat{\mathbf{v}}$", (0.65, 0.45))
+g += text(r"$\alpha$", (0.35, 0.12))
+g.axes_labels([r"$x$", r"$y$"])
 g.show(aspect_ratio=1)
 ```
 
-The arc marks the angle between the vectors. The exact angle is \(\arccos\left(\frac{3}{\sqrt{14}}\right)\), approximately \(36.6992^\circ\).
+## Step 3: State the answer
 
-## Summary
-
-The answer is \(\alpha=\arccos\left(\frac{3}{\sqrt{14}}\right)\), approximately \(36.6992^\circ\).
-
-### What you learned
-
-- Find the dot product and lengths of two vectors.
-- Divide the dot product by the product of the lengths to obtain the cosine of the angle.
-- Use the inverse cosine to find the angle, and convert radians to degrees when helpful.
-- View the vectors in their span to illustrate their angle.
-
-### Watch out for
-
-The dot product alone is not the cosine of the angle. You must divide it by the product of the vector lengths.
+The exact angle is in radians. The degree measure is a useful approximation.
 
 ```sage
 ANSWERS = [alpha]
 FINAL_ANSWER = [alpha]
-show_step(r"Record the angle", ANSWERS[0])
+show_step(r"Answer for the blank", *ANSWERS)
 ```
 
-baseline: accepted, verifier verified, answers ['arccos(3/14*sqrt(14))'], error None
+## Summary
+
+The angle is $\alpha=\arccos\left(\frac{3}{\sqrt{14}}\right)$, approximately $36.7^\circ$.
+
+### What you learned
+
+- You will be able to compute the dot product and lengths of vectors in SageMath.
+- You will be able to use the cosine formula to find the angle between vectors.
+- You will be able to report the angle exactly and approximately in degrees.
+
+### Watch out for
+
+Do not divide the dot product by just one vector length: the cosine formula uses the product of both lengths.
+
+baseline: accepted, verifier unverifiable, answers ['arccos(3/14*sqrt(14))'], error None

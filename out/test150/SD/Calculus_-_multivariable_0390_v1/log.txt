@@ -1,212 +1,97 @@
-# Evaluating an Integral Over a Quarter Annulus
+# Integrating Over a Quarter-Annulus with Polar Coordinates
 
 ## What you will learn
 
-- You will be able to describe a region between two circles using polar coordinates.
-- You will be able to convert an integrand and an area element to polar coordinates.
-- You will be able to evaluate a double integral by integrating one variable at a time.
+- You will be able to describe a quarter-annulus using polar-coordinate bounds.
+- You will be able to convert an integrand and area element into polar coordinates.
+- You will be able to use SageMath to evaluate and visualize a double integral.
 
-These skills are useful when a region is circular or when its distance from the origin is more natural to describe than its horizontal and vertical position.
+Polar coordinates are useful when a region is circular: they can make both the limits and the integration simpler.
 
 ## The big idea
 
-Imagine walking around a circular fountain, staying on the side between east and north. You can describe where you are by how far you are from the center and which way you are facing. For example, at 5 meters from the center and 30 degrees north of east, you are 5 meters out, facing between east and north.
+On a circular running track, you can describe a runner’s spot by how far they are from the center and which way they are facing. A runner 5 meters from the center stays on the same ring as their direction changes; for example, they could be 5 meters from the center on either the east or north side.
 
-- Distance from the fountain’s center = $4\leq r\leq 7$; the turn from east to north = $0\leq\theta\leq\frac{\pi}{2}$.
-- Horizontal and vertical positions = $x=r\cos\theta$ and $y=r\sin\theta$; the area element = $dA=r\,dr\,d\theta$.
-- The walking description does not capture the positive and negative contributions of $x^2-2y^2$.
+Distance from the center $=r$; for this region the radii run from $4$ to $7$.
+
+Direction in the first quadrant $=\theta$, where $0\leq\theta\leq\frac{\pi}{2}$.
+
+This story describes the region, but it does not describe the weight $x^{2}-2y^{2}$ in the integrand.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Identify and sketch the region. | $4\leq r\leq 7,\quad 0\leq\theta\leq\frac{\pi}{2}$ |
-| 2 | Rewrite the integrand and area element in polar coordinates. | $(x^2-2y^2)\,dA$ |
-| 3 | Integrate with respect to the angle. | $\displaystyle\int_0^{\pi/2}(\cdots)\,d\theta$ |
-| 4 | Integrate across the radii and report the value. | $\displaystyle\int_4^7(\cdots)\,dr$ |
+| 1. Change coordinates | Use radius and angle to describe the region and integrand. | $x=r\cos\theta,\quad y=r\sin\theta,\quad 4\leq r\leq7,\quad 0\leq\theta\leq\frac{\pi}{2}$ |
+| 2. Evaluate | Include the polar area factor and evaluate the radial and angular integrals. | $(x^{2}-2y^{2})\,dA=r^{3}(\cos^{2}\theta-2\sin^{2}\theta)\,dr\,d\theta$ |
+| 3. Visualize | Plot the region and label the evaluated integral. | $16\leq x^{2}+y^{2}\leq49,\quad x\geq0,\quad y\geq0$ |
 
-We will use SageMath to display each computed expression as we go.
+We will use SageMath to carry out the calculations and display the results as rendered mathematics.
 
 ```sage
-var("x y r theta")
+var('x y r theta')
 def show_step(label, *values):
     display(Markdown(label))
     for value in values:
         display(Math(latex(value)))
-show_step(r"Variables", x, y, r, theta)
+show_step(r"Symbols", x, y, r, theta)
 ```
 
-## Step 1: Sketch the region
+## Step 1: Change to polar coordinates
 
-Look for the quarter of the ring between the two circles, with both axes as its straight edges. The shaded region is labelled $R$.
+In polar coordinates, $x=r\cos\theta$ and $y=r\sin\theta$. The area element also changes: $dA=r\,dr\,d\theta$, so the extra factor of $r$ must be included.
 
 ```sage
-g = region_plot((x^2+y^2 >= 16) & (x^2+y^2 <= 49), (x,0,7), (y,0,7), incol="lightblue", bordercol="navy")
-g += parametric_plot((4*cos(theta),4*sin(theta)), (theta,0,pi/2), color="black")
-g += parametric_plot((7*cos(theta),7*sin(theta)), (theta,0,pi/2), color="black")
-g += text("$R$", (4,4), color="navy", fontsize=16)
-g.axes_labels(["$x$", "$y$"])
+polar_integrand = ((r*cos(theta))^2 - 2*(r*sin(theta))^2)*r
+show_step(r"Integrand in polar coordinates", polar_integrand)
+```
+
+## Step 2: Evaluate the integral
+
+The expression separates into a radial factor and an angular factor. SageMath evaluates each factor, then multiplies them to get the integral.
+
+```sage
+radial_value = integral(r^3, r, 4, 7)
+angular_value = integral(cos(theta)^2 - 2*sin(theta)^2, theta, 0, pi/2)
+answer = (radial_value*angular_value).simplify_full()
+show_step(r"Radial factor, angular factor, and product", radial_value, angular_value, answer)
+```
+
+## Step 3: Visualize the region and result
+
+Look for the quarter of the ring between the two circles in the first quadrant. The label on the plot is the value of the integral.
+
+```sage
+g = region_plot([x^2 + y^2 >= 16, x^2 + y^2 <= 49], (x, 0, 7), (y, 0, 7), incol='lightblue', bordercol='navy')
+g += text("$" + latex(answer) + "$", (4.2, 1.6), fontsize=12, color="darkred")
+g.axes_labels([r"$x$", r"$y$"])
 g.show()
 ```
 
-The shaded part lies in the first quadrant, outside the circle of radius $4$ and inside the circle of radius $7$. Thus the angle runs from $0$ to $\frac{\pi}{2}$, while the radius runs from $4$ to $7$.
-
-## Step 2: Convert to polar coordinates
-
-Use $x=r\cos\theta$ and $y=r\sin\theta$ in the integrand. The area element contributes an extra factor of $r$.
-
-```sage
-integrand_xy = x^2 - 2*y^2
-integrand_polar = (r*cos(theta))^2 - 2*(r*sin(theta))^2
-polar_integrand = (integrand_polar*r).trig_reduce()
-show_step(r"Convert the integrand and include the area factor", integrand_xy, integrand_polar, polar_integrand)
-```
-
-The last expression is the full integrand for the polar-coordinate integral, including the area factor. The integral is now set up over the radius and angle ranges identified above.
-
-## Step 3: Integrate over the angle
-
-First integrate the polar integrand from $\theta=0$ to $\theta=\frac{\pi}{2}$. This leaves an expression that depends only on $r$.
-
-```sage
-angular_result = integral(polar_integrand, theta, 0, pi/2).simplify_full()
-show_step(r"Integrate with respect to $\theta$", polar_integrand, angular_result)
-```
-
-## Step 4: Integrate over the radius
-
-Now integrate the angular result from $r=4$ to $r=7$. Sage will simplify the resulting value.
-
-```sage
-answer = integral(angular_result, r, 4, 7).simplify_full()
-show_step(r"Integrate with respect to $r$", angular_result, answer)
-```
+The shaded region is the part of the annulus lying in the first quadrant. The label gives the evaluated integral over that region.
 
 ## Summary
 
-The value of the double integral is
+The integral is
 $$
-\boxed{-\frac{2145\pi}{16}}.
+-\frac{2145\pi}{16}.
 $$
 
 ### What you learned
 
-- You can describe the quarter-annulus using $4\leq r\leq 7$ and $0\leq\theta\leq\frac{\pi}{2}$.
-- Converting to polar coordinates uses $x=r\cos\theta$, $y=r\sin\theta$, and $dA=r\,dr\,d\theta$.
-- A double integral over this region can be evaluated by integrating over the angle and then the radius.
+- You can describe a quarter-annulus with radial bounds $4\leq r\leq7$ and angular bounds $0\leq\theta\leq\frac{\pi}{2}$.
+- Converting $x^{2}-2y^{2}$ to polar coordinates gives $r^{2}(\cos^{2}\theta-2\sin^{2}\theta)$.
+- The polar area element contributes an additional factor of $r$.
+- SageMath can evaluate the separated integrals and plot the region.
 
 ### Watch out for
 
-When changing to polar coordinates, do not forget the extra factor of $r$ in $dA=r\,dr\,d\theta$.
+When converting to polar coordinates, do not forget the factor $r$ in $dA=r\,dr\,d\theta$.
 
 ```sage
 ANSWERS = [answer]
-show_step(r"Answer", ANSWERS[0])
-```
-# Evaluating an Integral Over a Quarter Annulus
-
-## What you will learn
-
-- You will be able to describe a region between two circles using polar coordinates.
-- You will be able to convert an integrand and an area element to polar coordinates.
-- You will be able to evaluate a double integral by integrating one variable at a time.
-
-These skills are useful when a region’s distance from the origin is easier to describe than its horizontal and vertical position.
-
-## The big idea
-
-Imagine walking around a circular fountain, staying on the side between east and north. You can describe where you are by how far you are from the center and which way you are facing. For example, at 5 meters from the center and 30 degrees north of east, you are 5 meters out, facing between east and north.
-
-- Distance from the fountain’s center = $4\leq r\leq 7$; the turn from east to north = $0\leq\theta\leq\frac{\pi}{2}$.
-- Horizontal and vertical positions = $x=r\cos\theta$ and $y=r\sin\theta$; the area element = $dA=r\,dr\,d\theta$.
-- This walking description does not capture the positive and negative contributions of $x^2-2y^2$.
-
-## Approach
-
-| Step | What we do (plain words) | In math |
-|---|---|---|
-| 1 | Identify and sketch the region. | $4\leq r\leq 7,\quad 0\leq\theta\leq\frac{\pi}{2}$ |
-| 2 | Rewrite the integrand and area element in polar coordinates. | $(x^2-2y^2)\,dA$ |
-| 3 | Integrate with respect to the angle. | $\displaystyle\int_0^{\pi/2}(\cdots)\,d\theta$ |
-| 4 | Integrate across the radii and report the value. | $\displaystyle\int_4^7(\cdots)\,dr$ |
-
-We will use SageMath to display each computed expression as we go.
-
-```sage
-var("x y r theta")
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-show_step(r"Variables", x, y, r, theta)
+FINAL_ANSWER = answer
+show_step(r"Final answer", FINAL_ANSWER)
 ```
 
-## Step 1: Sketch the region
-
-Look for the quarter of the ring between the two circles, with the coordinate axes as its straight edges. The shaded region is labelled $R$.
-
-```sage
-g = region_plot([x^2+y^2 >= 16, x^2+y^2 <= 49], (x,0,7), (y,0,7), incol="lightblue", bordercol="navy")
-g += parametric_plot((4*cos(theta),4*sin(theta)), (theta,0,pi/2), color="black")
-g += parametric_plot((7*cos(theta),7*sin(theta)), (theta,0,pi/2), color="black")
-g += text("$R$", (4,4), color="navy", fontsize=16)
-g.axes_labels(["$x$", "$y$"])
-g.show()
-```
-
-The shaded part is in the first quadrant, outside the circle of radius $4$ and inside the circle of radius $7$. Thus the radius runs from $4$ to $7$, and the angle runs from $0$ to $\frac{\pi}{2}$.
-
-## Step 2: Convert to polar coordinates
-
-Substitute $x=r\cos\theta$ and $y=r\sin\theta$ into the integrand. Remember that the area element contributes an extra factor of $r$.
-
-```sage
-integrand_xy = x^2 - 2*y^2
-integrand_polar = (r*cos(theta))^2 - 2*(r*sin(theta))^2
-polar_integrand = (integrand_polar*r).trig_reduce()
-show_step(r"Convert the integrand and include the area factor", integrand_xy, integrand_polar, polar_integrand)
-```
-
-The last expression includes the area factor, so the integral is now set up over $4\leq r\leq 7$ and $0\leq\theta\leq\frac{\pi}{2}$.
-
-## Step 3: Integrate over the angle
-
-Integrate first from $\theta=0$ to $\theta=\frac{\pi}{2}$. This leaves an expression that depends only on $r$.
-
-```sage
-angular_result = integral(polar_integrand, theta, 0, pi/2).simplify_full()
-show_step(r"Integrate with respect to $\theta$", polar_integrand, angular_result)
-```
-
-## Step 4: Integrate over the radius
-
-Now integrate the angular result from $r=4$ to $r=7$. Sage simplifies the final value.
-
-```sage
-answer = integral(angular_result, r, 4, 7).simplify_full()
-show_step(r"Integrate with respect to $r$", angular_result, answer)
-```
-
-## Summary
-
-The value of the double integral is
-$$
-\boxed{-\frac{2145\pi}{16}}.
-$$
-
-### What you learned
-
-- You can describe the quarter-annulus using $4\leq r\leq 7$ and $0\leq\theta\leq\frac{\pi}{2}$.
-- Converting to polar coordinates uses $x=r\cos\theta$, $y=r\sin\theta$, and $dA=r\,dr\,d\theta$.
-- You can evaluate the double integral by integrating over the angle and then the radius.
-
-### Watch out for
-
-When changing to polar coordinates, do not forget the extra factor of $r$ in $dA=r\,dr\,d\theta$.
-
-```sage
-ANSWERS = [answer]
-show_step(r"Answer", ANSWERS[0])
-```
-
-repair: accepted, verifier unverifiable, answers ['-2145/16*pi'], error None
+repair: accepted, verifier verified, answers ['-2145/16*pi'], error None

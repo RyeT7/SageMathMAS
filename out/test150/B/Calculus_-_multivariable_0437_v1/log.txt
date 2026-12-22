@@ -1,119 +1,120 @@
-# Setting Up a Triple Integral in Cylindrical Coordinates
+# Cylindrical Coordinates for a Solid Under a Paraboloid
 
 ## What you will learn
 
-- You will be able to translate a radially symmetric integrand into cylindrical coordinates.
-- You will be able to find the cylindrical bounds from the solid’s surfaces.
-- You will be able to evaluate the resulting triple integral using SageMath.
+- You will be able to describe a solid with cylindrical-coordinate bounds.
+- You will be able to convert a radial integrand and the volume element to cylindrical coordinates.
+- You will be able to evaluate the resulting triple integral in SageMath.
 
-This skill is useful when a solid has circular symmetry: cylindrical coordinates can make both the region and the calculation simpler.
+These skills are useful when a solid has circular symmetry: cylindrical coordinates can turn a complicated-looking region into simple bounds.
 
 ## The big idea
 
-At a skating rink, a narrow wedge farther from the center covers more floor than the same wedge near the center. At a distance of $4$ from the center, the wedge reaches twice as far around as it does at a distance of $2$.  
-In cylindrical coordinates, this widening is accounted for by the factor $r$ in the volume element.
+On a circular track, a thin slice farther from the center stretches farther around the track. A slice 4 meters out stretches four times as far around as one 1 meter out.
 
-- The distance from the center is $r$, so $(x^2+y^2)^{1/5}$ becomes $r^{2/5}$.
-- The widening of each wedge contributes the factor $r$, so $dV=r\,dz\,dr\,d\theta$.
-
-The rink picture explains the radial factor, but it does not describe the paraboloid’s height.
+Distance from the vertical axis = $r$, so $x^2+y^2=r^2$.  
+The extra volume factor for a thin wedge = $r$ in $dV=r\,dz\,dr\,d\theta$.  
+This picture explains the factor $r$, not the height limits or the final integral.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Rewrite the integrand and include the cylindrical volume factor. | $(x^2+y^2)^{1/5}\,dV \longrightarrow r^{7/5}\,dz\,dr\,d\theta$ |
-| 2 | Find where the paraboloid meets the $xy$-plane and set the angular range. | $z=0 \Longrightarrow r=\sqrt{7/6}$, with $0\leq\theta\leq2\pi$ |
-| 3 | Integrate through the height of the solid. | $\displaystyle\int_0^{7-6r^2}r^{7/5}\,dz$ |
-| 4 | Integrate over the radial and angular ranges. | $\displaystyle\int_0^{2\pi}\int_0^{\sqrt{7/6}}\cdots\,dr\,d\theta$ |
+| 1 | Find the radial, angular, and height limits of the solid. | $0\leq\theta\leq2\pi,\quad 0\leq r\leq\sqrt{7/6},\quad 0\leq z\leq 7-6r^2$ |
+| 2 | Farther slices cover more ground, so include the cylindrical volume factor. | $(x^2+y^2)^{1/5}\,dV\longrightarrow r^{2/5}\,r\,dz\,dr\,d\theta$ |
+| 3 | Set up the iterated integral in the requested order. | $\displaystyle\int_0^{2\pi}\int_0^{\sqrt{7/6}}\int_0^{7-6r^2}r^{7/5}\,dz\,dr\,d\theta$ |
+| 4 | Integrate from the inside out. | $\displaystyle\int_0^{2\pi}\int_0^{\sqrt{7/6}}\int_0^{7-6r^2}r^{7/5}\,dz\,dr\,d\theta$ |
 
-The figure shows a vertical cross-section of the solid. Look for the shaded region between the $xy$-plane and the paraboloid; it shows why the height runs from $0$ to $7-6r^2$.
+## Step 1: Describe the region
+
+The top of the solid is the paraboloid, and the bottom is the $xy$-plane. The radial limit comes from where the paraboloid meets that plane.
 
 ```sage
-var('x y r theta z')
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-show_step(r"Symbols", x, y, r, theta, z)
+var('x y z r theta')
+R = sqrt(QQ(7)/6)
+z_bottom = 0
+z_top = 7 - 6*r^2
+theta_min, theta_max = 0, 2*pi
+r_min = 0
+show_step(r"Region bounds", theta_min, theta_max, r_min, R, z_bottom, z_top)
 ```
 
+Before the figure, look for the shaded cross-section: it shows the region between the plane and the paraboloid. Because the solid is circularly symmetric, this radial-height cross-section describes the solid as it turns through a full angle.
+
 ```sage
-cap = 7 - 6*r^2
-R = sqrt(QQ(7)/6)
-g = region_plot([z >= 0, z <= cap], (r, 0, R), (z, 0, 7), incol='lightblue', bordercol='blue')
-g += plot(cap, (r, 0, R), color='blue')
-g += text(r"$E$", (R/3, 1), color='black')
-g += text(r"$z=7-6r^2$", (R/2, 5), color='blue')
+g = region_plot([z >= 0, z <= z_top], (r, 0, R), (z, 0, 7), incol='lightblue', plot_points=150)
+g += plot(z_top, (r, 0, R), color='navy', thickness=2)
+g += line([(0, 0), (R, 0)], color='black')
+g += text("E", (R/3, 2), color='black', fontsize=14)
 g.axes_labels([r"$r$", r"$z$"])
 g.show()
 ```
 
-## Step 1: Rewrite the integrand
+The shaded cross-section labeled $E$ lies above $z=0$ and below $z=7-6r^2$. Its outer edge is where the paraboloid meets the plane.
 
-Because $x^2+y^2=r^2$, the integrand becomes $r^{2/5}$. Multiplying by the cylindrical volume factor $r$ gives the full integrand $r^{7/5}$.
+## Step 2: Convert the integrand and volume element
+
+In cylindrical coordinates, $x^2+y^2=r^2$. Since $r\geq0$, the integrand becomes $r^{2/5}$. The volume element contributes another factor of $r$.
 
 ```sage
-radial_factor = r^(QQ(2)/5)
-volume_factor = r
-weighted_integrand = (radial_factor * volume_factor).simplify_full()
-show_step(r"Rewrite the integrand and include the volume factor", radial_factor, volume_factor, weighted_integrand)
+radial_integrand = r^(QQ(2)/5)
+cylindrical_integrand = (radial_integrand*r).simplify_full()
+show_step(r"Convert the integrand and volume factor", radial_integrand, cylindrical_integrand)
 ```
 
-## Step 2: Find the bounds
+## Step 3: Integrate with respect to height
 
-The solid starts at the plane $z=0$ and ends at the paraboloid. Setting the paraboloid’s height equal to zero gives the outer radius. A full turn around the $z$-axis gives the angular range.
-
-```sage
-boundary_equation = (cap == 0)
-radius_squared = QQ(7)/6
-angular_range = (0, 2*pi)
-show_step(r"Find the radial and angular bounds", boundary_equation, radius_squared, R, angular_range)
-```
-
-## Step 3: Integrate through the height
-
-For each fixed $r$ and $\theta$, the height runs from $0$ to $7-6r^2$. Integrating with respect to $z$ accounts for the full vertical thickness of the solid.
+The height runs from the plane to the paraboloid. Integrating in $z$ multiplies the integrand by the height of the solid at each radius.
 
 ```sage
-z_integral = integral(weighted_integrand, z, 0, cap)
-show_step(r"Integrate with respect to $z$", weighted_integrand, z_integral)
+height_integral = integral(cylindrical_integrand, z, z_bottom, z_top).simplify_full()
+show_step(r"Integrate with respect to $z$", height_integral)
 ```
 
 ## Step 4: Finish the radial and angular integrations
 
-Now integrate over the radius from $0$ to $\sqrt{7/6}$, then over a full revolution from $0$ to $2\pi$. SageMath keeps the result exact.
+Next, integrate over the radial interval and then through the full turn around the axis. SageMath keeps the exact values in the result.
 
 ```sage
-r_integral = integral(z_integral, r, 0, R).simplify_full()
-show_step(r"Integrate with respect to $r$", z_integral, r_integral)
+radial_integral = integral(height_integral, r, r_min, R).simplify_full()
+show_step(r"Integrate with respect to $r$", radial_integral)
 ```
 
 ```sage
-total_integral = integral(r_integral, theta, 0, 2*pi).simplify_full()
-show_step(r"Integrate with respect to $\theta$", r_integral, total_integral)
-```
-
-The bounds and integrand below give the cylindrical-coordinate setup. The last expression is its exact value.
-
-```sage
-ANSWERS = [0, 2*pi, 0, R, 0, cap, weighted_integrand, total_integral]
-show_step(r"Answers in blank order", *ANSWERS)
+total = integral(radial_integral, theta, theta_min, theta_max).simplify_full()
+show_step(r"Integrate with respect to $\theta$", total)
 ```
 
 ## Summary
 
-The cylindrical-coordinate setup uses $0\leq\theta\leq2\pi$, $0\leq r\leq\sqrt{7/6}$, and $0\leq z\leq7-6r^2$, with integrand $r^{7/5}$. The value of the integral is $\displaystyle\frac{175\pi}{66}\left(\frac{7}{6}\right)^{6/5}$.
+The eight entries, in order, are the lower and upper angular bounds, the lower and upper radial bounds, the lower and upper height bounds, the cylindrical integrand, and the evaluated integral:
+$$
+\begin{aligned}
+(1)&\;0, &
+(2)&\;2\pi, &
+(3)&\;0, &
+(4)&\;\sqrt{\frac{7}{6}},\\
+(5)&\;0, &
+(6)&\;7-6r^2, &
+(7)&\;r^{7/5}, &
+(8)&\;\frac{175\pi}{66}\left(\frac{7}{6}\right)^{6/5}.
+\end{aligned}
+$$
 
 ### What you learned
 
+- You will be able to describe a rotationally symmetric solid using $r$, $\theta$, and $z$.
 - You will be able to convert $(x^2+y^2)^{1/5}$ into $r^{2/5}$.
 - You will be able to include the cylindrical volume factor $r$.
-- You will be able to determine the radial and vertical bounds from the solid.
-- You will be able to evaluate the resulting integral exactly in SageMath.
+- You will be able to evaluate the triple integral one variable at a time.
 
 ### Watch out for
 
-Do not forget the extra factor $r$ in $dV=r\,dz\,dr\,d\theta$. Without it, the integrand in cylindrical coordinates would be missing a factor.
+The volume element in cylindrical coordinates is $r\,dz\,dr\,d\theta$, not just $dz\,dr\,d\theta$. Omitting that factor changes both the integrand and the final answer.
+
+```sage
+ANSWERS = [theta_min, theta_max, r_min, R, z_bottom, z_top, cylindrical_integrand, total]
+show_step(r"Answers in blank order", *ANSWERS)
+```
 
 baseline: accepted, verifier unverifiable, answers ['0', '2*pi', '0', 'sqrt(7/6)', '0', '-6*r^2 + 7', 'r^(7/5)', '1225/2376*7^(1/5)*6^(4/5)*pi'], error None

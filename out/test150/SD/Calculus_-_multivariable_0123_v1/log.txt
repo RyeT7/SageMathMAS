@@ -1,97 +1,114 @@
-# Reading the Center and Radius of a Sphere
+# Finding the Center and Radius of a Sphere
 
 ## What you will learn
 
-- You will be able to rewrite an expanded sphere equation by completing squares.
-- You will be able to identify the sphere’s center and radius from that form.
-- You will be able to use SageMath to check and visualize your results.
+- You will be able to rewrite quadratic expressions by completing the square.
+- You will be able to read a sphere’s center and radius from its standard form.
+- You will be able to use SageMath to check the geometry with a 2D slice.
 
-This skill is useful whenever a geometric equation is given in expanded form rather than in a form that directly shows its center and radius.
+This skill matters because rewriting an equation can make its geometric meaning—and its answer—much easier to see.
 
 ## The big idea
 
-At a campus event, a meeting spot has a walking zone that reaches the same distance in every direction. If the zone reaches 8 steps, then 8 steps east or 8 steps west still puts you on its edge.
+A round plaza is easiest to describe by measuring from its middle, even if the map’s starting mark is somewhere else. If the middle is 5 steps to the right of the starting mark, a spot 3 steps from that mark is 2 steps to the left of the middle.
 
-- Meeting spot = the center of the sphere.
-- Fixed-distance boundary = $(x-5)^2+(y-2)^2+(z-3)^2=64$.
-- The walking scene does not show how to turn the original expanded equation into this squared form.
+The expressions $x^2-10x$, $y^2-4y$, and $z^2-6z$ can each be rewritten as a square measured from a shifted center:
+$$
+x^2-10x=(x-5)^2-25,\qquad
+y^2-4y=(y-2)^2-4,\qquad
+z^2-6z=(z-3)^2-9.
+$$
+The story helps explain the shifted center; the equation’s constant also determines the sphere’s radius.
 
-## Approach
+## The approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Complete a square for each variable, adding the needed constants to the right side. | Rewrite the equation as $(x-h)^2+(y-k)^2+(z-\ell)^2=R^2$. |
-| 2 | Read the center coordinates and the radius from the rewritten equation. | Center $(h,k,\ell)$; radius $R$. |
-| 3 | Check the result with a horizontal cross-section through the center. | The cross-section is a circle in the $xy$-plane. |
+| 1 | Shift the starting mark by completing each square. | $x^2-10x$, $y^2-4y$, $z^2-6z$ |
+| 2 | Combine the constant shifts. | $(x-h)^2+(y-k)^2+(z-\ell)^2=r^2$ |
+| 3 | Read the center and radius. | $(h,k,\ell)$ and $r$ |
+| 4 | Check a 2D slice of the original equation. | Set $z=\ell$ and plot in $x$ and $y$ |
+
+## Step 1: Complete each square
+
+For a term such as $x^2-10x$, the shifted center is found from its linear coefficient. SageMath computes each shifted square and its center coordinate.
 
 ```sage
+var('x y z')
 def show_step(label, *values):
     display(Markdown(label))
     for value in values:
         display(Math(latex(value)))
-x, y, z = var('x y z')
-show_step(r"\text{Variables}", x, y, z)
-```
-
-## Step 1: Complete the squares
-
-For each variable, take half its linear coefficient to find the shift inside its square. Adding the square of each shift to the equation balances the left side, so we add their sum to the right side too.
-
-```sage
-equation = x^2 - 10*x + y^2 - 4*y + z^2 - 6*z == 26
-show_step(r"\text{Given equation}", equation)
+show_step(r"Declare the variables", x, y, z)
 ```
 
 ```sage
-center_x = -equation.lhs().coefficient(x, 1) / 2
-center_y = -equation.lhs().coefficient(y, 1) / 2
-center_z = -equation.lhs().coefficient(z, 1) / 2
-completed_equation = (x - center_x)^2 + (y - center_y)^2 + (z - center_z)^2 == 26 + center_x^2 + center_y^2 + center_z^2
-show_step(r"\text{Completed-square form}", completed_equation)
+original = x^2 - 10*x + y^2 - 4*y + z^2 - 6*z == 26
+center_x = -original.lhs().coefficient(x, 1)/2
+center_y = -original.lhs().coefficient(y, 1)/2
+center_z = -original.lhs().coefficient(z, 1)/2
+completed_x = (x - center_x)^2 - center_x^2
+completed_y = (y - center_y)^2 - center_y^2
+completed_z = (z - center_z)^2 - center_z^2
+show_step(r"Complete the squares", completed_x, completed_y, completed_z, center_x, center_y, center_z)
 ```
 
-## Step 2: Read the center and radius
+## Step 2: Combine the constant shifts
 
-The shifts in the squared terms give the center coordinates. The square root of the right side gives the radius.
+After completing the squares, move their constant terms to the other side. The resulting equation has the standard form of a sphere, where the right-hand side is the radius squared.
 
 ```sage
-radius = sqrt(completed_equation.rhs())
-show_step(r"\text{Center}", (center_x, center_y, center_z), r"\text{Radius}", radius)
+radius_squared = original.rhs() + center_x^2 + center_y^2 + center_z^2
+centered_equation = (x - center_x)^2 + (y - center_y)^2 + (z - center_z)^2 == radius_squared
+show_step(r"Combine the constant shifts", centered_equation, radius_squared)
 ```
 
-## Step 3: Check with a cross-section
+## Step 3: Read the center and radius
 
-The next figure shows the sphere’s horizontal slice through its center. Look for the marked center point and the circular boundary.
+The coordinates subtracted inside the squares give the center. The radius is the positive square root of the right-hand side.
 
 ```sage
-chart = implicit_plot((x - center_x)^2 + (y - center_y)^2 == radius^2, (x, center_x - radius - 1, center_x + radius + 1), (y, center_y - radius - 1, center_y + radius + 1), color="navy")
-chart += point((center_x, center_y), color="red", size=50)
-chart += text(r"$C$", (center_x + 1, center_y + 1), color="red")
-chart.axes_labels([r"$x$", r"$y$"])
-chart.show()
+center = vector([center_x, center_y, center_z])
+radius = sqrt(radius_squared).simplify_full()
+show_step(r"Read the center and radius", center, radius)
 ```
 
-The circle is the slice through the sphere’s center, and the red marker identifies the center in that slice.
+## Step 4: Check a 2D slice
 
-## Summary
+A sphere is three-dimensional, so a 2D figure shows a slice rather than the whole sphere. The code plots the original equation at the center’s $z$-level; look for the marked center and the segment showing one radius.
 
-The completed-square form is $(x-5)^2+(y-2)^2+(z-3)^2=64$. Therefore, the center is $(5,2,3)$ and the radius is $8$.
+```sage
+slice_expr = original.lhs().subs(z=center_z) - original.rhs()
+figure = implicit_plot(slice_expr, (x, -4, 14), (y, -7, 11), color="navy")
+figure += point((center_x, center_y), color="red", size=35)
+figure += line([(center_x, center_y), (center_x + radius, center_y)], color="red", thickness=2)
+figure += text(r"$C$", (center_x, center_y), color="black")
+figure += text(r"$r$", (center_x + radius/2, center_y), color="black")
+figure.axes_labels([r"$x$", r"$y$"])
+figure.show(aspect_ratio=1, figsize=6)
+```
 
-### What you learned
-
-- Completing squares rewrites an expanded sphere equation in a form that displays its center and radius.
-- The numbers subtracted from the variables give the center coordinates.
-- The square root of the right side gives the radius.
-- A horizontal cross-section provides a useful visual check.
-
-### Watch out for
-
-Do not mistake the original right side for the radius squared. Complete all three squares and include their added constants on the right side first.
+The curve is the central cross-section of the original sphere. The marked point is the projected center, and the segment reaches the sphere’s surface.
 
 ```sage
 ANSWERS = [center_x, center_y, center_z, radius]
-FINAL_ANSWER = [(center_x, center_y, center_z, radius)]
-show_step(r"\text{Answers in blank order}", *ANSWERS)
+FINAL_ANSWER = ANSWERS[:]
+show_step(r"Record the answers", *ANSWERS)
 ```
+
+## Summary
+
+The center is $(5,2,3)$, and the radius is $8$.
+
+### What you learned
+
+- Completing the square rewrites each quadratic term as a square measured from a shifted center.
+- The coordinates inside the squares identify the sphere’s center.
+- The square root of the right-hand side in standard form gives the radius.
+- A 2D slice can help visualize and check a 3D sphere.
+
+### Watch out for
+
+The right-hand side of the standard-form equation is the radius squared, not the radius. Take its positive square root to get the radius.
 
 repair: accepted, verifier verified, answers ['5', '2', '3', '8'], error None

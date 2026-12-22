@@ -2,103 +2,113 @@
 
 ## What you will learn
 
-- You will be able to find a matrix’s eigenvalues and their multiplicities.
-- You will be able to find the dimensions of the corresponding eigenspaces.
-- You will be able to use those dimensions to decide whether a matrix is diagonalizable.
-- You will be able to check a diagonalization using SageMath.
+- You will be able to find eigenvalues and their algebraic multiplicities from a characteristic polynomial.
+- You will be able to use kernels to find eigenspace dimensions.
+- You will be able to decide whether a matrix is diagonalizable by comparing eigenvalue multiplicities with eigenspace dimensions.
 
-These skills help you understand how a matrix acts along special directions and whether those directions are enough to describe the whole space.
+This skill matters because diagonalizability tells us whether a matrix can be represented using a basis of eigenvectors, which can make matrix calculations much easier.
 
 ## The big idea
 
-Think about crossing a small room using routes that take you in different directions. Going $2$ steps east and then another $2$ steps east still gives you just one way to move. To cover the room, you need enough genuinely different directions.
+At a sports tryout, a coach needs enough different players to fill every spot. If two spots call for the same role, seeing that role twice does not guarantee two different players are available. For example, a coach needs $2$ players for a role, and $2$ different qualified players fill both spots.
 
-Independent ways to move = independent eigenvectors of $C$.  
-Enough ways to cover three-dimensional space = $\dim E_{\lambda_1}(C)+\dim E_{\lambda_2}(C)=3$.  
-This picture does not tell us the eigenvalues or their algebraic multiplicities.
+The number of spots for $\lambda_i$ corresponds to the algebraic multiplicity of $\lambda_i$; the number of independent players available corresponds to $\dim\ker(C-\lambda_i I)$.  
+This comparison checks whether there are enough eigenvectors; it does not explain how to calculate the eigenvalues.
 
-## The approach
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Find the eigenvalues and their multiplicities from the characteristic polynomial. | $\det(tI-C)=0$ |
-| 2 | Find the dimension of each eigenvalue’s eigenspace. | $\dim E_{\lambda_1}(C)$ and $\dim E_{\lambda_2}(C)$ |
-| 3 | Do the directions cover all of space? Compare the eigenspace dimensions with the matrix size. | $\dim E_{\lambda_1}(C)+\dim E_{\lambda_2}(C)=3$ |
-| 4 | Build and check a diagonalization. | $C=PDP^{-1}$ |
+| 1 | Build and factor the characteristic polynomial. | $p(\lambda)=\det(\lambda I-C)$ |
+| 2 | Read the eigenvalues and their multiplicities from the factors. | $p(\lambda)=\prod_i(\lambda-\lambda_i)^{m_i}$ |
+| 3 | Find each eigenspace dimension using a kernel. | $\dim\ker(C-\lambda_i I)$ |
+| 4 | Check whether the available eigenvectors fill the required number of directions. | $\sum_i\dim\ker(C-\lambda_i I)=3$ |
 
-## Step 1: Find the eigenvalues and multiplicities
+## Step 1: Find and factor the characteristic polynomial
 
-The roots of the characteristic polynomial are the eigenvalues. A root’s multiplicity in that polynomial is its algebraic multiplicity.
+We form $\det(\lambda I-C)$. Its roots are the eigenvalues, and the exponents of its factors give their algebraic multiplicities.
 
 ```sage
-var('t')
+lam = var('lam')
 C = matrix(QQ, [[7, 4, 4], [-4, -1, -4], [-4, -4, -1]])
-char_poly = C.charpoly(t)
-root_data = sorted(char_poly.roots(), key=lambda pair: pair[0])
-show_step(r"Characteristic polynomial and its roots", C, char_poly.factor(), root_data)
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Matrix from the problem", C)
 ```
 
-Look at the two marked locations on the number line. Each point represents an eigenvalue; the next step will give the multiplicity and eigenspace dimension for each.
+```sage
+p = (lam*identity_matrix(QQ, 3) - C).det()
+root_data = sorted(p.roots(lam), key=lambda item: item[0])
+lam1, mult1 = root_data[0]
+lam2, mult2 = root_data[1]
+show_step(r"Characteristic polynomial and its factorization", p, p.factor())
+```
+
+The figure shows the characteristic equation as the zeros of $p(\lambda)$. The marked points are labeled by their positions in the ordered list of eigenvalues.
 
 ```sage
-lam1, lam2 = [pair[0] for pair in root_data]
-g = plot(0, (t, lam1 - 1, lam2 + 1), thickness=2)
-g += point([(lam1, 0), (lam2, 0)], size=70, color="red")
-g += text(r"$\lambda_1$", (lam1, 0.18), color="blue") + text(r"$\lambda_2$", (lam2, 0.18), color="blue")
-g.axes_labels([r"$\lambda$", r"$y=0$"])
+vals = [lam1, lam2]
+g = plot(p, (lam, vals[0] - 1, vals[1] + 1), color="navy")
+g += list_plot([(r, 0) for r in vals], size=50, color="red")
+g += text(r"$\lambda_1$", (lam1, 3), color="red")
+g += text(r"$\lambda_2$", (lam2, 3), color="red")
+g.axes_labels([r"$\lambda$", r"$p(\lambda)$"])
 g.show()
 ```
 
-The marked points show the two eigenvalues, in increasing order.
+The graph shows that the characteristic polynomial is zero at both marked eigenvalues.
 
-## Step 2: Find the eigenspace dimensions
+## Step 2: Read the eigenvalues and multiplicities
 
-The algebraic multiplicity counts how often an eigenvalue occurs in the characteristic polynomial. The eigenspace dimension counts how many independent eigenvectors belong to that eigenvalue. Sage can compute the eigenspaces directly.
+The factorization gives each eigenvalue and how many times it occurs. Since the roots are ordered, we can match them with $\lambda_1<\lambda_2$.
 
 ```sage
-eigenspaces = C.eigenspaces_right()
-space_data = [(ev, mult, next(space.dimension() for val, space in eigenspaces if val == ev)) for ev, mult in root_data]
-show_step(r"Eigenvalue, algebraic multiplicity, and eigenspace dimension", space_data)
+show_step(r"Ordered eigenvalues and their algebraic multiplicities", lam1, mult1, lam2, mult2)
 ```
 
-## Step 3: Decide whether the matrix is diagonalizable
+## Step 3: Find the eigenspace dimensions
 
-A matrix with two distinct eigenvalues is diagonalizable if its eigenspaces together provide enough independent eigenvectors to span the whole space. Here the space has dimension three, so compare the sum of the two eigenspace dimensions with three.
+For each eigenvalue, its eigenspace is the kernel of $C-\lambda_i I$. We calculate each kernel and its dimension.
 
 ```sage
-dimension_total = sum(item[2] for item in space_data)
-is_diagonalizable = dimension_total == C.nrows()
-show_step(r"Compare the total eigenspace dimension with the matrix dimension", dimension_total, C.nrows(), is_diagonalizable)
+I3 = identity_matrix(QQ, 3)
+K1 = (C - lam1*I3).right_kernel()
+K2 = (C - lam2*I3).right_kernel()
+show_step(r"Eigenspace for $\lambda_1$: basis and dimension", K1.basis(), K1.dimension())
+show_step(r"Eigenspace for $\lambda_2$: basis and dimension", K2.basis(), K2.dimension())
 ```
 
-## Step 4: Build and check a diagonalization
+## Step 4: Decide whether the matrix is diagonalizable
 
-Sage returns a diagonal matrix and a change-of-basis matrix. We check that they satisfy $C=PDP^{-1}$.
+A $3\times 3$ matrix is diagonalizable if its eigenspaces together provide $3$ independent eigenvectors. Here we also check that each eigenspace dimension matches the corresponding algebraic multiplicity.
 
 ```sage
-D, P = C.diagonalization()
-show_step(r"Diagonalization matrices and the reconstructed matrix", P, D, P * D * P.inverse())
+total_dim = K1.dimension() + K2.dimension()
+is_diag = (total_dim == C.nrows()) and (K1.dimension() == mult1) and (K2.dimension() == mult2)
+decision = "diagonalizable" if is_diag else "not diagonalizable"
+show_step(r"Total eigenspace dimension and decision", total_dim, decision)
 ```
 
 ## Summary
 
-The eigenvalues in increasing order are $\lambda_1=-1$ and $\lambda_2=3$. The eigenvalue $\lambda_1=-1$ has multiplicity $1$ and eigenspace dimension $1$. The eigenvalue $\lambda_2=3$ has multiplicity $2$ and eigenspace dimension $2$. Since the eigenspace dimensions add to $3$, the matrix is **diagonalizable**.
+In order, the displayed answers give the values for all six eigenvalue and multiplicity blanks, followed by the diagonalizability choice.
 
 ### What you learned
 
-- You can read eigenvalues and algebraic multiplicities from the characteristic polynomial.
-- You can find eigenspace dimensions using SageMath.
-- You can decide diagonalizability by comparing the total eigenspace dimension with the matrix dimension.
-- You can check a diagonalization by reconstructing the original matrix.
+- You used the characteristic polynomial to identify the eigenvalues.
+- You read algebraic multiplicities from the polynomial’s factors.
+- You found eigenspace dimensions by calculating kernels.
+- You used the eigenspace dimensions to check diagonalizability.
 
 ### Watch out for
 
-A repeated eigenvalue does not by itself tell you whether a matrix is diagonalizable. Check the eigenspace dimensions.
+A repeated eigenvalue does not automatically provide enough independent eigenvectors. Compare its algebraic multiplicity with the dimension of its eigenspace.
 
 ```sage
-ANSWERS = [lam1, root_data[0][1], space_data[0][2], lam2, root_data[1][1], space_data[1][2], "diagonalizable"]
-FINAL_ANSWER = (P, D)
-show_step(r"Answers and diagonalization", ANSWERS, FINAL_ANSWER)
+ANSWERS = [lam1, mult1, K1.dimension(), lam2, mult2, K2.dimension(), decision]
+show_step(r"Answers in blank order", *ANSWERS)
 ```
 
-baseline: accepted, verifier verified, answers ['-1', '1', '1', '3', '2', '2', 'diagonalizable'], error None
+baseline: accepted, verifier unverifiable, answers ['-1', '1', '1', '3', '2', '2', 'diagonalizable'], error None

@@ -2,121 +2,126 @@
 
 ## What you will learn
 
-- You will be able to recognize a linear expression as a dot product.
-- You will be able to use the direction opposite a coefficient vector to find a minimum on the unit sphere.
-- You will be able to check exact vector and objective values in SageMath.
+- You will be able to represent a linear expression with a coefficient vector.
+- You will be able to find the unit vector pointing in the direction that minimizes the expression.
+- You will be able to verify the minimum and visualize the answer.
 
-This skill is useful when a quantity changes linearly with direction, but the direction is restricted to have a fixed length.
+This skill is useful whenever a score or measurement depends on direction and the direction has a fixed length.
 
 ## The big idea
 
-Think of a game map where moving in different directions changes your score. You can take only one step, and the biggest drop comes from stepping opposite the direction in which the score rises. If going east adds $3$ points and going north adds $4$, the best one-step drop is $5$ points.
+A game gives points for a one-step move: each east step adds $1$ point, each north step adds $8$ points, and each upward step adds $6$ points. To get the lowest score, walk one step directly against the game's pull. For example, if a game gives $3$ points per east step and $4$ points per north step, a one-step move directly opposite that pull earns $-5$ points.
 
-- The one-step direction = $\vec u=(x,y,z)$ with $x^2+y^2+z^2=1$.
-- The score change = $x+8y+6z$, with score-rise direction $(1,8,6)$.
-
-This story does not explain how to read the three coordinates of the chosen direction.
+- A one-step move = $\lVert\vec{u}\rVert=1$
+- The score = $x+8y+6z$, with pull vector $\begin{bmatrix}1\\8\\6\end{bmatrix}$
+- The story does not give the exact coordinates of the best move; we will calculate them.
 
 ## The approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Write the expression as a dot product and find the coefficient vector's length. | $x+8y+6z=(1,8,6)\cdot(x,y,z)$ |
-| 2 | Left or right of the score-rise direction? Choose the opposite direction for the smallest value. | $(1,8,6)\cdot\vec u\geq-\sqrt{1^2+8^2+6^2}\,\lVert\vec u\rVert$ |
-| 3 | Normalize that opposite direction so it has length $1$. | $\displaystyle \vec u=-\frac{(1,8,6)}{\sqrt{1^2+8^2+6^2}}$ |
-| 4 | Check the length and evaluate the original expression. | $\vec u\cdot\vec u=1$ and $x+8y+6z=(1,8,6)\cdot\vec u$ |
+| 1 | Represent the expression with its coefficient vector and find the vector's length. | $\begin{bmatrix}1\\8\\6\end{bmatrix}$ and its length |
+| 2 | Left or right of the pull? Choose the opposite direction and make it a unit vector. | $-\dfrac{\begin{bmatrix}1\\8\\6\end{bmatrix}}{\left\lVert\begin{bmatrix}1\\8\\6\end{bmatrix}\right\rVert}$ |
+| 3 | Verify the unit-length condition and show why this gives the minimum. | $\vec{u}\cdot\vec{u}=1$ and $\begin{bmatrix}1\\8\\6\end{bmatrix}\cdot\vec{u}\geq-\sqrt{101}$ |
+| 4 | Plot the unit-length constraint in a useful two-dimensional view and mark the answer. | $s^2+t^2=1$ |
 
-## Step 1: Find the coefficient vector and its length
-
-The coefficients of $x,y,z$ form the vector $(1,8,6)$. Its length will determine the smallest possible value of the expression.
+First, create symbols and a helper that displays each result as rendered mathematics.
 
 ```sage
-var('x y z t')
+var('x y z s t theta')
 def show_step(label, *values):
-    display(Markdown(label))
+    display(Math(label))
     for value in values:
         display(Math(latex(value)))
-expression = x + 8*y + 6*z
-constraint = x^2 + y^2 + z^2 == 1
-show_step(r"Problem data", expression, constraint)
+show_step(r"Variables", x, y, z, s, t, theta)
 ```
 
+## Step 1: Represent the expression with a vector
+
+The coefficients of $x$, $y$, and $z$ form the coefficient vector. Its length will be used to make a unit vector in the opposite direction.
+
 ```sage
-a = vector(QQ, [1, 8, 6])
-norm_sq = a.dot_product(a)
-norm_a = sqrt(norm_sq)
-show_step(r"Compute the coefficient-vector length", a, norm_sq, norm_a)
+c = vector(QQ, [1, 8, 6])
+length_c = sqrt(c.dot_product(c))
+show_step(r"Coefficient vector and its length", c, length_c)
 ```
 
-## Step 2: Identify the direction that gives the minimum
+## Step 2: Choose the opposite unit direction
 
-For a unit vector $\vec u$, the dot product $(1,8,6)\cdot\vec u$ is at least $-\lVert(1,8,6)\rVert\lVert\vec u\rVert$. Since $\lVert\vec u\rVert=1$, the lower bound is $-\lVert(1,8,6)\rVert$. It is reached when $\vec u$ points directly opposite to $(1,8,6)$.
+The expression is smallest when the unit vector points directly opposite the coefficient vector. Dividing by the coefficient vector's length makes the result have length $1$.
 
 ```sage
-lower_bound = -norm_a
-show_step(r"Find the lower bound", lower_bound)
+u_min = -c / length_c
+show_step(r"Opposite unit direction", u_min)
 ```
 
-## Step 3: Normalize the opposite direction
+## Step 3: Verify that this is the minimum
 
-The vector opposite to $(1,8,6)$ is $-(1,8,6)$. Dividing by its length makes it a unit vector, so it reaches the lower bound while meeting the constraint.
+For any unit vector $\vec{u}$, the Cauchy–Schwarz inequality gives
+$$
+\begin{bmatrix}1\\8\\6\end{bmatrix}\cdot\vec{u}
+\geq
+-\left\lVert\begin{bmatrix}1\\8\\6\end{bmatrix}\right\rVert
+\lVert\vec{u}\rVert
+=
+-\sqrt{101}.
+$$
+Our candidate has length $1$ and achieves this lower bound, so it gives the minimum.
 
 ```sage
-target = (-1/norm_a)*a
-show_step(r"Normalize the opposite direction", target, target[0], target[1], target[2])
+unit_check = u_min.dot_product(u_min)
+objective_min = c.dot_product(u_min)
+show_step(r"Check the unit length and the objective value", unit_check, objective_min)
 ```
 
-We can see the optimization on a graph by plotting the expression against the alignment with $(1,8,6)$. The horizontal coordinate is that alignment, which ranges from $-1$ to $1$ for unit vectors. The marked point is the direction found above.
+## Step 4: View the constraint and mark the answer
+
+For the figure, use coordinates $s$ in the coefficient-vector direction and $t$ in a perpendicular direction. In this view, the unit-vector constraint is the circle $s^2+t^2=1$, and the objective is $\sqrt{101}s$. Look for the red point at the left edge of the circle, where the objective is smallest.
 
 ```sage
-t_answer = (a.dot_product(target)/norm_a).simplify_full()
-value_answer = a.dot_product(target).simplify_full()
-g = plot(norm_a*t, (t, -1, 1), color="navy", thickness=3)
-g += point((t_answer, value_answer), color="red", size=60)
-g += text(r"$\mathrm{minimum}$", (t_answer + QQ(1)/5, value_answer + 1), color="red")
-g.axes_labels([r"$t$", r"$x+8y+6z$"])
-g.show()
+e1 = c / length_c
+q = vector(QQ, [8, -1, 0])
+e2 = q / sqrt(q.dot_product(q))
+coord_s = u_min.dot_product(e1)
+coord_t = u_min.dot_product(e2)
+circle_plot = parametric_plot((cos(theta), sin(theta)), (theta, 0, 2*pi), color='navy')
+g = circle_plot + point((coord_s, coord_t), color='red', size=55)
+g += text(r"$\vec{u}_{\min}$", (coord_s + QQ(1)/3, coord_t + QQ(1)/5), color='red')
+g.axes_labels([r"$s$", r"$t$"])
+g.show(xmin=-1.2, xmax=1.2, ymin=-1.2, ymax=1.2)
 ```
 
-The graph shows the smallest value at alignment $t=-1$, meaning the unit vector points exactly opposite to $(1,8,6)$.
-
-## Step 4: Verify the vector and the minimum
-
-Check that the chosen vector has length $1$, then evaluate the original expression using the dot product.
+The red point marks the minimizing direction on the unit circle. The label refers to the vector whose components are reported below.
 
 ```sage
-unit_check = target.dot_product(target).simplify_full()
-min_check = a.dot_product(target).simplify_full()
-show_step(r"Verify the length and evaluate the expression", unit_check, min_check)
+ANSWERS = [u_min[0], u_min[1], u_min[2]]
+FINAL_ANSWER = {'value': objective_min, 'points': [tuple(u_min)]}
+show_step(r"Components for the blanks, followed by the minimum value", *ANSWERS, objective_min)
 ```
 
 ## Summary
 
-The three entries are the coordinates of the unit vector pointing opposite to $(1,8,6)$:
+The vector that minimizes the expression is
 $$
-\vec u=
+\vec{u}
+=
 \begin{bmatrix}
 -\dfrac{1}{\sqrt{101}}\\[4pt]
 -\dfrac{8}{\sqrt{101}}\\[4pt]
 -\dfrac{6}{\sqrt{101}}
-\end{bmatrix}.
+\end{bmatrix},
 $$
-The minimum value of $x+8y+6z$ is $-\sqrt{101}$, attained at this vector.
+and the minimum value is $-\sqrt{101}$.
 
 ### What you learned
 
-- A linear expression in the coordinates can be written as a dot product.
-- The minimum dot product with a unit vector occurs in the direction opposite the coefficient vector.
-- Normalizing the opposite coefficient vector gives a unit vector, which SageMath can verify exactly.
+- Represent the coefficients of a linear expression as a vector.
+- Point in the opposite direction to make the expression as small as possible.
+- Normalize that direction so the vector has length $1$.
+- Check the result against a lower bound and visualize it on the constraint.
 
 ### Watch out for
 
-Do not stop at the opposite coefficient vector: it must also be normalized to have length $1$.
-
-```sage
-ANSWERS = [target[0], target[1], target[2]]
-FINAL_ANSWER = {'value': min_check, 'points': [tuple(target)]}
-show_step(r"Final outputs", ANSWERS[0], ANSWERS[1], ANSWERS[2], FINAL_ANSWER["value"], vector(FINAL_ANSWER["points"][0]))
-```
+Do not forget the negative sign: pointing along the coefficient vector makes the expression large, while pointing opposite it makes the expression small.
 
 baseline: accepted, verifier unverifiable, answers ['-1/101*sqrt(101)', '-8/101*sqrt(101)', '-6/101*sqrt(101)'], error None

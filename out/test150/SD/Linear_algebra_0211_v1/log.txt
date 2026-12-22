@@ -1,118 +1,107 @@
-# Reversing Gauss–Jordan Row Operations
+# Finding Elementary Matrices and Reversing Gauss–Jordan Steps
 
 ## What you will learn
 
-- You will be able to represent row operations with elementary matrices.
-- You will be able to reverse a sequence of row operations in the correct order.
-- You will be able to use SageMath to check a matrix factorization.
+- You will be able to represent a row operation as multiplication by an elementary matrix.
+- You will be able to check a sequence of row operations with SageMath.
+- You will be able to reverse the row operations to write the original matrix as a product.
 
-These skills help turn a sequence of matrix simplifications into a product of matrices that can be checked exactly.
+This skill matters because elementary matrices turn a sequence of row operations into a matrix product, which is useful in studying matrix inverses and solving linear systems.
 
 ## The big idea
 
-When you rearrange a line at a café, you can keep track of each move. To restore the original line, undo the last move first. If someone moves three places forward, moving three places back undoes that move.
+Imagine three people waiting in a queue. Swapping the second and third people changes just those two positions. For example, swapping the people in positions $2$ and $3$ changes the order from $1,2,3$ to $1,3,2$.
 
-A row move taking $A$ to $E_1A$ is represented by left multiplication by $E_1$. Undoing the sequence that takes $A$ to $E_4E_3E_2E_1A=I$ gives $A=E_1^{-1}E_2^{-1}E_3^{-1}E_4^{-1}$.
+Swapping rows $2$ and $3$ in $A$ = multiplying $A$ on the left by $E_1$.
 
-The story captures the order of undoing moves, but not how to read the numerical entries of each row operation.
+This queue picture explains the row swap, but not the later scaling and row-replacement steps.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Read off the four row moves and build their elementary matrices. | $E_1,\ E_2,\ E_3,\ E_4$ |
-| 2 | Check that the elementary matrices produce the displayed reduction. | $E_4E_3E_2E_1A=I$ |
-| 3 | Undo each row move. Left or right of the shop? Undo in reverse order. | $E_1^{-1},\ E_2^{-1},\ E_3^{-1},\ E_4^{-1}$ |
-| 4 | Multiply the inverse matrices in order and check the result. | $A=E_1^{-1}E_2^{-1}E_3^{-1}E_4^{-1}$ |
+| 1 | Left or right of the shop? Identify the row operations and encode each one. | $E_1,\ E_2,\ E_3,\ E_4$ |
+| 2 | Apply the matrices in order and check each displayed stage. | $E_1A,\ E_2E_1A,\ E_3E_2E_1A,\ E_4E_3E_2E_1A$ |
+| 3 | Reverse each operation and multiply the inverse matrices in the required order. | $A=E_1^{-1}E_2^{-1}E_3^{-1}E_4^{-1}$ |
 
-### Step 1: Read the row moves
+## Step 1: Read the row changes
 
-The first move swaps rows two and three. The second scales row two by $\frac{1}{5}$; the third replaces row two by row two minus twice row one; the fourth replaces row one by row one minus twice row three. Each elementary matrix records one of these moves when it multiplies on the left.
-
-```sage
-def show_step(label, *values):
-    display(Math(label))
-    for value in values:
-        display(Math(latex(value)))
-show_step(r"\text{Notebook tools ready}")
-```
+The figure tracks the first two entries of row $2$ through the displayed stages. Look for the marked target point: it corresponds to the row $[0,1,0]$ in the final identity matrix.
 
 ```sage
 A = matrix(QQ, [[1, 0, 2], [0, 0, 1], [10, 5, 20]])
+S1 = matrix(QQ, [[1, 0, 2], [10, 5, 20], [0, 0, 1]])
+S2 = matrix(QQ, [[1, 0, 2], [2, 1, 4], [0, 0, 1]])
+S3 = matrix(QQ, [[1, 0, 0], [0, 1, 0], [0, 0, 1]])
+I = identity_matrix(QQ, 3)
+stages = [A, S1, S2, S3, I]
+coords = [(M[1, 0], M[1, 1]) for M in stages]
+g = line(coords, color="gray") + point(coords, size=35)
+g += point([coords[-1]], color="red", size=90)
+g += text(r"$A$", coords[0], color="black")
+g += text(r"$\mathrm{I}: [0,1,0]$", coords[-1], color="red")
+g.axes_labels([r"$a_{21}$", r"$a_{22}$"])
+g.show()
+```
+
+The plotted path records row $2$ as the stages change. The red point marks its final position in the identity matrix.
+
+To encode a row operation, apply that same operation to the rows of the identity matrix. The four operations here are: swap rows $2$ and $3$; multiply row $2$ by $\frac{1}{5}$; replace row $2$ by row $2$ minus twice row $1$; and replace row $1$ by row $1$ minus twice row $3$.
+
+```sage
 E1 = matrix(QQ, [[1, 0, 0], [0, 0, 1], [0, 1, 0]])
 E2 = matrix(QQ, [[1, 0, 0], [0, QQ(1)/5, 0], [0, 0, 1]])
 E3 = matrix(QQ, [[1, 0, 0], [-2, 1, 0], [0, 0, 1]])
 E4 = matrix(QQ, [[1, 0, -2], [0, 1, 0], [0, 0, 1]])
-show_step(r"\text{Elementary matrices } E_1,\ E_2,\ E_3,\ E_4", E1, E2, E3, E4)
+show_step(r"Elementary matrices $E_1,E_2,E_3,E_4$", E1, E2, E3, E4)
 ```
 
-The diagram follows the reduction from the starting matrix to the identity. The labels beneath the stages mark which elementary matrix is used at each arrow.
+## Step 2: Check the row operations
+
+Multiply each elementary matrix on the left of the matrix produced at the previous stage. This checks that each multiplication gives the next displayed matrix.
 
 ```sage
-g = line([(0, 0), (4, 0)], color="gray")
-g += point([(0, 0), (1, 0), (2, 0), (3, 0), (4, 0)], size=50, color="blue")
-g += text("$A$", (0, 0.16)) + text("$E_1A$", (1, 0.16)) + text("$E_2E_1A$", (2, 0.16))
-g += text("$E_3E_2E_1A$", (3, 0.16)) + text("$I$", (4, 0.16))
-g += text("$E_1$", (0.5, -0.18)) + text("$E_2$", (1.5, -0.18))
-g += text("$E_3$", (2.5, -0.18)) + text("$E_4$", (3.5, -0.18))
-g.axes_labels(["Reduction stage", ""])
-g.show()
+show_step(r"Apply the row operations", E1*A, E2*E1*A, E3*E2*E1*A, E4*E3*E2*E1*A)
 ```
 
-Each arrow is one row operation, and its label identifies the corresponding elementary matrix. The final marked stage is the identity matrix.
+The last matrix is the identity, so the row operations reduce $A$ to $I$.
 
-### Step 2: Check the reduction
+## Step 3: Reverse the operations
 
-Now multiply each elementary matrix on the left, in the order shown in the reduction. This checks that the matrices match the displayed intermediate states.
+To recover $A$, undo the row operations in reverse order. The inverse of a row swap is the same swap; scaling by $\frac{1}{5}$ is undone by scaling by $5$; and each row replacement is undone by adding back the amount that was subtracted.
 
 ```sage
-S1 = E1*A
-S2 = E2*S1
-S3 = E3*S2
-S4 = E4*S3
-show_step(r"\text{Successive states } E_1A,\ E_2E_1A,\ E_3E_2E_1A,\ E_4E_3E_2E_1A", S1, S2, S3, S4)
+E1i = E1.inverse()
+E2i = E2.inverse()
+E3i = E3.inverse()
+E4i = E4.inverse()
+A_rebuilt = E1i*E2i*E3i*E4i
+show_step(r"Inverse matrices and reconstructed $A$", E1i, E2i, E3i, E4i, A_rebuilt)
 ```
 
-### Step 3: Undo each row move
+## Collect the answers
 
-To reverse a row operation, use its inverse matrix. For instance, the inverse of scaling row two by $\frac{1}{5}$ scales that row by $5$. The inverse matrices must be multiplied in reverse order from the reduction operations.
-
-```sage
-F1 = E1.inverse()
-F2 = E2.inverse()
-F3 = E3.inverse()
-F4 = E4.inverse()
-show_step(r"\text{Inverse matrices } E_1^{-1},\ E_2^{-1},\ E_3^{-1},\ E_4^{-1}", F1, F2, F3, F4)
-```
-
-### Step 4: Form and check the product
-
-The inverse of a product reverses the order of its factors. Multiply the four inverse matrices in the resulting order and compare the product with the original matrix.
+The answer list below stores the entries row by row: first the four elementary matrices, then the four inverse matrices.
 
 ```sage
-P = F1*F2*F3*F4
-show_step(r"\text{Product } E_1^{-1}E_2^{-1}E_3^{-1}E_4^{-1}", P)
-```
-
-```sage
-show_step(r"\text{Check that the product equals } A", P == A)
+ANSWERS = E1.list() + E2.list() + E3.list() + E4.list() + E1i.list() + E2i.list() + E3i.list() + E4i.list()
+show_step(r"Number of answer entries", len(ANSWERS))
 ```
 
 ## Summary
 
-The elementary matrices for the four row operations are
-
+The four elementary matrices are
 $$
-E_1=\begin{bmatrix}1&0&0\\0&0&1\\0&1&0\end{bmatrix},\quad
-E_2=\begin{bmatrix}1&0&0\\0&\frac15&0\\0&0&1\end{bmatrix},\quad
-E_3=\begin{bmatrix}1&0&0\\-2&1&0\\0&0&1\end{bmatrix},\quad
+E_1=\begin{bmatrix}1&0&0\\0&0&1\\0&1&0\end{bmatrix},\qquad
+E_2=\begin{bmatrix}1&0&0\\0&\frac{1}{5}&0\\0&0&1\end{bmatrix},\qquad
+E_3=\begin{bmatrix}1&0&0\\-2&1&0\\0&0&1\end{bmatrix},\qquad
 E_4=\begin{bmatrix}1&0&-2\\0&1&0\\0&0&1\end{bmatrix}.
 $$
 
-Their inverse matrices give the requested factorization:
-
+Reversing the operations gives
 $$
-A=
+A=E_1^{-1}E_2^{-1}E_3^{-1}E_4^{-1}
+=
 \begin{bmatrix}1&0&0\\0&0&1\\0&1&0\end{bmatrix}
 \begin{bmatrix}1&0&0\\0&5&0\\0&0&1\end{bmatrix}
 \begin{bmatrix}1&0&0\\2&1&0\\0&0&1\end{bmatrix}
@@ -121,18 +110,12 @@ $$
 
 ### What you learned
 
-- Represent a row operation as left multiplication by an elementary matrix.
-- Check a Gauss–Jordan reduction by multiplying the elementary matrices in the displayed order.
-- Reverse the order of the factors when undoing a sequence of operations.
-- Verify a matrix factorization with exact SageMath arithmetic.
+- You will be able to represent each row operation by an elementary matrix.
+- You will be able to verify a Gauss–Jordan reduction by left multiplication.
+- You will be able to reverse the row operations and form the corresponding product of inverse matrices.
 
 ### Watch out for
 
-When reversing a product, reverse the factor order as well as inverting each factor: $(E_4E_3E_2E_1)^{-1}=E_1^{-1}E_2^{-1}E_3^{-1}E_4^{-1}$.
-
-```sage
-ANSWERS = [*E1.list(), *E2.list(), *E3.list(), *E4.list(), *F1.list(), *F2.list(), *F3.list(), *F4.list()]
-show_step(r"\text{Number of entries in ANSWERS}", len(ANSWERS))
-```
+- The inverse factors appear in the order $E_1^{-1}E_2^{-1}E_3^{-1}E_4^{-1}$ here; reversing the order by mistake changes the product.
 
 repair: accepted, verifier unverifiable, answers ['1', '0', '0', '0', '0', '1', '0', '1', '0', '1', '0', '0', '0', '1/5', '0', '0', '0', '1', '1', '0', '0', '-2', '1', '0', '0', '0', '1', '1', '0', '-2', '0', '1', '0', '0', '0', '1', '1', '0', '0', '0', '0', '1', '0', '1', '0', '1', '0', '0', '0', '5', '0', '0', '0', '1', '1', '0', '0', '2', '1', '0', '0', '0', '1', '1', '0', '2', '0', '1', '0', '0', '0', '1'], error None

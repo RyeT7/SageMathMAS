@@ -1,132 +1,139 @@
-# Parametric Lines and Direction Conditions
+# Finding When a Line Through a Point Also Passes Through the Origin
 
 ## What you will learn
 
-- You will be able to write a line in vector-parametric form from a point and a direction.
-- You will be able to decide when a line passes through a specified point by comparing directions.
-- You will be able to check a geometric answer using a two-dimensional plot.
+- You will be able to write a line in vector form from a point and a direction.
+- You will be able to test when that line passes through the origin.
+- You will be able to use SageMath to check example direction vectors.
 
-This skill is useful whenever a problem describes a straight path using a starting point and a direction, then asks whether that path reaches a target.
+These skills are useful whenever a line is described by where it starts and which way it points.
 
 ## The big idea
 
-Imagine you are at a marked place in a building and want to walk to the entrance. The route you walk must point along the trip from your starting place to the entrance. If the entrance is 5 steps left, 4 steps back, and 4 floors down, a route in that same proportion reaches it.
+Imagine standing on a walking map and heading straight to the central plaza. If the plaza is 5 blocks west and 4 blocks south, your route must point in that same proportion to reach it. For example, moving 5 blocks west for every 4 blocks south keeps you on the direct route.
 
-Starting place $=(5,4,4)$; trip to the origin $=(-5,-4,-4)$; route direction $=(a,b,c)$.
+- Starting point $(5,4,4)$ = the position vector from the origin.
+- Direction $(a,b,c)$ = the direction the line travels.
 
-The story explains when the line reaches the origin, but not how to write every point on the line.
+The walking-map story gives the alignment idea; it does not picture the third coordinate.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Write the line using its starting point and direction. | $\vec r(t)=(5,4,4)+t(a,b,c)$ |
-| 2 | Does the route line up with the trip to the origin? | $(a,b,c)\parallel(-5,-4,-4)$ |
-| 3 | State the direction conditions and give two valid choices. | $(a,b,c)=\lambda(5,4,4)$, where $\lambda\ne 0$ |
+| 1 | Write the line from its point and direction. | $\vec r(t)=(5,4,4)+t(a,b,c)$ |
+| 2 | Does the route reach the plaza? Set the line equal to the origin. | $(5+at,4+bt,4+ct)=(0,0,0)$ |
+| 3 | Eliminate the parameter and state the direction conditions. | $4a=5b$ and $4a=5c$, with $(a,b,c)\ne(0,0,0)$ |
+| 4 | Choose two directions and check that each reaches the origin. | $\vec r(t)=(5,4,4)+t(a,b,c)$ |
 
-## Step 1: Build the parametric equation
+## Step 1: Write the line
 
-A line starts at the given point and adds a multiple of its direction vector. The parameter $t$ tells how far along that direction we travel.
+A line through a point is the point vector plus a parameter times the direction vector. The parameter $t$ tells how far along the line we travel.
 
 ```sage
-var('a b c t lam')
+var('t a b c lam u')
 p = vector([5, 4, 4])
 d = vector([a, b, c])
-rvec = p + t*d
-show_step(r"Parametric equation", rvec)
+r = p + t*d
+show_step(r"Vector equation $\vec r(t)$", r)
 ```
 
-Thus the parametric equation is
-$$
-\vec r(t)=(5+at,\;4+bt,\;4+ct).
-$$
+## Step 2: Require the line to pass through the origin
 
-## Step 2: Check whether the line reaches the origin
-
-The displacement from the given point to the origin is $(-5,-4,-4)$. A line through the origin must have a direction parallel to that displacement, so their cross product must be zero.
+The origin is on the line if some value of $t$ makes all three coordinates zero. Since the starting point is not the origin, that value of $t$ cannot be zero.
 
 ```sage
-cross = d.cross_product(-p)
-show_step(r"Cross product for the parallelism test", cross)
+origin_eqs = [p[i] + t*d[i] == 0 for i in range(3)]
+show_step(r"Set each coordinate equal to zero", *origin_eqs)
 ```
 
-Setting the components to zero gives the conditions below.
+## Step 3: Eliminate the parameter
+
+Multiply the first coordinate equation by $4$ and the second by $5$. Their constant terms then match, so subtracting them eliminates those terms; do the same with the first and third equations.
 
 ```sage
-show_step(r"Set each component equal to zero", cross[0] == 0, cross[1] == 0, cross[2] == 0)
+eqx, eqy, eqz = origin_eqs
+scaled_xy = scale(eqx, p[1])
+scaled_yx = scale(eqy, p[0])
+elim_xy = factor(scaled_xy.lhs() - scaled_yx.lhs()) == 0
+scaled_xz = scale(eqx, p[2])
+scaled_zx = scale(eqz, p[0])
+elim_xz = factor(scaled_xz.lhs() - scaled_zx.lhs()) == 0
+show_step(r"Eliminate the matching constant terms", elim_xy, elim_xz)
 ```
 
-These equations simplify to
-$$
-b=c,\qquad 4a=5b.
-$$
-Equivalently,
+Because $t\ne 0$, these equations require $4a=5b$ and $4a=5c$. Equivalently, the direction must be a nonzero multiple of the position vector:
 $$
 (a,b,c)=\lambda(5,4,4),\qquad \lambda\ne 0.
 $$
-The restriction $\lambda\ne 0$ matters because a direction vector cannot be zero.
-
-## Step 3: Give two distinct valid direction triples
-
-Choose two different nonzero values of $\lambda$. The resulting triples are distinct, and each is parallel to the displacement from $(5,4,4)$ to the origin.
 
 ```sage
+condition_ab = p[1]*a == p[0]*b
+condition_ac = p[2]*a == p[0]*c
 family = lam*p
-triple1 = -p
-triple2 = -2*p
-show_step(r"Direction family and two choices", family, triple1, triple2)
+show_step(r"Direction conditions and their equivalent form", condition_ab, condition_ac, family)
 ```
 
-For the first choice, the line reaches the origin at $t=1$. The figure shows its projection onto the $xy$-plane: look for the marked starting point and the marked origin on the same line.
+## Step 4: Choose two directions and check them
+
+Any nonzero multiple of $(5,4,4)$ works. We will use the multiples corresponding to $\lambda=1$ and $\lambda=2$.
 
 ```sage
-g = parametric_plot((5 + triple1[0]*t, 4 + triple1[1]*t), (t, -QQ(1)/2, QQ(3)/2), color="blue")
-g += point((0, 0), color="red", size=35) + point((5, 4), color="black", size=35)
-g += text(r"$O$", (0, 0), color="red", vertical_alignment="bottom")
-g += text(r"$P$", (5, 4), color="black", vertical_alignment="bottom")
+factors = [QQ(1), QQ(2)]
+directions = [q*p for q in factors]
+parameters = [-QQ(1)/q for q in factors]
+show_step(r"Two direction choices", directions[0], directions[1], parameters)
+```
+
+The parameter values are chosen so that the line reaches the origin. In the figure, look for the projected line through $(5,4)$ and the marked origin. This is only the $xy$-projection; the algebra checks all three coordinates.
+
+```sage
+g = parametric_plot((p[0] + u*directions[0][0], p[1] + u*directions[0][1]), (u, -1.3, 1))
+g += point((0, 0), color="red", size=45) + point((p[0], p[1]), color="blue", size=45)
+g += text(r"$(0,0)$", (-0.8, 0.2), color="red") + text(r"$(5,4)$", (5, 4.4), color="blue")
 g.axes_labels([r"$x$", r"$y$"])
 g.show()
 ```
 
-The projection shows the point $(5,4)$ and the origin on the same projected line. The plot is only a two-dimensional shadow; the direction condition above checks all three coordinates.
-
-## Answer list
-
-The first entry records the parametric vector equation. The remaining entries give the two direction triples, in the order requested.
+The blue point is the starting point, and the red point is the origin. The first chosen direction makes the line pass through both.
 
 ```sage
-ANSWERS = [rvec, triple1[0], triple1[1], triple1[2], triple2[0], triple2[1], triple2[2]]
+checks = [p + q*v for q, v in zip(parameters, directions)]
+show_step(r"Substitute the chosen parameters", *checks)
+```
+
+## Final answer values
+
+The entries below are in the same order as the answer blanks: the line equation, followed by the coordinates of the two direction choices.
+
+```sage
+ANSWERS = [r, directions[0][0], directions[0][1], directions[0][2], directions[1][0], directions[1][1], directions[1][2]]
 FINAL_ANSWER = [tuple(family)]
-show_step(r"Answers and direction family", ANSWERS, FINAL_ANSWER)
+show_step(r"Answers for the seven blanks", *ANSWERS)
+show_step(r"Parameterized family of direction triples", *FINAL_ANSWER)
 ```
 
 ## Summary
 
 The line is
 $$
-\vec r(t)=(5+at,\;4+bt,\;4+ct).
+\vec r(t)=(5,4,4)+t(a,b,c).
 $$
-
 It passes through the origin exactly when
 $$
 (a,b,c)=\lambda(5,4,4),\qquad \lambda\ne 0,
 $$
-or, equivalently, when $b=c$ and $4a=5b$. Two valid choices are
-$$
-(a,b,c)=(-5,-4,-4)
-\quad\text{and}\quad
-(a,b,c)=(-10,-8,-8).
-$$
+or, equivalently, when $4a=5b$ and $4a=5c$, with $(a,b,c)\ne(0,0,0)$. Two valid choices are $(5,4,4)$ and $(10,8,8)$.
 
 ### What you learned
 
-- A point and a direction determine a parametric equation for a line.
-- To test whether the line reaches the origin, compare its direction with the displacement to the origin.
-- A zero cross product expresses that two vectors are parallel.
-- A plot can illustrate a line, while the algebra checks the full three-dimensional condition.
+- Write a line as a point vector plus a parameter times a direction vector.
+- Test whether the origin lies on a line by setting each coordinate to zero.
+- Eliminate the line parameter to find conditions on the direction.
+- Use SageMath to check example directions by substitution.
 
 ### Watch out for
 
-A direction vector does not automatically make the line pass through the origin. It must be parallel to the displacement from the given point to the origin, and it must be nonzero.
+The zero direction vector is not a valid direction for a line. The proportionality factor must be nonzero.
 
-baseline: rejected, verifier format_error, answers ['(a*t + 5, b*t + 4, c*t + 4)', '-5', '-4', '-4', '-10', '-8', '-8'], error None
+baseline: rejected, verifier format_error, answers ['(a*t + 5, b*t + 4, c*t + 4)', '5', '4', '4', '10', '8', '8'], error None

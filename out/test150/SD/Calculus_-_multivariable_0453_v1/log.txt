@@ -2,102 +2,205 @@
 
 ## What you will learn
 
-- You will be able to rewrite a plane as a graph over the $xy$-plane.
-- You will be able to account for the extra area caused by a tilted surface.
-- You will be able to integrate over a circular footprint using polar coordinates.
+- You will be able to write a plane as a graph.
+- You will be able to find the area multiplier for a tilted plane.
+- You will be able to combine that multiplier with the area of a projected region.
 
-These skills are useful whenever a surface’s area is larger than the flat region it covers when viewed from above.
+This skill is useful whenever a surface is tilted over a known footprint, such as when estimating material needed to cover it.
 
 ## The big idea
 
-A sheet stretched across a sloping ramp covers more than its flat shadow on the ground. For example, if a ramp rises $3$ centimeters for each $1$ centimeter forward, a $1$-centimeter floor strip matches a strip of length $\sqrt{10}$ centimeters on the ramp.
+A tilted tabletop covers more area than the patch of floor directly beneath it. A 4 cm edge of a raised tabletop might span just 2 cm across the floor. The tabletop’s area is its footprint area multiplied by a factor that accounts for the tilt.
 
-- The shadow of the plane patch is the disk $x^2+y^2\leq 16$.
-- The sheet is the graph $z=4-4x-3y$, with an area stretch factor of $\sqrt{1+(-4)^2+(-3)^2}$.
+- The tabletop is the graph \(z=4-4x-3y\).
+- Its footprint is \(x^{2}+y^{2}\leq16\), and its tilt factor is \(\sqrt{1+(-4)^{2}+(-3)^{2}}\).
 
-The ramp story explains the extra area caused by tilt; the disk determines how far the patch extends.
+This scene explains the tilt factor; it does not explain why the cylinder gives a circular footprint.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Rewrite the plane as a graph and identify the region below it. | $z=4-4x-3y$, over $x^2+y^2\leq 16$ |
-| 2 | Sheet versus shadow: find the constant area stretch from the plane’s slopes. | $\sqrt{1+z_x^2+z_y^2}$ |
-| 3 | Find the area of the circular footprint. | $\displaystyle\int_0^{2\pi}\int_0^4 \rho\,d\rho\,d\theta$ |
-| 4 | Multiply the footprint area by the stretch factor. | $\text{surface area}=(\text{stretch factor})(\text{footprint area})$ |
+| 1 | Rewrite the plane as a graph \(z=f(x,y)\). | \(z=4-4x-3y\) |
+| 2 | Tilted top vs. floor footprint: find the constant area multiplier. | \(\sqrt{1+f_x^{2}+f_y^{2}}\) |
+| 3 | Find the area of the circular footprint. | \(\displaystyle\int_{0}^{4}2\pi r\,\mathrm{d}r\) |
+| 4 | Multiply the footprint area by the tilt factor. | \(\text{surface area}=(\text{tilt factor})(\text{footprint area})\) |
 
 ## Step 1: Write the plane as a graph
 
-Rearrange the plane into graph form and identify the disk beneath it. This gives the region over which we measure.
+Isolate \(z\) so the height above each point \((x,y)\) is clear.
 
 ```sage
-var('x y z rho theta')
-z_expr = 4 - 4*x - 3*y
-domain = x^2 + y^2 <= 16
-show_step(r"Plane graph and footprint", z == z_expr, domain)
+x, y, z = var('x y z')
+f = 4 - 4*x - 3*y
+show_step(r"Write the plane as a graph", z == f)
 ```
 
-The first diagram shows the exact footprint of the plane patch in the $xy$-plane. Look for the shaded disk and its circular boundary.
+## Step 2: Find the tilt factor
+
+For a graph \(z=f(x,y)\), the surface-area multiplier is \(\sqrt{1+f_x^2+f_y^2}\). Since the plane’s slopes are constant, this multiplier is the same across the whole patch.
 
 ```sage
-g = region_plot(x^2 + y^2 <= 16, (x, -4, 4), (y, -4, 4), incol='lightblue', bordercol='navy')
-g += implicit_plot(x^2 + y^2 == 16, (x, -4, 4), (y, -4, 4), color='navy')
-g += text(r"$\mathcal{D}$", (0, 0), fontsize=16)
+fx = diff(f, x)
+fy = diff(f, y)
+tilt_factor = sqrt(1 + fx^2 + fy^2)
+show_step(r"Find the slopes and area multiplier", fx, fy, tilt_factor)
+```
+
+## Step 3: Find the area of the footprint
+
+The cylinder projects to a disk of radius \(4\) in the \(xy\)-plane. Integrate the circumference of a circle of radius \(r\) from the center to the edge.
+
+```sage
+r = var('r')
+radius = sqrt(16)
+footprint_area = integral(2*pi*r, r, 0, radius)
+show_step(r"Integrate over the circular footprint", 2*pi*r, footprint_area)
+```
+
+## Step 4: Multiply by the tilt factor
+
+Multiply the disk’s area by the constant multiplier. The figure marks the projected disk that corresponds to the plane patch.
+
+```sage
+surface_area = tilt_factor * footprint_area
+show_step(r"Multiply the footprint area by the tilt factor", surface_area)
+```
+
+Look for the shaded disk: it is the footprint inside the cylinder. Its boundary is the cylinder’s circular cross-section.
+
+```sage
+t = var('t')
+g = region_plot(x^2 + y^2 <= radius^2, (x, -radius, radius), (y, -radius, radius), incol='lightblue', alpha=0.6)
+g += parametric_plot((radius*cos(t), radius*sin(t)), (t, 0, 2*pi), color='navy', linewidth=2)
+g += text(r"$D:\ x^2+y^2\leq16$", (0, 0), color='navy')
 g.axes_labels([r"$x$", r"$y$"])
 g.show()
 ```
 
-The shaded disk is the projection of the plane patch. Its radius is $4$, so the patch’s footprint is bounded by $x^2+y^2=16$.
+The disk \(D\) is the footprint; multiplying its area by the tilt factor gives the plane patch’s area.
 
-## Step 2: Find the area stretch
+## Summary
 
-The two slopes determine how much larger the tilted sheet is than its footprint. For a graph $z=f(x,y)$, the area stretch is $\sqrt{1+f_x^2+f_y^2}$.
+The surface area is \(\boxed{16\pi\sqrt{26}}\).
+
+### What you learned
+
+- You can rewrite a plane as a graph \(z=f(x,y)\).
+- You can find a plane’s area multiplier from its two slopes.
+- You can find the area of a circular footprint using a radial integral.
+- You can multiply the footprint area by the tilt factor to get the surface area.
+
+### Watch out for
+
+Do not use only the footprint area: a tilted surface has a larger area than its projection.
 
 ```sage
-dzdx = diff(z_expr, x)
-dzdy = diff(z_expr, y)
-stretch = sqrt(1 + dzdx^2 + dzdy^2).simplify_full()
-show_step(r"Compute the sheet-to-shadow stretch", dzdx, dzdy, stretch)
+ANSWERS = [surface_area]
+show_step(r"Final answer", *ANSWERS)
+```
+# Surface Area of a Plane Patch
+
+## What you will learn
+
+- You will be able to write a plane as a graph.
+- You will be able to find the area multiplier for a tilted plane.
+- You will be able to combine that multiplier with the area of a projected region.
+
+This skill is useful when you need to estimate the material needed to cover a tilted surface from the size of its footprint.
+
+## The big idea
+
+A tilted tabletop covers more area than the patch of floor directly beneath it. Its area is the footprint area multiplied by a factor that accounts for the tilt. For example, a tabletop edge that spans \(2\) cm across the floor might be \(4\) cm long on the tabletop.
+
+- The tabletop corresponds to the graph \(z=4-4x-3y\).
+- Its footprint is \(x^{2}+y^{2}\leq16\), and its tilt factor is \(\sqrt{1+(-4)^{2}+(-3)^{2}}\).
+
+This scene explains the tilt factor, but not how the cylinder determines the circular footprint.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Rewrite the plane as a graph. | \(z=4-4x-3y\) |
+| 2 | Tilted top vs. floor footprint: find the area multiplier. | \(\sqrt{1+f_x^{2}+f_y^{2}}\) |
+| 3 | Find the area of the circular footprint. | \(\displaystyle\int_{0}^{4}2\pi r\,\mathrm{d}r\) |
+| 4 | Multiply the footprint area by the tilt factor. | \(\text{surface area}=(\text{tilt factor})(\text{footprint area})\) |
+
+## The region in the cylinder
+
+The shaded disk is the projection of the requested plane patch onto the \(xy\)-plane. The labels identify the plane and the cylinder’s footprint.
+
+```sage
+x, y, z = var('x y z')
+r, t = var('r t')
+f = 4 - 4*x - 3*y
+radius = sqrt(16)
+g = region_plot(x^2 + y^2 <= radius^2, (x, -radius, radius), (y, -radius, radius), incol='lightblue', alpha=0.6)
+g += parametric_plot((radius*cos(t), radius*sin(t)), (t, 0, 2*pi), color='navy', thickness=2)
+g += text(r"$4x+3y+z=4$", (0, 1), color='darkred')
+g += text(r"$x^2+y^2\leq16$", (0, -1), color='navy')
+g.axes_labels([r"$x$", r"$y$"])
+g.show()
 ```
 
-The slopes are constant across the plane, so the same stretch factor applies everywhere on the disk.
+The shaded disk is the footprint of the part of the plane inside the cylinder. The next steps find the area of the plane patch from that footprint.
+
+## Step 1: Write the plane as a graph
+
+Isolate \(z\) to describe the height of the plane above each point \((x,y)\).
+
+```sage
+show_step(r"Write the plane as a graph", z == f)
+```
+
+## Step 2: Find the tilt factor
+
+For a graph \(z=f(x,y)\), the area multiplier is \(\sqrt{1+f_x^2+f_y^2}\). Here the slopes are constant, so the multiplier is constant across the patch.
+
+```sage
+fx = diff(f, x)
+fy = diff(f, y)
+tilt_factor = sqrt(1 + fx^2 + fy^2)
+show_step(r"Find the slopes and area multiplier", fx, fy, tilt_factor)
+```
 
 ## Step 3: Find the footprint area
 
-Use polar coordinates for the disk. The polar area element is $\rho\,d\rho\,d\theta$.
+The footprint is a disk with radius determined by the cylinder. Integrate the circumference of a circle of radius \(r\) from the center to the edge.
 
 ```sage
-radial_area = integral(rho, rho, 0, 4)
-footprint_area = integral(radial_area, theta, 0, 2*pi)
-show_step(r"Integrate over the circular footprint", radial_area, footprint_area)
+footprint_area = integral(2*pi*r, r, 0, radius)
+show_step(r"Integrate over the circular footprint", 2*pi*r, footprint_area)
 ```
 
-This gives the area of the flat region directly below the plane patch.
+## Step 4: Multiply by the tilt factor
 
-## Step 4: Find the surface area
-
-Multiply the footprint area by the constant stretch factor. Sage computes the final result and stores it for the answer.
+Multiply the footprint area by the constant area multiplier to get the area of the plane patch.
 
 ```sage
-surface_area = (stretch * footprint_area).simplify_full()
-FINAL_ANSWER = surface_area
-ANSWERS = [FINAL_ANSWER]
-show_step(r"Surface area of the plane patch", FINAL_ANSWER)
+surface_area = tilt_factor * footprint_area
+show_step(r"Multiply the footprint area by the tilt factor", surface_area)
 ```
 
 ## Summary
 
-The surface area is $\boxed{16\pi\sqrt{26}}$.
+The requested surface area is the value displayed in the final computation.
 
 ### What you learned
 
-- A plane can be rewritten as a graph over its footprint.
-- The slopes of a graph determine its area stretch factor.
-- Polar coordinates make it straightforward to integrate over a disk.
-- The surface area is the stretch factor times the footprint area.
+- You can rewrite a plane as a graph \(z=f(x,y)\).
+- You can find a plane’s area multiplier from its slopes.
+- You can find the area of a circular footprint using a radial integral.
+- You can multiply the footprint area by the tilt factor to obtain the surface area.
 
 ### Watch out for
 
-Using only the disk’s area gives the footprint area, not the area of the tilted plane patch. Remember to multiply by the stretch factor.
+Do not use only the footprint area: a tilted surface has more area than its projection.
 
-repair: accepted, verifier verified, answers ['16*sqrt(26)*pi'], error None
+```sage
+ANSWERS = [surface_area]
+show_step(r"Surface area", *ANSWERS)
+```
+
+repair: accepted, verifier unverifiable, answers ['16*sqrt(26)*pi'], error None

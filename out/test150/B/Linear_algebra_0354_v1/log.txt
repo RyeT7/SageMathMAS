@@ -1,84 +1,101 @@
-# Finding a Characteristic Polynomial with SageMath
+# Finding a Characteristic Polynomial in SageMath
 
 ## What you will learn
 
-- You will be able to form the matrix \(xI-M\) in SageMath.
-- You will be able to compute and factor its determinant.
-- You will be able to use the roots to check the polynomial visually.
+- You will be able to form \(xI-A\) from a matrix \(A\).
+- You will be able to use SageMath to compute and factor a characteristic polynomial.
+- You will be able to connect the zeros of the polynomial to a graph.
 
-Characteristic polynomials connect matrix calculations to eigenvalues, which describe important directions and behaviors in linear transformations.
+Characteristic polynomials are useful for studying important properties of matrices, including their eigenvalues.
 
 ## The big idea
 
-A package goes through a machine that can stretch or squash it. If the machine flattens it completely, it takes up no space. For example, making one side twice as long while keeping the other sides the same makes its volume twice as large.
+Imagine squeezing a soft sheet until its width becomes \(0\), so it no longer covers any floor space. For example, a sheet that is \(2\) units wide and \(3\) units long has no area left if its width is squeezed to \(0\).
 
-- The machine's signed volume-change reading \(=\displaystyle \det\!\left(xI-\begin{bmatrix}-5&-8&-1\\4&7&1\\-8&-10&0\end{bmatrix}\right)=f(x)\).
-- A zero reading \(=\displaystyle \det\!\left(xI-\begin{bmatrix}-5&-8&-1\\4&7&1\\-8&-10&0\end{bmatrix}\right)=0\); the corresponding values of \(x\) are roots of \(f(x)\).
-
-The package story does not show how to expand a determinant from the matrix entries.
+Squeezing away a direction = a transformation with determinant \(0\), such as \(\det(xI-A)=0\).  
+The characteristic polynomial records when this happens: \(f(x)=\det(xI-A)\).  
+The story does not explain how to calculate a \(3\times3\) determinant.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Build the shifted matrix. | \(xI-\begin{bmatrix}-5&-8&-1\\4&7&1\\-8&-10&0\end{bmatrix}\) |
-| 2 | Take its determinant to get the polynomial. | \(f(x)=\det(xI-M)\) |
-| 3 | Factor the polynomial and check its zeros. | \(f(x)\) and the roots of \(f(x)=0\) |
+| 1 | Build a new matrix from \(A\) and \(x\). | \(xI-A\) |
+| 2 | Take its determinant and factor the result. | \(f(x)=\det(xI-A)\) |
+| 3 | Does a scale setting flatten something? Find and mark the zeros. | \(\det(xI-A)=0\) |
 
-## Step 1: Build the shifted matrix
+## 1. Set up the matrix and a display helper
 
-Create the symbolic variable \(x\), then form \(xI-M\). This is the matrix whose determinant defines the characteristic polynomial.
+The standard convention for the characteristic polynomial is \(f(x)=\det(xI-A)\). We declare \(x\), enter the given matrix, and define a helper to display SageMath results as rendered mathematics.
 
 ```sage
-x = var("x")
-M = matrix(SR, [[-5, -8, -1], [4, 7, 1], [-8, -10, 0]])
-shifted = x * identity_matrix(SR, 3) - M
-show_step(r"Form the shifted matrix", shifted)
+var('x')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+A = matrix(ZZ, [[-5, -8, -1], [4, 7, 1], [-8, -10, 0]])
+show_step(r"Given matrix $A$", A)
 ```
 
-## Step 2: Take the determinant
+## 2. Form \(xI-A\) and compute its determinant
 
-The determinant of the shifted matrix is the characteristic polynomial. Sage keeps the result as a polynomial in \(x\).
+SageMath can form \(xI-A\) and calculate its determinant directly. The determinant is the characteristic polynomial.
 
 ```sage
-f = shifted.det()
-show_step(r"Take the determinant", f)
+B = x*identity_matrix(3) - A
+f = B.det()
+show_step(r"Form $xI-A$ and take its determinant", B, f)
 ```
 
-## Step 3: Factor the polynomial and find its zeros
+## 3. Factor the polynomial and identify its zeros
 
-Factoring gives another useful form of the polynomial. The zeros are also the values where its graph meets the horizontal axis.
+Factoring provides a convenient check on the polynomial. Its zeros are the points where the graph meets the horizontal axis.
 
 ```sage
-factored = f.factor()
-zeros = f.roots(x)
-show_step(r"Factor and find the zeros", factored, zeros)
+factorization = f.factor()
+roots = f.roots(x)
+show_step(r"Factor the polynomial and identify its zeros", factorization, roots)
 ```
 
-Before the figure, look for where the curve meets the horizontal axis. The marked points show the zeros of the characteristic polynomial.
+Look for where the curve crosses the horizontal axis; the marked points identify the zeros. The graph shows the computed polynomial and marks each zero with its label.
 
 ```sage
-g = plot(f, (x, -1.5, 2.5), color="navy", legend_label=r"$f(x)$")
-g += plot(0, (x, -1.5, 2.5), color="gray", linestyle="--")
-g += list_plot([(r[0], 0) for r in zeros], size=45, color="red", legend_label=r"zeros")
+root_coords = [(root, f.subs(x=root)) for root, multiplicity in roots]
+g = plot(f, (x, -2, 3), color="navy")
+g += list_plot(root_coords, color="red", size=40)
+for root, multiplicity in roots:
+    g += text(latex(root), (root, QQ(1)/3), color="red")
 g.axes_labels([r"$x$", r"$f(x)$"])
 g.show()
 ```
 
-The marked points line up with the zeros reported above, which checks the factorization.
+## 4. Record the answer
+
+The SageMath object `f` is the characteristic polynomial. Store it in the required answer list.
+
+```sage
+ANSWERS = [f]
+show_step(r"Read off the polynomial", ANSWERS[0])
+```
 
 ## Summary
 
-The characteristic polynomial is the expanded polynomial displayed in the SageMath result above.
+The characteristic polynomial is
+
+$$
+f(x)=x^3-2x^2-x+2.
+$$
 
 ### What you learned
 
-- You formed the shifted matrix \(xI-M\).
-- You used its determinant to obtain \(f(x)\).
-- You factored \(f(x)\) and checked its zeros in a graph.
+- You formed \(xI-A\) from the given matrix.
+- You computed the characteristic polynomial using \(\det(xI-A)\).
+- You factored the polynomial and used its graph to locate its zeros.
+- You stored the polynomial in `ANSWERS`.
 
 ### Watch out for
 
-Use the convention \(f(x)=\det(xI-M)\). Reversing the subtraction to \(M-xI\) changes the sign of this polynomial for a \(3\times3\) matrix.
+Use the convention \(f(x)=\det(xI-A)\). Reversing the order to \(\det(A-xI)\) can change the polynomial’s sign.
 
-baseline: rejected, verifier unverifiable, answers None, error ANSWERS is not defined
+baseline: accepted, verifier unverifiable, answers ['((x - 7)*x + 10)*(x + 5) + 24*x - 48'], error None

@@ -1,111 +1,116 @@
-# Related Rates: How Fast Does a Circular Puddle Spread?
+# Related Rates: A Growing Circular Puddle
 
 ## What you will learn
 
-- You will be able to model the volume of a shallow circular puddle.
-- You will be able to connect a water-filling rate to the rate at which the puddle’s radius grows.
-- You will be able to evaluate and interpret a changing rate at different radii.
+- You will be able to convert measurements so the units are consistent.
+- You will be able to connect a changing volume to a changing radius.
+- You will be able to use SageMath to evaluate and plot a related-rate formula.
 
-Related rates help describe situations where one changing quantity affects another, such as water spreading across a surface.
+Related rates help describe how quickly one quantity changes when another quantity is changing, which is useful in settings such as fluid flow and moving objects.
 
 ## The big idea
 
-Think of water spreading in a very shallow round tray. A small puddle spreads outward faster than a broad puddle when water is poured in at the same pace. For example, a puddle with a 1 cm center-to-edge distance spreads faster than one with a 10 cm center-to-edge distance.
+With the same pour, the edge of a small puddle moves outward faster than the edge of a wide puddle. If the distance from the middle to the edge is $1\ \mathrm{cm}$, the edge moves twice as fast as when that distance is $2\ \mathrm{cm}$.
 
-- The puddle’s water volume is $V=\pi r^2h$, where the fixed depth is $h=10\ \mathrm{mm}=1\ \mathrm{cm}$.
-- The incoming water rate is $\frac{dV}{dt}=16\ \mathrm{cm^3/s}$, and the edge’s growth rate is $\frac{dr}{dt}$.
+- The same incoming water = $\frac{dV}{dt}=16\ \mathrm{cm}^3/\mathrm{s}$.
+- The puddle’s center-to-edge distance is its radius $r$, and the fixed depth is $10\ \mathrm{mm}=1\ \mathrm{cm}$, giving $\frac{dr}{dt}=\frac{8}{\pi r}\ \mathrm{cm/s}$.
 
-This story does not show how to differentiate the volume formula to connect the two rates.
+The scene does not explain how the fixed depth determines the puddle’s volume; we will model that next.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Convert the depth and write the volume model. | $V=\pi r^2h$, with $h=10\ \mathrm{mm}=1\ \mathrm{cm}$ |
-| 2 | Same pour, changing edge: connect the volume rate to the radius rate. | $\frac{dV}{dt}=2\pi hr\frac{dr}{dt}=16$ |
-| 3 | Isolate the radius growth rate. | $\frac{dr}{dt}=\frac{8}{\pi r}$ |
-| 4 | Evaluate that rate at each requested radius. | $r=1,\ 10,\ 100\ \mathrm{cm}$ |
-
-## Step 1: Convert the depth and model the volume
-
-Since $10\ \mathrm{mm}=1\ \mathrm{cm}$, use a fixed depth of $1\ \mathrm{cm}$. The volume of a cylinder with radius $r$ and depth $h$ is $V=\pi r^2h$.
+| 1 | Convert the depth and write a volume model. | $h=10\ \mathrm{mm}=1\ \mathrm{cm}$, $V=\pi r^2h$ |
+| 2 | Differentiate volume with respect to time. | $\frac{dV}{dt}=2\pi rh\frac{dr}{dt}$ |
+| 3 | Use the same pour to find the radius speed. Same pour, wider puddle? | $\frac{dr}{dt}=\frac{16}{2\pi rh}$ |
+| 4 | Evaluate the rate at each requested radius and plot the results. | $r\in\{1,10,100\}\ \mathrm{cm}$ |
 
 ```sage
-var('r drdt')
+var('t x')
+rad = function('rad')
+def show_step(label, *values):
+    display(Markdown(label))
+    display(Math(r"\begin{aligned}" + r"\\ ".join(latex(v) for v in values) + r"\end{aligned}"))
+show_step(r"Notebook setup", t, x)
+```
+
+## Step 1: Convert the depth and write the volume model
+
+A circular puddle with fixed depth has the volume of a cylinder. Since the depth is given in millimetres, convert it to centimetres before using the centimetre-based radius.
+
+```sage
 depth = QQ(10)/10
-flow = QQ(16)
-volume = pi*r^2*depth
-show_step(r"Depth in centimeters, then volume model", depth, volume)
+vol = pi*rad(t)^2*depth
+show_step(r"Set the depth and volume", depth == QQ(10)/10, vol == pi*rad(t)^2*depth)
 ```
 
-## Step 2: Connect the two rates
+## Step 2: Differentiate the volume
 
-As the radius changes, the volume changes too. By the chain rule, $\frac{dV}{dt}=\frac{dV}{dr}\frac{dr}{dt}$; set this equal to the given inflow rate.
+The radius changes with time, while the depth stays fixed. Differentiating the volume model with respect to time gives the link between the volume rate and the radius rate.
 
 ```sage
-dVdr = diff(volume, r)
-rate_relation = dVdr*drdt == flow
-show_step(r"Differentiate with respect to time using the chain rule", dVdr, rate_relation)
+dvol = diff(vol, t)
+show_step(r"Differentiate volume with respect to time", dvol == 2*pi*depth*rad(t)*diff(rad(t), t))
 ```
 
-## Step 3: Isolate the radius growth rate
+## Step 3: Find a formula for the radius rate
 
-Solve the rate equation for $\frac{dr}{dt}$. This gives a formula we can use for any positive radius.
+The incoming volume rate is constant. Substitute it and the converted depth into the differentiated formula, then rearrange to get the radius rate in terms of the current radius.
 
 ```sage
-lines = isolate(rate_relation, drdt)
-show_step(r"Isolate the radius rate", *lines)
+rate_radius = (QQ(16)/(2*pi*depth*rad(t))).simplify_full()
+show_step(r"Use the incoming water rate", diff(rad(t), t) == rate_radius)
 ```
 
 ## Step 4: Evaluate at the three radii
 
-Substitute each requested radius into the formula. The rate is measured in $\mathrm{cm/s}$.
+Substitute each requested radius into the formula. The plotted points will show how the radius rate changes as the puddle gets wider.
 
 ```sage
-rate = lines[-1].rhs()
-rate1 = rate.subs(r=1)
-rate10 = rate.subs(r=10)
-rate100 = rate.subs(r=100)
-show_step(r"Evaluate at $r=1\ \mathrm{cm}$; rate in $\mathrm{cm/s}$", rate1)
-show_step(r"Evaluate at $r=10\ \mathrm{cm}$; rate in $\mathrm{cm/s}$", rate10)
-show_step(r"Evaluate at $r=100\ \mathrm{cm}$; rate in $\mathrm{cm/s}$", rate100)
+answer1 = rate_radius.subs(rad(t) == 1).simplify_full()
+answer10 = rate_radius.subs(rad(t) == 10).simplify_full()
+answer100 = rate_radius.subs(rad(t) == 100).simplify_full()
+show_step(r"At radius $1\ \mathrm{cm}$", answer1)
+show_step(r"At radius $10\ \mathrm{cm}$", answer10)
+show_step(r"At radius $100\ \mathrm{cm}$", answer100)
 ```
 
-Look at the decreasing curve and the three marked points. Each point’s coordinates show the radius and its corresponding growth rate.
+Look for the three marked points on the rate curve. The curve shows that the radius grows more slowly at larger radii, and each label marks one of the requested answers.
 
 ```sage
-g = plot(rate, (r, QQ(1)/2, 105), ymin=0, ymax=3, color="navy")
-dots = point([(1, rate1), (10, rate10), (100, rate100)], color="red", size=35)
-g += dots + text(r"$(1,\frac{8}{\pi})$", (4, QQ(14)/5)) + text(r"$(10,\frac{4}{5\pi})$", (14, QQ(1)/2)) + text(r"$(100,\frac{2}{25\pi})$", (70, QQ(3)/10))
-g.axes_labels([r"$r\ (\mathrm{cm})$", r"$\frac{dr}{dt}\ (\mathrm{cm/s})$"])
-g.show()
+rate_x = rate_radius.subs(rad(t) == x)
+curve = plot(rate_x, (x, QQ(1)/2, 100), ymin=0, ymax=3, color='navy')
+marks = list_plot([(1, answer1), (10, answer10), (100, answer100)], size=40, color='red')
+labels = text(r"$(1,8/\pi)$", (12, 2.7)) + text(r"$(10,4/(5\pi))$", (18, 0.65)) + text(r"$(100,2/(25\pi))$", (55, 0.4))
+graph = curve + marks + labels
+graph.axes_labels([r"$r\;(\mathrm{cm})$", r"$\mathrm{d}r/\mathrm{d}t\;(\mathrm{cm/s})$"])
+graph.show(figsize=8)
 ```
 
-The graph shows that the radius grows more slowly as the puddle gets wider. All three marked points lie on the same rate curve.
-
 ```sage
-ANSWERS = [rate1, rate10, rate100]
-FINAL_ANSWER = [rate1, rate10, rate100]
-show_step(r"Final answers in order", *ANSWERS)
+ANSWERS = [answer1, answer10, answer100]
+FINAL_ANSWER = rate_radius
+show_step(r"Final rate formula", FINAL_ANSWER)
 ```
 
 ## Summary
 
-The answers, in the order asked, are:
+The radius growth rates are:
 
-- At $r=1\ \mathrm{cm}$: $\frac{8}{\pi}\ \mathrm{cm/s}$.
-- At $r=10\ \mathrm{cm}$: $\frac{4}{5\pi}\ \mathrm{cm/s}$.
-- At $r=100\ \mathrm{cm}$: $\frac{2}{25\pi}\ \mathrm{cm/s}$.
+- At $1\ \mathrm{cm}$: $\frac{8}{\pi}\ \mathrm{cm/s}$.
+- At $10\ \mathrm{cm}$: $\frac{4}{5\pi}\ \mathrm{cm/s}$.
+- At $100\ \mathrm{cm}$: $\frac{2}{25\pi}\ \mathrm{cm/s}$.
 
 ### What you learned
 
-- You can convert the fixed depth to centimeters and write $V=\pi r^2h$.
-- You can use the chain rule to relate $\frac{dV}{dt}$ and $\frac{dr}{dt}$.
-- You can derive and use $\frac{dr}{dt}=\frac{8}{\pi r}$.
-- You can interpret why the edge grows more slowly at larger radii.
+- You converted the depth to centimetres so the measurements use consistent units.
+- You used the cylinder volume model for a puddle of fixed depth.
+- You differentiated the volume model to connect volume rate and radius rate.
+- You evaluated and plotted the radius rate at the requested radii.
 
 ### Watch out for
 
-Convert the depth before using it: $10\ \mathrm{mm}$ is $1\ \mathrm{cm}$, not $10\ \mathrm{cm}$. Also, the given volume rate is not the radius rate; the radius rate depends on the current radius.
+Do not treat $10\ \mathrm{mm}$ as $10\ \mathrm{cm}$. Converting the depth correctly is essential for getting the rate and its units right.
 
 baseline: rejected, verifier format_error, answers ['8/pi', '4/5/pi', '2/25/pi'], error None

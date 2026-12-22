@@ -1,103 +1,191 @@
-# Determinants as Signed Area Changes
+# Finding a $2 \times 2$ Determinant
 
 ## What you will learn
 
-- You will be able to interpret a determinant as a signed area-change factor.
-- You will be able to apply the determinant rule for a $2\times2$ matrix.
-- You will be able to use SageMath to calculate with exact fractions.
+- You will be able to use the determinant rule for a $2 \times 2$ matrix.
+- You will be able to calculate with exact fractions in SageMath.
+- You will be able to interpret a determinant as an area multiplier.
 
-Determinants are useful for understanding how a matrix changes area and for checking whether a transformation preserves or reverses orientation.
+This skill is useful because determinants turn a short calculation into information about how a transformation changes area.
 
 ## The big idea
 
-Imagine marking a square tile on a stretchy clear sheet and pulling its corners to new places. The tile becomes a slanted patch. For example, if the new patch covers $4$ of the same-sized little tiles, its area has changed by a factor of $4$.
+Imagine a machine that stretches and slants a square floor tile. If one tile-space becomes a patch covering $2$ equal tile-spaces, the machine has doubled the covered space.
 
-- The signed area-change factor = $\frac78\cdot\frac67-\frac15\cdot\left(-\frac14\right)$, the determinant of the given matrix.
-- The size of the area-change factor = the absolute value of that determinant.
+- The signed area multiplier for the given matrix is its determinant.
+- The covered-space multiplier is the absolute value of that determinant.
+- This picture explains what a determinant means, but not how to do the fraction arithmetic.
 
-This story explains the geometric meaning, not the fraction arithmetic.
-
-## The approach
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Use the signed area-change rule. | $\det\begin{bmatrix}\frac78&\frac15\\-\frac14&\frac67\end{bmatrix}=\frac78\cdot\frac67-\frac15\cdot\left(-\frac14\right)$ |
-| 2 | Calculate the two diagonal products. | $\frac78\cdot\frac67$ and $\frac15\cdot\left(-\frac14\right)$ |
-| 3 | Subtract the second product from the first. | $\det(A)=\frac78\cdot\frac67-\frac15\cdot\left(-\frac14\right)$ |
+| 1 | Use the $2 \times 2$ determinant rule to identify the two products. | $\det\begin{bmatrix}\frac{7}{8} & \frac{1}{5}\\-\frac{1}{4} & \frac{6}{7}\end{bmatrix}=\frac{7}{8}\frac{6}{7}-\frac{1}{5}\left(-\frac{1}{4}\right)$ |
+| 2 | Calculate each product using exact fractions. | $\frac{7}{8}\frac{6}{7}$ and $\frac{1}{5}\left(-\frac{1}{4}\right)$ |
+| 3 | Subtract the second product from the first. | $\det(M)=\frac{7}{8}\frac{6}{7}-\frac{1}{5}\left(-\frac{1}{4}\right)$ |
+| 4 | Draw the transformed tile and mark the determinant. | The tile’s image has signed area multiplier $\det(M)$. |
 
-## Step 1: Set up the matrix and determinant rule
-
-For a $2\times2$ matrix, multiply the entries on the main diagonal, then subtract the product of the other diagonal.
+We will keep the matrix entries as exact fractions so SageMath does not introduce rounding.
 
 ```sage
 def show_step(label, *values):
     display(Markdown(label))
     for value in values:
         display(Math(latex(value)))
-show_step(r"Notebook display helper", 1)
+M = matrix(QQ, [[QQ(7)/8, QQ(1)/5], [-QQ(1)/4, QQ(6)/7]])
+show_step(r"Given matrix", M)
 ```
 
+### Step 1: Identify the two products
+
+For a matrix $\begin{bmatrix}a&b\\c&d\end{bmatrix}$, the determinant is $ad-bc$. Here that means multiplying the main diagonal entries and subtracting the product of the other two entries.
+
 ```sage
-A = matrix(QQ, [[QQ(7)/8, QQ(1)/5], [-QQ(1)/4, QQ(6)/7]])
-formula = A[0,0]*A[1,1] - A[0,1]*A[1,0]
-show_step(r"Set up the matrix and determinant rule", A, formula)
+p = M[0,0]*M[1,1]
+q = M[0,1]*M[1,0]
+show_step(r"Diagonal products", p, q)
 ```
 
-## Step 2: Calculate the diagonal products
+### Step 2: Subtract the products
 
-Keep track of which product comes from each diagonal. The second product is negative because one of its factors is negative.
+Subtract the second product from the first. SageMath carries out the fraction arithmetic exactly.
 
 ```sage
-diagonal_product = A[0,0]*A[1,1]
-other_product = A[0,1]*A[1,0]
-show_step(r"Calculate the two diagonal products", diagonal_product, other_product)
+det_value = p - q
+show_step(r"Determinant", det_value)
 ```
 
-## Step 3: Subtract to get the determinant
+### Step 3: View the area change
 
-Subtract the second diagonal product from the first. Sage keeps the calculation exact by using rational numbers.
-
-```sage
-detA = diagonal_product - other_product
-show_step(r"Subtract the second product from the first", diagonal_product, other_product, detA)
-```
-
-## Visualize the area change
-
-Look for the parallelogram formed by the matrix columns. Its labelled determinant is the signed area-change factor for the original unit square.
+The columns of the matrix give the two sides of the transformed tile. Before the figure, look for the blue outline of that tile and the determinant marked in red.
 
 ```sage
-a = (A[0,0], A[1,0])
-b = (A[0,1], A[1,1])
-corners = [(0,0), a, (a[0]+b[0], a[1]+b[1]), b, (0,0)]
-g = line(corners, color="blue", thickness=3)
-g += arrow((0,0), a, color="red")
-g += arrow((0,0), b, color="green")
-g += text("$\\det(A)="+latex(detA)+"$", (QQ(2)/5, QQ(1)/4), fontsize=12)
-g.axes_labels(["$x$", "$y$"])
-g.set_aspect_ratio(1)
+a, b, c, d = M[0,0], M[0,1], M[1,0], M[1,1]
+g = line([(0,0), (a,c)], color='blue')
+g += line([(a,c), (a+b,c+d)], color='blue')
+g += line([(a+b,c+d), (b,d)], color='blue')
+g += line([(b,d), (0,0)], color='blue')
+g += point([(a/2+b/2,c/2+d/2)], color='red', size=35)
+g += text(r"$M=\begin{pmatrix}\frac{7}{8}&\frac{1}{5}\\-\frac{1}{4}&\frac{6}{7}\end{pmatrix}$", (QQ(1)/10, -QQ(2)/5), fontsize=10)
+g += text(r"$\det(M)=" + latex(det_value) + r"$", (QQ(2)/5, QQ(2)/5), color='red')
+g.axes_labels([r"$x$", r"$y$"])
+g.set_axes_range(-QQ(1)/5, QQ(13)/10, -QQ(1)/2, QQ(11)/10)
 g.show()
 ```
 
-The outlined parallelogram is the transformed square. The determinant label gives its signed area-change factor; here, the positive sign means the orientation is preserved.
+The blue outline is the transformed tile. Its signed area multiplier is the red-labeled determinant.
+
+```sage
+ANSWERS = [det_value]
+show_step(r"Answer for the blank", ANSWERS[0])
+```
 
 ## Summary
 
-The determinant is $\frac45$.
+The determinant is $\frac{4}{5}$, so the answer to the blank is $\frac{4}{5}$.
 
 ### What you learned
 
-- A determinant gives a signed area-change factor.
-- For a $2\times2$ matrix, multiply along the two diagonals and subtract in order.
-- SageMath can calculate the result exactly using rational numbers.
+- You can use the $2 \times 2$ rule: multiply along the main diagonal, then subtract the other diagonal product.
+- You can use SageMath to calculate exactly with fractions.
+- You can interpret the absolute value of a determinant as the area multiplier of a transformation.
 
 ### Watch out for
 
-Do not reverse the subtraction order: the determinant is the main-diagonal product minus the other-diagonal product.
+The rule is the main diagonal product **minus** the other diagonal product. If the second product is negative, subtracting it increases the result.
+# Finding a $2 \times 2$ Determinant
+
+## What you will learn
+
+- You will be able to apply the determinant rule for a $2 \times 2$ matrix.
+- You will be able to calculate with exact fractions in SageMath.
+- You will be able to interpret a determinant as an area multiplier.
+
+Determinants are useful because they describe how a matrix transformation changes area.
+
+## The big idea
+
+Imagine a machine that stretches and slants a square floor tile. If one tile-space becomes a patch covering $2$ equal tile-spaces, the machine has doubled the covered space. For example, a patch covering $5$ tile-spaces has an area multiplier of $5$.
+
+- The signed area multiplier for $\begin{bmatrix}\frac{7}{8} & \frac{1}{5}\\-\frac{1}{4} & \frac{6}{7}\end{bmatrix}$ is its determinant.
+- The covered-space multiplier is the absolute value of that determinant.
+- This picture explains what a determinant means, but not how to do the fraction arithmetic.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Identify the two diagonal products. | $\det\begin{bmatrix}\frac{7}{8} & \frac{1}{5}\\-\frac{1}{4} & \frac{6}{7}\end{bmatrix}=\frac{7}{8}\frac{6}{7}-\frac{1}{5}\left(-\frac{1}{4}\right)$ |
+| 2 | Calculate both products using exact fractions. | $\frac{7}{8}\frac{6}{7}$ and $\frac{1}{5}\left(-\frac{1}{4}\right)$ |
+| 3 | Subtract the second product from the first, then view the area change. | $\det(M)=\frac{7}{8}\frac{6}{7}-\frac{1}{5}\left(-\frac{1}{4}\right)$ |
+
+We will store the matrix entries as exact fractions so SageMath does not introduce rounding.
 
 ```sage
-ANSWERS = [detA]
-show_step(r"Answer", ANSWERS[0])
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+M = matrix(QQ, [[QQ(7)/8, QQ(1)/5], [-QQ(1)/4, QQ(6)/7]])
+show_step(r"Given matrix", M)
 ```
+
+### Step 1: Identify the diagonal products
+
+For a $2 \times 2$ matrix, multiply the entries on the main diagonal, then subtract the product of the other two entries.
+
+```sage
+p = M[0,0]*M[1,1]
+q = M[0,1]*M[1,0]
+show_step(r"Diagonal products", p, q)
+```
+
+### Step 2: Subtract the products
+
+Subtract the second product from the first. SageMath keeps the calculation exact.
+
+```sage
+det_value = p - q
+show_step(r"Determinant", det_value)
+```
+
+### Step 3: View the area change
+
+Before the figure, look for the blue outline formed by the matrix’s columns and the determinant marked in red. The label gives the matrix entries in row order and marks the calculated determinant.
+
+```sage
+a, b, c, d = M[0,0], M[0,1], M[1,0], M[1,1]
+g = line([(0,0), (a,c)], color='blue')
+g += line([(a,c), (a+b,c+d)], color='blue')
+g += line([(a+b,c+d), (b,d)], color='blue')
+g += line([(b,d), (0,0)], color='blue')
+g += point([(a/2+b/2,c/2+d/2)], color='red', size=35)
+g += text(r"$M=(\frac{7}{8},\ \frac{1}{5};\ -\frac{1}{4},\ \frac{6}{7})$", (QQ(1)/10, -QQ(2)/5), fontsize=10)
+g += text(r"$\det(M)=" + latex(det_value) + r"$", (QQ(2)/5, QQ(2)/5), color='red')
+g.axes_labels([r"$x$", r"$y$"])
+g.set_axes_range(-QQ(1)/5, QQ(13)/10, -QQ(1)/2, QQ(11)/10)
+g.show()
+```
+
+The blue outline is the transformed tile, and the red label marks its signed area multiplier.
+
+```sage
+ANSWERS = [det_value]
+show_step(r"Answer for the blank", ANSWERS[0])
+```
+
+## Summary
+
+The answer is $\frac{4}{5}$.
+
+### What you learned
+
+- You can calculate a $2 \times 2$ determinant by multiplying along the main diagonal and subtracting the other diagonal product.
+- You can use SageMath to calculate exactly with fractions.
+- You can interpret the absolute value of a determinant as an area multiplier.
+
+### Watch out for
+
+Subtract the second diagonal product, including its sign. Since that product is negative here, subtracting it increases the result.
 
 repair: accepted, verifier unverifiable, answers ['4/5'], error None

@@ -1,112 +1,215 @@
-# Evaluating a Triple Integral by Iterated Integration
+# Evaluating a Triple Integral Over a Box
 
 ## What you will learn
 
-- You will be able to write a triple integral as a sequence of single-variable integrals.
-- You will be able to separate a factor that depends on only one variable.
-- You will be able to use a plot to inspect where an integrand is positive or negative.
+- You will be able to read a triple integral as an accumulation over a three-dimensional region.
+- You will be able to evaluate an iterated integral one variable at a time.
+- You will be able to use SageMath to check each stage and the final exact value.
 
-This skill is useful when a quantity accumulates throughout a three-dimensional region, such as total mass or net charge.
+This skill is useful when a quantity varies throughout a three-dimensional region: iterated integrals let you add its contributions in manageable stages.
 
 ## The big idea
 
-At a bank, you can track a balance by adding each transaction, then total the changes over several days. If three days each bring in 2 dollars, the balance has changed by 6 dollars.
+Imagine a phone app recording whether a signal helps or interferes at each spot in a box-shaped room. You can check the room one thin layer at a time. If one layer helps by $3$ units and another interferes by $1$ unit, their combined effect is $2$ units.
 
-- Adding signed contributions throughout the cube one coordinate at a time = $\displaystyle \int_5^7\int_0^\pi\int_0^\pi x^3\cos(y+z)\,dy\,dz\,dx$.
-- The bank story does not explain why $\cos(y+z)$ changes sign.
+- The signed contribution at one spot = $x^{3}\cos(y+z)$
+- The whole-room total = $\displaystyle\int_{0}^{\pi}\int_{0}^{\pi}\int_{5}^{7}x^{3}\cos(y+z)\,dx\,dy\,dz$
+
+This story does not explain why the signal can help in some parts of the room and interfere in others.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Add one coordinate at a time and separate the factor that depends only on $x$. | $\displaystyle \int_5^7 x^3\,dx \;\cdot\; \int_0^\pi\int_0^\pi \cos(y+z)\,dy\,dz$ |
-| 2 | Evaluate the $x$ integral. | $\displaystyle \int_5^7 x^3\,dx$ |
-| 3 | Integrate in $y$, then in $z$. | $\displaystyle \int_0^\pi\left(\int_0^\pi \cos(y+z)\,dy\right)dz$ |
-| 4 | Multiply the two contributions to get the triple integral. | $\displaystyle \left(\int_5^7 x^3\,dx\right)\left(\int_0^\pi\int_0^\pi\cos(y+z)\,dy\,dz\right)$ |
+| 1. Set up the accumulation | Add the box in slices by writing an iterated integral. | $\displaystyle\int_{0}^{\pi}\int_{0}^{\pi}\int_{5}^{7}x^{3}\cos(y+z)\,dx\,dy\,dz$ |
+| 2. Integrate in $x$ | Evaluate the part that depends on $x$. | $\displaystyle\int_{5}^{7}x^{3}\,dx$ |
+| 3. Integrate in $y$ | Use the result from the $x$ integration and integrate in $y$. | $\displaystyle\int_{0}^{\pi}444\cos(y+z)\,dy$ |
+| 4. Integrate in $z$ | Integrate the remaining expression and state the answer. | $\displaystyle\int_{0}^{\pi}-888\sin(z)\,dz$ |
 
-## Step 1: Set up the integral
-
-The integration bounds form a rectangular box, and the integrand is continuous there, so we can evaluate the triple integral one variable at a time. The factor $x^3$ depends only on $x$, which lets us evaluate its contribution separately from the part involving $y$ and $z$.
+The setup cell below defines a helper that displays each step as rendered mathematics.
 
 ```sage
+var('x y z')
 def show_step(label, *values):
     display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
+    display(*[Math(latex(value)) for value in values])
 ```
 
+## Step 1: Set up the iterated integral
+
+The limits describe a box, so we can integrate in the order $x$, then $y$, then $z$. We keep the integral unevaluated for now so its bounds and order are visible.
+
 ```sage
-x, y, z = var('x y z')
 f = x^3*cos(y + z)
-show_step(r"The integrand", f)
+I = integral(integral(integral(f, x, 5, 7, hold=True), y, 0, pi, hold=True), z, 0, pi, hold=True)
+show_step(r"Write the iterated integral", f, I)
 ```
 
-## Step 2: Evaluate the $x$ contribution
-
-First find an antiderivative of $x^3$, then evaluate it at the two endpoints. This gives the contribution from the $x$ direction.
+Look at the rectangular $y$-$z$ cross-section before computing. The shaded rectangle is the integration region; the red curves show where the cosine factor is zero. The title also records the bounds in the $x$ direction.
 
 ```sage
-x_antiderivative = integral(x^3, x)
-x_contribution = x_antiderivative.subs(x=7) - x_antiderivative.subs(x=5)
-show_step(r"$x$-integrand, antiderivative, and definite integral", x^3, x_antiderivative, x_contribution)
-```
-
-## Step 3: Integrate over $y$ and $z$
-
-Treat $z$ as fixed while integrating with respect to $y$. Then integrate the resulting expression with respect to $z$.
-
-```sage
-y_antiderivative = integral(cos(y + z), y)
-y_contribution = (y_antiderivative.subs(y=pi) - y_antiderivative.subs(y=0)).simplify_trig()
-show_step(r"$y$-integrand, antiderivative, and result after integrating in $y$", cos(y + z), y_antiderivative, y_contribution)
-```
-
-```sage
-z_antiderivative = integral(y_contribution, z)
-yz_contribution = (z_antiderivative.subs(z=pi) - z_antiderivative.subs(z=0)).simplify_full()
-show_step(r"$z$-integrand, antiderivative, and definite integral", y_contribution, z_antiderivative, yz_contribution)
-```
-
-## Step 4: Combine the contributions
-
-The $x$ contribution is positive, while the combined $y,z$ contribution is negative. Their product is the value of the triple integral.
-
-```sage
-total_value = (x_contribution * yz_contribution).simplify_full()
-show_step(r"Triple integral", total_value)
-```
-
-Look at how the integrand’s sign varies across the $y,z$ square. Since $x^3$ is positive throughout the given $x$ interval, the colors show the sign of the full integrand over the corresponding parts of the cube.
-
-```sage
-shade = region_plot(cos(y + z) > 0, (y, 0, pi), (z, 0, pi), incol='lightblue', outcol='mistyrose')
-zeros = implicit_plot(cos(y + z) == 0, (y, 0, pi), (z, 0, pi), color='black')
-note = text("$I=" + latex(total_value) + "$", (pi/2, pi/4), fontsize=12)
-g = shade + zeros + note
+g = region_plot((y >= 0) & (y <= pi) & (z >= 0) & (z <= pi), (y, 0, pi), (z, 0, pi), incol="lightblue", alpha=0.7)
+g += implicit_plot(cos(y + z) == 0, (y, 0, pi), (z, 0, pi), color="darkred")
+g += text(r"$\mathcal{D}$", (pi/2, pi/2), color="navy", fontsize=16)
 g.axes_labels([r"$y$", r"$z$"])
-g.show()
+g.show(title=r"$5\leq x\leq 7,\quad 0\leq y,z\leq\pi$")
 ```
 
-The diagonal curves mark where the integrand changes sign. The shaded square is the projection of the integration region onto the $y,z$ plane, and the label gives the triple integral’s value.
+The shaded region is the full allowed $y$-$z$ cross-section. The zero curves help show why the cosine contribution can change sign across that region.
+
+## Step 2: Integrate in $x$
+
+The factor $\cos(y+z)$ does not depend on $x$, so first integrate $x^{3}$ over its given bounds.
 
 ```sage
-ANSWERS = [total_value]
-show_step(r"Answer", *ANSWERS)
+Ix = integral(x^3, x, 5, 7)
+show_step(r"Integrate in $x$", x^3, Ix)
+```
+
+## Step 3: Integrate in $y$
+
+Carry the $x$-integral result into the next stage, then integrate with respect to $y$.
+
+```sage
+after_x = Ix*cos(y + z)
+after_y = integral(after_x, y, 0, pi)
+show_step(r"Integrate in $y$", after_x, after_y)
+```
+
+## Step 4: Integrate in $z$
+
+Integrate the remaining expression over the final interval. This gives the value of the triple integral.
+
+```sage
+answer = integral(after_y, z, 0, pi)
+show_step(r"Integrate in $z$", after_y, answer)
+```
+
+Store the result for the answer blank.
+
+```sage
+ANSWERS = [answer]
+show_step(r"Answer", ANSWERS[0])
 ```
 
 ## Summary
 
-The value of the triple integral is $\boxed{-1776}$.
+The value for the answer blank is $\boxed{-1776}$.
 
 ### What you learned
 
-- You can evaluate a triple integral by integrating one variable at a time.
-- A factor that depends on only one variable can be integrated separately over a rectangular region.
-- Integrating $\cos(y+z)$ first with respect to $y$ leaves an expression in $z$ that can be integrated next.
-- A sign plot can help show why a combined contribution is negative.
+- A triple integral over a box can be written as an iterated integral with one variable integrated at a time.
+- SageMath can evaluate each stage while displaying the expression before and after integration.
+- The signed contributions can cancel, so a negative integral value is possible.
 
 ### Watch out for
 
-When integrating with respect to $y$, treat $z$ as fixed; after that integration, the result can still depend on $z$.
+Do not treat the cosine factor as always positive. Its sign changes over the $y$-$z$ region, so integrating the signed function is not the same as adding up its absolute value.
+# Evaluating a Triple Integral Over a Box
+
+## What you will learn
+
+- You will be able to write a triple integral over a box as an iterated integral.
+- You will be able to evaluate an iterated integral one variable at a time.
+- You will be able to use SageMath to check each stage and display the exact result.
+
+This skill is useful when a quantity varies throughout a three-dimensional region: iterated integrals let you accumulate its contributions one direction at a time.
+
+## The big idea
+
+Imagine a phone app recording how much a signal helps or interferes at different spots in a box-shaped room. You can add up the signal’s effect layer by layer. If one layer contributes $3$ units and another contributes $-1$ unit, together they contribute $2$ units.
+
+- Contribution at one spot = $x^{3}\cos(y+z)$
+- Total contribution across the box = $\displaystyle\int_{0}^{\pi}\int_{0}^{\pi}\int_{5}^{7}x^{3}\cos(y+z)\,dx\,dy\,dz$
+
+This story does not explain why the cosine contribution changes sign across the box.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1. Set up the accumulation | Write the integral in the order we will evaluate it. | $\displaystyle\int_{0}^{\pi}\int_{0}^{\pi}\int_{5}^{7}x^{3}\cos(y+z)\,dx\,dy\,dz$ |
+| 2. Integrate in $x$ | Evaluate the innermost integral. | $\displaystyle\int_{5}^{7}x^{3}\,dx$ |
+| 3. Integrate in $y$ | Carry the first result forward and integrate in $y$. | $\displaystyle\int_{0}^{\pi}\left(\int_{5}^{7}x^{3}\,dx\right)\cos(y+z)\,dy$ |
+| 4. Integrate in $z$ | Integrate the remaining expression to get the total. | $\displaystyle\int_{0}^{\pi}\left(\int_{0}^{\pi}\left(\int_{5}^{7}x^{3}\,dx\right)\cos(y+z)\,dy\right)\,dz$ |
+
+The setup cell defines a helper that displays each step as rendered mathematics.
+
+```sage
+var('x y z')
+def show_step(label, *values):
+    display(Markdown(label))
+    display(*[Math(latex(value)) for value in values])
+show_step(r"Variables", x, y, z)
+```
+
+## Step 1: Set up the iterated integral
+
+The bounds describe a box, so we can integrate in the order $x$, then $y$, then $z$. We keep the integral unevaluated for now so its bounds and order are clear.
+
+```sage
+f = x^3*cos(y + z)
+I = integral(integral(integral(f, x, 5, 7, hold=True), y, 0, pi, hold=True), z, 0, pi, hold=True)
+show_step(r"Write the iterated integral", f, I)
+```
+
+The figure shows the $y$-$z$ cross-section of the box, with the integration region shaded and labelled. The red curves mark where the cosine factor is zero; the title shows the full integral, including the $x$ bounds.
+
+```sage
+g = region_plot([y >= 0, y <= pi, z >= 0, z <= pi], (y, 0, pi), (z, 0, pi), incol="lightblue", alpha=0.7)
+g += implicit_plot(cos(y + z) == 0, (y, 0, pi), (z, 0, pi), color="darkred")
+g += text(r"$\mathcal{D}$", (pi/2, pi/2), color="navy", fontsize=16)
+g.axes_labels([r"$y$", r"$z$"])
+g.show(title=r"$\int_0^\pi\int_0^\pi\int_5^7 x^3\cos(y+z)\,dx\,dy\,dz$")
+```
+
+The blue region is the full allowed $y$-$z$ cross-section. The red curves show where the cosine factor changes sign.
+
+## Step 2: Integrate in $x$
+
+The cosine factor does not depend on $x$, so first integrate $x^{3}$ over its given bounds.
+
+```sage
+Ix = integral(x^3, x, 5, 7)
+show_step(r"Integrate in $x$", x^3, Ix)
+```
+
+## Step 3: Integrate in $y$
+
+Carry the $x$-integral result into the next stage, then integrate with respect to $y$.
+
+```sage
+after_x = Ix*cos(y + z)
+after_y = integral(after_x, y, 0, pi)
+show_step(r"Integrate in $y$", after_x, after_y)
+```
+
+## Step 4: Integrate in $z$
+
+Integrate the remaining expression over the final interval. This gives the value of the triple integral.
+
+```sage
+answer = integral(after_y, z, 0, pi)
+show_step(r"Integrate in $z$", after_y, answer)
+```
+
+## Summary
+
+The value for the answer blank is $\boxed{-1776}$.
+
+### What you learned
+
+- A triple integral over a box can be evaluated as an iterated integral.
+- Each stage integrates with respect to one variable while carrying the other factors forward.
+- The integral is signed, so contributions with different signs can combine to give a negative total.
+
+### Watch out for
+
+The cosine factor is not always positive over the region. Integrate the signed function as given; do not replace it with its absolute value.
+
+```sage
+ANSWERS = [answer]
+show_step(r"Answer", ANSWERS[0])
+```
 
 repair: accepted, verifier unverifiable, answers ['-1776'], error None

@@ -1,130 +1,120 @@
-# Solving a Nonhomogeneous Differential Equation
+# Solving a Nonhomogeneous Linear Differential Equation
 
 ## What you will learn
 
-- You will be able to find a particular solution by handling separate forcing terms and combining their responses.
-- You will be able to solve a constant-coefficient homogeneous differential equation using its characteristic equation.
-- You will be able to combine and verify the particular and homogeneous solutions.
+- You will be able to build a particular solution by handling additive forcing terms separately.
+- You will be able to find the general solution of a constant-coefficient homogeneous equation.
+- You will be able to combine and verify the solutions using SageMath.
 
-These techniques help solve differential equations that model systems responding to multiple inputs, such as motion, circuits, and changing populations.
+These techniques are useful because many models describe a system with several independent inputs, and linear differential equations let us handle those inputs systematically.
 
 ## The big idea
 
-At a café, two people can place separate orders, and the combined bill is the total of both orders. If one order costs 4 dollars and the other costs 7 dollars, together they cost 11 dollars.
+Two friends push a shopping cart along an aisle. One gives a push worth $4$ steps of movement and the other gives $3$, so together they move the cart $7$ steps from their pushes.
 
-The contribution $10x$ pairs with a response whose operator image is $10x$, and the contribution $3e^{-x}$ pairs with a response whose operator image is $3e^{-x}$. Combining those responses gives a particular solution because the differential operator distributes across sums.
+First push = the forcing term $10x$; second push = the forcing term $3e^{-x}$.  
+Combined response = a particular solution $y_p$ satisfying $y_p^{\prime\prime}+4y_p^{\prime}+5y_p=10x+3e^{-x}$.
 
-The café story does not explain how to find the response to each contribution; we will do that by matching terms.
+The scene explains why separate particular responses can be added; it does not explain how to find those responses or the homogeneous solutions.
 
 ## Approach
 
-| Step | What we do (plain words) | In math (LaTeX) |
+| Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Separate the two contributions, then find and combine their responses. | $10x$ and $3e^{-x}$; find $y_p$ |
-| 2 | Solve the associated homogeneous equation using its characteristic equation. | $r^2+4r+5=0$ |
-| 3 | Add the two solutions and check the original equation. | $y=y_h+y_p$ |
+| 1 | Find a polynomial particular solution for the polynomial input. | $y_{p,1}=ax+b$ |
+| 2 | Find an exponential particular solution, then add the two responses. | $y_{p,2}=ke^{-x}$; $y_p=y_{p,1}+y_{p,2}$ |
+| 3 | Find the homogeneous solutions from the characteristic equation. | $r^2+4r+5=0$ |
+| 4 | Combine the particular and homogeneous solutions, then check them. | $y=y_p+y_h$ |
 
-## Step 1: Find a particular solution
+## Step 1: Find the polynomial part
 
-For the polynomial forcing term, try a linear response. For the exponential forcing term, try a multiple of that exponential. We can check both guesses by applying the differential operator.
+For the input $10x$, try a polynomial $ax+b$. Apply the left-hand side of the differential equation to this trial expression, then match its coefficients with $10x$.
 
 ```sage
-var('x a b k')
-yp_trial = a*x + b + k*exp(-x)
-image = diff(yp_trial, x, 2) + 4*diff(yp_trial, x) + 5*yp_trial
-show_step(r"Apply the differential operator to the trial response", yp_trial, image)
+var('x a b k c1 c2 r')
+trial_poly = a*x + b
+L_poly = diff(trial_poly, x, 2) + 4*diff(trial_poly, x) + 5*trial_poly
+a_val = QQ(10)/L_poly.coefficient(x, 1).coefficient(a)
+b_val = -L_poly.coefficient(x, 0).subs(a=a_val).subs(b=0)/L_poly.coefficient(x, 0).coefficient(b)
+yp_poly = trial_poly.subs({a: a_val, b: b_val})
+show_step(r"Polynomial input: match coefficients", L_poly, L_poly.coefficient(x, 1) == 10, L_poly.coefficient(x, 0) == 0, a_val, b_val, yp_poly)
 ```
 
-Match the coefficient of $x$ to $10$, the constant term to $0$, and the coefficient of $e^{-x}$ to $3$. The resulting values determine the particular response.
+## Step 2: Find and add the exponential part
+
+For the input $3e^{-x}$, try $ke^{-x}$. Then add this response to the polynomial response; linearity lets the two pieces combine into a particular solution for the full right-hand side.
 
 ```sage
-a_value = QQ(10)/image.coefficient(x, 1).coefficient(a)
-constant_part = image.subs(k=0).subs(x=0)
-b_value = -constant_part.subs(a=a_value, b=0)/constant_part.coefficient(b)
-exp_part = image.subs(a=0, b=0)
-k_coefficient = exp_part.coefficient(k)/exp(-x)
-k_value = QQ(3)/k_coefficient
-show_step(r"Match coefficients", a_value, b_value, k_value)
+trial_exp = k*exp(-x)
+L_exp = diff(trial_exp, x, 2) + 4*diff(trial_exp, x) + 5*trial_exp
+exp_factor = (L_exp/exp(-x)).simplify_full()
+k_val = QQ(3)/exp_factor.coefficient(k)
+yp = yp_poly + k_val*exp(-x)
+show_step(r"Exponential input: match its coefficient and add responses", L_exp.simplify_full(), exp_factor, k_val, yp)
 ```
 
-Substitute those values into the trial response to obtain $y_p$.
+The first figure checks the original equation after substituting the particular solution: it plots both sides and marks a sample point. Look for the two curves lying on top of each other.
 
 ```sage
-yp = yp_trial.subs(a=a_value, b=b_value, k=k_value)
-show_step(r"Particular solution", yp)
-```
-
-The figure compares the two sides of the original equation after substituting this particular solution. The marked point highlights one check; the overlapping curves show that the two sides agree across the plotted interval.
-
-```sage
-rhs_expr = 10*x + 3*exp(-x)
-lhs_expr = diff(yp, x, 2) + 4*diff(yp, x) + 5*yp
-g = plot(lhs_expr, (x, -2, 3), color="blue", legend_label=r"$y_p''+4y_p'+5y_p$")
-g += plot(rhs_expr, (x, -2, 3), color="red", linestyle="--", legend_label=r"$10x+3e^{-x}$")
-g += point((0, rhs_expr.subs(x=0)), color="black", size=35)
-g += text(r"$y_p$ check", (QQ(1)/5, rhs_expr.subs(x=QQ(1)/5) + 1))
-g.axes_labels([r"$x$", r"$10x+3e^{-x}$"])
+rhs = 10*x + 3*exp(-x)
+lhs_particular = (diff(yp, x, 2) + 4*diff(yp, x) + 5*yp).simplify_full()
+g = plot(lhs_particular, (x, -2, 2), color='blue', legend_label=r"$L[y_p]$") + plot(rhs, (x, -2, 2), color='orange', linestyle='--', legend_label=r"$10x+3e^{-x}$") + point((0, rhs.subs(x=0)), color='red', size=45, legend_label=r"$x=0$")
+g.axes_labels([r"$x$", r"$L[y_p],\ 10x+3e^{-x}$"])
 g.show()
 ```
 
-## Step 2: Solve the homogeneous equation
+The curves overlap, as required: applying the left-hand side to $y_p$ gives the right-hand side. The marked point is a sample from that check.
 
-For a constant-coefficient homogeneous equation, try a response of the form $e^{rx}$. Substitution gives the characteristic equation. Completing the square reveals its roots.
+## Step 3: Find the homogeneous solution
+
+For the associated homogeneous equation, the characteristic equation is $r^2+4r+5=0$. Its two complex roots give two real solutions involving an exponential and trigonometric functions.
 
 ```sage
-var('r c1 c2')
-characteristic = r^2 + 4*r + 5
-square_form = (r + 2)^2 + 1
-characteristic_roots = [-2 + I, -2 - I]
+char_poly = r^2 + 4*r + 5
+root_plus = (-4 + sqrt(-4))/2
+root_minus = (-4 - sqrt(-4))/2
 yh = exp(-2*x)*(c1*cos(x) + c2*sin(x))
-show_step(r"Complete the square and write the homogeneous solution", characteristic, square_form, characteristic_roots, yh)
+show_step(r"Characteristic roots and homogeneous solution", char_poly, char_poly == 0, root_plus, root_minus, yh)
 ```
 
-The complex roots $-2+i$ and $-2-i$ give the real-valued homogeneous solution $y_h$ displayed above.
+## Step 4: Combine and verify
 
-## Step 3: Combine and verify
-
-Add the particular and homogeneous solutions. Then apply the differential operator to the combined expression and subtract the right-hand side; a zero residual confirms the equation.
+The general solution is the sum of the particular solution and the homogeneous solution. Sage checks that the homogeneous part gives zero and that the particular part gives the required right-hand side.
 
 ```sage
-y_general = yh + yp
-residual = (diff(y_general, x, 2) + 4*diff(y_general, x) + 5*y_general - rhs_expr).simplify_full()
-show_step(r"Add the solutions and check the equation", y_general, residual)
-```
-
-The residual is $0$, so the combined expression satisfies the original equation.
-
-```sage
-ANSWERS = [yp, yh, y_general]
-show_step(r"Answers", *ANSWERS)
+general = yp + yh
+check_h = (diff(yh, x, 2) + 4*diff(yh, x) + 5*yh).simplify_full()
+check_p = (diff(yp, x, 2) + 4*diff(yp, x) + 5*yp).simplify_full()
+FINAL_ANSWER = y(x) == general
+ANSWERS = [yp, yh, general]
+show_step(r"Verify both parts and state the general solution", check_h, check_p, FINAL_ANSWER)
 ```
 
 ## Summary
 
-The particular solution is
+The three answers are
+
 $$
-y_p=2x-\frac{8}{5}+\frac{3}{2}e^{-x}.
+\boxed{y_p=2x-\frac{8}{5}+\frac{3}{2}e^{-x}}
 $$
 
-The most general homogeneous solution is
 $$
-y_h=e^{-2x}\left(c_1\cos x+c_2\sin x\right).
+\boxed{y_h=e^{-2x}\left(c_1\cos x+c_2\sin x\right)}
 $$
 
-The most general solution to the original equation is
 $$
-y=e^{-2x}\left(c_1\cos x+c_2\sin x\right)+2x-\frac{8}{5}+\frac{3}{2}e^{-x}.
+\boxed{y=2x-\frac{8}{5}+\frac{3}{2}e^{-x}
++e^{-2x}\left(c_1\cos x+c_2\sin x\right)}
 $$
 
 ### What you learned
 
-- You can match trial responses to the separate terms in the forcing expression.
+- You can use linearity to find particular responses to separate forcing terms and add them.
 - You can use the characteristic equation to find the homogeneous solution.
-- You can add the particular and homogeneous solutions to obtain the general solution.
-- You can verify a solution by substituting it into the differential equation.
+- You can combine the two parts and verify the result by substitution.
 
 ### Watch out for
 
-When finding the particular solution, match each term carefully: the polynomial response and the exponential response contribute different terms after the differential operator is applied.
+- Do not mistake a particular solution for the general solution: the general solution also includes the homogeneous part.
 
-baseline: accepted, verifier unverifiable, answers ['2*x + 3/2*e^(-x) - 8/5', '(c1*cos(x) + c2*sin(x))*e^(-2*x)', '(c1*cos(x) + c2*sin(x))*e^(-2*x) + 2*x + 3/2*e^(-x) - 8/5'], error None
+baseline: rejected, verifier execution_error, answers None, error the notebook did not run to the end: NameError: name 'y' is not defined

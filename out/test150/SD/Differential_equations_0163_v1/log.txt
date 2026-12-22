@@ -2,123 +2,120 @@
 
 ## What you will learn
 
-- You will be able to use an integrating factor to rewrite a linear differential equation as a product derivative.
-- You will be able to integrate that new equation and use an initial condition to determine the constant.
-- You will be able to check and plot the resulting solution.
+- You will be able to find an integrating factor for a first-order linear differential equation.
+- You will be able to rewrite the equation as the derivative of a product and integrate.
+- You will be able to use an initial condition to determine the constant in the solution.
 
-This method is useful whenever an equation describes a changing quantity with a term proportional to that quantity.
+This method is useful when an equation describes a changing quantity whose growth depends on its current value.
 
 ## The big idea
 
-A phone’s brightness can be adjusted while its screen is in use. Sometimes changing the brightness setting makes a dim display easier to follow. For example, a reading of $4$ adjusted by a setting of $3$ becomes $12$.
+Think of a savings account whose growth gets stronger as its balance gets larger. If it has $\$10$ and adds $\$2$ for each dollar at that moment, it adds $\$20$ then; a matching discount removes that built-in growth.
 
-The adjustment factor $e^{-t^2}$ turns the changing quantity $y(t)$ into $e^{-t^2}y(t)$; for this equation, that adjusted quantity changes at rate $9t^2$.  
-The phone story does not explain how to integrate that rate or use the starting value.
+The account's built-in growth is $2ty$. The matching discount is $\mu(t)=e^{-t^2}$.
 
-## Approach
+This picture does not describe the added input $9t^2e^{t^2}$.
+
+## The approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1. Choose an integrating factor | Find the factor that will help combine the left side into one derivative. | $\mu(t)=e^{-t^2}$ |
-| 2. Rewrite as one derivative | Use the adjustment idea to combine the left side. | $\frac{d}{dt}\bigl(e^{-t^2}y(t)\bigr)=9t^2$ |
-| 3. Integrate | Integrate both sides and include an arbitrary constant. | $e^{-t^2}y(t)=3t^3+C$ |
-| 4. Use the initial condition | Substitute the starting value to determine the constant, then isolate $y(t)$. | $y(0)=1$ |
+| 1 | Remove built-in growth by finding an adjustment factor. | $\mu(t)=\exp\!\left(\int -2t\,dt\right)$ |
+| 2 | Multiply the equation by the adjustment factor and rewrite the left side as a product derivative. | $\mu(t)\left(\frac{dy}{dt}-2ty\right)=\frac{d}{dt}\bigl(\mu(t)y(t)\bigr)$ |
+| 3 | Integrate both sides. | $\mu(t)y(t)=\int 9t^2\,dt+C$ |
+| 4 | Use the initial condition and check the result. | $y(0)=1$ |
+
+## SageMath setup
+
+This cell defines a small display helper and declares the symbols used below.
+
+```sage
+var('t C')
+y = function('y')
+def show_step(label, *values):
+    display(Markdown(label))
+    display(Math(r"\begin{aligned}" + r"\\ ".join(latex(v) for v in values) + r"\end{aligned}"))
+show_step(r"Symbols", y(t), C)
+```
 
 ## Step 1: Find the integrating factor
 
-For an equation in the form $y'(t)+p(t)y(t)=q(t)$, the integrating factor is $\exp\!\left(\int p(t)\,dt\right)$. Here, the coefficient of $y(t)$ is $-2t$.
+For an equation with a term proportional to $y$, the integrating factor is the exponential of the integral of that term's coefficient. Here, that coefficient is $-2t$.
 
 ```sage
-def show_step(label, *values):
-    display(Math(label))
-    for value in values:
-        display(Math(latex(value)))
-t = var('t')
-y = function('y')
-show_step(r"Symbols", t, y(t))
+P = -2*t
+mu = exp(integral(P, t))
+show_step(r"Find the integrating factor", P, mu)
 ```
 
-Calculate the factor from that coefficient.
+## Step 2: Rewrite the equation as a product derivative
+
+Multiply the differential equation by $\mu(t)$. The product rule shows that the left side becomes the derivative of $\mu(t)y(t)$.
 
 ```sage
-mu_exponent = integral(-2*t, t)
-mu = exp(mu_exponent)
-show_step(r"Integrating factor", mu_exponent, mu)
+ode = diff(y(t), t) - 2*t*y(t) == 9*t^2*exp(t^2)
+weighted = (mu*ode.lhs()) == (mu*ode.rhs())
+rhs = (mu*ode.rhs()).simplify_full()
+product_form = diff(mu*y(t), t) == rhs
+show_step(r"Multiply by $\mu(t)$ and use the product rule", weighted, product_form)
 ```
 
-## Step 2: Rewrite the equation as one derivative
+## Step 3: Integrate both sides
 
-Multiplying the equation by the integrating factor makes its left side the derivative of a product. Sage can display that product derivative and the transformed right side.
+Once the left side is a product derivative, integrate both sides with respect to $t$. Then divide by the integrating factor to express $y(t)$.
 
 ```sage
-lhs = diff(y(t), t) - 2*t*y(t)
-rhs = 9*t^2*exp(t^2)
-transformed = diff(mu*y(t), t) == simplify(mu*rhs)
-show_step(r"Multiply through and combine the left side", transformed)
+primitive = integral(rhs, t)
+general_product = mu*y(t) == primitive + C
+y_general = ((primitive + C)/mu).simplify_full()
+show_step(r"Integrate both sides", primitive, general_product, y_general)
 ```
 
-## Step 3: Integrate
+## Step 4: Apply the initial condition and check
 
-The transformed equation says that the derivative of $e^{-t^2}y(t)$ is $9t^2$. Integrate the right side and include an arbitrary constant $C$.
+Substitute $t=0$ into the general solution to determine $C$. Then check that the resulting function satisfies both the differential equation and the initial condition.
 
 ```sage
-C = var('C')
-primitive = integral(9*t^2, t)
-general_product = primitive + C
-show_step(r"Integrate the transformed right side", primitive, general_product)
+condition = y_general.subs(t=0) == 1
+C_value = (1 - y_general.subs({t: 0, C: 0}))/(y_general.subs({t: 0, C: 1}) - y_general.subs({t: 0, C: 0}))
+final_expr = y_general.subs(C=C_value).simplify_full()
+residual = (diff(final_expr, t) - 2*t*final_expr - 9*t^2*exp(t^2)).simplify_full()
+initial_check = final_expr.subs(t=0)
+show_step(r"Use the initial condition and verify", condition, C_value, final_expr, residual, initial_check)
 ```
 
-## Step 4: Apply the initial condition
+## Graph of the solution
 
-At $t=0$, the product $e^{-t^2}y(t)$ equals $1$. Use that value to calculate $C$, then divide by the integrating factor to obtain $y(t)$.
+Look for the solution curve and the marked initial point. The marked point shows that the curve passes through the value specified by the initial condition.
 
 ```sage
-initial_value = 1
-C_value = mu.subs(t=0)*initial_value - primitive.subs(t=0)
-solution = (primitive + C_value)/mu
-show_step(r"Use the initial condition to find the constant", C_value)
-show_step(r"Isolate the solution", solution)
+initial_y = final_expr.subs(t=0)
+g = plot(final_expr, (t, -1, 1), legend_label=r"$y(t)$")
+g += point((0, initial_y), color="red", size=45, legend_label=r"$(0,1)$")
+g.axes_labels([r"$t$", r"$y(t)$"])
+g.show()
 ```
 
-Check that the solution satisfies both the differential equation and the initial condition.
+The graph shows the solution curve passing through $(0,1)$.
 
 ```sage
-ode_check = (diff(solution, t) - 2*t*solution).simplify_full()
-initial_check = solution.subs(t=0)
-show_step(r"Check the differential equation and initial condition", ode_check, rhs, initial_check)
+FINAL_ANSWER = final_expr
+ANSWERS = [FINAL_ANSWER]
+show_step(r"Final answer", FINAL_ANSWER)
 ```
-
-The next figure shows the solution curve and marks the starting value. Look for the curve passing through the marked point at $t=0$.
-
-```sage
-curve = plot(solution, (t, -1, QQ(1)/2), color='navy', legend_label=r"$y(t)=e^{t^2}(3t^3+1)$")
-mark = point((0, solution.subs(t=0)), color='red', size=40, legend_label=r"$y(0)=1$")
-figure = curve + mark
-figure.axes_labels([r"$t$", r"$y(t)$"])
-figure.show()
-```
-
-The curve passes through the marked initial value, and the symbolic check confirms that it satisfies the differential equation.
 
 ## Summary
 
-The solution is $y(t)=e^{t^2}(3t^3+1)$.
+**Answer:** $\displaystyle y(t)=e^{t^2}(3t^3+1)$
 
 ### What you learned
 
-- You will be able to find an integrating factor from the coefficient of the unknown function.
-- You will be able to rewrite a first-order linear differential equation as a product derivative.
-- You will be able to integrate and use an initial condition to determine the constant.
-- You will be able to verify a solution by substitution and visualize its curve.
+- You can find the integrating factor from the coefficient of $y$.
+- You can use the product rule to turn the left side into one derivative.
+- You can integrate and use the initial condition to determine the constant.
 
 ### Watch out for
 
-When finding the integrating factor, use the coefficient of $y(t)$ with its sign. Here that coefficient is $-2t$, so the factor is $e^{-t^2}$, not $e^{t^2}$.
+The integrating factor must use the coefficient of $y$ after the equation is written in the form $\frac{dy}{dt}+P(t)y=Q(t)$.
 
-```sage
-ANSWERS = [solution]
-FINAL_ANSWER = solution
-show_step(r"Final answer", ANSWERS[0])
-```
-
-repair: accepted, verifier verified, answers ['(3*t^3 + 1)*e^(t^2)'], error None
+repair: accepted, verifier verified, answers ['3*t^3*e^(t^2) + e^(t^2)'], error None

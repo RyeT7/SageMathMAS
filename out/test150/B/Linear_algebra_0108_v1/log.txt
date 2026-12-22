@@ -1,117 +1,113 @@
-# Solving a Ticket-Revenue System with SageMath
+# Solving a Ticket-Sales System with SageMath
 
 ## What you will learn
 
-- You will be able to translate ticket counts and prices into a system of equations.
-- You will be able to solve a two-variable system by substitution in SageMath.
-- You will be able to check a solution and interpret it on a graph.
+- You will be able to translate two different totals into a system of equations.
+- You will be able to solve a linear system by substitution using exact fractions in SageMath.
+- You will be able to check that your solution fits both totals.
 
-Systems of equations are useful whenever two or more pieces of information must be true at the same time, such as totals of items and their costs.
+This skill is useful whenever two unknown quantities contribute to two known totals, such as counting items and tracking their cost.
 
 ## The big idea
 
-At a snack table, a receipt gives the number of items sold and the money collected. A particular mix must match both pieces of information at once. For example, 2 sandwiches and 1 juice make 3 items; if they cost \$8 altogether, that mix matches both receipt clues.
+At a ticket booth, a worker keeps a count of the tickets handed out and a separate record of the money collected. For example, two tickets costing $\$3$ each bring in $\$6$.
 
-- The total number of tickets = $a+c=178$
-- The total ticket revenue = $5.75a+3.60c=776.25$
+Let $a$ be the number of adult tickets and $c$ the number of child tickets. The total ticket count is $a+c=178$, and the total revenue is $\frac{23}{4}a+\frac{18}{5}c=\frac{3105}{4}$.
 
-The receipt story does not tell us the mix; we must calculate it.
+This story captures the two tallies, but it does not show how to solve the equations.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Write one equation for the ticket count and one for the revenue. | $a+c=178,\quad 5.75a+3.60c=776.25$ |
-| 2 | Use the total count to substitute for one ticket count, then find the adult count. Both receipt clues must fit at once. | $c=178-a$ |
-| 3 | Find the child count, check both totals, and view the two conditions on a graph. | $a+c=178,\quad 5.75a+3.60c=776.25$ |
+| 1 | Two tallies, two equations: name the ticket counts and represent both totals. | $a+c=178,\quad \frac{23}{4}a+\frac{18}{5}c=\frac{3105}{4}$ |
+| 2 | Substitute the count equation into the revenue equation and isolate one count. | $c=178-a$ |
+| 3 | Find the other count and check both totals. | $(a,c)$ |
 
-We will use exact fractions for the prices and revenue, avoiding rounding during the calculation.
-
-```sage
-var('adult child')
-def show_step(label, *vals): display(Markdown(label), *[Math(latex(v)) for v in vals])
-def isolate(rel, x):
-    d = rel.lhs() - rel.rhs(); k = d.coefficient(x); b = d.subs(x=0)
-    return [rel, k*x == -b, x == -b/k]
-def scale(rel, c): return rel.lhs()*c == rel.rhs()*c
-show_step(r"Variables", adult, child)
-```
-
-## Step 1: Write the system
-
-Let $a$ be the number of adult tickets and $c$ be the number of child tickets. The ticket-count equation uses one ticket per sale, while the revenue equation uses the price of each ticket type.
+We will keep the prices as exact fractions rather than decimals. This avoids rounding during the calculations.
 
 ```sage
-ticket_total = 178
-adult_price = QQ(575)/100
-child_price = QQ(360)/100
-revenue = QQ(77625)/100
-count_eq = adult + child == ticket_total
-money_eq = adult_price*adult + child_price*child == revenue
-show_step(r"Ticket-count and revenue equations", count_eq, money_eq)
+var('a c')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+def isolate(rel, x): return [x == -(rel.lhs()-rel.rhs()).expand().subs(x=0)/(rel.lhs()-rel.rhs()).expand().coefficient(x)]
+show_step(r"Setup")
 ```
 
-## Step 2: Substitute and find the adult count
+## Step 1: Write the two equations
 
-From the ticket-count equation, $c=178-a$. Substitute that expression into the revenue equation, then isolate $a$.
+Use $a$ for the adult-ticket count and $c$ for the child-ticket count. The first equation represents the number of tickets; the second represents the money collected.
 
 ```sage
-adult_sub_eq = money_eq.subs(child=ticket_total-adult)
-adult_lines = isolate(adult_sub_eq, adult)
-adult_count = adult_lines[-1].rhs()
-show_step(r"Substitute and isolate the adult count", *adult_lines)
+adult_price = QQ(23)/4
+child_price = QQ(18)/5
+total_revenue = QQ(3105)/4
+eq_count = a + c == 178
+eq_revenue = adult_price*a + child_price*c == total_revenue
+show_step(r"Ticket-count equation", eq_count)
+show_step(r"Revenue equation", eq_revenue)
 ```
 
-## Step 3: Find the child count and check the totals
+## Step 2: Substitute and solve for the adult-ticket count
 
-Substitute the adult count into the ticket-count equation to find the child count. Then check that the counts and revenue match the given totals.
+From the ticket-count equation, $c=178-a$. Substitute this into the revenue equation, then isolate $a$.
 
 ```sage
-child_lines = isolate(count_eq.subs(adult=adult_count), child)
-child_count = child_lines[-1].rhs()
-show_step(r"Find the child count", *child_lines)
+sub_eq = eq_revenue.subs(c == 178-a)
+lines = isolate(sub_eq, a)
+show_step(r"Substitute, then solve for $a$", sub_eq, *lines)
 ```
+
+## Step 3: Find the child-ticket count and check
+
+Use the total ticket count to recover $c$. Then substitute both counts into the original equations to verify that both totals are satisfied.
 
 ```sage
-show_step(r"Check the ticket total", adult_count + child_count)
-show_step(r"Check the revenue total", adult_count*adult_price + child_count*child_price)
+adult_value = lines[-1].rhs()
+child_value = (178-a).subs(a=adult_value)
+count_check = eq_count.subs({a: adult_value, c: child_value})
+revenue_check = eq_revenue.subs({a: adult_value, c: child_value})
+show_step(r"Adult-ticket count", adult_value)
+show_step(r"Child-ticket count", child_value)
+show_step(r"Checks of the two equations", count_check, revenue_check)
 ```
 
-## Step 4: View the system
-
-Before the figure, notice that each line represents one condition from the system. The marked intersection is the point that satisfies both conditions.
+Before the figure, look for the intersection of the two lines: that point must satisfy both totals. The red point marks the solution, with adult tickets on the horizontal axis and child tickets on the vertical axis.
 
 ```sage
-count_graph = plot(ticket_total-adult, (adult, 0, ticket_total), legend_label=r"$a+c=178$")
-money_graph = plot((revenue-adult_price*adult)/child_price, (adult, 0, ticket_total), legend_label=r"$5.75a+3.60c=776.25$")
-answer_point = point((adult_count, child_count), color="red", size=45)
-answer_label = text(r"$(" + latex(adult_count) + "," + latex(child_count) + ")$", (adult_count+9, child_count+8), color="red")
-graph = count_graph + money_graph + answer_point + answer_label
-graph.axes_labels(["Adult tickets", "Child tickets"])
-graph.show()
+count_graph = plot(178-a, (a, 0, 178), color="blue", legend_label=r"$a+c=178$")
+revenue_graph = plot((total_revenue-adult_price*a)/child_price, (a, 0, 178), color="green", legend_label=r"$\frac{23}{4}a+\frac{18}{5}c=\frac{3105}{4}$")
+answer_mark = point((adult_value, child_value), size=70, color="red", legend_label=r"answer $(a,c)$")
+figure = count_graph + revenue_graph + answer_mark
+figure.axes_labels([r"$a$", r"$c$"])
+figure.set_axes_range(0, 178, 0, 178)
+figure.show()
 ```
 
-The two lines meet at the marked point. Its coordinates give the adult and child ticket counts.
-
-```sage
-ANSWERS = [adult_count, child_count]
-FINAL_ANSWER = [(adult_count, child_count)]
-show_step(r"Ticket counts", adult_count, child_count)
-```
+The marked intersection is where the ticket-count line and revenue line meet. The verification above also confirms that the counts satisfy both original equations.
 
 ## Summary
 
-The system gives **$63$ adult tickets** and **$115$ child tickets**.
+The two requested counts are displayed below in order: adult tickets, then child tickets.
 
 ### What you learned
 
-- You can represent the total number of tickets with $a+c=178$.
-- You can represent the revenue with $5.75a+3.60c=776.25$.
-- You can use substitution to solve the system and check that both totals match.
-- The graph’s intersection represents the counts satisfying both equations.
+- You can represent two different totals with two equations.
+- You can substitute one equation into another and isolate an unknown.
+- You can check a solution by substituting it into the original equations.
 
 ### Watch out for
 
-In the revenue equation, multiply each ticket count by its own ticket price; the total-count equation does not use prices.
+Keep the prices exact while solving. Rounding the prices or intermediate values can lead to counts that do not satisfy the revenue total exactly.
+
+```sage
+ANSWERS = [adult_value, child_value]
+FINAL_ANSWER = [(adult_value, child_value)]
+show_step(r"Adult tickets", ANSWERS[0])
+show_step(r"Child tickets", ANSWERS[1])
+show_step(r"All solution pairs $(a,c)$", *FINAL_ANSWER)
+```
 
 baseline: rejected, verifier execution_error, answers None, error the notebook did not run to the end: TypeError: 'sage.symbolic.expression.Expression' object is not subscriptable

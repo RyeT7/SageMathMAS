@@ -1,102 +1,101 @@
-# Approximating an Integral with the Midpoint Rule in SageMath
+# Approximating an Integral with the Midpoint Rule
 
 ## What you will learn
 
-- You will be able to divide an interval into equal subintervals in SageMath.
-- You will be able to find and evaluate the midpoint of each subinterval.
-- You will be able to combine those values into a Midpoint Rule approximation.
-- You will be able to visualize the approximation with rectangles.
+- You will be able to divide an interval into equal pieces and find each piece’s midpoint.
+- You will be able to use midpoint heights to estimate an integral.
+- You will be able to interpret the estimate, including contributions below the horizontal axis.
 
-This skill is useful when you need to estimate a total from a function’s values at a small number of sample points.
+This skill is useful when you need to estimate a total from sampled measurements rather than calculate it exactly.
 
 ## The big idea
 
-When walking through a grocery aisle, you might judge a short stretch by what is happening halfway along it. If a stretch runs from \(2\) to \(6\), its halfway spot is \(4\). This gives a quick estimate without checking every point along the way.
+Imagine estimating the paint needed for a wall whose height changes from place to place. For each narrow section, use the wall’s height at the middle. If a section is 1 meter wide and the middle height is 8 meters, it needs about 8 square meters of paint.
 
-- The midpoint of each subinterval = the sample location for \(x^3\).
-- The value of \(x^3\) at that midpoint, times the subinterval width, = that rectangle’s contribution to the estimate.
+- The height at the middle of each of 7 equal pieces = the value of $x^3$ at each piece’s midpoint.
+- Adding the piece estimates = the midpoint approximation to $\int_{-1.5}^{5.5} x^3\,dx$.
 
-The walking story does not cover how well the rectangles match the graph.
+The wall story does not cover negative values of $x^3$; the midpoint rule treats those contributions as negative.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | The halfway spot stands in for each piece. | Find the width and midpoint of each subinterval of \(\left[-\frac{3}{2},\frac{11}{2}\right]\). |
-| 2 | Evaluate the function at those sample locations. | Calculate \(m_i^3\) at each midpoint \(m_i\). |
-| 3 | Add the rectangle contributions. | Calculate \(\displaystyle \sum_{i=1}^{7} m_i^3\,\Delta x\). |
-| 4 | View the estimate on the graph. | Plot \(y=x^3\) and the midpoint rectangles. |
+| 1. Divide the interval | Split the interval into 7 equal pieces. | $h=\dfrac{5.5-(-1.5)}{7}$ |
+| 2. Read at each middle | Find the midpoint of each piece and evaluate $x^3$ there. | $m_i=-1.5+(i+\frac12)h,\quad i=0,\ldots,6$ |
+| 3. Combine the estimates | Multiply each midpoint height by the width and add. | $M_7=h\displaystyle\sum_{i=0}^{6}m_i^3$ |
 
-## Step 1: Find the subinterval width and midpoints
+## Step 1: Divide the interval into 7 pieces
 
-The endpoints \(-1.5\) and \(5.5\) are \(-\frac{3}{2}\) and \(\frac{11}{2}\). SageMath will calculate the width and all seven midpoints.
+We calculate the width of each piece and list the midpoint locations. These midpoints are the sample locations for the rule.
 
 ```sage
-var("x y")
+var('x')
 a = -QQ(3)/2
 b = QQ(11)/2
 n = 7
-h = (b-a)/n
-midpoints = [a+(i+QQ(1)/2)*h for i in range(n)]
-show_step(r"Find the width and midpoints", h, midpoints)
+h = (b - a)/n
+midpoints = [a + (i + QQ(1)/2)*h for i in range(n)]
+show_step(r"Divide the interval", h, midpoints)
 ```
 
-## Step 2: Evaluate \(x^3\) at each midpoint
+## Step 2: Evaluate the function at each midpoint
 
-These function values provide the heights of the midpoint rectangles.
+Read the height of the curve at each midpoint by evaluating $x^3$. These heights can be positive, zero, or negative.
 
 ```sage
-f = x^3
-samples = [f.subs(x=m) for m in midpoints]
-show_step(r"Evaluate $x^3$ at the midpoints", samples)
+heights = [m^3 for m in midpoints]
+show_step(r"Evaluate $x^3$ at the midpoints", heights)
 ```
 
-## Step 3: Add the rectangle contributions
+## Step 3: Add the signed rectangle estimates
 
-Multiply each sampled height by the subinterval width, then add the contributions. The rectangles can be below the \(x\)-axis, so their contributions are signed.
+Each piece contributes its width times its midpoint height. Adding those contributions gives the midpoint-rule approximation.
 
 ```sage
-terms = [h*v for v in samples]
-approx = sum(terms)
-show_step(r"Multiply each sample by the width, then add", terms, approx)
+M = h*sum(heights)
+show_step(r"Add the signed midpoint contributions", M)
 ```
 
-## Step 4: View the midpoint rectangles
+## Visual check
 
-Look for the shaded rectangles, whose heights come from the midpoint samples. The label \(M_7\) marks the Midpoint Rule estimate for the integral.
+Look for the seven equal-width rectangles, each using the curve’s height at its center. The rectangles below the horizontal axis show the negative contribution; the labeled rectangles represent the midpoint estimate.
 
 ```sage
-shade = region_plot(lambda u,v: any((u >= a+i*h) and (u <= a+(i+1)*h) and (v >= min(0,samples[i])) and (v <= max(0,samples[i])) for i in range(n)), (x,a,b), (y,-3,180), incol="lightblue", alpha=0.4)
-g = shade + plot(x^3, (x,a,b), color="navy", thickness=2)
-g += text(r"$\int_{-3/2}^{11/2}x^3\,dx\approx M_7$", (1,155), color="darkred")
+g = plot(x^3, (x, a, b), color="blue", legend_label=r"$y=x^3$")
+g += plot(0, (x, a, b), color="black")
+for i in range(n):
+    left = a + i*h
+    right = left + h
+    mid = midpoints[i]
+    g += polygon([(left, 0), (right, 0), (right, mid^3), (left, mid^3)], color="orange", alpha=0.3)
+g += list_plot([(m, m^3) for m in midpoints], color="red", size=25)
+g += text(r"$M_7$", (4, 105), fontsize=14)
 g.axes_labels([r"$x$", r"$y$"])
 g.show()
 ```
 
-The shaded rectangles show how the sample values and subinterval width combine to estimate the signed area.
+## Final answer
+
+The requested approximation is the computed value of $M_7$ displayed above.
 
 ```sage
-ANSWERS = [approx]
-FINAL_ANSWER = approx
-show_step(r"Midpoint Rule approximation", FINAL_ANSWER)
+ANSWERS = [M]
+show_step(r"Midpoint-rule approximation", ANSWERS[0])
 ```
 
 ## Summary
 
-The Midpoint Rule estimate for the integral is
-\[
-\boxed{224}.
-\]
+The midpoint rule divides the interval into equal pieces, samples the function at each piece’s midpoint, and adds the resulting signed rectangle estimates. For this problem, the approximation is the value of $M_7$ shown above.
 
 ### What you learned
 
-- You can divide an interval into equal subintervals and find their midpoints.
-- You can evaluate a function at those midpoints in SageMath.
-- You can multiply each sample by the width and add the signed contributions.
-- You can use rectangles to visualize the Midpoint Rule estimate.
+- You can divide an interval into equal pieces and calculate their midpoints.
+- You can evaluate a function at those midpoints.
+- You can add the signed midpoint contributions to approximate an integral.
 
 ### Watch out for
 
-Use the midpoint of each subinterval, not its endpoints, and include the subinterval width when calculating each rectangle’s contribution.
+Do not use the interval endpoints as sample locations: the midpoint rule uses the center of each piece.
 
-baseline: accepted, verifier verified, answers ['224'], error None
+baseline: accepted, verifier unverifiable, answers ['224'], error None

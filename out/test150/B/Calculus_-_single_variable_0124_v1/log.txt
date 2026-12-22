@@ -1,114 +1,138 @@
-# Equilibrium and Stability in Population Models
+# Equilibria and Stability in Population Models
 
 ## What you will learn
 
-- You will be able to find equilibrium populations by setting a growth rate to zero.
-- You will be able to classify an equilibrium as stable or unstable by checking nearby growth directions.
-- You will be able to use those directions to describe long-term behavior.
+- You will be able to find equilibrium populations by locating where the growth rate is zero.
+- You will be able to decide whether an equilibrium is stable or unstable by checking nearby directions of change.
+- You will be able to use those directions to describe long-term behavior and illustrate it with a SageMath simulation.
 
-These skills help you understand whether a system settles near a particular level or moves away from it.
+These skills help connect a differential equation’s growth rule to what its solutions do over time.
 
 ## The big idea
 
-A thermostat keeps a room near its chosen setting. If it is 19 degrees at a 20-degree setting, the heater nudges it up; at 21 degrees, cooling nudges it down. One degree either way is nudged back toward 20.
+A shopping cart can rest at the bottom of a shallow dip or on top of a rounded bump. If it is nudged a little, it may roll back toward the resting spot or farther away. For example, a cart one inch left or right of the dip rolls back toward it.
 
-- The setting corresponds to an equilibrium such as $P=3$.
-- Being nudged back toward that setting corresponds to $\frac{1}{2}P(3-P)$ being positive below $3$ and negative above $3$.
-- The thermostat story does not explain the unbounded growth in $\frac{1}{2}P$.
+- A resting spot corresponds to an equilibrium, where the growth rate is zero.
+- Rolling back or away corresponds to the direction of change near an equilibrium.
 
-## The approach
+This picture explains local stability; it does not give the population’s exact growth rate or long-term size.
+
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Find the populations where growth stops. | Set $\frac{1}{2}P=0$ and $\frac{1}{2}P(3-P)=0$. |
-| 2 | Left or right of the target? Check which way nearby populations move. | Check the signs of $\frac{1}{2}P$ and $\frac{1}{2}P(3-P)$ around each equilibrium. |
-| 3 | Determine the first model’s long-term behavior. | Check the growth direction for $P>0$ and verify $P(t)=P(0)e^{t/2}$. |
-| 4 | Determine the modified model’s long-term behavior for positive populations. | Use the signs of $\frac{1}{2}P(3-P)$ below and above $P=3$. |
+| 1 | Find the equilibrium for the first model. | Set $\frac{1}{2}P=0$. |
+| 2 | Check whether nearby values move toward or away from it. Left or right of the resting spot? | Check the sign of $\frac{1}{2}P$ on either side of $P=0$. |
+| 3 | Find both equilibria for the modified model and classify them. | Set $\frac{1}{2}P(3-P)=0$ and check its sign between and outside the roots. |
+| 4 | Use the directions of change to determine long-term behavior for positive initial populations. | Use the signs of both growth-rate expressions. |
 
-## Step 1: Find the equilibrium populations
+## Step 1: Find the first equilibrium
 
-An equilibrium is a population where the rate of change is zero. Sage can find the roots of each right-hand side.
+An equilibrium is a population value where the rate of change is zero. We find it by locating the roots of the first model’s growth-rate expression.
 
 ```sage
-var('P t P0')
-f1 = QQ(1)/2 * P
-f2 = QQ(1)/2 * P * (3 - P)
-roots2 = f2.roots(P)
-equilibria2 = sorted([r[0] for r in roots2])
-eq0 = equilibria2[0]
-eq3 = equilibria2[1]
-show_step(r"Equilibrium roots", f1.roots(P), roots2)
+var('P')
+f1 = P/2
+eq1_roots = [r[0] for r in f1.roots(P)]
+zero_eq = eq1_roots[0]
+show_step(r"First growth rate and its equilibrium", f1, eq1_roots)
 ```
 
-The roots identify the equilibrium populations. The next figure shows both growth-rate expressions and marks their equilibrium populations.
+The root shown by Sage is the equilibrium population for the first model.
+
+## Step 2: Classify the first equilibrium
+
+Check the growth rate just below and just above the equilibrium. If the signs point away from the equilibrium, it is unstable.
 
 ```sage
-g = plot(f1, (P, -1, 5), color="blue", legend_label=r"$\frac{dP}{dt}=\frac{1}{2}P$") + plot(f2, (P, -1, 5), color="red", legend_label=r"$\frac{dP}{dt}=\frac{1}{2}P(3-P)$")
-g += point((eq0, 0), color="black", size=35) + point((eq3, 0), color="black", size=35)
-g += text(r"$P=0$", (eq0 - QQ(1)/3, QQ(1)/3), color="black") + text(r"$P=3$", (eq3 + QQ(1)/5, QQ(1)/3), color="black")
+rate1_left = f1.subs(P=zero_eq - 1)
+rate1_right = f1.subs(P=zero_eq + 1)
+show_step(r"Rates one unit to either side of the equilibrium", rate1_left, rate1_right)
+```
+
+The signs are negative on the left and positive on the right, so nearby populations move away from the equilibrium. It is unstable. For a positive initial population, the rate stays positive, so the population increases without bound.
+
+## Step 3: Find and classify the modified model’s equilibria
+
+Factor the modified growth-rate expression and find its roots. Then check rates below, between, and above the equilibria to determine the direction of change.
+
+```sage
+f2 = P/2*(3 - P)
+eq2_roots = [r[0] for r in f2.roots(P)]
+unstable_eq = min(eq2_roots)
+stable_eq = max(eq2_roots)
+show_step(r"Modified growth rate, factorization, and equilibria", f2, f2.factor(), eq2_roots)
+```
+
+```sage
+rate2_left = f2.subs(P=unstable_eq - 1)
+rate2_middle = f2.subs(P=(unstable_eq + stable_eq)/2)
+rate2_right = f2.subs(P=stable_eq + 1)
+show_step(r"Modified rates below, between, and above the equilibria", rate2_left, rate2_middle, rate2_right)
+```
+
+The rate is negative below the smaller equilibrium, positive between the equilibria, and negative above the larger one. Thus, the smaller equilibrium is unstable, while the larger one is stable: nearby populations move toward it.
+
+## Step 4: View the growth rates and simulate solutions
+
+The first figure graphs each model’s growth rate against the population. The marked points show the equilibrium populations. Look for where each curve crosses the horizontal axis: those crossings are the equilibria.
+
+```sage
+g = plot(f1, (P, -1, 4), color='blue', legend_label=r"$dP/dt=P/2$") + plot(f2, (P, -1, 4), color='red', legend_label=r"$dP/dt=P(3-P)/2$") + point((zero_eq, 0), color='black', size=35) + point((stable_eq, 0), color='black', size=35) + text(r"$P=0$", (0.3, 1.5), color='black') + text(r"$P=3$", (3.3, 1.5), color='black')
 g.axes_labels([r"$P$", r"$dP/dt$"])
-g.show(ymin=-2.5, ymax=3, gridlines=True, figsize=7)
+g.show(ymin=-4, ymax=4)
 ```
 
-Look for where each curve crosses the horizontal axis: those crossings are equilibria. The marked populations are $P=0$ for both models and $P=3$ for the modified model.
+The first model’s rate changes from negative to positive at its equilibrium, matching the unstable behavior. For the modified model, the rate is positive before the larger equilibrium and negative after it, matching the stable behavior.
 
-## Step 2: Check the directions near each equilibrium
-
-A positive rate means the population moves upward; a negative rate means it moves downward. The following sample rates show the directions on either side of the equilibria.
+To see how these directions play out over time, the next figure uses a simple Euler simulation with a positive starting population for each model. Look for one trajectory that keeps rising and another that levels off.
 
 ```sage
-show_step(r"Rates for $\frac{1}{2}P$ at $P=-1,1$", f1.subs(P=-1), f1.subs(P=1))
-show_step(r"Rates for $\frac{1}{2}P(3-P)$ at $P=-1,1,2,4$", f2.subs(P=-1), f2.subs(P=1), f2.subs(P=2), f2.subs(P=4))
+n = 300
+dt = 0.02
+trajectory1 = [(0, 1.0)]
+trajectory2 = [(0, 1.0)]
+p1 = 1.0
+p2 = 1.0
+for k in range(n):
+    p1 += dt*(p1/2)
+    p2 += dt*(p2/2)*(3 - p2)
+    trajectory1.append(((k + 1)*dt, p1))
+    trajectory2.append(((k + 1)*dt, p2))
+h = list_plot(trajectory1, plotjoined=True, color='blue', legend_label=r"$dP/dt=P/2$") + list_plot(trajectory2, plotjoined=True, color='red', legend_label=r"$dP/dt=P(3-P)/2$")
+h.axes_labels([r"$t$", r"$P(t)$"])
+h.show()
 ```
 
-For the first model, the rate is negative just below $P=0$ and positive just above it, so nearby values move away from $0$. For the modified model, the rate also points away from $P=0$, but for positive populations it points toward $P=3$: it is positive between $0$ and $3$ and negative above $3$.
+The simulated first-model population rises, while the modified-model population approaches its stable equilibrium. The simulation illustrates the behavior; the sign checks explain why it occurs.
 
-## Step 3: Describe the first model’s long-term behavior
+## Answer key
 
-For a positive population, the first model has positive growth. Separating variables gives $\ln(P)=t/2+C$, so the solution with initial value $P(0)$ is $P(t)=P(0)e^{t/2}$. Sage checks this expression by differentiating it.
-
-```sage
-candidate1 = P0 * exp(t/2)
-rate1 = diff(candidate1, t)
-check1 = (rate1 - f1.subs(P=candidate1)).simplify_full()
-show_step(r"Check the growing solution", candidate1, rate1, check1)
-```
-
-For positive $P(0)$, the exponential factor grows without bound as time increases. The equilibrium $P=0$ itself remains constant, but a positive population does not approach it.
-
-## Step 4: Describe the modified model’s long-term behavior
-
-For any positive initial population below $3$, the rate is positive, so the population increases toward $3$. Above $3$, the rate is negative, so it decreases toward $3$; if it starts at $3$, it stays there. Thus positive populations approach the nonzero equilibrium $P=3$.
-
-## Notebook answer list
-
-The following list records the six answers in the order of the blanks.
+For positive initial populations, the first model’s equilibrium is unstable and its population increases without bound. In the modified model, the stable equilibrium is the larger root, the unstable equilibrium is the smaller root, and a positive initial population approaches the stable equilibrium.
 
 ```sage
-ANSWERS = [eq0, "B. unstable", "A. The value of P increases without bound.", eq3, "P=0; unstable", "C. The value of P approaches a nonzero constant."]
-show_step(r"Equilibrium values", eq0, eq3)
+ANSWERS = [zero_eq, "B", "A", stable_eq, unstable_eq, "C"]
+show_step(r"Answers in blank order", *ANSWERS)
 ```
 
 ## Summary
 
-### Answers
-
-1. The equilibrium is $P=0$.
-2. It is unstable: **B. unstable**.
-3. For a positive initial population, the value of $P$ increases without bound: **A**.
-4. The stable equilibrium is $P=3$.
-5. The unstable equilibrium is $P=0$.
-6. For positive $P(0)$, the value of $P$ approaches the nonzero constant $3$: **C**.
+- **(a) Equilibrium:** $P=0$.
+- **(a) Stability:** Unstable, choice $\text{B}$.
+- **(a) Long-term behavior for positive initial populations:** The value of $P$ increases without bound, choice $\text{A}$.
+- **(b) Stable equilibrium:** $P=3$.
+- **(b) Unstable equilibrium:** $P=0$.
+- **(b) Long-term behavior for positive initial populations:** The value of $P$ approaches a nonzero constant, choice $\text{C}$.
 
 ### What you learned
 
-- An equilibrium occurs where the growth rate is zero.
-- Nearby growth directions determine whether an equilibrium is stable or unstable.
-- A positive growth rate in the first model leads to unbounded growth for positive initial populations.
-- In the modified model, positive populations move toward the stable equilibrium $P=3$.
+- An equilibrium is a value where the growth rate is zero.
+- The signs of the rate on either side reveal whether nearby values move toward or away from an equilibrium.
+- The direction of change helps determine long-term behavior.
+- A numerical simulation can illustrate the behavior predicted by the sign checks.
 
 ### Watch out for
 
-An equilibrium is not automatically stable. Check the directions on both sides: if nearby values move away from it, the equilibrium is unstable.
+Do not classify an equilibrium by looking only at the rate exactly at that point: the rate is zero at every equilibrium. Check the signs on either side to determine stability.
 
-baseline: accepted, verifier unverifiable, answers ['0', 'B. unstable', 'A. The value of P increases without bound.', '3', 'P=0; unstable', 'C. The value of P approaches a nonzero constant.'], error None
+baseline: accepted, verifier unverifiable, answers ['0', 'B', 'A', '3', '0', 'C'], error None

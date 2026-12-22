@@ -1,122 +1,104 @@
-# Solving a Linear System with Gauss–Jordan Reduction
+# Solve a Linear System with Gauss–Jordan Reduction
 
 ## What you will learn
 
-- You will be able to represent a linear system with an augmented matrix.
+- You will be able to write a linear system as an augmented matrix.
 - You will be able to use row operations to reach reduced row-echelon form.
-- You will be able to identify a free variable and write all solutions using a parameter.
+- You will be able to identify a free variable and write every solution using a parameter.
+- You will be able to check a solution family in the original system.
 
-This skill is useful when a system has infinitely many solutions: row reduction reveals which variables can vary and how the others depend on them.
+These skills help you recognize when a system has one solution, no solutions, or a whole family of solutions.
 
 ## The big idea
 
-On a straight bike path, choosing how far you ride fixes your location along the path. Riding $2$ km or $5$ km gives two different locations, each determined by the distance you chose.
+When mixing two juices, you choose one amount and the recipe fixes the other. For a 3-cup mix, choosing 1 cup of apple leaves 2 cups of orange; choosing 2 cups of apple leaves 1 cup of orange.
 
-- Distance along the path $=x_3=s$.
-- Location on the path $=(x_1,x_2,x_3)=(1,-1,0)+s(5,9,1)$.
+- The amount you choose corresponds to the free variable \(x_3=s\).
+- The amounts fixed by the recipe correspond to \(x_1=1+5s\) and \(x_2=-1+9s\).
 
-The path story does not explain how row operations reveal this relationship.
+The juice story illustrates a free choice, but it does not describe the row operations or the possible negative values in this system's solutions.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Write the system as an augmented matrix. | $\left[\begin{array}{ccc|c}1&-1&4&2\\4&-3&7&7\\-2&0&10&-2\end{array}\right]$ |
-| 2 | Eliminate entries below the pivots. | $R_2\leftarrow R_2-4R_1,\quad R_3\leftarrow R_3+2R_1$ |
-| 3 | Finish the reduction and identify the free variable. | $\operatorname{RREF}\longrightarrow x_1-5x_3=1,\quad x_2-9x_3=-1$ |
-| 4 | Choose the position along the path and write the solution family. | $x_3=s,\quad (x_1,x_2,x_3)=(1,-1,0)+s(5,9,1)$ |
+| 1 | Record the coefficients and constants in an augmented matrix. | The three equations become one matrix. |
+| 2 | Eliminate the entries below the first pivot. | \(R_2\leftarrow R_2-4R_1,\quad R_3\leftarrow R_3+2R_1\) |
+| 3 | Finish the row reduction and make the pivot columns clear. | \(R_3\leftarrow R_3+2R_2,\quad R_1\leftarrow R_1+R_2\) |
+| 4 | One choice, the rest follow: identify the free variable and write the solution family. | \(x_3=s\), then express \(x_1\) and \(x_2\) in terms of \(s\). |
 
-## Step 1: Build the augmented matrix
+### Step 1: Build the augmented matrix
 
-Each row records one equation. The last column contains the right-hand sides.
-
-```sage
-var('x1 x2 x3 s t')
-M0 = matrix(QQ, [[1, -1, 4, 2], [4, -3, 7, 7], [-2, 0, 10, -2]])
-show_step(r"Initial augmented matrix", M0)
-```
-
-## Step 2: Eliminate below the first pivot
-
-Use the first row to make the entries beneath its leading entry equal to zero. These row operations preserve the solutions of the system.
+The columns correspond to \(x_1\), \(x_2\), \(x_3\), and the right-hand side. Sage will keep the matrix entries exact.
 
 ```sage
-E1 = identity_matrix(QQ, 3)
-E1[1, 0] = -4
-E1[2, 0] = 2
-M1 = E1 * M0
-show_step(r"After eliminating below the first pivot", M1)
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+s = var("s")
+M = matrix(QQ, [[1, -1, 4, 2], [4, -3, 7, 7], [-2, 0, 10, -2]])
+show_step(r"Augmented matrix", M)
 ```
 
-Now eliminate the entry below the second pivot. The third row becomes a zero row, so it adds no new restriction.
+### Step 2: Eliminate the entries below the first pivot
+
+Use the first row to make the first-column entries in rows two and three equal to zero. These row operations preserve the solutions of the system.
 
 ```sage
-E2 = identity_matrix(QQ, 3)
-E2[2, 1] = 2
-M2 = E2 * M1
-show_step(r"After eliminating below the second pivot", M2)
+M.add_multiple_of_row(1, 0, -4)
+M.add_multiple_of_row(2, 0, 2)
+show_step(r"Eliminate below the first pivot", M)
 ```
 
-## Step 3: Finish the Gauss–Jordan reduction
+### Step 3: Finish the Gauss–Jordan reduction
 
-Make the entry above the second pivot equal to zero. The resulting matrix shows the pivot variables and the free variable.
+The third row becomes a zero row, so the system has a free variable. Clear the second-column entry above its pivot to reach reduced row-echelon form.
 
 ```sage
-E3 = identity_matrix(QQ, 3)
-E3[0, 1] = 1
-M3 = E3 * M2
-show_step(r"Reduced row-echelon form", M3)
+M.add_multiple_of_row(2, 1, 2)
+M.add_multiple_of_row(0, 1, 1)
+show_step(r"Reduced row-echelon form", M)
 ```
 
-The last column gives the constants in the pivot equations. The non-pivot column shows that $x_3$ is free.
+### Step 4: Read the free variable and write the solution
+
+The final matrix gives \(x_1-5x_3=1\) and \(x_2-9x_3=-1\). Let \(x_3=s\); then the other coordinates follow from those equations.
 
 ```sage
-x1_expr = M3[0, 3] - M3[0, 2] * x3
-x2_expr = M3[1, 3] - M3[1, 2] * x3
-show_step(r"Read the pivot equations", x1 == x1_expr, x2 == x2_expr, x3 == s)
+particular = vector(QQ, [M[0, 3], M[1, 3], 0])
+direction = vector(QQ, [-M[0, 2], -M[1, 2], 1])
+solution = particular + s * direction
+show_step(r"Particular vector, direction vector, and full solution", particular, direction, solution)
 ```
 
-## Step 4: Write the solution using a parameter
-
-Choose $s$ freely for $x_3$. Substituting that choice into the pivot equations gives the full family of solutions.
+The vectors give the full family of solutions. Check it by substituting the family into the left sides of the original equations.
 
 ```sage
-parametric = vector(SR, [x1_expr.subs(x3=s), x2_expr.subs(x3=s), s])
-particular = vector(QQ, [M3[0, 3], M3[1, 3], 0])
-direction = vector(QQ, [-M3[0, 2], -M3[1, 2], 1])
-show_step(r"Solution vector", parametric, particular, direction)
+B = matrix(QQ, 3, 3, [M[0, 0], M[0, 1], M[0, 2], M[1, 0], M[1, 1], M[1, 2], M[2, 0], M[2, 1], M[2, 2]])
+rhs = vector(QQ, [2, 7, -2])
+show_step(r"Original-system left sides, then right sides", B * solution, rhs)
 ```
 
-The figure shows the solution set projected onto the $(x_3,x_1)$ plane. Look for the marked line: each point on it corresponds to a solution, with $x_2$ determined by the same parameter.
+Look for the line of solution points and the marked particular solution at \(s=0\). The figure shows the solution family projected onto the \(x_3\)-\(x_1\) plane; the \(x_2\) coordinate is given by the same parameterized vector above.
 
 ```sage
-g = parametric_plot((particular[2] + direction[2]*t, particular[0] + direction[0]*t), (t, -2, 2), color="blue")
-g += point((particular[2], particular[0]), color="red", size=35)
-g += text(r"$\mathrm{solution\ set}$", (particular[2] + QQ(1)/2, particular[0] + QQ(1)/2))
-g.axes_labels([r"$x_3$", r"$x_1$"])
-g.show()
+curve = parametric_plot((particular[2] + s * direction[2], particular[0] + s * direction[0]), (s, -2, 2), legend_label=r"solution projection")
+fig = curve + point((particular[2], particular[0]), color="red", size=45) + text(r"$s=0$", (particular[2] + QQ(1)/5, particular[0] + QQ(1)/2))
+fig.axes_labels([r"$x_3$", r"$x_1$"])
+fig.show()
 ```
 
-The line is the projection of the whole solution family, not just one solution. The red point marks the solution obtained when $s=0$.
+The marked point is the solution obtained when \(s=0\). Moving along the line changes \(x_3\), while the other coordinates change according to the same parameter.
+
+```sage
+ANSWERS = [particular[0], particular[1], particular[2], direction[0], direction[1], direction[2]]
+show_step(r"Blanks $(1)$ through $(6)$, in order", ANSWERS)
+```
 
 ## Summary
 
-The system has infinitely many solutions, described by a parameter $s$.
-
-### Answers to the blanks
-
-$$
-\begin{aligned}
-(1)&:\ 1, &
-(2)&:\ -1, &
-(3)&:\ 0,\\
-(4)&:\ 5, &
-(5)&:\ 9, &
-(6)&:\ 1.
-\end{aligned}
-$$
-
-Thus,
+The six entries, in order, are \(1\), \(-1\), \(0\), \(5\), \(9\), and \(1\). Thus the solution is
 $$
 \begin{bmatrix}x_1\\x_2\\x_3\end{bmatrix}
 =
@@ -127,18 +109,13 @@ $$
 
 ### What you learned
 
-- You will be able to translate a linear system into an augmented matrix.
-- You will be able to use row operations to reduce that matrix.
-- You will be able to recognize a free variable and express the solutions as a parameterized family.
+- You will be able to encode a system in an augmented matrix.
+- You will be able to apply row operations to reach reduced row-echelon form.
+- You will be able to express a family of solutions using a free variable.
+- You will be able to verify the family by checking the original equations.
 
 ### Watch out for
 
-A zero row does not mean the system has no solutions. Check the other rows: here, the zero row leaves one variable free.
+A zero row does not mean there are no solutions. Here it means one variable is free, so the system has infinitely many solutions.
 
-```sage
-ANSWERS = [particular[0], particular[1], particular[2], direction[0], direction[1], direction[2]]
-FINAL_ANSWER = [tuple(parametric)]
-show_step(r"Answers and full solution family", ANSWERS, FINAL_ANSWER)
-```
-
-baseline: rejected, verifier format_error, answers ['1', '-1', '0', '5', '9', '1'], error None
+baseline: accepted, verifier unverifiable, answers ['1', '-1', '0', '5', '9', '1'], error None

@@ -2,108 +2,117 @@
 
 ## What you will learn
 
-- You will be able to check that a joint density has total probability $1$.
-- You will be able to turn event inequalities into regions in the plane.
-- You will be able to compute probabilities by integrating over those regions.
+- You will be able to interpret a joint density as probability accumulated over a region.
+- You will be able to turn event inequalities into integration bounds.
+- You will be able to use SageMath to compute exact probabilities and visualize the regions.
 
-These skills are useful whenever a probability concerns two quantities at once: the event selects a region, and the density tells us how probability is distributed across it.
+These skills are useful whenever a probability is described by conditions on two continuous variables: the conditions select a region, and the density tells us how probability is distributed across it.
 
 ## The big idea
 
-Imagine a campus map where some spots are busier than others. To estimate how much activity lies in a selected area, add up the activity across all the tiny patches in that area. For example, if each patch has $5$ people per square unit and the area is $2$ square units, the total is $10$ people.
+At a food court, some parts of the floor are busier than others. To count visitors in a marked zone, add the crowd amount over all the little floor patches inside it. A patch with 3 visitors per square metre and an area of 2 square metres holds 6 visitors.
 
-- Crowding at a location = the density $p(x,y)=\frac{2}{3}(x+2y)$.
-- The selected part of the map = either $x>\frac{1}{6}$ or $x<\frac{1}{6}+y$, within the unit square.
+- Crowd amount per unit area = the density \(p(x,y)\).
+- A marked zone = an event such as \(x>\frac{1}{6}\) or \(x<\frac{1}{6}+y\).
+- The accumulated amount in the zone = the integral of \(p(x,y)\) over that event.
 
-The map story explains adding density over a region; it does not determine where either event’s boundary meets the edge of the square.
+The story does not determine the integration bounds; the event inequalities do.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Check that the density covers total probability $1$. | $\int_0^1\int_0^1 p(x,y)\,dy\,dx$ |
-| 2 | Mark both event regions inside the unit square. | $x>\frac{1}{6}$ and $x<\frac{1}{6}+y$ |
-| 3 | Add the density over the first region. | $\int_{1/6}^1\int_0^1 p(x,y)\,dy\,dx$ |
-| 4 | Split the second region where its boundary meets the square’s edge, then add the two pieces. | $\int_0^{5/6}\int_0^{1/6+y}p(x,y)\,dx\,dy+\int_{5/6}^1\int_0^1p(x,y)\,dx\,dy$ |
+| 1 | Sketch both event regions. | \(x>\frac{1}{6}\), \(x<\frac{1}{6}+y\) |
+| 2 | Add the density across the first region. | \(\displaystyle \int_{0}^{1}\int_{1/6}^{1}p(x,y)\,dx\,dy\) |
+| 3 | Split the second region where its bounds change, then add the density. | \(\displaystyle \int_{0}^{1/6}\int_{0}^{1}p(x,y)\,dy\,dx+\int_{1/6}^{1}\int_{x-1/6}^{1}p(x,y)\,dy\,dx\) |
+| 4 | Report both exact probabilities. | The two integrals above |
 
-## Step 1: Check the density
+### Step 1: Sketch the event regions
 
-Before using the density, check that its integral over the whole square is $1$. This confirms that the whole square contains the full probability.
+Look for the vertical cutoff and the slanted boundary; the shaded parts are the regions whose probabilities we need.
 
 ```sage
 def show_step(label, *values):
-    display(Markdown(label))
+    display(Math(label))
     for value in values:
         display(Math(latex(value)))
 x, y = var('x y')
-show_step(r"Setup: declare the variables", x, y)
+show_step(r"\text{Variables}", x, y)
 ```
 
 ```sage
-density = QQ(2)/3*(x + 2*y)
-total_mass = integral(integral(density, y, 0, 1), x, 0, 1)
-show_step(r"Check the density", density, total_mass)
+g_a = polygon([(QQ(1)/6, 0), (1, 0), (1, 1), (QQ(1)/6, 1)], color="lightblue", alpha=0.6)
+g_a += line([(QQ(1)/6, 0), (QQ(1)/6, 1)], color="navy")
+g_a += text(r"$x>\frac{1}{6}$", (QQ(2)/3, QQ(1)/2), color="navy")
+g_a.axes_labels([r"$x$", r"$y$"])
+g_b = polygon([(0, 0), (QQ(1)/6, 0), (1, QQ(5)/6), (1, 1), (0, 1)], color="lightgreen", alpha=0.6)
+g_b += line([(QQ(1)/6, 0), (1, QQ(5)/6)], color="darkgreen")
+g_b += text(r"$x<\frac{1}{6}+y$", (QQ(1)/2, QQ(4)/5), color="darkgreen")
+g_b.axes_labels([r"$x$", r"$y$"])
+g_a.show()
+g_b.show()
 ```
 
-## Step 2: Mark the event regions
+The left panel shades \(x>\frac{1}{6}\), and the right panel shades \(x<\frac{1}{6}+y\); boundary lines do not change the probabilities.
 
-The shaded areas show the parts of the unit square used for the two probabilities. Look for how the boundary of the second event reaches the square’s right edge.
+### Step 2: Integrate over the first event
+
+For \(x>\frac{1}{6}\), \(x\) ranges from \(\frac{1}{6}\) to \(1\), while \(y\) ranges across the full interval from \(0\) to \(1\). First integrate the density with respect to \(x\).
 
 ```sage
-ga = region_plot(x > QQ(1)/6, (x, 0, 1), (y, 0, 1), incol="lightblue", bordercol="black")
-gb = region_plot(x < QQ(1)/6 + y, (x, 0, 1), (y, 0, 1), incol="lightblue", bordercol="black")
-ga.axes_labels([r"$x$", r"$y$"])
-gb.axes_labels([r"$x$", r"$y$"])
-ga += text(r"$x>1/6$", (0.68, 0.5), color="navy")
-gb += text(r"$x<1/6+y$", (0.42, 0.84), color="navy")
-graphics_array([[ga, gb]]).show()
+density = (QQ(2)/3)*(x + 2*y)
+inner_a = integral(density, x, QQ(1)/6, 1)
+show_step(r"\text{Density and integration over }x", density, inner_a)
 ```
 
-The left panel shades the region for part (a), and the right panel shades the region for part (b). In the right panel, the boundary reaches $x=1$ when $y=\frac{5}{6}$.
-
-## Step 3: Compute the probability for part (a)
-
-For the first event, $x$ ranges from $\frac{1}{6}$ to $1$, while $y$ ranges across the whole interval from $0$ to $1$. Integrate the density over that region.
+Now integrate that result over the full range of \(y\).
 
 ```sage
-a_slice = integral(density, y, 0, 1)
-a_probability = integral(a_slice, x, QQ(1)/6, 1)
-show_step(r"Integrate over $x>1/6$", a_slice, a_probability)
+prob_a = integral(inner_a, y, 0, 1)
+show_step(r"\text{Integrate over }y", inner_a, prob_a)
 ```
 
-## Step 4: Compute the probability for part (b)
+### Step 3: Split the second event into two ranges
 
-For $0\le y\le\frac{5}{6}$, the event’s upper limit for $x$ is $\frac{1}{6}+y$. For $\frac{5}{6}\le y\le1$, that limit is beyond the square, so the event includes the full range $0\le x\le1$.
+For \(x\leq\frac{1}{6}\), every \(y\) in the square satisfies the event. For \(x>\frac{1}{6}\), the event requires \(y>x-\frac{1}{6}\), so the lower bound for \(y\) changes.
 
 ```sage
-cutoff = 1 - QQ(1)/6
-b_lower = integral(integral(density, x, 0, QQ(1)/6 + y), y, 0, cutoff)
-b_upper = integral(integral(density, x, 0, 1), y, cutoff, 1)
-b_probability = b_lower + b_upper
-show_step(r"Split where $1/6+y=1$", cutoff, b_lower, b_upper, b_probability)
+inner_b_left = integral(density, y, 0, 1)
+inner_b_right = integral(density, y, x - QQ(1)/6, 1)
+show_step(r"\text{Integrate over }y\text{ on each range}", inner_b_left, inner_b_right)
 ```
 
+Integrate each expression over its corresponding \(x\)-range, then add the results.
+
 ```sage
-ANSWERS = [a_probability, b_probability]
-show_step(r"Answers", *ANSWERS)
+part_b_left = integral(inner_b_left, x, 0, QQ(1)/6)
+part_b_right = integral(inner_b_right, x, QQ(1)/6, 1)
+prob_b = part_b_left + part_b_right
+show_step(r"\text{Integrate over }x\text{ and add the parts}", part_b_left, part_b_right, prob_b)
+```
+
+### Step 4: Record the answers
+
+The final code cell stores the probabilities in the same order as the two parts.
+
+```sage
+ANSWERS = [prob_a, prob_b]
+show_step(r"\text{Probabilities in order}", *ANSWERS)
 ```
 
 ## Summary
 
-The probabilities are:
-
-- Part (a): $\frac{95}{108}$.
-- Part (b): $\frac{1369}{1944}$.
+The probability for part (a) is \(\boxed{\frac{95}{108}}\), and the probability for part (b) is \(\boxed{\frac{1369}{1944}}\).
 
 ### What you learned
 
-- A joint density should integrate to $1$ over its full support.
-- An event involving two variables selects a region in the plane.
-- A probability is found by integrating the density over that region.
-- If a region’s boundary meets the edge of the support, split the integral there.
+- A joint density gives probability by accumulating its values over an event region.
+- Event inequalities determine the integration bounds.
+- When those bounds change across the region, split the integral into separate ranges.
+- SageMath can evaluate the resulting integrals exactly.
 
 ### Watch out for
 
-For part (b), do not use $x$ from $0$ to $\frac{1}{6}+y$ for every value of $y$: once $y\ge\frac{5}{6}$, the event already includes the whole allowed range of $x$.
+Do not use the geometric area of a region as its probability unless the density is uniform. Here the density varies with \(x\) and \(y\), so the density must be integrated over each event.
 
 baseline: accepted, verifier unverifiable, answers ['95/108', '1369/1944'], error None

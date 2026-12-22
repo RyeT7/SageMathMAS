@@ -1,104 +1,120 @@
-# Finding a Matrix from a Linear Transformation
+# Finding a Matrix from the Images of a Basis
 
 ## What you will learn
 
 - You will be able to apply a linear transformation to each basis function.
-- You will be able to read the coordinates of each output in the given basis.
-- You will be able to assemble those coordinate columns into a matrix.
+- You will be able to turn the resulting coefficients into the columns of a matrix.
+- You will be able to check a matrix by applying it to a general coordinate vector.
 
-This skill matters because a matrix gives a compact way to describe how a linear transformation acts on every vector in a space.
+This skill is useful because a matrix gives a compact way to describe how a linear transformation acts on every vector in a space.
 
 ## The big idea
 
-At a game booth, you can push one control at a time and watch how the marker moves. If the first control moves it 5 squares right and 8 down, those two amounts are recorded together.
+On a city grid, a trip is described by how far you go east or west and north or south. Going 5 blocks east and 8 blocks south still gives one definite destination.
 
-- First control = input $\cos(t)$; its output is $T(\cos(t))$.
-- Second control = input $\sin(t)$; its output is $T(\sin(t))$.
+- East-west amount = coefficient of $\cos(t)$.
+- North-south amount = coefficient of $\sin(t)$.
+- The coefficients of a transformed basis function give a column of $A$.
 
-The booth story explains how the two outputs are recorded; it does not explain how to differentiate the functions.
+The grid story explains coordinates, not the differentiation rule that produces the transformed functions.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | One input at a time: apply the transformation to each basis function. | Find $T(\cos(t))$ and $T(\sin(t))$. |
-| 2 | Write each output using the given basis. | Read the coefficients of $\cos(t)$ and $\sin(t)$. |
-| 3 | Put each output’s coordinates into a column. | The columns are the matrix of $T$. |
+| 1 | Apply the transformation to each basis function. | $T(\cos(t))$ and $T(\sin(t))$ |
+| 2 | Read each output’s coefficients. Think of them as the destination’s east-west and north-south amounts. | Coordinates in $\{\cos(t),\sin(t)\}$ |
+| 3 | Put those coordinate vectors into the matrix as columns. | $A=\begin{bmatrix}[T(\cos(t))]_{\mathcal B}&[T(\sin(t))]_{\mathcal B}\end{bmatrix}$ |
+| 4 | Check the matrix on a general combination of the basis functions. | $[T(a\cos(t)+b\sin(t))]_{\mathcal B}=A\begin{bmatrix}a\\b\end{bmatrix}$ |
 
-## Step 1: Apply the transformation to each basis function
-
-We apply $T$ separately to $\cos(t)$ and $\sin(t)$. This gives the two outputs whose coordinates we will need.
+We will use SageMath to compute each image and keep track of its coefficients.
 
 ```sage
-var('t')
-basis_cos = cos(t)
-basis_sin = sin(t)
-T = lambda f: diff(f, t, 2) + 8*diff(f, t) + 6*f
-T_cos = T(basis_cos)
-T_sin = T(basis_sin)
-show_step(r"Apply $T$ to each basis function", T_cos, T_sin)
+var('t a b')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Declared symbols", t, a, b)
 ```
 
-## Step 2: Read the coordinates in the basis
+## Step 1: Apply the transformation to the basis functions
 
-Because the basis is ordered as $\left\lbrace \cos(t), \sin(t) \right\rbrace$, the coefficient of $\cos(t)$ is the first coordinate and the coefficient of $\sin(t)$ is the second. Each output’s two coordinates will become one column.
+Differentiate each basis function according to the definition of $T$. Then simplify the results into combinations of $\cos(t)$ and $\sin(t)$.
 
 ```sage
-col_cos = vector([T_cos.coefficient(cos(t), 1), T_cos.coefficient(sin(t), 1)])
-col_sin = vector([T_sin.coefficient(cos(t), 1), T_sin.coefficient(sin(t), 1)])
-show_step(r"Coordinates in the ordered basis", col_cos, col_sin)
+fc_raw = diff(cos(t), t, 2) + 8*diff(cos(t), t) + 6*cos(t)
+fs_raw = diff(sin(t), t, 2) + 8*diff(sin(t), t) + 6*sin(t)
+fc = fc_raw.simplify_trig()
+fs = fs_raw.simplify_trig()
+show_step(r"Image of $\cos(t)$: before and after simplification", fc_raw, fc)
+show_step(r"Image of $\sin(t)$: before and after simplification", fs_raw, fs)
+```
+
+## Step 2: Read the coefficients
+
+The coefficient of $\cos(t)$ is the first coordinate, and the coefficient of $\sin(t)$ is the second. These coordinate vectors will become the columns of the matrix.
+
+```sage
+coords_c = vector([fc.coefficient(cos(t), 1), fc.coefficient(sin(t), 1)])
+coords_s = vector([fs.coefficient(cos(t), 1), fs.coefficient(sin(t), 1)])
+show_step(r"Coordinates in the ordered basis $\{\cos(t),\sin(t)\}$", coords_c, coords_s)
 ```
 
 ## Step 3: Assemble the matrix
 
-The coordinate vector for $T(\cos(t))$ is the first column, and the coordinate vector for $T(\sin(t))$ is the second. We place them in that order to form the matrix.
+The image of the first basis function gives the first column; the image of the second gives the second column. SageMath stores the coordinate vectors as rows here, so we transpose that matrix to place them into columns.
 
 ```sage
-A = matrix([[col_cos[0], col_sin[0]], [col_cos[1], col_sin[1]]])
-show_step(r"Matrix of $T$ in the given basis", A)
+A = matrix(QQ, [coords_c, coords_s]).transpose()
+show_step(r"Matrix of $T$ in the ordered basis $\{\cos(t),\sin(t)\}$", A)
 ```
 
-The figure marks the two output coordinates in the basis-coordinate plane. Look for the arrow endpoints: their coordinates are the columns of the matrix shown above.
+The figure shows the two basis inputs in gray and their images at the colored endpoints. Look for the image vectors: their coordinates are the columns of the matrix.
 
 ```sage
-g = arrow((0, 0), (col_cos[0], col_cos[1]), color="navy") + arrow((0, 0), (col_sin[0], col_sin[1]), color="darkred")
-g += point([(col_cos[0], col_cos[1]), (col_sin[0], col_sin[1])], color="black", size=35)
-g += text(r"$T(\cos(t))$", (col_cos[0] + 1, col_cos[1]))
-g += text(r"$T(\sin(t))$", (col_sin[0] + 1, col_sin[1]))
-g.axes_labels([r"coefficient of $\cos(t)$", r"coefficient of $\sin(t)$"])
-g.set_axes_range(-10, 10, -10, 10)
-g.set_aspect_ratio(1)
-g.show()
+g = arrow((0, 0), (1, 0), color='gray') + arrow((0, 0), (0, 1), color='gray')
+g += arrow((0, 0), (coords_c[0], coords_c[1]), color='blue')
+g += arrow((0, 0), (coords_s[0], coords_s[1]), color='red')
+g += point((coords_c[0], coords_c[1]), color='blue', size=35) + point((coords_s[0], coords_s[1]), color='red', size=35)
+g += text(r"$\cos(t)$", (1, 0.5)) + text(r"$\sin(t)$", (0.2, 1.4))
+g += text(r"$T(\cos(t))$", (coords_c[0] + 1, coords_c[1])) + text(r"$T(\sin(t))$", (coords_s[0] - 5, coords_s[1] + 1))
+g.axes_labels([r"$\cos(t)$ coefficient", r"$\sin(t)$ coefficient"])
+g.show(xmin=-10, xmax=10, ymin=-10, ymax=10, axes=True, aspect_ratio=1)
 ```
 
-## Record the four entries
+The colored endpoints mark the transformed basis functions in the coordinate plane. Their first and second coordinates match the entries in the first and second columns, respectively.
 
-The blanks are filled from the matrix in row-by-row order.
+## Step 4: Check the matrix on a general function
+
+A general element of the space has coefficients $a$ and $b$. Applying the transformation directly should give the same coordinate vector as multiplying $\begin{bmatrix}a\\b\end{bmatrix}$ by the matrix.
 
 ```sage
-ANSWERS = [A[0, 0], A[0, 1], A[1, 0], A[1, 1]]
-show_step(r"Entries in blank order", matrix(2, 2, ANSWERS))
+f = a*cos(t) + b*sin(t)
+Tf = (diff(f, t, 2) + 8*diff(f, t) + 6*f).simplify_trig()
+coords_Tf = vector([Tf.coefficient(cos(t), 1), Tf.coefficient(sin(t), 1)])
+coords_A = A*vector([a, b])
+show_step(r"Direct image and matrix product", Tf, coords_Tf, coords_A)
 ```
 
 ## Summary
 
-The matrix of $T$ with respect to the ordered basis $\left\lbrace \cos(t), \sin(t) \right\rbrace$ is
-$$
-A=\begin{pmatrix}
-5 & 8\\
--8 & 5
-\end{pmatrix}.
-$$
-Thus the four blanks, in order, are $5$, $8$, $-8$, and $5$.
+The matrix is shown in the computed result below. Its columns are the coordinates of the transformed basis functions, in the given basis.
 
 ### What you learned
 
-- Apply the transformation to each basis function separately.
-- Express each output in the given basis.
-- Use those coordinate vectors as the matrix columns.
+- You will be able to apply the transformation to each basis function.
+- You will be able to read the coefficients of each image as a coordinate vector.
+- You will be able to assemble those coordinate vectors as the columns of a matrix.
+- You will be able to verify the matrix using a general coordinate vector.
 
 ### Watch out for
 
-The coordinate vectors go in the **columns**, and their order must match the order of the basis.
+The coordinate vectors become the **columns** of the matrix, not its rows. The first column must come from the image of the first basis function.
+
+```sage
+ANSWERS = [A[0, 0], A[0, 1], A[1, 0], A[1, 1]]
+show_step(r"Answer: matrix entries in blank order", A)
+```
 
 baseline: accepted, verifier unverifiable, answers ['5', '8', '-8', '5'], error None

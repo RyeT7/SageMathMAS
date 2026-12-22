@@ -1,4 +1,4 @@
-Initializing 5-Agent Step-by-Step SageMath Tutorial Pipeline (v4)...
+Initializing SageMath Tutorial Pipeline (v4)...
 
 Stage 1: Modeler — Formalizing mathematical structure...
 ┌───────────────────────────── 🤖 Agent Started ──────────────────────────────┐
@@ -9,6 +9,17 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │  y+z=4$ that lies inside the cylinder $x^{2}+y^{2}=16$. [ANS]'              │
 │  The problem has 1 answer blank(s), shown as [ANS] and numbered (1) to (1)  │
 │  in the problem statement cell. Every blank must be answered.               │
+│  Include "blank_schema" in the JSON as a list of exactly 1 objects in       │
+│  [ANS] order. Infer only the requested format from the question. Never      │
+│  include solutions. Each object has "type": "scalar" (numeric),             │
+│  "expression" (may contain variables), "equation", "interval", "vector"     │
+│  (ordered components), "choice", "multiple_choice" (select all that         │
+│  apply), or "unordered_list" (any order). Use expression for symbolic       │
+│  combinations of named vectors, vector for coordinates. For both choice     │
+│  types include "choices" with all allowed string labels, e.g. ["T","F"].    │
+│  Use choice for categorical answers. Use optional "quantity" and "units"    │
+│  strings to identify the target. For vector and unordered_list include      │
+│  integer "length" only if known. Use no other fields.                       │
 │                                                                             │
 │  Identify the variables, equations or inequalities, domain constraints,     │
 │  the exact question, and                                                    │
@@ -105,33 +116,39 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │  Final Answer:                                                              │
 │  {                                                                          │
 │    "entities": {                                                            │
-│      "x": "real Cartesian coordinate",                                      │
-│      "y": "real Cartesian coordinate",                                      │
-│      "z": "real Cartesian coordinate",                                      │
-│      "r": "real polar radius",                                              │
-│      "theta": "real polar angle"                                            │
+│      "x": "real coordinate",                                                │
+│      "y": "real coordinate",                                                │
+│      "z": "real coordinate",                                                │
+│      "r": "polar radius",                                                   │
+│      "theta": "polar angle"                                                 │
 │    },                                                                       │
 │    "formal_model": [                                                        │
-│      "4*x + 3*y + z == 4",                                                  │
-│      "x^2 + y^2 <= 16",                                                     │
-│      "z = 4 - 4*x - 3*y",                                                   │
-│      "The requested surface area is the surface integral over the disk x^2  │
-│  + y^2 <= 16."                                                              │
+│      "The plane is 4*x + 3*y + z = 4.",                                     │
+│      "The part inside the cylinder projects onto the disk x^2 + y^2 <= 16   │
+│  in the xy-plane.",                                                         │
+│      "The plane can be represented as z = 4 - 4*x - 3*y.",                  │
+│      "In polar coordinates, the projected disk is 0 <= r <= 4 and 0 <=      │
+│  theta <= 2*pi.",                                                           │
+│      "The surface-area element for the plane in polar coordinates is        │
+│  sqrt(26)*r dr dtheta."                                                     │
 │    ],                                                                       │
 │    "implicit_question": "Find the surface area of the part of the plane     │
-│  $4x+3 y+z=4$ that lies inside the cylinder $x^{2}+y^{2}=16$.",             │
+│  4x+3 y+z=4 that lies inside the cylinder x^{2}+y^{2}=16.",                 │
+│    "blank_schema": [                                                        │
+│      {                                                                      │
+│        "type": "scalar",                                                    │
+│        "quantity": "surface area"                                           │
+│      }                                                                      │
+│    ],                                                                       │
 │    "approach_candidates": [                                                 │
-│      "Write the plane as z = 4 - 4*x - 3*y, use the graph surface-area      │
-│  element sqrt(1 + (dz/dx)^2 + (dz/dy)^2) dx dy, and convert the disk to     │
-│  polar coordinates. Set up the radial and angular integrals without         │
-│  evaluating them.",                                                         │
-│      "Parameterize the plane over the disk in Cartesian coordinates,        │
-│  compute the norm of the cross product of the parameterization's partial    │
-│  derivatives, and integrate that surface-area factor over x^2 + y^2 <=      │
-│  16.",                                                                      │
-│      "Project the planar region onto the xy-plane, determine its constant   │
-│  area-scaling factor from the plane's normal vector, and multiply that      │
-│  factor by the area of the projected disk."                                 │
+│      "Write the plane as a graph z=f(x,y), compute its surface-area         │
+│  density, and integrate over the disk using polar coordinates.",            │
+│      "Parametrize the planar patch in polar coordinates, compute the        │
+│  magnitude of the cross product of the parameterization's partial           │
+│  derivatives, and integrate over the parameter domain.",                    │
+│      "Use the fact that the plane has constant surface-area density over    │
+│  its projection, then multiply that density by the area of the projected    │
+│  disk."                                                                     │
 │    ],                                                                       │
 │    "formal_claim": {                                                        │
 │      "kind": "equality",                                                    │
@@ -141,21 +158,26 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │        "theta"                                                              │
 │      ],                                                                     │
 │      "assumptions": [                                                       │
-│        "r >= 0",                                                            │
-│        "theta >= 0",                                                        │
+│        "0 <= r",                                                            │
+│        "r <= 4",                                                            │
+│        "0 <= theta",                                                        │
 │        "theta <= 2*pi"                                                      │
 │      ],                                                                     │
 │      "objects": {                                                           │
-│        "lhs_op": "evaluate",                                                │
-│        "expr": "integral(sqrt(26)*r, r, 0, 4) * integral(1, theta, 0,       │
-│  2*pi)"                                                                     │
+│        "lhs_op": "definite_integral",                                       │
+│        "expr": "integrate(sqrt(26)*r, r, 0, 4)",                            │
+│        "var": "theta",                                                      │
+│        "lower": "0",                                                        │
+│        "upper": "2*pi"                                                      │
 │      }                                                                      │
 │    }                                                                        │
 │  }                                                                          │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-No usable formal_claim from Modeler (symbol 'integral' is not allowed in 'integral(sqrt(26)*r, r, 0, 4) * integral(1, theta, 0, 2*pi)') — math verification will be skipped.
+Specification review: revise — symbol 'integrate' is not allowed in 'integrate(sqrt(26)*r, r, 0, 4)'
+Specification not approved. Continuing without a deterministic claim.
+No deterministic claim. Independent mathematical review required.
 Stage 1 complete — Mathematical specification locked.
 
 Stage 2: Architect — Building step-by-step pedagogical scaffold...
@@ -174,7 +196,7 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: 8830fdbb-cc0d-4b90-8f66-e3bf577440c2                                   │
+│  ID: 0ef198b2-8cb1-41dd-81cb-e1c8921a09d1                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -182,23 +204,24 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 ┌────────────────────────────── 📋 Task Started ──────────────────────────────┐
 │                                                                             │
 │  Task Started                                                               │
-│  Name: Mathematical specification: {"entities": {"x": "real Cartesian       │
-│  coordinate", "y": "real Cartesian coordinate", "z": "real Cartesian        │
-│  coordinate", "r": "real polar radius", "theta": "real polar angle"},       │
-│  "formal_model": ["4*x + 3*y + z == 4", "x^2 + y^2 <= 16", "z = 4 - 4*x -   │
-│  3*y", "The requested surface area is the surface integral over the disk    │
-│  x^2 + y^2 <= 16."], "implicit_question": "Find the surface area of the     │
-│  part of the plane $4x+3 y+z=4$ that lies inside the cylinder               │
-│  $x^{2}+y^{2}=16$.", "approach_candidates": ["Write the plane as z = 4 -    │
-│  4*x - 3*y, use the graph surface-area element sqrt(1 + (dz/dx)^2 +         │
-│  (dz/dy)^2) dx dy, and convert the disk to polar coordinates. Set up the    │
-│  radial and angular integrals without evaluating them.", "Parameterize the  │
-│  plane over the disk in Cartesian coordinates, compute the norm of the      │
-│  cross product of the parameterization's partial derivatives, and           │
-│  integrate that surface-area factor over x^2 + y^2 <= 16.", "Project the    │
-│  planar region onto the xy-plane, determine its constant area-scaling       │
-│  factor from the plane's normal vector, and multiply that factor by the     │
-│  area of the projected disk."]}                                             │
+│  Name: Mathematical specification: {"entities": {"x": "real coordinate",    │
+│  "y": "real coordinate", "z": "real coordinate", "r": "polar radius",       │
+│  "theta": "polar angle"}, "formal_model": ["The plane is 4*x + 3*y + z =    │
+│  4.", "The part inside the cylinder projects onto the disk x^2 + y^2 <= 16  │
+│  in the xy-plane.", "The plane can be represented as z = 4 - 4*x - 3*y.",   │
+│  "In polar coordinates, the projected disk is 0 <= r <= 4 and 0 <= theta    │
+│  <= 2*pi.", "The surface-area element for the plane in polar coordinates    │
+│  is sqrt(26)*r dr dtheta."], "implicit_question": "Find the surface area    │
+│  of the part of the plane 4x+3 y+z=4 that lies inside the cylinder          │
+│  x^{2}+y^{2}=16.", "blank_schema": [{"type": "scalar", "quantity":          │
+│  "surface area"}], "approach_candidates": ["Write the plane as a graph      │
+│  z=f(x,y), compute its surface-area density, and integrate over the disk    │
+│  using polar coordinates.", "Parametrize the planar patch in polar          │
+│  coordinates, compute the magnitude of the cross product of the             │
+│  parameterization's partial derivatives, and integrate over the parameter   │
+│  domain.", "Use the fact that the plane has constant surface-area density   │
+│  over its projection, then multiply that density by the area of the         │
+│  projected disk."]}                                                         │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'Find the surface area of the part of the plane $4x+3 y+z=4$      │
@@ -259,7 +282,7 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │    "steps_outline": [{"step_id": 1, "step_title": "Split into two cases",   │
 │  "math_operation": "A >= 0 and A < 0"}]                                     │
 │  }                                                                          │
-│  ID: 604991fc-8b31-40c2-9b28-1e03e43e7603                                   │
+│  ID: 47a119b3-3612-40de-bbcb-e6f0bbb0e1d0                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -268,23 +291,24 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Agent: Pedagogical Architect                                               │
 │                                                                             │
-│  Task: Mathematical specification: {"entities": {"x": "real Cartesian       │
-│  coordinate", "y": "real Cartesian coordinate", "z": "real Cartesian        │
-│  coordinate", "r": "real polar radius", "theta": "real polar angle"},       │
-│  "formal_model": ["4*x + 3*y + z == 4", "x^2 + y^2 <= 16", "z = 4 - 4*x -   │
-│  3*y", "The requested surface area is the surface integral over the disk    │
-│  x^2 + y^2 <= 16."], "implicit_question": "Find the surface area of the     │
-│  part of the plane $4x+3 y+z=4$ that lies inside the cylinder               │
-│  $x^{2}+y^{2}=16$.", "approach_candidates": ["Write the plane as z = 4 -    │
-│  4*x - 3*y, use the graph surface-area element sqrt(1 + (dz/dx)^2 +         │
-│  (dz/dy)^2) dx dy, and convert the disk to polar coordinates. Set up the    │
-│  radial and angular integrals without evaluating them.", "Parameterize the  │
-│  plane over the disk in Cartesian coordinates, compute the norm of the      │
-│  cross product of the parameterization's partial derivatives, and           │
-│  integrate that surface-area factor over x^2 + y^2 <= 16.", "Project the    │
-│  planar region onto the xy-plane, determine its constant area-scaling       │
-│  factor from the plane's normal vector, and multiply that factor by the     │
-│  area of the projected disk."]}                                             │
+│  Task: Mathematical specification: {"entities": {"x": "real coordinate",    │
+│  "y": "real coordinate", "z": "real coordinate", "r": "polar radius",       │
+│  "theta": "polar angle"}, "formal_model": ["The plane is 4*x + 3*y + z =    │
+│  4.", "The part inside the cylinder projects onto the disk x^2 + y^2 <= 16  │
+│  in the xy-plane.", "The plane can be represented as z = 4 - 4*x - 3*y.",   │
+│  "In polar coordinates, the projected disk is 0 <= r <= 4 and 0 <= theta    │
+│  <= 2*pi.", "The surface-area element for the plane in polar coordinates    │
+│  is sqrt(26)*r dr dtheta."], "implicit_question": "Find the surface area    │
+│  of the part of the plane 4x+3 y+z=4 that lies inside the cylinder          │
+│  x^{2}+y^{2}=16.", "blank_schema": [{"type": "scalar", "quantity":          │
+│  "surface area"}], "approach_candidates": ["Write the plane as a graph      │
+│  z=f(x,y), compute its surface-area density, and integrate over the disk    │
+│  using polar coordinates.", "Parametrize the planar patch in polar          │
+│  coordinates, compute the magnitude of the cross product of the             │
+│  parameterization's partial derivatives, and integrate over the parameter   │
+│  domain.", "Use the fact that the plane has constant surface-area density   │
+│  over its projection, then multiply that density by the area of the         │
+│  projected disk."]}                                                         │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'Find the surface area of the part of the plane $4x+3 y+z=4$      │
@@ -355,92 +379,98 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Final Answer:                                                              │
 │  {                                                                          │
-│    "lesson_title": "Finding the area of a tilted plane above a disk",       │
+│    "lesson_title": "Finding the area of a plane patch above a circular      │
+│  footprint",                                                                │
 │    "learning_objectives": [                                                 │
-│      "You will be able to write a plane as a graph over the xy-plane.",     │
-│      "You will be able to use the surface-area factor for a graph.",        │
-│      "You will be able to convert a disk integral to polar coordinates and  │
-│  evaluate it."                                                              │
+│      "You will be able to write a plane as a graph and find its             │
+│  surface-area density.",                                                    │
+│      "You will be able to describe a circular projection using polar        │
+│  coordinates.",                                                             │
+│      "You will be able to integrate the surface-area density over the       │
+│  projected region and check the result."                                    │
 │    ],                                                                       │
-│    "why_it_matters": "A flat map shows a surface's footprint, but a tilted  │
-│  surface has more area than its footprint. The graph surface-area factor    │
-│  measures that difference.",                                                │
+│    "why_it_matters": "A tilted surface has more area than its flat          │
+│  footprint. Knowing the surface-area density lets you convert between the   │
+│  two.",                                                                     │
 │    "intuition": {                                                           │
-│      "scene": "Maya walks across a grassy hill with a walking stick; the    │
-│  hill changes height by 4 units per unit east and 3 units per unit          │
-│  north.",                                                                   │
-│      "analogy": "When you walk across a hill, the ground under your feet    │
-│  is longer than the same route drawn on a flat map. The steeper the hill,   │
-│  the more the ground stretches compared with its map.",                     │
-│      "mapping": "The hill's ground = the plane; its flat map = the          │
-│  xy-plane disk; the height changes 4 and 3 = the plane's two slopes; the    │
-│  extra area = the surface-area factor.",                                    │
-│      "limits": "The hill story illustrates only why a tilted surface has    │
-│  more area than its flat footprint. Here, the footprint is specifically a   │
-│  disk of radius 4, and the plane's slopes determine the exact area          │
-│  factor."                                                                   │
+│      "scene": "Maya spreads a slanted tarp over a circular patch in a       │
+│  park; the patch has radius 4 meters, and the tarp's area-stretch factor    │
+│  is √26.",                                                                  │
+│      "analogy": "Maya sees the tarp's circular footprint on the ground.     │
+│  Because the tarp is tilted, its surface is larger than the footprint. The  │
+│  same stretch factor applies across the whole tarp.",                       │
+│      "mapping": "Tarp = the plane patch; circular footprint = its           │
+│  projection onto the xy-plane; area-stretch factor √26 = the surface-area   │
+│  density.",                                                                 │
+│      "limits": "The footprint is the disk x² + y² ≤ 16, so in polar         │
+│  coordinates 0 ≤ r ≤ 4 and 0 ≤ θ ≤ 2π."                                     │
 │    },                                                                       │
 │    "visualization": {                                                       │
-│      "what": "A 2D top-down sketch of the xy-plane: draw a circle centered  │
-│  at the origin with radius 4, shade its interior, and label the disk's      │
-│  area as 16π. Beside it, label the plane's area factor as √26.",            │
-│      "notice": "The circle is the plane's footprint, not the tilted         │
-│  surface itself. Multiplying its area by the constant factor √26 gives the  │
-│  surface area."                                                             │
+│      "figure": "             y\n             ↑\n        .-----------.\n     │
+│  .'      |      '.\n     /        | r      \\\n    |         •------→  |\n  │
+│  \\                 /\n      '.             .'\n        '-----------'\n     │
+│  └────────→ x",                                                             │
+│      "what": "A 2D sketch of the disk in the xy-plane, with a radius r      │
+│  drawn from its center to the circular boundary.",                          │
+│      "notice": "The projection is the full disk of radius 4. In polar       │
+│  coordinates, each small area element is r dr dθ; the plane patch has the   │
+│  constant extra area factor √26."                                           │
 │    },                                                                       │
-│    "primary_approach": "Write the plane as a graph, use the graph           │
-│  surface-area element, and convert the disk to polar coordinates.",         │
+│    "primary_approach": "Write the plane as a graph, compute its             │
+│  surface-area density, and integrate over the disk using polar              │
+│  coordinates.",                                                             │
 │    "steps_outline": [                                                       │
 │      {                                                                      │
 │        "step_id": 1,                                                        │
-│        "step_title": "Write the plane as a graph",                          │
-│        "markdown_cell": "Isolate z in the plane equation. This makes the    │
-│  surface a graph z = f(x,y), so we can use the graph surface-area           │
-│  formula.",                                                                 │
-│        "math_operation": "4x + 3y + z = 4  ⇒  z = 4 - 4x - 3y",             │
-│        "code_cell": "z = 4 - 4*x - 3*y"                                     │
+│        "step_title": "Write the plane as a graph and find its area          │
+│  density",                                                                  │
+│        "markdown_cell": "Rearrange the plane equation to get z = f(x,y) =   │
+│  4 − 4x − 3y. For a graph z = f(x,y), the surface-area density is √(1 +     │
+│  f_x² + f_y²). Here f_x = −4 and f_y = −3, so the density is √(1 + 16 + 9)  │
+│  = √26.",                                                                   │
+│        "code_cell": "import sympy as sp\nx, y = sp.symbols('x y',           │
+│  real=True)\nf = 4 - 4*x - 3*y\ndensity = sp.sqrt(1 + sp.diff(f, x)**2 +    │
+│  sp.diff(f, y)**2)\ndensity"                                                │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 2,                                                        │
-│        "step_title": "Find the surface-area factor",                        │
-│        "markdown_cell": "For a graph z = f(x,y), the surface-area element   │
-│  is √(1 + f_x² + f_y²) dA. Here the partial derivatives are constant, so    │
-│  the factor is the same everywhere on the disk.",                           │
-│        "math_operation": "z_x = -4,  z_y = -3;   √(1 + z_x² + z_y²) = √(1   │
-│  + 16 + 9) = √26",                                                          │
-│        "code_cell": "z_x = -4\nz_y = -3\nsurface_factor = sqrt(1 + z_x**2   │
-│  + z_y**2)  # sqrt(26)"                                                     │
+│        "step_title": "Describe the projected disk in polar coordinates",    │
+│        "markdown_cell": "The projection is x² + y² ≤ 16, a disk of radius   │
+│  4. Set x = r cos θ and y = r sin θ. Then 0 ≤ r ≤ 4, 0 ≤ θ ≤ 2π, and the    │
+│  polar area element is dx dy = r dr dθ.",                                   │
+│        "code_cell": "r, theta = sp.symbols('r theta', nonnegative=True,     │
+│  real=True)\njacobian = r\nradial_bounds = (0, 4)\nangle_bounds = (0,       │
+│  2*sp.pi)\njacobian"                                                        │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 3,                                                        │
-│        "step_title": "Set up and evaluate the polar integral",              │
-│        "markdown_cell": "The footprint is the disk x² + y² ≤ 16, which      │
-│  becomes 0 ≤ r ≤ 4 and 0 ≤ θ ≤ 2π. Since dA = r dr dθ, integrate the        │
-│  constant surface factor over this disk. This gives the answer.",           │
-│        "math_operation": "A = ∫₀²π ∫₀⁴ √26 r dr dθ = 16π√26",               │
-│        "code_cell": "area = integrate(sqrt(26)*r, (r, 0, 4), (theta, 0,     │
-│  2*pi))\n# 16*pi*sqrt(26)"                                                  │
+│        "step_title": "Integrate the surface-area element",                  │
+│        "markdown_cell": "Multiply the constant surface-area density √26 by  │
+│  the polar area element r dr dθ, then integrate over the disk: ∫₀²π ∫₀⁴     │
+│  √26 r dr dθ = 16π√26. Therefore, the answer blank is [ANS] = 16π√26.",     │
+│        "code_cell": "area = sp.integrate(density * r, (r, 0, 4), (theta,    │
+│  0, 2*sp.pi))\narea"                                                        │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 4,                                                        │
-│        "step_title": "Check the result using the disk's area",              │
-│        "markdown_cell": "The disk has area π(4)² = 16π. Multiplying by the  │
-│  constant factor √26 gives the same result. The surface area should be      │
-│  greater than the disk's area because the plane is tilted.",                │
-│        "math_operation": "16π · √26 = 16π√26 ≈ 256.3, which is greater      │
-│  than 16π",                                                                 │
-│        "code_cell": "check = (pi*4**2)*sqrt(26)\n# 16*pi*sqrt(26) ≈ 256.3"  │
+│        "step_title": "Check using density times projected area",            │
+│        "markdown_cell": "The projected disk has area π(4²) = 16π.           │
+│  Multiplying by the constant stretch factor √26 gives √26 · 16π = 16π√26,   │
+│  matching the integral.",                                                   │
+│        "code_cell": "projected_disk_area = sp.pi * 4**2\ncheck = density *  │
+│  projected_disk_area\nsp.simplify(check - area)"                            │
 │      }                                                                      │
 │    ],                                                                       │
 │    "summary_points": [                                                      │
-│      "Rewrite the plane as z = f(x,y) to use the graph surface-area         │
-│  formula.",                                                                 │
-│      "The graph's area factor is √(1 + f_x² + f_y²).",                      │
-│      "The disk x² + y² ≤ 16 has polar limits 0 ≤ r ≤ 4 and 0 ≤ θ ≤ 2π.",    │
-│      "The requested surface area is 16π√26."                                │
+│      "For z = f(x,y), the surface-area density is √(1 + f_x² + f_y²).",     │
+│      "The projection is a radius-4 disk, described by 0 ≤ r ≤ 4 and 0 ≤ θ   │
+│  ≤ 2π.",                                                                    │
+│      "Polar area includes the factor r: dx dy = r dr dθ.",                  │
+│      "The surface area is the constant density times the projected disk     │
+│  area: 16π√26."                                                             │
 │    ],                                                                       │
-│    "common_mistake": "Using just the disk's area 16π and forgetting to      │
-│  multiply by the plane's surface-area factor √26."                          │
+│    "common_mistake": "Forgetting the polar Jacobian factor r when           │
+│  converting dx dy to r dr dθ."                                              │
 │  }                                                                          │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -448,23 +478,24 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 ┌──────────────────────────── 📋 Task Completion ─────────────────────────────┐
 │                                                                             │
 │  Task Completed                                                             │
-│  Name: Mathematical specification: {"entities": {"x": "real Cartesian       │
-│  coordinate", "y": "real Cartesian coordinate", "z": "real Cartesian        │
-│  coordinate", "r": "real polar radius", "theta": "real polar angle"},       │
-│  "formal_model": ["4*x + 3*y + z == 4", "x^2 + y^2 <= 16", "z = 4 - 4*x -   │
-│  3*y", "The requested surface area is the surface integral over the disk    │
-│  x^2 + y^2 <= 16."], "implicit_question": "Find the surface area of the     │
-│  part of the plane $4x+3 y+z=4$ that lies inside the cylinder               │
-│  $x^{2}+y^{2}=16$.", "approach_candidates": ["Write the plane as z = 4 -    │
-│  4*x - 3*y, use the graph surface-area element sqrt(1 + (dz/dx)^2 +         │
-│  (dz/dy)^2) dx dy, and convert the disk to polar coordinates. Set up the    │
-│  radial and angular integrals without evaluating them.", "Parameterize the  │
-│  plane over the disk in Cartesian coordinates, compute the norm of the      │
-│  cross product of the parameterization's partial derivatives, and           │
-│  integrate that surface-area factor over x^2 + y^2 <= 16.", "Project the    │
-│  planar region onto the xy-plane, determine its constant area-scaling       │
-│  factor from the plane's normal vector, and multiply that factor by the     │
-│  area of the projected disk."]}                                             │
+│  Name: Mathematical specification: {"entities": {"x": "real coordinate",    │
+│  "y": "real coordinate", "z": "real coordinate", "r": "polar radius",       │
+│  "theta": "polar angle"}, "formal_model": ["The plane is 4*x + 3*y + z =    │
+│  4.", "The part inside the cylinder projects onto the disk x^2 + y^2 <= 16  │
+│  in the xy-plane.", "The plane can be represented as z = 4 - 4*x - 3*y.",   │
+│  "In polar coordinates, the projected disk is 0 <= r <= 4 and 0 <= theta    │
+│  <= 2*pi.", "The surface-area element for the plane in polar coordinates    │
+│  is sqrt(26)*r dr dtheta."], "implicit_question": "Find the surface area    │
+│  of the part of the plane 4x+3 y+z=4 that lies inside the cylinder          │
+│  x^{2}+y^{2}=16.", "blank_schema": [{"type": "scalar", "quantity":          │
+│  "surface area"}], "approach_candidates": ["Write the plane as a graph      │
+│  z=f(x,y), compute its surface-area density, and integrate over the disk    │
+│  using polar coordinates.", "Parametrize the planar patch in polar          │
+│  coordinates, compute the magnitude of the cross product of the             │
+│  parameterization's partial derivatives, and integrate over the parameter   │
+│  domain.", "Use the fact that the plane has constant surface-area density   │
+│  over its projection, then multiply that density by the area of the         │
+│  projected disk."]}                                                         │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'Find the surface area of the part of the plane $4x+3 y+z=4$      │
@@ -538,94 +569,100 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Completed                                                   │
 │  Name: crew                                                                 │
-│  ID: 8830fdbb-cc0d-4b90-8f66-e3bf577440c2                                   │
+│  ID: 0ef198b2-8cb1-41dd-81cb-e1c8921a09d1                                   │
 │  Final Output: {                                                            │
-│    "lesson_title": "Finding the area of a tilted plane above a disk",       │
+│    "lesson_title": "Finding the area of a plane patch above a circular      │
+│  footprint",                                                                │
 │    "learning_objectives": [                                                 │
-│      "You will be able to write a plane as a graph over the xy-plane.",     │
-│      "You will be able to use the surface-area factor for a graph.",        │
-│      "You will be able to convert a disk integral to polar coordinates and  │
-│  evaluate it."                                                              │
+│      "You will be able to write a plane as a graph and find its             │
+│  surface-area density.",                                                    │
+│      "You will be able to describe a circular projection using polar        │
+│  coordinates.",                                                             │
+│      "You will be able to integrate the surface-area density over the       │
+│  projected region and check the result."                                    │
 │    ],                                                                       │
-│    "why_it_matters": "A flat map shows a surface's footprint, but a tilted  │
-│  surface has more area than its footprint. The graph surface-area factor    │
-│  measures that difference.",                                                │
+│    "why_it_matters": "A tilted surface has more area than its flat          │
+│  footprint. Knowing the surface-area density lets you convert between the   │
+│  two.",                                                                     │
 │    "intuition": {                                                           │
-│      "scene": "Maya walks across a grassy hill with a walking stick; the    │
-│  hill changes height by 4 units per unit east and 3 units per unit          │
-│  north.",                                                                   │
-│      "analogy": "When you walk across a hill, the ground under your feet    │
-│  is longer than the same route drawn on a flat map. The steeper the hill,   │
-│  the more the ground stretches compared with its map.",                     │
-│      "mapping": "The hill's ground = the plane; its flat map = the          │
-│  xy-plane disk; the height changes 4 and 3 = the plane's two slopes; the    │
-│  extra area = the surface-area factor.",                                    │
-│      "limits": "The hill story illustrates only why a tilted surface has    │
-│  more area than its flat footprint. Here, the footprint is specifically a   │
-│  disk of radius 4, and the plane's slopes determine the exact area          │
-│  factor."                                                                   │
+│      "scene": "Maya spreads a slanted tarp over a circular patch in a       │
+│  park; the patch has radius 4 meters, and the tarp's area-stretch factor    │
+│  is √26.",                                                                  │
+│      "analogy": "Maya sees the tarp's circular footprint on the ground.     │
+│  Because the tarp is tilted, its surface is larger than the footprint. The  │
+│  same stretch factor applies across the whole tarp.",                       │
+│      "mapping": "Tarp = the plane patch; circular footprint = its           │
+│  projection onto the xy-plane; area-stretch factor √26 = the surface-area   │
+│  density.",                                                                 │
+│      "limits": "The footprint is the disk x² + y² ≤ 16, so in polar         │
+│  coordinates 0 ≤ r ≤ 4 and 0 ≤ θ ≤ 2π."                                     │
 │    },                                                                       │
 │    "visualization": {                                                       │
-│      "what": "A 2D top-down sketch of the xy-plane: draw a circle centered  │
-│  at the origin with radius 4, shade its interior, and label the disk's      │
-│  area as 16π. Beside it, label the plane's area factor as √26.",            │
-│      "notice": "The circle is the plane's footprint, not the tilted         │
-│  surface itself. Multiplying its area by the constant factor √26 gives the  │
-│  surface area."                                                             │
+│      "figure": "             y\n             ↑\n        .-----------.\n     │
+│  .'      |      '.\n     /        | r      \\\n    |         •------→  |\n  │
+│  \\                 /\n      '.             .'\n        '-----------'\n     │
+│  └────────→ x",                                                             │
+│      "what": "A 2D sketch of the disk in the xy-plane, with a radius r      │
+│  drawn from its center to the circular boundary.",                          │
+│      "notice": "The projection is the full disk of radius 4. In polar       │
+│  coordinates, each small area element is r dr dθ; the plane patch has the   │
+│  constant extra area factor √26."                                           │
 │    },                                                                       │
-│    "primary_approach": "Write the plane as a graph, use the graph           │
-│  surface-area element, and convert the disk to polar coordinates.",         │
+│    "primary_approach": "Write the plane as a graph, compute its             │
+│  surface-area density, and integrate over the disk using polar              │
+│  coordinates.",                                                             │
 │    "steps_outline": [                                                       │
 │      {                                                                      │
 │        "step_id": 1,                                                        │
-│        "step_title": "Write the plane as a graph",                          │
-│        "markdown_cell": "Isolate z in the plane equation. This makes the    │
-│  surface a graph z = f(x,y), so we can use the graph surface-area           │
-│  formula.",                                                                 │
-│        "math_operation": "4x + 3y + z = 4  ⇒  z = 4 - 4x - 3y",             │
-│        "code_cell": "z = 4 - 4*x - 3*y"                                     │
+│        "step_title": "Write the plane as a graph and find its area          │
+│  density",                                                                  │
+│        "markdown_cell": "Rearrange the plane equation to get z = f(x,y) =   │
+│  4 − 4x − 3y. For a graph z = f(x,y), the surface-area density is √(1 +     │
+│  f_x² + f_y²). Here f_x = −4 and f_y = −3, so the density is √(1 + 16 + 9)  │
+│  = √26.",                                                                   │
+│        "code_cell": "import sympy as sp\nx, y = sp.symbols('x y',           │
+│  real=True)\nf = 4 - 4*x - 3*y\ndensity = sp.sqrt(1 + sp.diff(f, x)**2 +    │
+│  sp.diff(f, y)**2)\ndensity"                                                │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 2,                                                        │
-│        "step_title": "Find the surface-area factor",                        │
-│        "markdown_cell": "For a graph z = f(x,y), the surface-area element   │
-│  is √(1 + f_x² + f_y²) dA. Here the partial derivatives are constant, so    │
-│  the factor is the same everywhere on the disk.",                           │
-│        "math_operation": "z_x = -4,  z_y = -3;   √(1 + z_x² + z_y²) = √(1   │
-│  + 16 + 9) = √26",                                                          │
-│        "code_cell": "z_x = -4\nz_y = -3\nsurface_factor = sqrt(1 + z_x**2   │
-│  + z_y**2)  # sqrt(26)"                                                     │
+│        "step_title": "Describe the projected disk in polar coordinates",    │
+│        "markdown_cell": "The projection is x² + y² ≤ 16, a disk of radius   │
+│  4. Set x = r cos θ and y = r sin θ. Then 0 ≤ r ≤ 4, 0 ≤ θ ≤ 2π, and the    │
+│  polar area element is dx dy = r dr dθ.",                                   │
+│        "code_cell": "r, theta = sp.symbols('r theta', nonnegative=True,     │
+│  real=True)\njacobian = r\nradial_bounds = (0, 4)\nangle_bounds = (0,       │
+│  2*sp.pi)\njacobian"                                                        │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 3,                                                        │
-│        "step_title": "Set up and evaluate the polar integral",              │
-│        "markdown_cell": "The footprint is the disk x² + y² ≤ 16, which      │
-│  becomes 0 ≤ r ≤ 4 and 0 ≤ θ ≤ 2π. Since dA = r dr dθ, integrate the        │
-│  constant surface factor over this disk. This gives the answer.",           │
-│        "math_operation": "A = ∫₀²π ∫₀⁴ √26 r dr dθ = 16π√26",               │
-│        "code_cell": "area = integrate(sqrt(26)*r, (r, 0, 4), (theta, 0,     │
-│  2*pi))\n# 16*pi*sqrt(26)"                                                  │
+│        "step_title": "Integrate the surface-area element",                  │
+│        "markdown_cell": "Multiply the constant surface-area density √26 by  │
+│  the polar area element r dr dθ, then integrate over the disk: ∫₀²π ∫₀⁴     │
+│  √26 r dr dθ = 16π√26. Therefore, the answer blank is [ANS] = 16π√26.",     │
+│        "code_cell": "area = sp.integrate(density * r, (r, 0, 4), (theta,    │
+│  0, 2*sp.pi))\narea"                                                        │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 4,                                                        │
-│        "step_title": "Check the result using the disk's area",              │
-│        "markdown_cell": "The disk has area π(4)² = 16π. Multiplying by the  │
-│  constant factor √26 gives the same result. The surface area should be      │
-│  greater than the disk's area because the plane is tilted.",                │
-│        "math_operation": "16π · √26 = 16π√26 ≈ 256.3, which is greater      │
-│  than 16π",                                                                 │
-│        "code_cell": "check = (pi*4**2)*sqrt(26)\n# 16*pi*sqrt(26) ≈ 256.3"  │
+│        "step_title": "Check using density times projected area",            │
+│        "markdown_cell": "The projected disk has area π(4²) = 16π.           │
+│  Multiplying by the constant stretch factor √26 gives √26 · 16π = 16π√26,   │
+│  matching the integral.",                                                   │
+│        "code_cell": "projected_disk_area = sp.pi * 4**2\ncheck = density *  │
+│  projected_disk_area\nsp.simplify(check - area)"                            │
 │      }                                                                      │
 │    ],                                                                       │
 │    "summary_points": [                                                      │
-│      "Rewrite the plane as z = f(x,y) to use the graph surface-area         │
-│  formula.",                                                                 │
-│      "The graph's area factor is √(1 + f_x² + f_y²).",                      │
-│      "The disk x² + y² ≤ 16 has polar limits 0 ≤ r ≤ 4 and 0 ≤ θ ≤ 2π.",    │
-│      "The requested surface area is 16π√26."                                │
+│      "For z = f(x,y), the surface-area density is √(1 + f_x² + f_y²).",     │
+│      "The projection is a radius-4 disk, described by 0 ≤ r ≤ 4 and 0 ≤ θ   │
+│  ≤ 2π.",                                                                    │
+│      "Polar area includes the factor r: dx dy = r dr dθ.",                  │
+│      "The surface area is the constant density times the projected disk     │
+│  area: 16π√26."                                                             │
 │    ],                                                                       │
-│    "common_mistake": "Using just the disk's area 16π and forgetting to      │
-│  multiply by the plane's surface-area factor √26."                          │
+│    "common_mistake": "Forgetting the polar Jacobian factor r when           │
+│  converting dx dy to r dr dθ."                                              │
 │  }                                                                          │
 │                                                                             │
 │                                                                             │
@@ -656,7 +693,7 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: 978a6de6-a718-45df-b801-72cda1278a35                                   │
+│  ID: 30a2c9cb-125a-434e-95ee-94b29b11586d                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -664,76 +701,79 @@ Technical Iteration 1/1
 ┌────────────────────────────── 📋 Task Started ──────────────────────────────┐
 │                                                                             │
 │  Task Started                                                               │
-│  Name: Lesson plan: {"lesson_title": "Finding the area of a tilted plane    │
-│  above a disk", "learning_objectives": ["You will be able to write a plane  │
-│  as a graph over the xy-plane.", "You will be able to use the surface-area  │
-│  factor for a graph.", "You will be able to convert a disk integral to      │
-│  polar coordinates and evaluate it."], "why_it_matters": "A flat map shows  │
-│  a surface's footprint, but a tilted surface has more area than its         │
-│  footprint. The graph surface-area factor measures that difference.",       │
-│  "intuition": {"scene": "Maya walks across a grassy hill with a walking     │
-│  stick; the hill changes height by 4 units per unit east and 3 units per    │
-│  unit north.", "analogy": "When you walk across a hill, the ground under    │
-│  your feet is longer than the same route drawn on a flat map. The steeper   │
-│  the hill, the more the ground stretches compared with its map.",           │
-│  "mapping": "The hill's ground = the plane; its flat map = the xy-plane     │
-│  disk; the height changes 4 and 3 = the plane's two slopes; the extra area  │
-│  = the surface-area factor.", "limits": "The hill story illustrates only    │
-│  why a tilted surface has more area than its flat footprint. Here, the      │
-│  footprint is specifically a disk of radius 4, and the plane's slopes       │
-│  determine the exact area factor."}, "visualization": {"what": "A 2D        │
-│  top-down sketch of the xy-plane: draw a circle centered at the origin      │
-│  with radius 4, shade its interior, and label the disk's area as 16π.       │
-│  Beside it, label the plane's area factor as √26.", "notice": "The circle   │
-│  is the plane's footprint, not the tilted surface itself. Multiplying its   │
-│  area by the constant factor √26 gives the surface area."},                 │
-│  "primary_approach": "Write the plane as a graph, use the graph             │
-│  surface-area element, and convert the disk to polar coordinates.",         │
-│  "steps_outline": [{"step_id": 1, "step_title": "Write the plane as a       │
-│  graph", "markdown_cell": "Isolate z in the plane equation. This makes the  │
-│  surface a graph z = f(x,y), so we can use the graph surface-area           │
-│  formula.", "math_operation": "4x + 3y + z = 4  ⇒  z = 4 - 4x - 3y",        │
-│  "code_cell": "z = 4 - 4*x - 3*y"}, {"step_id": 2, "step_title": "Find the  │
-│  surface-area factor", "markdown_cell": "For a graph z = f(x,y), the        │
-│  surface-area element is √(1 + f_x² + f_y²) dA. Here the partial            │
-│  derivatives are constant, so the factor is the same everywhere on the      │
-│  disk.", "math_operation": "z_x = -4,  z_y = -3;   √(1 + z_x² + z_y²) =     │
-│  √(1 + 16 + 9) = √26", "code_cell": "z_x = -4\nz_y = -3\nsurface_factor =   │
-│  sqrt(1 + z_x**2 + z_y**2)  # sqrt(26)"}, {"step_id": 3, "step_title":      │
-│  "Set up and evaluate the polar integral", "markdown_cell": "The footprint  │
-│  is the disk x² + y² ≤ 16, which becomes 0 ≤ r ≤ 4 and 0 ≤ θ ≤ 2π. Since    │
-│  dA = r dr dθ, integrate the constant surface factor over this disk. This   │
-│  gives the answer.", "math_operation": "A = ∫₀²π ∫₀⁴ √26 r dr dθ =          │
-│  16π√26", "code_cell": "area = integrate(sqrt(26)*r, (r, 0, 4), (theta, 0,  │
-│  2*pi))\n# 16*pi*sqrt(26)"}, {"step_id": 4, "step_title": "Check the        │
-│  result using the disk's area", "markdown_cell": "The disk has area π(4)²   │
-│  = 16π. Multiplying by the constant factor √26 gives the same result. The   │
-│  surface area should be greater than the disk's area because the plane is   │
-│  tilted.", "math_operation": "16π · √26 = 16π√26 ≈ 256.3, which is greater  │
-│  than 16π", "code_cell": "check = (pi*4**2)*sqrt(26)\n# 16*pi*sqrt(26) ≈    │
-│  256.3"}], "summary_points": ["Rewrite the plane as z = f(x,y) to use the   │
-│  graph surface-area formula.", "The graph's area factor is √(1 + f_x² +     │
-│  f_y²).", "The disk x² + y² ≤ 16 has polar limits 0 ≤ r ≤ 4 and 0 ≤ θ ≤     │
-│  2π.", "The requested surface area is 16π√26."], "common_mistake": "Using   │
-│  just the disk's area 16π and forgetting to multiply by the plane's         │
-│  surface-area factor √26."}                                                 │
-│  Mathematical specification: {"entities": {"x": "real Cartesian             │
-│  coordinate", "y": "real Cartesian coordinate", "z": "real Cartesian        │
-│  coordinate", "r": "real polar radius", "theta": "real polar angle"},       │
-│  "formal_model": ["4*x + 3*y + z == 4", "x^2 + y^2 <= 16", "z = 4 - 4*x -   │
-│  3*y", "The requested surface area is the surface integral over the disk    │
-│  x^2 + y^2 <= 16."], "implicit_question": "Find the surface area of the     │
-│  part of the plane $4x+3 y+z=4$ that lies inside the cylinder               │
-│  $x^{2}+y^{2}=16$.", "approach_candidates": ["Write the plane as z = 4 -    │
-│  4*x - 3*y, use the graph surface-area element sqrt(1 + (dz/dx)^2 +         │
-│  (dz/dy)^2) dx dy, and convert the disk to polar coordinates. Set up the    │
-│  radial and angular integrals without evaluating them.", "Parameterize the  │
-│  plane over the disk in Cartesian coordinates, compute the norm of the      │
-│  cross product of the parameterization's partial derivatives, and           │
-│  integrate that surface-area factor over x^2 + y^2 <= 16.", "Project the    │
-│  planar region onto the xy-plane, determine its constant area-scaling       │
-│  factor from the plane's normal vector, and multiply that factor by the     │
-│  area of the projected disk."]}                                             │
+│  Name: Lesson plan: {"lesson_title": "Finding the area of a plane patch     │
+│  above a circular footprint", "learning_objectives": ["You will be able to  │
+│  write a plane as a graph and find its surface-area density.", "You will    │
+│  be able to describe a circular projection using polar coordinates.", "You  │
+│  will be able to integrate the surface-area density over the projected      │
+│  region and check the result."], "why_it_matters": "A tilted surface has    │
+│  more area than its flat footprint. Knowing the surface-area density lets   │
+│  you convert between the two.", "intuition": {"scene": "Maya spreads a      │
+│  slanted tarp over a circular patch in a park; the patch has radius 4       │
+│  meters, and the tarp's area-stretch factor is √26.", "analogy": "Maya      │
+│  sees the tarp's circular footprint on the ground. Because the tarp is      │
+│  tilted, its surface is larger than the footprint. The same stretch factor  │
+│  applies across the whole tarp.", "mapping": "Tarp = the plane patch;       │
+│  circular footprint = its projection onto the xy-plane; area-stretch        │
+│  factor √26 = the surface-area density.", "limits": "The footprint is the   │
+│  disk x² + y² ≤ 16, so in polar coordinates 0 ≤ r ≤ 4 and 0 ≤ θ ≤ 2π."},    │
+│  "visualization": {"figure": "             y\n             ↑\n              │
+│  .-----------.\n      .'      |      '.\n     /        | r      \\\n    |   │
+│  •------→  |\n     \\                 /\n      '.             .'\n          │
+│  '-----------'\n             └────────→ x", "what": "A 2D sketch of the     │
+│  disk in the xy-plane, with a radius r drawn from its center to the         │
+│  circular boundary.", "notice": "The projection is the full disk of radius  │
+│  4. In polar coordinates, each small area element is r dr dθ; the plane     │
+│  patch has the constant extra area factor √26."}, "primary_approach":       │
+│  "Write the plane as a graph, compute its surface-area density, and         │
+│  integrate over the disk using polar coordinates.", "steps_outline":        │
+│  [{"step_id": 1, "step_title": "Write the plane as a graph and find its     │
+│  area density", "markdown_cell": "Rearrange the plane equation to get z =   │
+│  f(x,y) = 4 − 4x − 3y. For a graph z = f(x,y), the surface-area density is  │
+│  √(1 + f_x² + f_y²). Here f_x = −4 and f_y = −3, so the density is √(1 +    │
+│  16 + 9) = √26.", "code_cell": "import sympy as sp\nx, y = sp.symbols('x    │
+│  y', real=True)\nf = 4 - 4*x - 3*y\ndensity = sp.sqrt(1 + sp.diff(f, x)**2  │
+│  + sp.diff(f, y)**2)\ndensity"}, {"step_id": 2, "step_title": "Describe     │
+│  the projected disk in polar coordinates", "markdown_cell": "The            │
+│  projection is x² + y² ≤ 16, a disk of radius 4. Set x = r cos θ and y = r  │
+│  sin θ. Then 0 ≤ r ≤ 4, 0 ≤ θ ≤ 2π, and the polar area element is dx dy =   │
+│  r dr dθ.", "code_cell": "r, theta = sp.symbols('r theta',                  │
+│  nonnegative=True, real=True)\njacobian = r\nradial_bounds = (0,            │
+│  4)\nangle_bounds = (0, 2*sp.pi)\njacobian"}, {"step_id": 3, "step_title":  │
+│  "Integrate the surface-area element", "markdown_cell": "Multiply the       │
+│  constant surface-area density √26 by the polar area element r dr dθ, then  │
+│  integrate over the disk: ∫₀²π ∫₀⁴ √26 r dr dθ = 16π√26. Therefore, the     │
+│  answer blank is [ANS] = 16π√26.", "code_cell": "area =                     │
+│  sp.integrate(density * r, (r, 0, 4), (theta, 0, 2*sp.pi))\narea"},         │
+│  {"step_id": 4, "step_title": "Check using density times projected area",   │
+│  "markdown_cell": "The projected disk has area π(4²) = 16π. Multiplying by  │
+│  the constant stretch factor √26 gives √26 · 16π = 16π√26, matching the     │
+│  integral.", "code_cell": "projected_disk_area = sp.pi * 4**2\ncheck =      │
+│  density * projected_disk_area\nsp.simplify(check - area)"}],               │
+│  "summary_points": ["For z = f(x,y), the surface-area density is √(1 +      │
+│  f_x² + f_y²).", "The projection is a radius-4 disk, described by 0 ≤ r ≤   │
+│  4 and 0 ≤ θ ≤ 2π.", "Polar area includes the factor r: dx dy = r dr dθ.",  │
+│  "The surface area is the constant density times the projected disk area:   │
+│  16π√26."], "common_mistake": "Forgetting the polar Jacobian factor r when  │
+│  converting dx dy to r dr dθ."}                                             │
+│  Mathematical specification: {"entities": {"x": "real coordinate", "y":     │
+│  "real coordinate", "z": "real coordinate", "r": "polar radius", "theta":   │
+│  "polar angle"}, "formal_model": ["The plane is 4*x + 3*y + z = 4.", "The   │
+│  part inside the cylinder projects onto the disk x^2 + y^2 <= 16 in the     │
+│  xy-plane.", "The plane can be represented as z = 4 - 4*x - 3*y.", "In      │
+│  polar coordinates, the projected disk is 0 <= r <= 4 and 0 <= theta <=     │
+│  2*pi.", "The surface-area element for the plane in polar coordinates is    │
+│  sqrt(26)*r dr dtheta."], "implicit_question": "Find the surface area of    │
+│  the part of the plane 4x+3 y+z=4 that lies inside the cylinder             │
+│  x^{2}+y^{2}=16.", "blank_schema": [{"type": "scalar", "quantity":          │
+│  "surface area"}], "approach_candidates": ["Write the plane as a graph      │
+│  z=f(x,y), compute its surface-area density, and integrate over the disk    │
+│  using polar coordinates.", "Parametrize the planar patch in polar          │
+│  coordinates, compute the magnitude of the cross product of the             │
+│  parameterization's partial derivatives, and integrate over the parameter   │
+│  domain.", "Use the fact that the plane has constant surface-area density   │
+│  over its projection, then multiply that density by the area of the         │
+│  projected disk."]}                                                         │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'Find the surface area of the part of the plane $4x+3 y+z=4$      │
@@ -853,7 +893,10 @@ Technical Iteration 1/1
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -879,7 +922,7 @@ Technical Iteration 1/1
 │    {"cell_type": "markdown", "role": "summary", "source": "##               │
 │  Summary\n\n...\n\n### What you learned\n- ...\n\n### Watch out for\n..."}  │
 │  ]                                                                          │
-│  ID: 71dbdaa6-8136-49e5-a386-84d99f2d6d72                                   │
+│  ID: e56bd928-baf4-471a-92ed-8086ecab9e24                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -888,76 +931,79 @@ Technical Iteration 1/1
 │                                                                             │
 │  Agent: Cell Writer and Assembler                                           │
 │                                                                             │
-│  Task: Lesson plan: {"lesson_title": "Finding the area of a tilted plane    │
-│  above a disk", "learning_objectives": ["You will be able to write a plane  │
-│  as a graph over the xy-plane.", "You will be able to use the surface-area  │
-│  factor for a graph.", "You will be able to convert a disk integral to      │
-│  polar coordinates and evaluate it."], "why_it_matters": "A flat map shows  │
-│  a surface's footprint, but a tilted surface has more area than its         │
-│  footprint. The graph surface-area factor measures that difference.",       │
-│  "intuition": {"scene": "Maya walks across a grassy hill with a walking     │
-│  stick; the hill changes height by 4 units per unit east and 3 units per    │
-│  unit north.", "analogy": "When you walk across a hill, the ground under    │
-│  your feet is longer than the same route drawn on a flat map. The steeper   │
-│  the hill, the more the ground stretches compared with its map.",           │
-│  "mapping": "The hill's ground = the plane; its flat map = the xy-plane     │
-│  disk; the height changes 4 and 3 = the plane's two slopes; the extra area  │
-│  = the surface-area factor.", "limits": "The hill story illustrates only    │
-│  why a tilted surface has more area than its flat footprint. Here, the      │
-│  footprint is specifically a disk of radius 4, and the plane's slopes       │
-│  determine the exact area factor."}, "visualization": {"what": "A 2D        │
-│  top-down sketch of the xy-plane: draw a circle centered at the origin      │
-│  with radius 4, shade its interior, and label the disk's area as 16π.       │
-│  Beside it, label the plane's area factor as √26.", "notice": "The circle   │
-│  is the plane's footprint, not the tilted surface itself. Multiplying its   │
-│  area by the constant factor √26 gives the surface area."},                 │
-│  "primary_approach": "Write the plane as a graph, use the graph             │
-│  surface-area element, and convert the disk to polar coordinates.",         │
-│  "steps_outline": [{"step_id": 1, "step_title": "Write the plane as a       │
-│  graph", "markdown_cell": "Isolate z in the plane equation. This makes the  │
-│  surface a graph z = f(x,y), so we can use the graph surface-area           │
-│  formula.", "math_operation": "4x + 3y + z = 4  ⇒  z = 4 - 4x - 3y",        │
-│  "code_cell": "z = 4 - 4*x - 3*y"}, {"step_id": 2, "step_title": "Find the  │
-│  surface-area factor", "markdown_cell": "For a graph z = f(x,y), the        │
-│  surface-area element is √(1 + f_x² + f_y²) dA. Here the partial            │
-│  derivatives are constant, so the factor is the same everywhere on the      │
-│  disk.", "math_operation": "z_x = -4,  z_y = -3;   √(1 + z_x² + z_y²) =     │
-│  √(1 + 16 + 9) = √26", "code_cell": "z_x = -4\nz_y = -3\nsurface_factor =   │
-│  sqrt(1 + z_x**2 + z_y**2)  # sqrt(26)"}, {"step_id": 3, "step_title":      │
-│  "Set up and evaluate the polar integral", "markdown_cell": "The footprint  │
-│  is the disk x² + y² ≤ 16, which becomes 0 ≤ r ≤ 4 and 0 ≤ θ ≤ 2π. Since    │
-│  dA = r dr dθ, integrate the constant surface factor over this disk. This   │
-│  gives the answer.", "math_operation": "A = ∫₀²π ∫₀⁴ √26 r dr dθ =          │
-│  16π√26", "code_cell": "area = integrate(sqrt(26)*r, (r, 0, 4), (theta, 0,  │
-│  2*pi))\n# 16*pi*sqrt(26)"}, {"step_id": 4, "step_title": "Check the        │
-│  result using the disk's area", "markdown_cell": "The disk has area π(4)²   │
-│  = 16π. Multiplying by the constant factor √26 gives the same result. The   │
-│  surface area should be greater than the disk's area because the plane is   │
-│  tilted.", "math_operation": "16π · √26 = 16π√26 ≈ 256.3, which is greater  │
-│  than 16π", "code_cell": "check = (pi*4**2)*sqrt(26)\n# 16*pi*sqrt(26) ≈    │
-│  256.3"}], "summary_points": ["Rewrite the plane as z = f(x,y) to use the   │
-│  graph surface-area formula.", "The graph's area factor is √(1 + f_x² +     │
-│  f_y²).", "The disk x² + y² ≤ 16 has polar limits 0 ≤ r ≤ 4 and 0 ≤ θ ≤     │
-│  2π.", "The requested surface area is 16π√26."], "common_mistake": "Using   │
-│  just the disk's area 16π and forgetting to multiply by the plane's         │
-│  surface-area factor √26."}                                                 │
-│  Mathematical specification: {"entities": {"x": "real Cartesian             │
-│  coordinate", "y": "real Cartesian coordinate", "z": "real Cartesian        │
-│  coordinate", "r": "real polar radius", "theta": "real polar angle"},       │
-│  "formal_model": ["4*x + 3*y + z == 4", "x^2 + y^2 <= 16", "z = 4 - 4*x -   │
-│  3*y", "The requested surface area is the surface integral over the disk    │
-│  x^2 + y^2 <= 16."], "implicit_question": "Find the surface area of the     │
-│  part of the plane $4x+3 y+z=4$ that lies inside the cylinder               │
-│  $x^{2}+y^{2}=16$.", "approach_candidates": ["Write the plane as z = 4 -    │
-│  4*x - 3*y, use the graph surface-area element sqrt(1 + (dz/dx)^2 +         │
-│  (dz/dy)^2) dx dy, and convert the disk to polar coordinates. Set up the    │
-│  radial and angular integrals without evaluating them.", "Parameterize the  │
-│  plane over the disk in Cartesian coordinates, compute the norm of the      │
-│  cross product of the parameterization's partial derivatives, and           │
-│  integrate that surface-area factor over x^2 + y^2 <= 16.", "Project the    │
-│  planar region onto the xy-plane, determine its constant area-scaling       │
-│  factor from the plane's normal vector, and multiply that factor by the     │
-│  area of the projected disk."]}                                             │
+│  Task: Lesson plan: {"lesson_title": "Finding the area of a plane patch     │
+│  above a circular footprint", "learning_objectives": ["You will be able to  │
+│  write a plane as a graph and find its surface-area density.", "You will    │
+│  be able to describe a circular projection using polar coordinates.", "You  │
+│  will be able to integrate the surface-area density over the projected      │
+│  region and check the result."], "why_it_matters": "A tilted surface has    │
+│  more area than its flat footprint. Knowing the surface-area density lets   │
+│  you convert between the two.", "intuition": {"scene": "Maya spreads a      │
+│  slanted tarp over a circular patch in a park; the patch has radius 4       │
+│  meters, and the tarp's area-stretch factor is √26.", "analogy": "Maya      │
+│  sees the tarp's circular footprint on the ground. Because the tarp is      │
+│  tilted, its surface is larger than the footprint. The same stretch factor  │
+│  applies across the whole tarp.", "mapping": "Tarp = the plane patch;       │
+│  circular footprint = its projection onto the xy-plane; area-stretch        │
+│  factor √26 = the surface-area density.", "limits": "The footprint is the   │
+│  disk x² + y² ≤ 16, so in polar coordinates 0 ≤ r ≤ 4 and 0 ≤ θ ≤ 2π."},    │
+│  "visualization": {"figure": "             y\n             ↑\n              │
+│  .-----------.\n      .'      |      '.\n     /        | r      \\\n    |   │
+│  •------→  |\n     \\                 /\n      '.             .'\n          │
+│  '-----------'\n             └────────→ x", "what": "A 2D sketch of the     │
+│  disk in the xy-plane, with a radius r drawn from its center to the         │
+│  circular boundary.", "notice": "The projection is the full disk of radius  │
+│  4. In polar coordinates, each small area element is r dr dθ; the plane     │
+│  patch has the constant extra area factor √26."}, "primary_approach":       │
+│  "Write the plane as a graph, compute its surface-area density, and         │
+│  integrate over the disk using polar coordinates.", "steps_outline":        │
+│  [{"step_id": 1, "step_title": "Write the plane as a graph and find its     │
+│  area density", "markdown_cell": "Rearrange the plane equation to get z =   │
+│  f(x,y) = 4 − 4x − 3y. For a graph z = f(x,y), the surface-area density is  │
+│  √(1 + f_x² + f_y²). Here f_x = −4 and f_y = −3, so the density is √(1 +    │
+│  16 + 9) = √26.", "code_cell": "import sympy as sp\nx, y = sp.symbols('x    │
+│  y', real=True)\nf = 4 - 4*x - 3*y\ndensity = sp.sqrt(1 + sp.diff(f, x)**2  │
+│  + sp.diff(f, y)**2)\ndensity"}, {"step_id": 2, "step_title": "Describe     │
+│  the projected disk in polar coordinates", "markdown_cell": "The            │
+│  projection is x² + y² ≤ 16, a disk of radius 4. Set x = r cos θ and y = r  │
+│  sin θ. Then 0 ≤ r ≤ 4, 0 ≤ θ ≤ 2π, and the polar area element is dx dy =   │
+│  r dr dθ.", "code_cell": "r, theta = sp.symbols('r theta',                  │
+│  nonnegative=True, real=True)\njacobian = r\nradial_bounds = (0,            │
+│  4)\nangle_bounds = (0, 2*sp.pi)\njacobian"}, {"step_id": 3, "step_title":  │
+│  "Integrate the surface-area element", "markdown_cell": "Multiply the       │
+│  constant surface-area density √26 by the polar area element r dr dθ, then  │
+│  integrate over the disk: ∫₀²π ∫₀⁴ √26 r dr dθ = 16π√26. Therefore, the     │
+│  answer blank is [ANS] = 16π√26.", "code_cell": "area =                     │
+│  sp.integrate(density * r, (r, 0, 4), (theta, 0, 2*sp.pi))\narea"},         │
+│  {"step_id": 4, "step_title": "Check using density times projected area",   │
+│  "markdown_cell": "The projected disk has area π(4²) = 16π. Multiplying by  │
+│  the constant stretch factor √26 gives √26 · 16π = 16π√26, matching the     │
+│  integral.", "code_cell": "projected_disk_area = sp.pi * 4**2\ncheck =      │
+│  density * projected_disk_area\nsp.simplify(check - area)"}],               │
+│  "summary_points": ["For z = f(x,y), the surface-area density is √(1 +      │
+│  f_x² + f_y²).", "The projection is a radius-4 disk, described by 0 ≤ r ≤   │
+│  4 and 0 ≤ θ ≤ 2π.", "Polar area includes the factor r: dx dy = r dr dθ.",  │
+│  "The surface area is the constant density times the projected disk area:   │
+│  16π√26."], "common_mistake": "Forgetting the polar Jacobian factor r when  │
+│  converting dx dy to r dr dθ."}                                             │
+│  Mathematical specification: {"entities": {"x": "real coordinate", "y":     │
+│  "real coordinate", "z": "real coordinate", "r": "polar radius", "theta":   │
+│  "polar angle"}, "formal_model": ["The plane is 4*x + 3*y + z = 4.", "The   │
+│  part inside the cylinder projects onto the disk x^2 + y^2 <= 16 in the     │
+│  xy-plane.", "The plane can be represented as z = 4 - 4*x - 3*y.", "In      │
+│  polar coordinates, the projected disk is 0 <= r <= 4 and 0 <= theta <=     │
+│  2*pi.", "The surface-area element for the plane in polar coordinates is    │
+│  sqrt(26)*r dr dtheta."], "implicit_question": "Find the surface area of    │
+│  the part of the plane 4x+3 y+z=4 that lies inside the cylinder             │
+│  x^{2}+y^{2}=16.", "blank_schema": [{"type": "scalar", "quantity":          │
+│  "surface area"}], "approach_candidates": ["Write the plane as a graph      │
+│  z=f(x,y), compute its surface-area density, and integrate over the disk    │
+│  using polar coordinates.", "Parametrize the planar patch in polar          │
+│  coordinates, compute the magnitude of the cross product of the             │
+│  parameterization's partial derivatives, and integrate over the parameter   │
+│  domain.", "Use the fact that the plane has constant surface-area density   │
+│  over its projection, then multiply that density by the area of the         │
+│  projected disk."]}                                                         │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'Find the surface area of the part of the plane $4x+3 y+z=4$      │
@@ -1077,7 +1123,10 @@ Technical Iteration 1/1
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -1106,18 +1155,18 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-┌────────────────────── 🔧 Tool Execution Started (#10) ──────────────────────┐
+┌────────────────────── 🔧 Tool Execution Started (#13) ──────────────────────┐
 │                                                                             │
 │  Tool: notebook_writer_tool                                                 │
 │  Args: {'cells_json_str': '[\n                                              │
 │  {"cell_type":"markdown","role":"purpose","source":"# Finding the area of   │
-│  a tilted plane above a disk\\n\\n## What you will learn\\n- Write a plane  │
-│  as a graph over the $xy$-pla...                                            │
+│  a plane patch above a circular footprint\\n\\n## What you will learn\\n-   │
+│  You will be able to write a p...                                           │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-┌───────────────────── ✅ Tool Execution Completed (#10) ─────────────────────┐
+┌───────────────────── ✅ Tool Execution Completed (#13) ─────────────────────┐
 │                                                                             │
 │  Tool Completed                                                             │
 │  Tool: notebook_writer_tool                                                 │
@@ -1135,225 +1184,90 @@ Technical Iteration 1/1
 │  Agent: Cell Writer and Assembler                                           │
 │                                                                             │
 │  Final Answer:                                                              │
-│  The notebook was saved successfully.                                       │
+│  Notebook saved successfully.                                               │
 │                                                                             │
-│  # Finding the area of a tilted plane above a disk                          │
-│                                                                             │
-│  ## What you will learn                                                     │
-│  - Write a plane as a graph over the $xy$-plane.                            │
-│  - Use the graph surface-area factor.                                       │
-│  - Convert a disk integral to polar coordinates and evaluate it.            │
-│                                                                             │
-│  A flat map shows a surface's footprint, but a tilted surface has more      │
-│  area than its footprint. The graph surface-area factor measures exactly    │
-│  how much the surface stretches compared with its flat projection.          │
-│                                                                             │
-│  ## The big idea                                                            │
-│                                                                             │
-│  Maya walks across a grassy hill with her walking stick. The hill rises or  │
-│  falls by $4$ units per unit east and by $3$ units per unit north, so a     │
-│  route on the hill is longer than the same route drawn on a flat map.       │
-│                                                                             │
-│  Here the hill is the plane, its map is the disk $x^2+y^2\leq 16$ in the    │
-│  $xy$-plane, and the two slopes are the plane's partial derivatives. The    │
-│  extra area is measured by a constant factor, $\sqrt{26}$. The story        │
-│  explains why area grows when a surface is tilted; the exact region in      │
-│  this problem is specifically a radius-$4$ disk, and the slopes determine   │
-│  the precise factor.                                                        │
-│                                                                             │
-│  ## Our plan                                                                │
-│                                                                             │
-│  We will describe the plane as a graph, find its surface-area factor, and   │
-│  integrate that factor over the disk. Polar coordinates fit the circular    │
-│  footprint; a final disk-area check provides an independent way to see the  │
-│  result.                                                                    │
-│                                                                             │
-│  | Step | What we do | In math |                                            │
-│  |---|---|---|                                                              │
-│  | 1 | Isolate the height $z$ | $z=4-4x-3y$ |                               │
-│  | 2 | Find the graph area factor | $\sqrt{1+z_x^2+z_y^2}$ |                │
-│  | 3 | Integrate over the disk in polar coordinates | $0\leq r\leq 4$,      │
-│  $0\leq\theta\leq 2\pi$ |                                                   │
-│  | 4 | Check using footprint area times the factor | $\pi(4)^2\sqrt{26}$ |  │
-│                                                                             │
-│  ### Step 1: Write the plane as a graph                                     │
-│                                                                             │
-│  Isolate $z$ in the plane equation. This expresses the surface as a graph   │
-│  $z=f(x,y)$, which lets us use the graph surface-area formula.              │
-│                                                                             │
-│  ```python                                                                  │
-│  var('x y z')                                                               │
-│  plane_eq = 4*x + 3*y + z == 4                                              │
-│  graph_z = 4 - 4*x - 3*y                                                    │
-│  show_step(r"Isolate $z$ in the plane equation", plane_eq, z == graph_z)    │
-│  ```                                                                        │
-│                                                                             │
-│  ### Step 2: Find the surface-area factor                                   │
-│                                                                             │
-│  For a graph $z=f(x,y)$, the area element is $\sqrt{1+f_x^2+f_y^2}\,dA$.    │
-│  The slopes are constant here, so the same factor applies at every point    │
-│  of the disk.                                                               │
-│                                                                             │
-│  ```python                                                                  │
-│  slope_x = diff(graph_z, x)                                                 │
-│  slope_y = diff(graph_z, y)                                                 │
-│  factor_squared = 1 + slope_x^2 + slope_y^2                                 │
-│  surface_factor = sqrt(factor_squared)                                      │
-│  show_step(r"Compute the graph surface-area factor", slope_x, slope_y,      │
-│  surface_factor)                                                            │
-│  ```                                                                        │
-│                                                                             │
-│  ### Step 3: Set up and evaluate the polar integral                         │
-│                                                                             │
-│  The footprint $x^2+y^2\leq 16$ becomes $0\leq r\leq 4$ and                 │
-│  $0\leq\theta\leq 2\pi$, with $dA=r\,dr\,d\theta$. Integrating the          │
-│  constant factor over the disk gives the requested area.                    │
-│                                                                             │
-│  ```python                                                                  │
-│  var('r theta')                                                             │
-│  polar_integrand = surface_factor*r                                         │
-│  radial_integral = integrate(polar_integrand, (r, 0, 4))                    │
-│  area = integrate(radial_integral, (theta, 0, 2*pi))                        │
-│  show_step(r"Integrate the surface-area element over the disk",             │
-│  polar_integrand, radial_integral, area)                                    │
-│  ```                                                                        │
-│                                                                             │
-│  ### Step 4: Check using the disk's area                                    │
-│                                                                             │
-│  The disk has area $\pi(4)^2$. Multiplying by the constant factor should    │
-│  reproduce the integral, and the tilted surface should be larger than its   │
-│  footprint.                                                                 │
-│                                                                             │
-│  ```python                                                                  │
-│  disk_area = pi*4^2                                                         │
-│  check_area = disk_area*surface_factor                                      │
-│  area_difference = check_area - disk_area                                   │
-│  show_step(r"Check footprint area times the factor", disk_area,             │
-│  check_area, area_difference)                                               │
-│  ```                                                                        │
-│                                                                             │
-│  ### Seeing the footprint and its scale factor                              │
-│                                                                             │
-│  The top-down sketch shows the circular footprint in the $xy$-plane, not    │
-│  the tilted plane itself. Look for the shaded disk, its radius-$4$          │
-│  boundary, and the labels for the disk area and the constant area factor.   │
-│                                                                             │
-│  ```python                                                                  │
-│  disk_plot = region_plot(lambda xx, yy: xx^2 + yy^2 <= 16, (x, -4.5, 4.5),  │
-│  (y, -4.5, 4.5), incol='lightblue', bordercol='blue',                       │
-│  legend_label='Footprint disk')                                             │
-│  boundary_plot = parametric_plot((4*cos(theta), 4*sin(theta)), (theta, 0,   │
-│  2*pi), color='blue')                                                       │
-│  label_plot = text(r'$16\pi$', (0, 0), color='black') + text(r'$r=4$', (3,  │
-│  0.5), color='blue') + text(r'Area factor $\sqrt{26}$', (0, 4.25),          │
-│  color='darkred')                                                           │
-│  g = disk_plot + boundary_plot + label_plot                                 │
-│  g.axes_labels(['$x$', '$y$'])                                              │
-│  g.show()                                                                   │
-│  ```                                                                        │
-│                                                                             │
-│  The blue circle encloses the shaded footprint, whose area is $16\pi$. The  │
-│  separate label gives the constant plane-to-footprint area factor           │
-│  $\sqrt{26}$; multiplying them gives the surface area. The sketch           │
-│  emphasizes that the circle is a projection, rather than a picture of the   │
-│  tilted surface.                                                            │
-│                                                                             │
-│  ```python                                                                  │
-│  FINAL_ANSWER = area                                                        │
-│  ANSWERS = [FINAL_ANSWER]                                                   │
-│  show_step(r"Surface area for answer blank (1)", FINAL_ANSWER)              │
-│  ```                                                                        │
-│                                                                             │
-│  ## Summary                                                                 │
-│                                                                             │
-│  The surface area for answer blank (1) is $16\pi\sqrt{26}$.                 │
-│                                                                             │
-│  ### What you learned                                                       │
-│  - Rewriting the plane as $z=f(x,y)$ makes the graph surface-area formula   │
-│  available.                                                                 │
-│  - The factor is $\sqrt{1+f_x^2+f_y^2}$, which is constant for this plane.  │
-│  - Polar coordinates integrate the factor over the disk $0\leq r\leq 4$,    │
-│  $0\leq\theta\leq 2\pi$.                                                    │
-│                                                                             │
-│  ### Watch out for                                                          │
-│  Do not use only the footprint area $16\pi$; multiply it by the plane's     │
-│  area factor $\sqrt{26}$.                                                   │
+│  The complete notebook contains the lesson explanations, SageMath           │
+│  derivation and verification, a visualization of the circular footprint,    │
+│  and the answer: \(\boxed{16\pi\sqrt{26}}\).                                │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
 ┌──────────────────────────── 📋 Task Completion ─────────────────────────────┐
 │                                                                             │
 │  Task Completed                                                             │
-│  Name: Lesson plan: {"lesson_title": "Finding the area of a tilted plane    │
-│  above a disk", "learning_objectives": ["You will be able to write a plane  │
-│  as a graph over the xy-plane.", "You will be able to use the surface-area  │
-│  factor for a graph.", "You will be able to convert a disk integral to      │
-│  polar coordinates and evaluate it."], "why_it_matters": "A flat map shows  │
-│  a surface's footprint, but a tilted surface has more area than its         │
-│  footprint. The graph surface-area factor measures that difference.",       │
-│  "intuition": {"scene": "Maya walks across a grassy hill with a walking     │
-│  stick; the hill changes height by 4 units per unit east and 3 units per    │
-│  unit north.", "analogy": "When you walk across a hill, the ground under    │
-│  your feet is longer than the same route drawn on a flat map. The steeper   │
-│  the hill, the more the ground stretches compared with its map.",           │
-│  "mapping": "The hill's ground = the plane; its flat map = the xy-plane     │
-│  disk; the height changes 4 and 3 = the plane's two slopes; the extra area  │
-│  = the surface-area factor.", "limits": "The hill story illustrates only    │
-│  why a tilted surface has more area than its flat footprint. Here, the      │
-│  footprint is specifically a disk of radius 4, and the plane's slopes       │
-│  determine the exact area factor."}, "visualization": {"what": "A 2D        │
-│  top-down sketch of the xy-plane: draw a circle centered at the origin      │
-│  with radius 4, shade its interior, and label the disk's area as 16π.       │
-│  Beside it, label the plane's area factor as √26.", "notice": "The circle   │
-│  is the plane's footprint, not the tilted surface itself. Multiplying its   │
-│  area by the constant factor √26 gives the surface area."},                 │
-│  "primary_approach": "Write the plane as a graph, use the graph             │
-│  surface-area element, and convert the disk to polar coordinates.",         │
-│  "steps_outline": [{"step_id": 1, "step_title": "Write the plane as a       │
-│  graph", "markdown_cell": "Isolate z in the plane equation. This makes the  │
-│  surface a graph z = f(x,y), so we can use the graph surface-area           │
-│  formula.", "math_operation": "4x + 3y + z = 4  ⇒  z = 4 - 4x - 3y",        │
-│  "code_cell": "z = 4 - 4*x - 3*y"}, {"step_id": 2, "step_title": "Find the  │
-│  surface-area factor", "markdown_cell": "For a graph z = f(x,y), the        │
-│  surface-area element is √(1 + f_x² + f_y²) dA. Here the partial            │
-│  derivatives are constant, so the factor is the same everywhere on the      │
-│  disk.", "math_operation": "z_x = -4,  z_y = -3;   √(1 + z_x² + z_y²) =     │
-│  √(1 + 16 + 9) = √26", "code_cell": "z_x = -4\nz_y = -3\nsurface_factor =   │
-│  sqrt(1 + z_x**2 + z_y**2)  # sqrt(26)"}, {"step_id": 3, "step_title":      │
-│  "Set up and evaluate the polar integral", "markdown_cell": "The footprint  │
-│  is the disk x² + y² ≤ 16, which becomes 0 ≤ r ≤ 4 and 0 ≤ θ ≤ 2π. Since    │
-│  dA = r dr dθ, integrate the constant surface factor over this disk. This   │
-│  gives the answer.", "math_operation": "A = ∫₀²π ∫₀⁴ √26 r dr dθ =          │
-│  16π√26", "code_cell": "area = integrate(sqrt(26)*r, (r, 0, 4), (theta, 0,  │
-│  2*pi))\n# 16*pi*sqrt(26)"}, {"step_id": 4, "step_title": "Check the        │
-│  result using the disk's area", "markdown_cell": "The disk has area π(4)²   │
-│  = 16π. Multiplying by the constant factor √26 gives the same result. The   │
-│  surface area should be greater than the disk's area because the plane is   │
-│  tilted.", "math_operation": "16π · √26 = 16π√26 ≈ 256.3, which is greater  │
-│  than 16π", "code_cell": "check = (pi*4**2)*sqrt(26)\n# 16*pi*sqrt(26) ≈    │
-│  256.3"}], "summary_points": ["Rewrite the plane as z = f(x,y) to use the   │
-│  graph surface-area formula.", "The graph's area factor is √(1 + f_x² +     │
-│  f_y²).", "The disk x² + y² ≤ 16 has polar limits 0 ≤ r ≤ 4 and 0 ≤ θ ≤     │
-│  2π.", "The requested surface area is 16π√26."], "common_mistake": "Using   │
-│  just the disk's area 16π and forgetting to multiply by the plane's         │
-│  surface-area factor √26."}                                                 │
-│  Mathematical specification: {"entities": {"x": "real Cartesian             │
-│  coordinate", "y": "real Cartesian coordinate", "z": "real Cartesian        │
-│  coordinate", "r": "real polar radius", "theta": "real polar angle"},       │
-│  "formal_model": ["4*x + 3*y + z == 4", "x^2 + y^2 <= 16", "z = 4 - 4*x -   │
-│  3*y", "The requested surface area is the surface integral over the disk    │
-│  x^2 + y^2 <= 16."], "implicit_question": "Find the surface area of the     │
-│  part of the plane $4x+3 y+z=4$ that lies inside the cylinder               │
-│  $x^{2}+y^{2}=16$.", "approach_candidates": ["Write the plane as z = 4 -    │
-│  4*x - 3*y, use the graph surface-area element sqrt(1 + (dz/dx)^2 +         │
-│  (dz/dy)^2) dx dy, and convert the disk to polar coordinates. Set up the    │
-│  radial and angular integrals without evaluating them.", "Parameterize the  │
-│  plane over the disk in Cartesian coordinates, compute the norm of the      │
-│  cross product of the parameterization's partial derivatives, and           │
-│  integrate that surface-area factor over x^2 + y^2 <= 16.", "Project the    │
-│  planar region onto the xy-plane, determine its constant area-scaling       │
-│  factor from the plane's normal vector, and multiply that factor by the     │
-│  area of the projected disk."]}                                             │
+│  Name: Lesson plan: {"lesson_title": "Finding the area of a plane patch     │
+│  above a circular footprint", "learning_objectives": ["You will be able to  │
+│  write a plane as a graph and find its surface-area density.", "You will    │
+│  be able to describe a circular projection using polar coordinates.", "You  │
+│  will be able to integrate the surface-area density over the projected      │
+│  region and check the result."], "why_it_matters": "A tilted surface has    │
+│  more area than its flat footprint. Knowing the surface-area density lets   │
+│  you convert between the two.", "intuition": {"scene": "Maya spreads a      │
+│  slanted tarp over a circular patch in a park; the patch has radius 4       │
+│  meters, and the tarp's area-stretch factor is √26.", "analogy": "Maya      │
+│  sees the tarp's circular footprint on the ground. Because the tarp is      │
+│  tilted, its surface is larger than the footprint. The same stretch factor  │
+│  applies across the whole tarp.", "mapping": "Tarp = the plane patch;       │
+│  circular footprint = its projection onto the xy-plane; area-stretch        │
+│  factor √26 = the surface-area density.", "limits": "The footprint is the   │
+│  disk x² + y² ≤ 16, so in polar coordinates 0 ≤ r ≤ 4 and 0 ≤ θ ≤ 2π."},    │
+│  "visualization": {"figure": "             y\n             ↑\n              │
+│  .-----------.\n      .'      |      '.\n     /        | r      \\\n    |   │
+│  •------→  |\n     \\                 /\n      '.             .'\n          │
+│  '-----------'\n             └────────→ x", "what": "A 2D sketch of the     │
+│  disk in the xy-plane, with a radius r drawn from its center to the         │
+│  circular boundary.", "notice": "The projection is the full disk of radius  │
+│  4. In polar coordinates, each small area element is r dr dθ; the plane     │
+│  patch has the constant extra area factor √26."}, "primary_approach":       │
+│  "Write the plane as a graph, compute its surface-area density, and         │
+│  integrate over the disk using polar coordinates.", "steps_outline":        │
+│  [{"step_id": 1, "step_title": "Write the plane as a graph and find its     │
+│  area density", "markdown_cell": "Rearrange the plane equation to get z =   │
+│  f(x,y) = 4 − 4x − 3y. For a graph z = f(x,y), the surface-area density is  │
+│  √(1 + f_x² + f_y²). Here f_x = −4 and f_y = −3, so the density is √(1 +    │
+│  16 + 9) = √26.", "code_cell": "import sympy as sp\nx, y = sp.symbols('x    │
+│  y', real=True)\nf = 4 - 4*x - 3*y\ndensity = sp.sqrt(1 + sp.diff(f, x)**2  │
+│  + sp.diff(f, y)**2)\ndensity"}, {"step_id": 2, "step_title": "Describe     │
+│  the projected disk in polar coordinates", "markdown_cell": "The            │
+│  projection is x² + y² ≤ 16, a disk of radius 4. Set x = r cos θ and y = r  │
+│  sin θ. Then 0 ≤ r ≤ 4, 0 ≤ θ ≤ 2π, and the polar area element is dx dy =   │
+│  r dr dθ.", "code_cell": "r, theta = sp.symbols('r theta',                  │
+│  nonnegative=True, real=True)\njacobian = r\nradial_bounds = (0,            │
+│  4)\nangle_bounds = (0, 2*sp.pi)\njacobian"}, {"step_id": 3, "step_title":  │
+│  "Integrate the surface-area element", "markdown_cell": "Multiply the       │
+│  constant surface-area density √26 by the polar area element r dr dθ, then  │
+│  integrate over the disk: ∫₀²π ∫₀⁴ √26 r dr dθ = 16π√26. Therefore, the     │
+│  answer blank is [ANS] = 16π√26.", "code_cell": "area =                     │
+│  sp.integrate(density * r, (r, 0, 4), (theta, 0, 2*sp.pi))\narea"},         │
+│  {"step_id": 4, "step_title": "Check using density times projected area",   │
+│  "markdown_cell": "The projected disk has area π(4²) = 16π. Multiplying by  │
+│  the constant stretch factor √26 gives √26 · 16π = 16π√26, matching the     │
+│  integral.", "code_cell": "projected_disk_area = sp.pi * 4**2\ncheck =      │
+│  density * projected_disk_area\nsp.simplify(check - area)"}],               │
+│  "summary_points": ["For z = f(x,y), the surface-area density is √(1 +      │
+│  f_x² + f_y²).", "The projection is a radius-4 disk, described by 0 ≤ r ≤   │
+│  4 and 0 ≤ θ ≤ 2π.", "Polar area includes the factor r: dx dy = r dr dθ.",  │
+│  "The surface area is the constant density times the projected disk area:   │
+│  16π√26."], "common_mistake": "Forgetting the polar Jacobian factor r when  │
+│  converting dx dy to r dr dθ."}                                             │
+│  Mathematical specification: {"entities": {"x": "real coordinate", "y":     │
+│  "real coordinate", "z": "real coordinate", "r": "polar radius", "theta":   │
+│  "polar angle"}, "formal_model": ["The plane is 4*x + 3*y + z = 4.", "The   │
+│  part inside the cylinder projects onto the disk x^2 + y^2 <= 16 in the     │
+│  xy-plane.", "The plane can be represented as z = 4 - 4*x - 3*y.", "In      │
+│  polar coordinates, the projected disk is 0 <= r <= 4 and 0 <= theta <=     │
+│  2*pi.", "The surface-area element for the plane in polar coordinates is    │
+│  sqrt(26)*r dr dtheta."], "implicit_question": "Find the surface area of    │
+│  the part of the plane 4x+3 y+z=4 that lies inside the cylinder             │
+│  x^{2}+y^{2}=16.", "blank_schema": [{"type": "scalar", "quantity":          │
+│  "surface area"}], "approach_candidates": ["Write the plane as a graph      │
+│  z=f(x,y), compute its surface-area density, and integrate over the disk    │
+│  using polar coordinates.", "Parametrize the planar patch in polar          │
+│  coordinates, compute the magnitude of the cross product of the             │
+│  parameterization's partial derivatives, and integrate over the parameter   │
+│  domain.", "Use the fact that the plane has constant surface-area density   │
+│  over its projection, then multiply that density by the area of the         │
+│  projected disk."]}                                                         │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'Find the surface area of the part of the plane $4x+3 y+z=4$      │
@@ -1473,7 +1387,10 @@ Technical Iteration 1/1
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -1508,150 +1425,12 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Completed                                                   │
 │  Name: crew                                                                 │
-│  ID: 978a6de6-a718-45df-b801-72cda1278a35                                   │
-│  Final Output: The notebook was saved successfully.                         │
+│  ID: 30a2c9cb-125a-434e-95ee-94b29b11586d                                   │
+│  Final Output: Notebook saved successfully.                                 │
 │                                                                             │
-│  # Finding the area of a tilted plane above a disk                          │
-│                                                                             │
-│  ## What you will learn                                                     │
-│  - Write a plane as a graph over the $xy$-plane.                            │
-│  - Use the graph surface-area factor.                                       │
-│  - Convert a disk integral to polar coordinates and evaluate it.            │
-│                                                                             │
-│  A flat map shows a surface's footprint, but a tilted surface has more      │
-│  area than its footprint. The graph surface-area factor measures exactly    │
-│  how much the surface stretches compared with its flat projection.          │
-│                                                                             │
-│  ## The big idea                                                            │
-│                                                                             │
-│  Maya walks across a grassy hill with her walking stick. The hill rises or  │
-│  falls by $4$ units per unit east and by $3$ units per unit north, so a     │
-│  route on the hill is longer than the same route drawn on a flat map.       │
-│                                                                             │
-│  Here the hill is the plane, its map is the disk $x^2+y^2\leq 16$ in the    │
-│  $xy$-plane, and the two slopes are the plane's partial derivatives. The    │
-│  extra area is measured by a constant factor, $\sqrt{26}$. The story        │
-│  explains why area grows when a surface is tilted; the exact region in      │
-│  this problem is specifically a radius-$4$ disk, and the slopes determine   │
-│  the precise factor.                                                        │
-│                                                                             │
-│  ## Our plan                                                                │
-│                                                                             │
-│  We will describe the plane as a graph, find its surface-area factor, and   │
-│  integrate that factor over the disk. Polar coordinates fit the circular    │
-│  footprint; a final disk-area check provides an independent way to see the  │
-│  result.                                                                    │
-│                                                                             │
-│  | Step | What we do | In math |                                            │
-│  |---|---|---|                                                              │
-│  | 1 | Isolate the height $z$ | $z=4-4x-3y$ |                               │
-│  | 2 | Find the graph area factor | $\sqrt{1+z_x^2+z_y^2}$ |                │
-│  | 3 | Integrate over the disk in polar coordinates | $0\leq r\leq 4$,      │
-│  $0\leq\theta\leq 2\pi$ |                                                   │
-│  | 4 | Check using footprint area times the factor | $\pi(4)^2\sqrt{26}$ |  │
-│                                                                             │
-│  ### Step 1: Write the plane as a graph                                     │
-│                                                                             │
-│  Isolate $z$ in the plane equation. This expresses the surface as a graph   │
-│  $z=f(x,y)$, which lets us use the graph surface-area formula.              │
-│                                                                             │
-│  ```python                                                                  │
-│  var('x y z')                                                               │
-│  plane_eq = 4*x + 3*y + z == 4                                              │
-│  graph_z = 4 - 4*x - 3*y                                                    │
-│  show_step(r"Isolate $z$ in the plane equation", plane_eq, z == graph_z)    │
-│  ```                                                                        │
-│                                                                             │
-│  ### Step 2: Find the surface-area factor                                   │
-│                                                                             │
-│  For a graph $z=f(x,y)$, the area element is $\sqrt{1+f_x^2+f_y^2}\,dA$.    │
-│  The slopes are constant here, so the same factor applies at every point    │
-│  of the disk.                                                               │
-│                                                                             │
-│  ```python                                                                  │
-│  slope_x = diff(graph_z, x)                                                 │
-│  slope_y = diff(graph_z, y)                                                 │
-│  factor_squared = 1 + slope_x^2 + slope_y^2                                 │
-│  surface_factor = sqrt(factor_squared)                                      │
-│  show_step(r"Compute the graph surface-area factor", slope_x, slope_y,      │
-│  surface_factor)                                                            │
-│  ```                                                                        │
-│                                                                             │
-│  ### Step 3: Set up and evaluate the polar integral                         │
-│                                                                             │
-│  The footprint $x^2+y^2\leq 16$ becomes $0\leq r\leq 4$ and                 │
-│  $0\leq\theta\leq 2\pi$, with $dA=r\,dr\,d\theta$. Integrating the          │
-│  constant factor over the disk gives the requested area.                    │
-│                                                                             │
-│  ```python                                                                  │
-│  var('r theta')                                                             │
-│  polar_integrand = surface_factor*r                                         │
-│  radial_integral = integrate(polar_integrand, (r, 0, 4))                    │
-│  area = integrate(radial_integral, (theta, 0, 2*pi))                        │
-│  show_step(r"Integrate the surface-area element over the disk",             │
-│  polar_integrand, radial_integral, area)                                    │
-│  ```                                                                        │
-│                                                                             │
-│  ### Step 4: Check using the disk's area                                    │
-│                                                                             │
-│  The disk has area $\pi(4)^2$. Multiplying by the constant factor should    │
-│  reproduce the integral, and the tilted surface should be larger than its   │
-│  footprint.                                                                 │
-│                                                                             │
-│  ```python                                                                  │
-│  disk_area = pi*4^2                                                         │
-│  check_area = disk_area*surface_factor                                      │
-│  area_difference = check_area - disk_area                                   │
-│  show_step(r"Check footprint area times the factor", disk_area,             │
-│  check_area, area_difference)                                               │
-│  ```                                                                        │
-│                                                                             │
-│  ### Seeing the footprint and its scale factor                              │
-│                                                                             │
-│  The top-down sketch shows the circular footprint in the $xy$-plane, not    │
-│  the tilted plane itself. Look for the shaded disk, its radius-$4$          │
-│  boundary, and the labels for the disk area and the constant area factor.   │
-│                                                                             │
-│  ```python                                                                  │
-│  disk_plot = region_plot(lambda xx, yy: xx^2 + yy^2 <= 16, (x, -4.5, 4.5),  │
-│  (y, -4.5, 4.5), incol='lightblue', bordercol='blue',                       │
-│  legend_label='Footprint disk')                                             │
-│  boundary_plot = parametric_plot((4*cos(theta), 4*sin(theta)), (theta, 0,   │
-│  2*pi), color='blue')                                                       │
-│  label_plot = text(r'$16\pi$', (0, 0), color='black') + text(r'$r=4$', (3,  │
-│  0.5), color='blue') + text(r'Area factor $\sqrt{26}$', (0, 4.25),          │
-│  color='darkred')                                                           │
-│  g = disk_plot + boundary_plot + label_plot                                 │
-│  g.axes_labels(['$x$', '$y$'])                                              │
-│  g.show()                                                                   │
-│  ```                                                                        │
-│                                                                             │
-│  The blue circle encloses the shaded footprint, whose area is $16\pi$. The  │
-│  separate label gives the constant plane-to-footprint area factor           │
-│  $\sqrt{26}$; multiplying them gives the surface area. The sketch           │
-│  emphasizes that the circle is a projection, rather than a picture of the   │
-│  tilted surface.                                                            │
-│                                                                             │
-│  ```python                                                                  │
-│  FINAL_ANSWER = area                                                        │
-│  ANSWERS = [FINAL_ANSWER]                                                   │
-│  show_step(r"Surface area for answer blank (1)", FINAL_ANSWER)              │
-│  ```                                                                        │
-│                                                                             │
-│  ## Summary                                                                 │
-│                                                                             │
-│  The surface area for answer blank (1) is $16\pi\sqrt{26}$.                 │
-│                                                                             │
-│  ### What you learned                                                       │
-│  - Rewriting the plane as $z=f(x,y)$ makes the graph surface-area formula   │
-│  available.                                                                 │
-│  - The factor is $\sqrt{1+f_x^2+f_y^2}$, which is constant for this plane.  │
-│  - Polar coordinates integrate the factor over the disk $0\leq r\leq 4$,    │
-│  $0\leq\theta\leq 2\pi$.                                                    │
-│                                                                             │
-│  ### Watch out for                                                          │
-│  Do not use only the footprint area $16\pi$; multiply it by the plane's     │
-│  area factor $\sqrt{26}$.                                                   │
+│  The complete notebook contains the lesson explanations, SageMath           │
+│  derivation and verification, a visualization of the circular footprint,    │
+│  and the answer: \(\boxed{16\pi\sqrt{26}}\).                                │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1685,7 +1464,7 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: f244133f-455c-449f-a394-d752173d3ca0                                   │
+│  ID: eeff6fac-5e11-4e62-a6a0-60dfc8fb45f3                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1706,13 +1485,14 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
-│      "source": "# Finding the area of a tilted plane above a disk\n\n##     │
-│  What you will learn\n- Write a plane as a graph over the $xy$-plane.\n-    │
-│  Use the graph surface-area factor.\n- Convert a disk integral to polar     │
-│  coordinates and evaluate it.\n\nA flat map shows a surface's footprint,    │
-│  but a tilted surface has more area than its footprint. The graph           │
-│  surface-area factor measures exactly how much the surface stretches        │
-│  compared with its flat projection."                                        │
+│      "source": "# Finding the area of a plane patch above a circular        │
+│  footprint\n\n## What you will learn\n- You will be able to write a plane   │
+│  as a graph and find its surface-area density.\n- You will be able to       │
+│  describe a circular projection using polar coordinates.\n- You will be     │
+│  able to integrate the surface-area density over the projected region and   │
+│  check the result.\n\nA tilted surface has more area than its flat          │
+│  footprint. The surface-area density tells us exactly how to convert        │
+│  between the two."                                                          │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -1756,143 +1536,149 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nMaya walks across a grassy hill with     │
-│  her walking stick. The hill rises or falls by $4$ units per unit east and  │
-│  by $3$ units per unit north, so a route on the hill is longer than the     │
-│  same route drawn on a flat map.\n\nHere the hill is the plane, its map is  │
-│  the disk $x^2+y^2\\leq 16$ in the $xy$-plane, and the two slopes are the   │
-│  plane's partial derivatives. The extra area is measured by a constant      │
-│  factor, $\\sqrt{26}$. The story explains why area grows when a surface is  │
-│  tilted; the exact region in this problem is specifically a radius-$4$      │
-│  disk, and the slopes determine the precise factor."                        │
+│      "source": "## The big idea\n\nMaya spreads a slanted tarp over a       │
+│  circular patch in a park. The patch has radius $4$ meters, and the tarp    │
+│  stretches area by a constant factor of $\\sqrt{26}$. Its shadow on the     │
+│  ground is a disk; the tarp itself is larger because it is tilted.\n\nIn    │
+│  our calculation, the tarp is the plane patch, its footprint is the         │
+│  projection onto the $xy$-plane, and $\\sqrt{26}$ is the surface-area       │
+│  density. The footprint is the full disk $x^2+y^2\\leq 16$, so polar        │
+│  coordinates use $0\\leq r\\leq 4$ and $0\\leq\\theta\\leq 2\\pi$."         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe will describe the plane as a graph, find  │
-│  its surface-area factor, and integrate that factor over the disk. Polar    │
-│  coordinates fit the circular footprint; a final disk-area check provides   │
-│  an independent way to see the result.\n\n| Step | What we do | In math     │
-│  |\n|---|---|---|\n| 1 | Isolate the height $z$ | $z=4-4x-3y$ |\n| 2 |      │
-│  Find the graph area factor | $\\sqrt{1+z_x^2+z_y^2}$ |\n| 3 | Integrate    │
-│  over the disk in polar coordinates | $0\\leq r\\leq 4$,                    │
-│  $0\\leq\\theta\\leq 2\\pi$ |\n| 4 | Check using footprint area times the   │
-│  factor | $\\pi(4)^2\\sqrt{26}$ |"                                          │
+│      "source": "## Our plan\n\nThe patch is a graph over its circular       │
+│  footprint, and its density is constant. We will derive that density,       │
+│  describe the disk in polar coordinates, integrate with the polar           │
+│  Jacobian, and verify the result by multiplying density by projected        │
+│  area.\n\n| Step | What we do | In math |\n|---|---|---|\n| 1 | Write the   │
+│  plane as a graph and find its density | $z=f(x,y)$ and                     │
+│  $\\sqrt{1+f_x^2+f_y^2}$ |\n| 2 | Describe the footprint in polar           │
+│  coordinates | $0\\leq r\\leq4$, $0\\leq\\theta\\leq2\\pi$,                 │
+│  $dA=r\\,dr\\,d\\theta$ |\n| 3 | Integrate the surface-area element |       │
+│  $\\iint_D\\sqrt{26}\\,dA$ |\n| 4 | Check using density times projected     │
+│  area | $\\sqrt{26}\\cdot\\operatorname{area}(D)$ |"                        │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Write the plane as a graph\n\nIsolate $z$ in    │
-│  the plane equation. This expresses the surface as a graph $z=f(x,y)$,      │
-│  which lets us use the graph surface-area formula."                         │
+│      "source": "### Step 1: Write the plane as a graph and find its         │
+│  density\n\nIsolate $z$ in the plane equation, then use the graph           │
+│  surface-area density formula. Since the partial derivatives are constant,  │
+│  the density is constant over the whole patch."                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('x y z')\nplane_eq = 4*x + 3*y + z == 4\ngraph_z = 4 -  │
-│  4*x - 3*y\nshow_step(r\"Isolate $z$ in the plane equation\", plane_eq, z   │
-│  == graph_z)",                                                              │
-│      "outputs": "**Isolate $z$ in the plane equation**\n$\\displaystyle 4   │
-│  \\, x + 3 \\, y + z = 4$\n$\\displaystyle z = -4 \\, x - 3 \\, y + 4$"     │
+│      "source": "var('x y')\nplane_z = 4 - 4*x - 3*y\nfx = diff(plane_z,     │
+│  x)\nfy = diff(plane_z, y)\ndensity = sqrt(1 + fx^2 +                       │
+│  fy^2)\nshow_step(r\"Graph and partial derivatives\", plane_z, fx,          │
+│  fy)\nshow_step(r\"Surface-area density\", density)",                       │
+│      "outputs": "**Graph and partial derivatives**\n$\\displaystyle -4 \\,  │
+│  x - 3 \\, y + 4$\n$\\displaystyle -4$\n$\\displaystyle                     │
+│  -3$\n**Surface-area density**\n$\\displaystyle \\sqrt{26}$"                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 7,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Find the surface-area factor\n\nFor a graph     │
-│  $z=f(x,y)$, the area element is $\\sqrt{1+f_x^2+f_y^2}\\,dA$. The slopes   │
-│  are constant here, so the same factor applies at every point of the        │
-│  disk."                                                                     │
+│      "source": "### Step 2: Describe the projected disk in polar            │
+│  coordinates\n\nThe projection is the disk $x^2+y^2\\leq16$. With           │
+│  $x=r\\cos\\theta$ and $y=r\\sin\\theta$, its bounds are $0\\leq r\\leq4$   │
+│  and $0\\leq\\theta\\leq2\\pi$, and the area element includes the factor    │
+│  $r$."                                                                      │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "slope_x = diff(graph_z, x)\nslope_y = diff(graph_z,         │
-│  y)\nfactor_squared = 1 + slope_x^2 + slope_y^2\nsurface_factor =           │
-│  sqrt(factor_squared)\nshow_step(r\"Compute the graph surface-area          │
-│  factor\", slope_x, slope_y, surface_factor)",                              │
-│      "outputs": "**Compute the graph surface-area                           │
-│  factor**\n$\\displaystyle -4$\n$\\displaystyle -3$\n$\\displaystyle        │
-│  \\sqrt{26}$"                                                               │
+│      "source": "var('r theta')\npolar_x = r*cos(theta)\npolar_y =           │
+│  r*sin(theta)\ndisk_expression = (polar_x^2 +                               │
+│  polar_y^2).trig_reduce()\npolar_area_element = r\nshow_step(r\"Polar       │
+│  coordinates and disk expression\", polar_x, polar_y,                       │
+│  disk_expression)\nshow_step(r\"Bounds and polar area factor\", (0, 4),     │
+│  (0, 2*pi), polar_area_element)",                                           │
+│      "outputs": "**Polar coordinates and disk                               │
+│  expression**\n$\\displaystyle r                                            │
+│  \\cos\\left(\\theta\\right)$\n$\\displaystyle r                            │
+│  \\sin\\left(\\theta\\right)$\n$\\displaystyle r^{2}$\n**Bounds and polar   │
+│  area factor**\n$\\displaystyle \\left(0, 4\\right)$\n$\\displaystyle       │
+│  \\left(0, 2 \\, \\pi\\right)$\n$\\displaystyle r$"                         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 9,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Set up and evaluate the polar integral\n\nThe   │
-│  footprint $x^2+y^2\\leq 16$ becomes $0\\leq r\\leq 4$ and                  │
-│  $0\\leq\\theta\\leq 2\\pi$, with $dA=r\\,dr\\,d\\theta$. Integrating the   │
-│  constant factor over the disk gives the requested area."                   │
+│      "source": "### Step 3: Integrate the surface-area element\n\nMultiply  │
+│  the constant density by the polar area element and integrate over the      │
+│  disk. The factor $r$ is essential because it converts polar coordinate     │
+│  rectangles into area."                                                     │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('r theta')\npolar_integrand =                           │
-│  surface_factor*r\nradial_integral = integrate(polar_integrand, (r, 0,      │
-│  4))\narea = integrate(radial_integral, (theta, 0,                          │
-│  2*pi))\nshow_step(r\"Integrate the surface-area element over the disk\",   │
-│  polar_integrand, radial_integral, area)",                                  │
-│      "outputs": "**Integrate the surface-area element over the              │
-│  disk**\n$\\displaystyle \\sqrt{26} r$\n$\\displaystyle 8 \\,               │
-│  \\sqrt{26}$\n$\\displaystyle 16 \\, \\sqrt{26} \\pi$"                      │
+│      "source": "radial_integral = integral(density*r, r, 0,                 │
+│  4)\nsurface_area = integral(radial_integral, theta, 0,                     │
+│  2*pi)\nshow_step(r\"Integrate first in $r$, then in $\\theta$\",           │
+│  radial_integral, surface_area)",                                           │
+│      "outputs": "**Integrate first in $r$, then in                          │
+│  $\\theta$**\n$\\displaystyle 8 \\, \\sqrt{26}$\n$\\displaystyle 16 \\,     │
+│  \\sqrt{26} \\pi$"                                                          │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Check using the disk's area\n\nThe disk has     │
-│  area $\\pi(4)^2$. Multiplying by the constant factor should reproduce the  │
-│  integral, and the tilted surface should be larger than its footprint."     │
+│      "source": "### Step 4: Check using density times projected             │
+│  area\n\nThe projected footprint has area $\\pi(4)^2$. Multiplying by the   │
+│  constant density should reproduce the double-integral result."             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "disk_area = pi*4^2\ncheck_area =                            │
-│  disk_area*surface_factor\narea_difference = check_area -                   │
-│  disk_area\nshow_step(r\"Check footprint area times the factor\",           │
-│  disk_area, check_area, area_difference)",                                  │
-│      "outputs": "**Check footprint area times the                           │
-│  factor**\n$\\displaystyle 16 \\, \\pi$\n$\\displaystyle 16 \\, \\sqrt{26}  │
-│  \\pi$\n$\\displaystyle -16 \\, \\pi + 16 \\, \\sqrt{26} \\pi$"             │
+│      "source": "projected_area = pi*4^2\ncheck_area =                       │
+│  density*projected_area\ndifference = check_area -                          │
+│  surface_area\nshow_step(r\"Projected area, resulting surface area, and     │
+│  difference\", projected_area, check_area, difference)",                    │
+│      "outputs": "**Projected area, resulting surface area, and              │
+│  difference**\n$\\displaystyle 16 \\, \\pi$\n$\\displaystyle 16 \\,         │
+│  \\sqrt{26} \\pi$\n$\\displaystyle 0$"                                      │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing the footprint and its scale factor\n\nThe        │
-│  top-down sketch shows the circular footprint in the $xy$-plane, not the    │
-│  tilted plane itself. Look for the shaded disk, its radius-$4$ boundary,    │
-│  and the labels for the disk area and the constant area factor."            │
+│      "source": "### Seeing the circular footprint\n\nThe sketch below       │
+│  shows the radius-$4$ disk in the $xy$-plane. Look for the radius drawn     │
+│  from the center to the boundary; this is the projected region over which   │
+│  we integrate."                                                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "disk_plot = region_plot(lambda xx, yy: xx^2 + yy^2 <= 16,   │
-│  (x, -4.5, 4.5), (y, -4.5, 4.5), incol='lightblue', bordercol='blue',       │
-│  legend_label='Footprint disk')\nboundary_plot =                            │
-│  parametric_plot((4*cos(theta), 4*sin(theta)), (theta, 0, 2*pi),            │
-│  color='blue')\nlabel_plot = text(r'$16\\pi$', (0, 0), color='black') +     │
-│  text(r'$r=4$', (3, 0.5), color='blue') + text(r'Area factor                │
-│  $\\sqrt{26}$', (0, 4.25), color='darkred')\ng = disk_plot + boundary_plot  │
-│  + label_plot\ng.axes_labels(['$x$', '$y$'])\ng.show()",                    │
+│      "source": "disk_plot = parametric_plot((4*cos(theta), 4*sin(theta)),   │
+│  (theta, 0, 2*pi), color='blue', legend_label='Radius 4                     │
+│  boundary')\nradius_plot = parametric_plot((r*cos(0), r*sin(0)), (r, 0,     │
+│  4), color='red', legend_label='Radius r')\ng = disk_plot +                 │
+│  radius_plot\ng.axes_labels(['x', 'y'])\ng.set_aspect_ratio(1)\ng.show()",  │
 │      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
@@ -1900,21 +1686,20 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "The blue circle encloses the shaded footprint, whose area   │
-│  is $16\\pi$. The separate label gives the constant plane-to-footprint      │
-│  area factor $\\sqrt{26}$; multiplying them gives the surface area. The     │
-│  sketch emphasizes that the circle is a projection, rather than a picture   │
-│  of the tilted surface."                                                    │
+│      "source": "The blue curve is the circular boundary of the projected    │
+│  footprint, and the red segment is a radius from its center. The plane      │
+│  patch lies above this disk and has the same density $\\sqrt{26}$ at every  │
+│  point."                                                                    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 16,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "FINAL_ANSWER = area\nANSWERS =                              │
-│  [FINAL_ANSWER]\nshow_step(r\"Surface area for answer blank (1)\",          │
+│      "source": "FINAL_ANSWER = surface_area\nANSWERS =                      │
+│  [surface_area]\nshow_step(r\"Surface area $[\\mathrm{ANS}]$\",             │
 │  FINAL_ANSWER)",                                                            │
-│      "outputs": "**Surface area for answer blank (1)**\n$\\displaystyle 16  │
+│      "outputs": "**Surface area $[\\mathrm{ANS}]$**\n$\\displaystyle 16     │
 │  \\, \\sqrt{26} \\pi$"                                                      │
 │    },                                                                       │
 │    {                                                                        │
@@ -1922,14 +1707,16 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\nThe surface area for answer blank (1) is      │
-│  $16\\pi\\sqrt{26}$.\n\n### What you learned\n- Rewriting the plane as      │
-│  $z=f(x,y)$ makes the graph surface-area formula available.\n- The factor   │
-│  is $\\sqrt{1+f_x^2+f_y^2}$, which is constant for this plane.\n- Polar     │
-│  coordinates integrate the factor over the disk $0\\leq r\\leq 4$,          │
-│  $0\\leq\\theta\\leq 2\\pi$.\n\n### Watch out for\nDo not use only the      │
-│  footprint area $16\\pi$; multiply it by the plane's area factor            │
-│  $\\sqrt{26}$."                                                             │
+│      "source": "## Summary\n\nThe plane is $z=4-4x-3y$, with surface-area   │
+│  density $\\sqrt{26}$. Its projected disk has area $16\\pi$, so the         │
+│  surface area is $\\boxed{16\\pi\\sqrt{26}}$. Thus                          │
+│  $[\\mathrm{ANS}]=16\\pi\\sqrt{26}$.\n\n### What you learned\n- For a       │
+│  graph $z=f(x,y)$, the surface-area density is $\\sqrt{1+f_x^2+f_y^2}$.\n-  │
+│  A radius-$4$ disk has polar bounds $0\\leq r\\leq4$ and                    │
+│  $0\\leq\\theta\\leq2\\pi$.\n- In polar coordinates,                        │
+│  $dA=r\\,dr\\,d\\theta$; integrating gives $16\\pi\\sqrt{26}$.\n\n###       │
+│  Watch out for\nDo not forget the polar Jacobian factor $r$ when            │
+│  converting $dx\\,dy$ to $r\\,dr\\,d\\theta$."                              │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -1958,7 +1745,7 @@ Technical Iteration 1/1
 │  {"status": "technical_approved | needs_technical_revision",                │
 │  "execution_output": "...", "revision_instructions": "... or null",         │
 │  "prose_fixes": "... or null"}                                              │
-│  ID: 154c8b12-5f21-410a-9d2f-23984f9eac61                                   │
+│  ID: 86395ca6-6a4c-4109-8a83-06a90074cf8f                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1980,13 +1767,14 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
-│      "source": "# Finding the area of a tilted plane above a disk\n\n##     │
-│  What you will learn\n- Write a plane as a graph over the $xy$-plane.\n-    │
-│  Use the graph surface-area factor.\n- Convert a disk integral to polar     │
-│  coordinates and evaluate it.\n\nA flat map shows a surface's footprint,    │
-│  but a tilted surface has more area than its footprint. The graph           │
-│  surface-area factor measures exactly how much the surface stretches        │
-│  compared with its flat projection."                                        │
+│      "source": "# Finding the area of a plane patch above a circular        │
+│  footprint\n\n## What you will learn\n- You will be able to write a plane   │
+│  as a graph and find its surface-area density.\n- You will be able to       │
+│  describe a circular projection using polar coordinates.\n- You will be     │
+│  able to integrate the surface-area density over the projected region and   │
+│  check the result.\n\nA tilted surface has more area than its flat          │
+│  footprint. The surface-area density tells us exactly how to convert        │
+│  between the two."                                                          │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -2030,143 +1818,149 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nMaya walks across a grassy hill with     │
-│  her walking stick. The hill rises or falls by $4$ units per unit east and  │
-│  by $3$ units per unit north, so a route on the hill is longer than the     │
-│  same route drawn on a flat map.\n\nHere the hill is the plane, its map is  │
-│  the disk $x^2+y^2\\leq 16$ in the $xy$-plane, and the two slopes are the   │
-│  plane's partial derivatives. The extra area is measured by a constant      │
-│  factor, $\\sqrt{26}$. The story explains why area grows when a surface is  │
-│  tilted; the exact region in this problem is specifically a radius-$4$      │
-│  disk, and the slopes determine the precise factor."                        │
+│      "source": "## The big idea\n\nMaya spreads a slanted tarp over a       │
+│  circular patch in a park. The patch has radius $4$ meters, and the tarp    │
+│  stretches area by a constant factor of $\\sqrt{26}$. Its shadow on the     │
+│  ground is a disk; the tarp itself is larger because it is tilted.\n\nIn    │
+│  our calculation, the tarp is the plane patch, its footprint is the         │
+│  projection onto the $xy$-plane, and $\\sqrt{26}$ is the surface-area       │
+│  density. The footprint is the full disk $x^2+y^2\\leq 16$, so polar        │
+│  coordinates use $0\\leq r\\leq 4$ and $0\\leq\\theta\\leq 2\\pi$."         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe will describe the plane as a graph, find  │
-│  its surface-area factor, and integrate that factor over the disk. Polar    │
-│  coordinates fit the circular footprint; a final disk-area check provides   │
-│  an independent way to see the result.\n\n| Step | What we do | In math     │
-│  |\n|---|---|---|\n| 1 | Isolate the height $z$ | $z=4-4x-3y$ |\n| 2 |      │
-│  Find the graph area factor | $\\sqrt{1+z_x^2+z_y^2}$ |\n| 3 | Integrate    │
-│  over the disk in polar coordinates | $0\\leq r\\leq 4$,                    │
-│  $0\\leq\\theta\\leq 2\\pi$ |\n| 4 | Check using footprint area times the   │
-│  factor | $\\pi(4)^2\\sqrt{26}$ |"                                          │
+│      "source": "## Our plan\n\nThe patch is a graph over its circular       │
+│  footprint, and its density is constant. We will derive that density,       │
+│  describe the disk in polar coordinates, integrate with the polar           │
+│  Jacobian, and verify the result by multiplying density by projected        │
+│  area.\n\n| Step | What we do | In math |\n|---|---|---|\n| 1 | Write the   │
+│  plane as a graph and find its density | $z=f(x,y)$ and                     │
+│  $\\sqrt{1+f_x^2+f_y^2}$ |\n| 2 | Describe the footprint in polar           │
+│  coordinates | $0\\leq r\\leq4$, $0\\leq\\theta\\leq2\\pi$,                 │
+│  $dA=r\\,dr\\,d\\theta$ |\n| 3 | Integrate the surface-area element |       │
+│  $\\iint_D\\sqrt{26}\\,dA$ |\n| 4 | Check using density times projected     │
+│  area | $\\sqrt{26}\\cdot\\operatorname{area}(D)$ |"                        │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Write the plane as a graph\n\nIsolate $z$ in    │
-│  the plane equation. This expresses the surface as a graph $z=f(x,y)$,      │
-│  which lets us use the graph surface-area formula."                         │
+│      "source": "### Step 1: Write the plane as a graph and find its         │
+│  density\n\nIsolate $z$ in the plane equation, then use the graph           │
+│  surface-area density formula. Since the partial derivatives are constant,  │
+│  the density is constant over the whole patch."                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('x y z')\nplane_eq = 4*x + 3*y + z == 4\ngraph_z = 4 -  │
-│  4*x - 3*y\nshow_step(r\"Isolate $z$ in the plane equation\", plane_eq, z   │
-│  == graph_z)",                                                              │
-│      "outputs": "**Isolate $z$ in the plane equation**\n$\\displaystyle 4   │
-│  \\, x + 3 \\, y + z = 4$\n$\\displaystyle z = -4 \\, x - 3 \\, y + 4$"     │
+│      "source": "var('x y')\nplane_z = 4 - 4*x - 3*y\nfx = diff(plane_z,     │
+│  x)\nfy = diff(plane_z, y)\ndensity = sqrt(1 + fx^2 +                       │
+│  fy^2)\nshow_step(r\"Graph and partial derivatives\", plane_z, fx,          │
+│  fy)\nshow_step(r\"Surface-area density\", density)",                       │
+│      "outputs": "**Graph and partial derivatives**\n$\\displaystyle -4 \\,  │
+│  x - 3 \\, y + 4$\n$\\displaystyle -4$\n$\\displaystyle                     │
+│  -3$\n**Surface-area density**\n$\\displaystyle \\sqrt{26}$"                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 7,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Find the surface-area factor\n\nFor a graph     │
-│  $z=f(x,y)$, the area element is $\\sqrt{1+f_x^2+f_y^2}\\,dA$. The slopes   │
-│  are constant here, so the same factor applies at every point of the        │
-│  disk."                                                                     │
+│      "source": "### Step 2: Describe the projected disk in polar            │
+│  coordinates\n\nThe projection is the disk $x^2+y^2\\leq16$. With           │
+│  $x=r\\cos\\theta$ and $y=r\\sin\\theta$, its bounds are $0\\leq r\\leq4$   │
+│  and $0\\leq\\theta\\leq2\\pi$, and the area element includes the factor    │
+│  $r$."                                                                      │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "slope_x = diff(graph_z, x)\nslope_y = diff(graph_z,         │
-│  y)\nfactor_squared = 1 + slope_x^2 + slope_y^2\nsurface_factor =           │
-│  sqrt(factor_squared)\nshow_step(r\"Compute the graph surface-area          │
-│  factor\", slope_x, slope_y, surface_factor)",                              │
-│      "outputs": "**Compute the graph surface-area                           │
-│  factor**\n$\\displaystyle -4$\n$\\displaystyle -3$\n$\\displaystyle        │
-│  \\sqrt{26}$"                                                               │
+│      "source": "var('r theta')\npolar_x = r*cos(theta)\npolar_y =           │
+│  r*sin(theta)\ndisk_expression = (polar_x^2 +                               │
+│  polar_y^2).trig_reduce()\npolar_area_element = r\nshow_step(r\"Polar       │
+│  coordinates and disk expression\", polar_x, polar_y,                       │
+│  disk_expression)\nshow_step(r\"Bounds and polar area factor\", (0, 4),     │
+│  (0, 2*pi), polar_area_element)",                                           │
+│      "outputs": "**Polar coordinates and disk                               │
+│  expression**\n$\\displaystyle r                                            │
+│  \\cos\\left(\\theta\\right)$\n$\\displaystyle r                            │
+│  \\sin\\left(\\theta\\right)$\n$\\displaystyle r^{2}$\n**Bounds and polar   │
+│  area factor**\n$\\displaystyle \\left(0, 4\\right)$\n$\\displaystyle       │
+│  \\left(0, 2 \\, \\pi\\right)$\n$\\displaystyle r$"                         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 9,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Set up and evaluate the polar integral\n\nThe   │
-│  footprint $x^2+y^2\\leq 16$ becomes $0\\leq r\\leq 4$ and                  │
-│  $0\\leq\\theta\\leq 2\\pi$, with $dA=r\\,dr\\,d\\theta$. Integrating the   │
-│  constant factor over the disk gives the requested area."                   │
+│      "source": "### Step 3: Integrate the surface-area element\n\nMultiply  │
+│  the constant density by the polar area element and integrate over the      │
+│  disk. The factor $r$ is essential because it converts polar coordinate     │
+│  rectangles into area."                                                     │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('r theta')\npolar_integrand =                           │
-│  surface_factor*r\nradial_integral = integrate(polar_integrand, (r, 0,      │
-│  4))\narea = integrate(radial_integral, (theta, 0,                          │
-│  2*pi))\nshow_step(r\"Integrate the surface-area element over the disk\",   │
-│  polar_integrand, radial_integral, area)",                                  │
-│      "outputs": "**Integrate the surface-area element over the              │
-│  disk**\n$\\displaystyle \\sqrt{26} r$\n$\\displaystyle 8 \\,               │
-│  \\sqrt{26}$\n$\\displaystyle 16 \\, \\sqrt{26} \\pi$"                      │
+│      "source": "radial_integral = integral(density*r, r, 0,                 │
+│  4)\nsurface_area = integral(radial_integral, theta, 0,                     │
+│  2*pi)\nshow_step(r\"Integrate first in $r$, then in $\\theta$\",           │
+│  radial_integral, surface_area)",                                           │
+│      "outputs": "**Integrate first in $r$, then in                          │
+│  $\\theta$**\n$\\displaystyle 8 \\, \\sqrt{26}$\n$\\displaystyle 16 \\,     │
+│  \\sqrt{26} \\pi$"                                                          │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Check using the disk's area\n\nThe disk has     │
-│  area $\\pi(4)^2$. Multiplying by the constant factor should reproduce the  │
-│  integral, and the tilted surface should be larger than its footprint."     │
+│      "source": "### Step 4: Check using density times projected             │
+│  area\n\nThe projected footprint has area $\\pi(4)^2$. Multiplying by the   │
+│  constant density should reproduce the double-integral result."             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "disk_area = pi*4^2\ncheck_area =                            │
-│  disk_area*surface_factor\narea_difference = check_area -                   │
-│  disk_area\nshow_step(r\"Check footprint area times the factor\",           │
-│  disk_area, check_area, area_difference)",                                  │
-│      "outputs": "**Check footprint area times the                           │
-│  factor**\n$\\displaystyle 16 \\, \\pi$\n$\\displaystyle 16 \\, \\sqrt{26}  │
-│  \\pi$\n$\\displaystyle -16 \\, \\pi + 16 \\, \\sqrt{26} \\pi$"             │
+│      "source": "projected_area = pi*4^2\ncheck_area =                       │
+│  density*projected_area\ndifference = check_area -                          │
+│  surface_area\nshow_step(r\"Projected area, resulting surface area, and     │
+│  difference\", projected_area, check_area, difference)",                    │
+│      "outputs": "**Projected area, resulting surface area, and              │
+│  difference**\n$\\displaystyle 16 \\, \\pi$\n$\\displaystyle 16 \\,         │
+│  \\sqrt{26} \\pi$\n$\\displaystyle 0$"                                      │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing the footprint and its scale factor\n\nThe        │
-│  top-down sketch shows the circular footprint in the $xy$-plane, not the    │
-│  tilted plane itself. Look for the shaded disk, its radius-$4$ boundary,    │
-│  and the labels for the disk area and the constant area factor."            │
+│      "source": "### Seeing the circular footprint\n\nThe sketch below       │
+│  shows the radius-$4$ disk in the $xy$-plane. Look for the radius drawn     │
+│  from the center to the boundary; this is the projected region over which   │
+│  we integrate."                                                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "disk_plot = region_plot(lambda xx, yy: xx^2 + yy^2 <= 16,   │
-│  (x, -4.5, 4.5), (y, -4.5, 4.5), incol='lightblue', bordercol='blue',       │
-│  legend_label='Footprint disk')\nboundary_plot =                            │
-│  parametric_plot((4*cos(theta), 4*sin(theta)), (theta, 0, 2*pi),            │
-│  color='blue')\nlabel_plot = text(r'$16\\pi$', (0, 0), color='black') +     │
-│  text(r'$r=4$', (3, 0.5), color='blue') + text(r'Area factor                │
-│  $\\sqrt{26}$', (0, 4.25), color='darkred')\ng = disk_plot + boundary_plot  │
-│  + label_plot\ng.axes_labels(['$x$', '$y$'])\ng.show()",                    │
+│      "source": "disk_plot = parametric_plot((4*cos(theta), 4*sin(theta)),   │
+│  (theta, 0, 2*pi), color='blue', legend_label='Radius 4                     │
+│  boundary')\nradius_plot = parametric_plot((r*cos(0), r*sin(0)), (r, 0,     │
+│  4), color='red', legend_label='Radius r')\ng = disk_plot +                 │
+│  radius_plot\ng.axes_labels(['x', 'y'])\ng.set_aspect_ratio(1)\ng.show()",  │
 │      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
@@ -2174,21 +1968,20 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "The blue circle encloses the shaded footprint, whose area   │
-│  is $16\\pi$. The separate label gives the constant plane-to-footprint      │
-│  area factor $\\sqrt{26}$; multiplying them gives the surface area. The     │
-│  sketch emphasizes that the circle is a projection, rather than a picture   │
-│  of the tilted surface."                                                    │
+│      "source": "The blue curve is the circular boundary of the projected    │
+│  footprint, and the red segment is a radius from its center. The plane      │
+│  patch lies above this disk and has the same density $\\sqrt{26}$ at every  │
+│  point."                                                                    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 16,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "FINAL_ANSWER = area\nANSWERS =                              │
-│  [FINAL_ANSWER]\nshow_step(r\"Surface area for answer blank (1)\",          │
+│      "source": "FINAL_ANSWER = surface_area\nANSWERS =                      │
+│  [surface_area]\nshow_step(r\"Surface area $[\\mathrm{ANS}]$\",             │
 │  FINAL_ANSWER)",                                                            │
-│      "outputs": "**Surface area for answer blank (1)**\n$\\displaystyle 16  │
+│      "outputs": "**Surface area $[\\mathrm{ANS}]$**\n$\\displaystyle 16     │
 │  \\, \\sqrt{26} \\pi$"                                                      │
 │    },                                                                       │
 │    {                                                                        │
@@ -2196,14 +1989,16 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\nThe surface area for answer blank (1) is      │
-│  $16\\pi\\sqrt{26}$.\n\n### What you learned\n- Rewriting the plane as      │
-│  $z=f(x,y)$ makes the graph surface-area formula available.\n- The factor   │
-│  is $\\sqrt{1+f_x^2+f_y^2}$, which is constant for this plane.\n- Polar     │
-│  coordinates integrate the factor over the disk $0\\leq r\\leq 4$,          │
-│  $0\\leq\\theta\\leq 2\\pi$.\n\n### Watch out for\nDo not use only the      │
-│  footprint area $16\\pi$; multiply it by the plane's area factor            │
-│  $\\sqrt{26}$."                                                             │
+│      "source": "## Summary\n\nThe plane is $z=4-4x-3y$, with surface-area   │
+│  density $\\sqrt{26}$. Its projected disk has area $16\\pi$, so the         │
+│  surface area is $\\boxed{16\\pi\\sqrt{26}}$. Thus                          │
+│  $[\\mathrm{ANS}]=16\\pi\\sqrt{26}$.\n\n### What you learned\n- For a       │
+│  graph $z=f(x,y)$, the surface-area density is $\\sqrt{1+f_x^2+f_y^2}$.\n-  │
+│  A radius-$4$ disk has polar bounds $0\\leq r\\leq4$ and                    │
+│  $0\\leq\\theta\\leq2\\pi$.\n- In polar coordinates,                        │
+│  $dA=r\\,dr\\,d\\theta$; integrating gives $16\\pi\\sqrt{26}$.\n\n###       │
+│  Watch out for\nDo not forget the polar Jacobian factor $r$ when            │
+│  converting $dx\\,dy$ to $r\\,dr\\,d\\theta$."                              │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -2243,9 +2038,8 @@ Technical Iteration 1/1
 │  Final Answer:                                                              │
 │  {"status":"technical_approved","execution_output":"The notebook ran to     │
 │  completion. All displayed code results are mathematically correct: the     │
-│  plane is the graph z=4−4x−3y, its surface-area factor is √26, and          │
-│  integrating over the radius-4 disk gives                                   │
-│  16π√26.","revision_instructions":null,"prose_fixes":null}                  │
+│  plane graph has density √26, the disk has projected area 16π, and the      │
+│  surface area is 16π√26.","revision_instructions":null,"prose_fixes":null}  │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
@@ -2265,13 +2059,14 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
-│      "source": "# Finding the area of a tilted plane above a disk\n\n##     │
-│  What you will learn\n- Write a plane as a graph over the $xy$-plane.\n-    │
-│  Use the graph surface-area factor.\n- Convert a disk integral to polar     │
-│  coordinates and evaluate it.\n\nA flat map shows a surface's footprint,    │
-│  but a tilted surface has more area than its footprint. The graph           │
-│  surface-area factor measures exactly how much the surface stretches        │
-│  compared with its flat projection."                                        │
+│      "source": "# Finding the area of a plane patch above a circular        │
+│  footprint\n\n## What you will learn\n- You will be able to write a plane   │
+│  as a graph and find its surface-area density.\n- You will be able to       │
+│  describe a circular projection using polar coordinates.\n- You will be     │
+│  able to integrate the surface-area density over the projected region and   │
+│  check the result.\n\nA tilted surface has more area than its flat          │
+│  footprint. The surface-area density tells us exactly how to convert        │
+│  between the two."                                                          │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -2315,143 +2110,149 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nMaya walks across a grassy hill with     │
-│  her walking stick. The hill rises or falls by $4$ units per unit east and  │
-│  by $3$ units per unit north, so a route on the hill is longer than the     │
-│  same route drawn on a flat map.\n\nHere the hill is the plane, its map is  │
-│  the disk $x^2+y^2\\leq 16$ in the $xy$-plane, and the two slopes are the   │
-│  plane's partial derivatives. The extra area is measured by a constant      │
-│  factor, $\\sqrt{26}$. The story explains why area grows when a surface is  │
-│  tilted; the exact region in this problem is specifically a radius-$4$      │
-│  disk, and the slopes determine the precise factor."                        │
+│      "source": "## The big idea\n\nMaya spreads a slanted tarp over a       │
+│  circular patch in a park. The patch has radius $4$ meters, and the tarp    │
+│  stretches area by a constant factor of $\\sqrt{26}$. Its shadow on the     │
+│  ground is a disk; the tarp itself is larger because it is tilted.\n\nIn    │
+│  our calculation, the tarp is the plane patch, its footprint is the         │
+│  projection onto the $xy$-plane, and $\\sqrt{26}$ is the surface-area       │
+│  density. The footprint is the full disk $x^2+y^2\\leq 16$, so polar        │
+│  coordinates use $0\\leq r\\leq 4$ and $0\\leq\\theta\\leq 2\\pi$."         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe will describe the plane as a graph, find  │
-│  its surface-area factor, and integrate that factor over the disk. Polar    │
-│  coordinates fit the circular footprint; a final disk-area check provides   │
-│  an independent way to see the result.\n\n| Step | What we do | In math     │
-│  |\n|---|---|---|\n| 1 | Isolate the height $z$ | $z=4-4x-3y$ |\n| 2 |      │
-│  Find the graph area factor | $\\sqrt{1+z_x^2+z_y^2}$ |\n| 3 | Integrate    │
-│  over the disk in polar coordinates | $0\\leq r\\leq 4$,                    │
-│  $0\\leq\\theta\\leq 2\\pi$ |\n| 4 | Check using footprint area times the   │
-│  factor | $\\pi(4)^2\\sqrt{26}$ |"                                          │
+│      "source": "## Our plan\n\nThe patch is a graph over its circular       │
+│  footprint, and its density is constant. We will derive that density,       │
+│  describe the disk in polar coordinates, integrate with the polar           │
+│  Jacobian, and verify the result by multiplying density by projected        │
+│  area.\n\n| Step | What we do | In math |\n|---|---|---|\n| 1 | Write the   │
+│  plane as a graph and find its density | $z=f(x,y)$ and                     │
+│  $\\sqrt{1+f_x^2+f_y^2}$ |\n| 2 | Describe the footprint in polar           │
+│  coordinates | $0\\leq r\\leq4$, $0\\leq\\theta\\leq2\\pi$,                 │
+│  $dA=r\\,dr\\,d\\theta$ |\n| 3 | Integrate the surface-area element |       │
+│  $\\iint_D\\sqrt{26}\\,dA$ |\n| 4 | Check using density times projected     │
+│  area | $\\sqrt{26}\\cdot\\operatorname{area}(D)$ |"                        │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Write the plane as a graph\n\nIsolate $z$ in    │
-│  the plane equation. This expresses the surface as a graph $z=f(x,y)$,      │
-│  which lets us use the graph surface-area formula."                         │
+│      "source": "### Step 1: Write the plane as a graph and find its         │
+│  density\n\nIsolate $z$ in the plane equation, then use the graph           │
+│  surface-area density formula. Since the partial derivatives are constant,  │
+│  the density is constant over the whole patch."                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('x y z')\nplane_eq = 4*x + 3*y + z == 4\ngraph_z = 4 -  │
-│  4*x - 3*y\nshow_step(r\"Isolate $z$ in the plane equation\", plane_eq, z   │
-│  == graph_z)",                                                              │
-│      "outputs": "**Isolate $z$ in the plane equation**\n$\\displaystyle 4   │
-│  \\, x + 3 \\, y + z = 4$\n$\\displaystyle z = -4 \\, x - 3 \\, y + 4$"     │
+│      "source": "var('x y')\nplane_z = 4 - 4*x - 3*y\nfx = diff(plane_z,     │
+│  x)\nfy = diff(plane_z, y)\ndensity = sqrt(1 + fx^2 +                       │
+│  fy^2)\nshow_step(r\"Graph and partial derivatives\", plane_z, fx,          │
+│  fy)\nshow_step(r\"Surface-area density\", density)",                       │
+│      "outputs": "**Graph and partial derivatives**\n$\\displaystyle -4 \\,  │
+│  x - 3 \\, y + 4$\n$\\displaystyle -4$\n$\\displaystyle                     │
+│  -3$\n**Surface-area density**\n$\\displaystyle \\sqrt{26}$"                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 7,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Find the surface-area factor\n\nFor a graph     │
-│  $z=f(x,y)$, the area element is $\\sqrt{1+f_x^2+f_y^2}\\,dA$. The slopes   │
-│  are constant here, so the same factor applies at every point of the        │
-│  disk."                                                                     │
+│      "source": "### Step 2: Describe the projected disk in polar            │
+│  coordinates\n\nThe projection is the disk $x^2+y^2\\leq16$. With           │
+│  $x=r\\cos\\theta$ and $y=r\\sin\\theta$, its bounds are $0\\leq r\\leq4$   │
+│  and $0\\leq\\theta\\leq2\\pi$, and the area element includes the factor    │
+│  $r$."                                                                      │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "slope_x = diff(graph_z, x)\nslope_y = diff(graph_z,         │
-│  y)\nfactor_squared = 1 + slope_x^2 + slope_y^2\nsurface_factor =           │
-│  sqrt(factor_squared)\nshow_step(r\"Compute the graph surface-area          │
-│  factor\", slope_x, slope_y, surface_factor)",                              │
-│      "outputs": "**Compute the graph surface-area                           │
-│  factor**\n$\\displaystyle -4$\n$\\displaystyle -3$\n$\\displaystyle        │
-│  \\sqrt{26}$"                                                               │
+│      "source": "var('r theta')\npolar_x = r*cos(theta)\npolar_y =           │
+│  r*sin(theta)\ndisk_expression = (polar_x^2 +                               │
+│  polar_y^2).trig_reduce()\npolar_area_element = r\nshow_step(r\"Polar       │
+│  coordinates and disk expression\", polar_x, polar_y,                       │
+│  disk_expression)\nshow_step(r\"Bounds and polar area factor\", (0, 4),     │
+│  (0, 2*pi), polar_area_element)",                                           │
+│      "outputs": "**Polar coordinates and disk                               │
+│  expression**\n$\\displaystyle r                                            │
+│  \\cos\\left(\\theta\\right)$\n$\\displaystyle r                            │
+│  \\sin\\left(\\theta\\right)$\n$\\displaystyle r^{2}$\n**Bounds and polar   │
+│  area factor**\n$\\displaystyle \\left(0, 4\\right)$\n$\\displaystyle       │
+│  \\left(0, 2 \\, \\pi\\right)$\n$\\displaystyle r$"                         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 9,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Set up and evaluate the polar integral\n\nThe   │
-│  footprint $x^2+y^2\\leq 16$ becomes $0\\leq r\\leq 4$ and                  │
-│  $0\\leq\\theta\\leq 2\\pi$, with $dA=r\\,dr\\,d\\theta$. Integrating the   │
-│  constant factor over the disk gives the requested area."                   │
+│      "source": "### Step 3: Integrate the surface-area element\n\nMultiply  │
+│  the constant density by the polar area element and integrate over the      │
+│  disk. The factor $r$ is essential because it converts polar coordinate     │
+│  rectangles into area."                                                     │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('r theta')\npolar_integrand =                           │
-│  surface_factor*r\nradial_integral = integrate(polar_integrand, (r, 0,      │
-│  4))\narea = integrate(radial_integral, (theta, 0,                          │
-│  2*pi))\nshow_step(r\"Integrate the surface-area element over the disk\",   │
-│  polar_integrand, radial_integral, area)",                                  │
-│      "outputs": "**Integrate the surface-area element over the              │
-│  disk**\n$\\displaystyle \\sqrt{26} r$\n$\\displaystyle 8 \\,               │
-│  \\sqrt{26}$\n$\\displaystyle 16 \\, \\sqrt{26} \\pi$"                      │
+│      "source": "radial_integral = integral(density*r, r, 0,                 │
+│  4)\nsurface_area = integral(radial_integral, theta, 0,                     │
+│  2*pi)\nshow_step(r\"Integrate first in $r$, then in $\\theta$\",           │
+│  radial_integral, surface_area)",                                           │
+│      "outputs": "**Integrate first in $r$, then in                          │
+│  $\\theta$**\n$\\displaystyle 8 \\, \\sqrt{26}$\n$\\displaystyle 16 \\,     │
+│  \\sqrt{26} \\pi$"                                                          │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Check using the disk's area\n\nThe disk has     │
-│  area $\\pi(4)^2$. Multiplying by the constant factor should reproduce the  │
-│  integral, and the tilted surface should be larger than its footprint."     │
+│      "source": "### Step 4: Check using density times projected             │
+│  area\n\nThe projected footprint has area $\\pi(4)^2$. Multiplying by the   │
+│  constant density should reproduce the double-integral result."             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "disk_area = pi*4^2\ncheck_area =                            │
-│  disk_area*surface_factor\narea_difference = check_area -                   │
-│  disk_area\nshow_step(r\"Check footprint area times the factor\",           │
-│  disk_area, check_area, area_difference)",                                  │
-│      "outputs": "**Check footprint area times the                           │
-│  factor**\n$\\displaystyle 16 \\, \\pi$\n$\\displaystyle 16 \\, \\sqrt{26}  │
-│  \\pi$\n$\\displaystyle -16 \\, \\pi + 16 \\, \\sqrt{26} \\pi$"             │
+│      "source": "projected_area = pi*4^2\ncheck_area =                       │
+│  density*projected_area\ndifference = check_area -                          │
+│  surface_area\nshow_step(r\"Projected area, resulting surface area, and     │
+│  difference\", projected_area, check_area, difference)",                    │
+│      "outputs": "**Projected area, resulting surface area, and              │
+│  difference**\n$\\displaystyle 16 \\, \\pi$\n$\\displaystyle 16 \\,         │
+│  \\sqrt{26} \\pi$\n$\\displaystyle 0$"                                      │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing the footprint and its scale factor\n\nThe        │
-│  top-down sketch shows the circular footprint in the $xy$-plane, not the    │
-│  tilted plane itself. Look for the shaded disk, its radius-$4$ boundary,    │
-│  and the labels for the disk area and the constant area factor."            │
+│      "source": "### Seeing the circular footprint\n\nThe sketch below       │
+│  shows the radius-$4$ disk in the $xy$-plane. Look for the radius drawn     │
+│  from the center to the boundary; this is the projected region over which   │
+│  we integrate."                                                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "disk_plot = region_plot(lambda xx, yy: xx^2 + yy^2 <= 16,   │
-│  (x, -4.5, 4.5), (y, -4.5, 4.5), incol='lightblue', bordercol='blue',       │
-│  legend_label='Footprint disk')\nboundary_plot =                            │
-│  parametric_plot((4*cos(theta), 4*sin(theta)), (theta, 0, 2*pi),            │
-│  color='blue')\nlabel_plot = text(r'$16\\pi$', (0, 0), color='black') +     │
-│  text(r'$r=4$', (3, 0.5), color='blue') + text(r'Area factor                │
-│  $\\sqrt{26}$', (0, 4.25), color='darkred')\ng = disk_plot + boundary_plot  │
-│  + label_plot\ng.axes_labels(['$x$', '$y$'])\ng.show()",                    │
+│      "source": "disk_plot = parametric_plot((4*cos(theta), 4*sin(theta)),   │
+│  (theta, 0, 2*pi), color='blue', legend_label='Radius 4                     │
+│  boundary')\nradius_plot = parametric_plot((r*cos(0), r*sin(0)), (r, 0,     │
+│  4), color='red', legend_label='Radius r')\ng = disk_plot +                 │
+│  radius_plot\ng.axes_labels(['x', 'y'])\ng.set_aspect_ratio(1)\ng.show()",  │
 │      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
@@ -2459,21 +2260,20 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "The blue circle encloses the shaded footprint, whose area   │
-│  is $16\\pi$. The separate label gives the constant plane-to-footprint      │
-│  area factor $\\sqrt{26}$; multiplying them gives the surface area. The     │
-│  sketch emphasizes that the circle is a projection, rather than a picture   │
-│  of the tilted surface."                                                    │
+│      "source": "The blue curve is the circular boundary of the projected    │
+│  footprint, and the red segment is a radius from its center. The plane      │
+│  patch lies above this disk and has the same density $\\sqrt{26}$ at every  │
+│  point."                                                                    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 16,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "FINAL_ANSWER = area\nANSWERS =                              │
-│  [FINAL_ANSWER]\nshow_step(r\"Surface area for answer blank (1)\",          │
+│      "source": "FINAL_ANSWER = surface_area\nANSWERS =                      │
+│  [surface_area]\nshow_step(r\"Surface area $[\\mathrm{ANS}]$\",             │
 │  FINAL_ANSWER)",                                                            │
-│      "outputs": "**Surface area for answer blank (1)**\n$\\displaystyle 16  │
+│      "outputs": "**Surface area $[\\mathrm{ANS}]$**\n$\\displaystyle 16     │
 │  \\, \\sqrt{26} \\pi$"                                                      │
 │    },                                                                       │
 │    {                                                                        │
@@ -2481,14 +2281,16 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\nThe surface area for answer blank (1) is      │
-│  $16\\pi\\sqrt{26}$.\n\n### What you learned\n- Rewriting the plane as      │
-│  $z=f(x,y)$ makes the graph surface-area formula available.\n- The factor   │
-│  is $\\sqrt{1+f_x^2+f_y^2}$, which is constant for this plane.\n- Polar     │
-│  coordinates integrate the factor over the disk $0\\leq r\\leq 4$,          │
-│  $0\\leq\\theta\\leq 2\\pi$.\n\n### Watch out for\nDo not use only the      │
-│  footprint area $16\\pi$; multiply it by the plane's area factor            │
-│  $\\sqrt{26}$."                                                             │
+│      "source": "## Summary\n\nThe plane is $z=4-4x-3y$, with surface-area   │
+│  density $\\sqrt{26}$. Its projected disk has area $16\\pi$, so the         │
+│  surface area is $\\boxed{16\\pi\\sqrt{26}}$. Thus                          │
+│  $[\\mathrm{ANS}]=16\\pi\\sqrt{26}$.\n\n### What you learned\n- For a       │
+│  graph $z=f(x,y)$, the surface-area density is $\\sqrt{1+f_x^2+f_y^2}$.\n-  │
+│  A radius-$4$ disk has polar bounds $0\\leq r\\leq4$ and                    │
+│  $0\\leq\\theta\\leq2\\pi$.\n- In polar coordinates,                        │
+│  $dA=r\\,dr\\,d\\theta$; integrating gives $16\\pi\\sqrt{26}$.\n\n###       │
+│  Watch out for\nDo not forget the polar Jacobian factor $r$ when            │
+│  converting $dx\\,dy$ to $r\\,dr\\,d\\theta$."                              │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -2526,15 +2328,27 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Completed                                                   │
 │  Name: crew                                                                 │
-│  ID: f244133f-455c-449f-a394-d752173d3ca0                                   │
+│  ID: eeff6fac-5e11-4e62-a6a0-60dfc8fb45f3                                   │
 │  Final Output: {"status":"technical_approved","execution_output":"The       │
 │  notebook ran to completion. All displayed code results are mathematically  │
-│  correct: the plane is the graph z=4−4x−3y, its surface-area factor is      │
-│  √26, and integrating over the radius-4 disk gives                          │
+│  correct: the plane graph has density √26, the disk has projected area      │
+│  16π, and the surface area is                                               │
 │  16π√26.","revision_instructions":null,"prose_fixes":null}                  │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
+
+┌────────────────────────────── Tracing Status ───────────────────────────────┐
+│                                                                             │
+│  Info: Tracing is disabled.                                                 │
+│                                                                             │
+│  To enable tracing, do any one of these:                                    │
+│  • Set tracing=True in your Crew/Flow code                                  │
+│  • Set CREWAI_TRACING_ENABLED=true in your project's .env file              │
+│  • Run: crewai traces enable                                                │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+  Independent math review: approved - The plane has surface-area density \(\sqrt{1+4^2+3^2}=\sqrt{26}\), and its projection is the radius-4 disk of area \(16\pi\). Thus the surface area is \(16\sqrt{26}\pi\), as given. The code’s integral and result are correct.
 Technical loop cleared — technical_approved (iteration 1)
 
 ============================================================
@@ -2546,9 +2360,9 @@ Technical loop cleared — technical_approved (iteration 1)
   Technical Iterations   : 1
   Pedagogical Iterations : 0
   Answers                : ['16*sqrt(26)*pi']
-  Tokens                 : 14965 prompt, 7304 completion
-  Timings (s)            : modeler 15.8, architect 23.7, cell_writer 31.2, sagecell 7.1, evaluator 2.4, total 80.3
-  Output Notebook        : out/test150/A\Calculus_-_multivariable_0453_v1\notebook.ipynb
+  Tokens                 : 17721 prompt, 6533 completion
+  Timings (s)            : modeler 21.7, architect 44.9, cell_writer 29.1, sagecell 7.6, evaluator 2.3, math_review 10.1, total 115.8
+  Output Notebook        : out/test150/full_v6/A\Calculus_-_multivariable_0453_v1\notebook.ipynb
                            (with pre-computed outputs embedded)
 ============================================================
 

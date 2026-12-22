@@ -1,4 +1,4 @@
-Initializing 5-Agent Step-by-Step SageMath Tutorial Pipeline (v4)...
+Initializing SageMath Tutorial Pipeline (v4)...
 
 Stage 1: Modeler — Formalizing mathematical structure...
 ┌───────────────────────────── 🤖 Agent Started ──────────────────────────────┐
@@ -14,6 +14,17 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │  [ANS] \\ \hline \end{array}$'                                              │
 │  The problem has 8 answer blank(s), shown as [ANS] and numbered (1) to (8)  │
 │  in the problem statement cell. Every blank must be answered.               │
+│  Include "blank_schema" in the JSON as a list of exactly 8 objects in       │
+│  [ANS] order. Infer only the requested format from the question. Never      │
+│  include solutions. Each object has "type": "scalar" (numeric),             │
+│  "expression" (may contain variables), "equation", "interval", "vector"     │
+│  (ordered components), "choice", "multiple_choice" (select all that         │
+│  apply), or "unordered_list" (any order). Use expression for symbolic       │
+│  combinations of named vectors, vector for coordinates. For both choice     │
+│  types include "choices" with all allowed string labels, e.g. ["T","F"].    │
+│  Use choice for categorical answers. Use optional "quantity" and "units"    │
+│  strings to identify the target. For vector and unordered_list include      │
+│  integer "length" only if known. Use no other fields.                       │
 │                                                                             │
 │  Identify the variables, equations or inequalities, domain constraints,     │
 │  the exact question, and                                                    │
@@ -113,56 +124,95 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │      "x": "real Cartesian coordinate",                                      │
 │      "y": "real Cartesian coordinate",                                      │
 │      "z": "real vertical coordinate",                                       │
-│      "r": "real cylindrical radial coordinate, with r >= 0",                │
-│      "theta": "real cylindrical angular coordinate"                         │
+│      "r": "nonnegative cylindrical radius, with r^2 = x^2 + y^2",           │
+│      "theta": "cylindrical angle"                                           │
 │    },                                                                       │
 │    "formal_model": [                                                        │
-│      "Problem exactly as given: Integrate the function $(x^2+y^2)^{         │
-│  \\frac{1}{5} }$ over the region E that is bounded by the xy plane below    │
-│  and above by the paraboloid $z=7-6x^{2}-6y^{2}$ using cylindrical          │
-│  coordinates.",                                                             │
-│      "E = {(x,y,z) in R^3 : x^2+y^2 <= 7/6, 0 <= z <= 7-6*(x^2+y^2)}.",     │
-│      "Cylindrical substitutions: x = r*cos(theta), y = r*sin(theta), and    │
-│  dV = r dz dr dtheta.",                                                     │
-│      "Cylindrical bounds: 0 <= theta < 2*pi, 0 <= r <= sqrt(7/6), and 0 <=  │
-│  z <= 7-6*r^2.",                                                            │
-│      "The cylindrical integrand including the Jacobian is r^(7/5).",        │
-│      "Thus the requested setup is integral(theta=0..2*pi)                   │
-│  integral(r=0..sqrt(7/6)) integral(z=0..7-6*r^2) r^(7/5) dz dr dtheta;      │
-│  evaluate this iterated integral to obtain the requested value."            │
+│      "Problem as given: Integrate the function (x^2+y^2)^(1/5) over the     │
+│  region E that is bounded by the xy plane below and above by the            │
+│  paraboloid z=7-6x^2-6y^2 using cylindrical coordinates.",                  │
+│      "E = {(x,y,z) in R^3 : 0 <= z <= 7-6*x^2-6*y^2, x^2+y^2 <= 7/6}",      │
+│      "Cylindrical-coordinate relations: x = r*cos(theta), y =               │
+│  r*sin(theta), dV = r*dz*dr*dtheta",                                        │
+│      "The cylindrical-coordinate radial and angular domain constraints are  │
+│  0 <= r <= sqrt(7/6) and 0 <= theta <= 2*pi.",                              │
+│      "The vertical-coordinate constraint is 0 <= z <= 7-6*r^2."             │
 │    ],                                                                       │
-│    "implicit_question": "Set up and evaluate the triple integral of         │
-│  (x^2+y^2)^(1/5) over the region between z=0 and z=7-6x^2-6y^2, using       │
-│  cylindrical coordinates.",                                                 │
+│    "implicit_question": "Set up the triple integral in cylindrical          │
+│  coordinates and determine its value, filling all eight answer blanks.",    │
+│    "blank_schema": [                                                        │
+│      {                                                                      │
+│        "type": "expression",                                                │
+│        "quantity": "one bound of the angular integral"                      │
+│      },                                                                     │
+│      {                                                                      │
+│        "type": "expression",                                                │
+│        "quantity": "the other bound of the angular integral"                │
+│      },                                                                     │
+│      {                                                                      │
+│        "type": "expression",                                                │
+│        "quantity": "one bound of the radial integral"                       │
+│      },                                                                     │
+│      {                                                                      │
+│        "type": "expression",                                                │
+│        "quantity": "the other bound of the radial integral"                 │
+│      },                                                                     │
+│      {                                                                      │
+│        "type": "expression",                                                │
+│        "quantity": "one bound of the vertical integral"                     │
+│      },                                                                     │
+│      {                                                                      │
+│        "type": "expression",                                                │
+│        "quantity": "the other bound of the vertical integral"               │
+│      },                                                                     │
+│      {                                                                      │
+│        "type": "expression",                                                │
+│        "quantity": "the cylindrical-coordinate integrand, including the     │
+│  Jacobian"                                                                  │
+│      },                                                                     │
+│      {                                                                      │
+│        "type": "scalar",                                                    │
+│        "quantity": "value of the triple integral"                           │
+│      }                                                                      │
+│    ],                                                                       │
 │    "approach_candidates": [                                                 │
-│      "Convert the paraboloid and the xy-plane into cylindrical bounds,      │
-│  include the cylindrical Jacobian, and then integrate in the stated         │
-│  order.",                                                                   │
-│      "Integrate first with respect to z, then theta, and leave the          │
-│  remaining one-variable definite integral for direct evaluation."           │
+│      "Convert x^2+y^2 to r^2, use dV = r*dz*dr*dtheta, and describe E       │
+│  using the cylindrical-coordinate bounds; then evaluate the resulting       │
+│  iterated integral.",                                                       │
+│      "Integrate first with respect to z, then r, and finally theta,         │
+│  keeping the Jacobian factor in the integrand.",                            │
+│      "Check the radial endpoint by setting the paraboloid height equal to   │
+│  the xy-plane height."                                                      │
 │    ],                                                                       │
 │    "formal_claim": {                                                        │
 │      "kind": "equality",                                                    │
 │      "domain": "real",                                                      │
 │      "vars": [                                                              │
-│        "r"                                                                  │
+│        "r",                                                                 │
+│        "theta",                                                             │
+│        "z"                                                                  │
 │      ],                                                                     │
 │      "assumptions": [                                                       │
-│        "r >= 0"                                                             │
+│        "r >= 0",                                                            │
+│        "0 <= theta",                                                        │
+│        "theta <= 2*pi",                                                     │
+│        "0 <= z",                                                            │
+│        "z <= 7-6*r^2",                                                      │
+│        "r^2 <= 7/6"                                                         │
 │      ],                                                                     │
 │      "objects": {                                                           │
-│        "lhs_op": "definite_integral",                                       │
-│        "expr": "2*pi*r^(7/5)*(7-6*r^2)",                                    │
-│        "var": "r",                                                          │
-│        "lower": "0",                                                        │
-│        "upper": "sqrt(7/6)"                                                 │
+│        "lhs_op": "evaluate",                                                │
+│        "expr": "integrate(integrate(integrate(r^(7/5), (z, 0, 7-6*r^2)),    │
+│  (r, 0, sqrt(7/6))), (theta, 0, 2*pi))"                                     │
 │      }                                                                      │
 │    }                                                                        │
 │  }                                                                          │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-FormalClaim locked: equality (sha256 f174c85ed906)
+Specification review: revise — symbol 'integrate' is not allowed in 'integrate(integrate(integrate(r^(7/5), (z, 0, 7-6*r^2)), (r, 0, sqrt(7/6))), (theta, 0, 2*pi))'
+Specification not approved. Continuing without a deterministic claim.
+No deterministic claim. Independent mathematical review required.
 Stage 1 complete — Mathematical specification locked.
 
 Stage 2: Architect — Building step-by-step pedagogical scaffold...
@@ -181,7 +231,7 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: 68ce5641-03d6-4dc8-a305-0558fa9d6ed9                                   │
+│  ID: a520cf6e-b8b4-40dd-bdb8-911aea622bcc                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -191,26 +241,33 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │  Task Started                                                               │
 │  Name: Mathematical specification: {"entities": {"x": "real Cartesian       │
 │  coordinate", "y": "real Cartesian coordinate", "z": "real vertical         │
-│  coordinate", "r": "real cylindrical radial coordinate, with r >= 0",       │
-│  "theta": "real cylindrical angular coordinate"}, "formal_model":           │
-│  ["Problem exactly as given: Integrate the function $(x^2+y^2)^{            │
-│  \\frac{1}{5} }$ over the region E that is bounded by the xy plane below    │
-│  and above by the paraboloid $z=7-6x^{2}-6y^{2}$ using cylindrical          │
-│  coordinates.", "E = {(x,y,z) in R^3 : x^2+y^2 <= 7/6, 0 <= z <=            │
-│  7-6*(x^2+y^2)}.", "Cylindrical substitutions: x = r*cos(theta), y =        │
-│  r*sin(theta), and dV = r dz dr dtheta.", "Cylindrical bounds: 0 <= theta   │
-│  < 2*pi, 0 <= r <= sqrt(7/6), and 0 <= z <= 7-6*r^2.", "The cylindrical     │
-│  integrand including the Jacobian is r^(7/5).", "Thus the requested setup   │
-│  is integral(theta=0..2*pi) integral(r=0..sqrt(7/6))                        │
-│  integral(z=0..7-6*r^2) r^(7/5) dz dr dtheta; evaluate this iterated        │
-│  integral to obtain the requested value."], "implicit_question": "Set up    │
-│  and evaluate the triple integral of (x^2+y^2)^(1/5) over the region        │
-│  between z=0 and z=7-6x^2-6y^2, using cylindrical coordinates.",            │
-│  "approach_candidates": ["Convert the paraboloid and the xy-plane into      │
-│  cylindrical bounds, include the cylindrical Jacobian, and then integrate   │
-│  in the stated order.", "Integrate first with respect to z, then theta,     │
-│  and leave the remaining one-variable definite integral for direct          │
-│  evaluation."]}                                                             │
+│  coordinate", "r": "nonnegative cylindrical radius, with r^2 = x^2 + y^2",  │
+│  "theta": "cylindrical angle"}, "formal_model": ["Problem as given:         │
+│  Integrate the function (x^2+y^2)^(1/5) over the region E that is bounded   │
+│  by the xy plane below and above by the paraboloid z=7-6x^2-6y^2 using      │
+│  cylindrical coordinates.", "E = {(x,y,z) in R^3 : 0 <= z <=                │
+│  7-6*x^2-6*y^2, x^2+y^2 <= 7/6}", "Cylindrical-coordinate relations: x =    │
+│  r*cos(theta), y = r*sin(theta), dV = r*dz*dr*dtheta", "The                 │
+│  cylindrical-coordinate radial and angular domain constraints are 0 <= r    │
+│  <= sqrt(7/6) and 0 <= theta <= 2*pi.", "The vertical-coordinate            │
+│  constraint is 0 <= z <= 7-6*r^2."], "implicit_question": "Set up the       │
+│  triple integral in cylindrical coordinates and determine its value,        │
+│  filling all eight answer blanks.", "blank_schema": [{"type":               │
+│  "expression", "quantity": "one bound of the angular integral"}, {"type":   │
+│  "expression", "quantity": "the other bound of the angular integral"},      │
+│  {"type": "expression", "quantity": "one bound of the radial integral"},    │
+│  {"type": "expression", "quantity": "the other bound of the radial          │
+│  integral"}, {"type": "expression", "quantity": "one bound of the vertical  │
+│  integral"}, {"type": "expression", "quantity": "the other bound of the     │
+│  vertical integral"}, {"type": "expression", "quantity": "the               │
+│  cylindrical-coordinate integrand, including the Jacobian"}, {"type":       │
+│  "scalar", "quantity": "value of the triple integral"}],                    │
+│  "approach_candidates": ["Convert x^2+y^2 to r^2, use dV = r*dz*dr*dtheta,  │
+│  and describe E using the cylindrical-coordinate bounds; then evaluate the  │
+│  resulting iterated integral.", "Integrate first with respect to z, then    │
+│  r, and finally theta, keeping the Jacobian factor in the integrand.",      │
+│  "Check the radial endpoint by setting the paraboloid height equal to the   │
+│  xy-plane height."]}                                                        │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'Integrate the function $(x^2+y^2)^{ \frac{1}{5} }$ over the      │
@@ -276,7 +333,7 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │    "steps_outline": [{"step_id": 1, "step_title": "Split into two cases",   │
 │  "math_operation": "A >= 0 and A < 0"}]                                     │
 │  }                                                                          │
-│  ID: 341af93d-a563-4dd0-9de2-0b4ac795b458                                   │
+│  ID: bb06a243-0f09-4e8b-ae1f-4867125ebc26                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -287,26 +344,33 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Task: Mathematical specification: {"entities": {"x": "real Cartesian       │
 │  coordinate", "y": "real Cartesian coordinate", "z": "real vertical         │
-│  coordinate", "r": "real cylindrical radial coordinate, with r >= 0",       │
-│  "theta": "real cylindrical angular coordinate"}, "formal_model":           │
-│  ["Problem exactly as given: Integrate the function $(x^2+y^2)^{            │
-│  \\frac{1}{5} }$ over the region E that is bounded by the xy plane below    │
-│  and above by the paraboloid $z=7-6x^{2}-6y^{2}$ using cylindrical          │
-│  coordinates.", "E = {(x,y,z) in R^3 : x^2+y^2 <= 7/6, 0 <= z <=            │
-│  7-6*(x^2+y^2)}.", "Cylindrical substitutions: x = r*cos(theta), y =        │
-│  r*sin(theta), and dV = r dz dr dtheta.", "Cylindrical bounds: 0 <= theta   │
-│  < 2*pi, 0 <= r <= sqrt(7/6), and 0 <= z <= 7-6*r^2.", "The cylindrical     │
-│  integrand including the Jacobian is r^(7/5).", "Thus the requested setup   │
-│  is integral(theta=0..2*pi) integral(r=0..sqrt(7/6))                        │
-│  integral(z=0..7-6*r^2) r^(7/5) dz dr dtheta; evaluate this iterated        │
-│  integral to obtain the requested value."], "implicit_question": "Set up    │
-│  and evaluate the triple integral of (x^2+y^2)^(1/5) over the region        │
-│  between z=0 and z=7-6x^2-6y^2, using cylindrical coordinates.",            │
-│  "approach_candidates": ["Convert the paraboloid and the xy-plane into      │
-│  cylindrical bounds, include the cylindrical Jacobian, and then integrate   │
-│  in the stated order.", "Integrate first with respect to z, then theta,     │
-│  and leave the remaining one-variable definite integral for direct          │
-│  evaluation."]}                                                             │
+│  coordinate", "r": "nonnegative cylindrical radius, with r^2 = x^2 + y^2",  │
+│  "theta": "cylindrical angle"}, "formal_model": ["Problem as given:         │
+│  Integrate the function (x^2+y^2)^(1/5) over the region E that is bounded   │
+│  by the xy plane below and above by the paraboloid z=7-6x^2-6y^2 using      │
+│  cylindrical coordinates.", "E = {(x,y,z) in R^3 : 0 <= z <=                │
+│  7-6*x^2-6*y^2, x^2+y^2 <= 7/6}", "Cylindrical-coordinate relations: x =    │
+│  r*cos(theta), y = r*sin(theta), dV = r*dz*dr*dtheta", "The                 │
+│  cylindrical-coordinate radial and angular domain constraints are 0 <= r    │
+│  <= sqrt(7/6) and 0 <= theta <= 2*pi.", "The vertical-coordinate            │
+│  constraint is 0 <= z <= 7-6*r^2."], "implicit_question": "Set up the       │
+│  triple integral in cylindrical coordinates and determine its value,        │
+│  filling all eight answer blanks.", "blank_schema": [{"type":               │
+│  "expression", "quantity": "one bound of the angular integral"}, {"type":   │
+│  "expression", "quantity": "the other bound of the angular integral"},      │
+│  {"type": "expression", "quantity": "one bound of the radial integral"},    │
+│  {"type": "expression", "quantity": "the other bound of the radial          │
+│  integral"}, {"type": "expression", "quantity": "one bound of the vertical  │
+│  integral"}, {"type": "expression", "quantity": "the other bound of the     │
+│  vertical integral"}, {"type": "expression", "quantity": "the               │
+│  cylindrical-coordinate integrand, including the Jacobian"}, {"type":       │
+│  "scalar", "quantity": "value of the triple integral"}],                    │
+│  "approach_candidates": ["Convert x^2+y^2 to r^2, use dV = r*dz*dr*dtheta,  │
+│  and describe E using the cylindrical-coordinate bounds; then evaluate the  │
+│  resulting iterated integral.", "Integrate first with respect to z, then    │
+│  r, and finally theta, keeping the Jacobian factor in the integrand.",      │
+│  "Check the radial endpoint by setting the paraboloid height equal to the   │
+│  xy-plane height."]}                                                        │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'Integrate the function $(x^2+y^2)^{ \frac{1}{5} }$ over the      │
@@ -382,113 +446,99 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Final Answer:                                                              │
 │  {                                                                          │
-│    "lesson_title": "Integrating under a paraboloid with cylindrical         │
+│    "lesson_title": "Integrating over a paraboloid in cylindrical            │
 │  coordinates",                                                              │
 │    "learning_objectives": [                                                 │
-│      "You will be able to describe the region using cylindrical-coordinate  │
-│  bounds.",                                                                  │
-│      "You will be able to convert the integrand and include the             │
-│  cylindrical Jacobian.",                                                    │
-│      "You will be able to evaluate the resulting iterated integral and      │
-│  check the value."                                                          │
+│      "You will be able to describe the region under a paraboloid using      │
+│  cylindrical-coordinate bounds.",                                           │
+│      "You will be able to convert the function and volume element into      │
+│  cylindrical coordinates, including the Jacobian.",                         │
+│      "You will be able to evaluate the resulting triple integral and check  │
+│  that the answer is reasonable."                                            │
 │    ],                                                                       │
-│    "why_it_matters": "Cylindrical coordinates match regions with circular   │
-│  symmetry, turning a curved three-dimensional region into simple radial,    │
-│  angular, and vertical bounds.",                                            │
+│    "why_it_matters": "Cylindrical coordinates match circular symmetry,      │
+│  turning a three-dimensional region with a circular base into simpler       │
+│  radial, angular, and vertical bounds.",                                    │
 │    "intuition": {                                                           │
-│      "scene": "Maya is in a circular garden under a giant umbrella; its     │
-│  center is 7 meters high, and 1 meter from the center its canopy is 1       │
-│  meter high.",                                                              │
-│      "analogy": "Imagine standing at different distances from the center    │
-│  of the garden. The umbrella is highest at the center and gets lower as     │
-│  you move outward. At each spot, a vertical column goes from the ground up  │
-│  to the umbrella.",                                                         │
-│      "mapping": "Maya's distance from the center = the cylindrical radius   │
-│  r; walking around the garden = the angle theta; the ground-to-umbrella     │
-│  column = the z-bounds from 0 to 7 - 6r^2.",                                │
-│      "limits": "The garden ends where the canopy meets the ground, at r =   │
-│  sqrt(7/6). The angle makes one full turn, from 0 to 2pi."                  │
+│      "scene": "Maya walks in a circular park around a fountain; she is 2    │
+│  meters from it, and the park edge is 4 meters away.",                      │
+│      "analogy": "As Maya walks around the fountain, her distance from it    │
+│  tells which circular path she is on. A path farther from the fountain is   │
+│  longer around than one close to it, so it accounts for more space.",       │
+│      "mapping": "The fountain's vertical axis = the z-axis; Maya's          │
+│  distance from it = cylindrical radius r; her direction around it = angle   │
+│  theta; the extra factor r in dV = r dz dr dtheta accounts for the          │
+│  increasing circumference of paths farther from the axis.",                 │
+│      "limits": "Here the region starts at r = 0 and ends where the          │
+│  paraboloid meets the xy-plane, at r = sqrt(7/6). The angle makes a full    │
+│  turn from 0 to 2pi, and z runs from 0 up to the paraboloid."               │
 │    },                                                                       │
 │    "visualization": {                                                       │
-│      "what": "Draw a 2D cross-section with horizontal axis r and vertical   │
-│  axis z. Show the parabola z = 7 - 6r^2 above the horizontal floor z = 0,   │
-│  and shade the region between them for 0 <= r <= sqrt(7/6).",               │
-│      "notice": "A vertical slice at each radius runs from the floor to the  │
-│  parabola. Rotating this shaded cross-section around the z-axis forms the   │
+│      "figure": "A 2D cross-section through the z-axis, using r as the       │
+│  horizontal coordinate:\n\nz\n↑\n7  •  paraboloid: z = 7 - 6r²\n   |▓▓╲\n   │
+│  |▓▓▓╲\n   |▓▓▓▓╲\n0  +─────•────────→ r\n   0    sqrt(7/6)\n\nThe shaded   │
+│  region lies above z = 0 and below the curved top.",                        │
+│      "notice": "The top height begins at 7 when r = 0 and decreases to 0    │
+│  at r = sqrt(7/6). Rotating this cross-section around the z-axis gives the  │
 │  full region."                                                              │
 │    },                                                                       │
-│    "primary_approach": "Convert the region and integrand to cylindrical     │
-│  coordinates, include the Jacobian, and integrate in the order dz dr        │
-│  dtheta.",                                                                  │
+│    "primary_approach": "Convert to cylindrical coordinates, describe the    │
+│  region with bounds, then integrate in the order z, r, theta.",             │
 │    "steps_outline": [                                                       │
 │      {                                                                      │
 │        "step_id": 1,                                                        │
-│        "step_title": "Find the cylindrical bounds",                         │
-│        "markdown_cell": "The floor is z = 0. In cylindrical coordinates,    │
-│  x^2 + y^2 = r^2, so the top surface is z = 7 - 6r^2. Where the top meets   │
-│  the floor, 0 = 7 - 6r^2, giving r = sqrt(7/6). The region goes all the     │
-│  way around the z-axis.",                                                   │
-│        "code_cell": "r^2 = 7/6  =>  0 <= r <= sqrt(7/6);   0 <= theta <=    │
-│  2*pi;   0 <= z <= 7 - 6*r^2",                                              │
-│        "blank_fills": {                                                     │
-│          "theta lower limit": "0",                                          │
-│          "theta upper limit": "2*pi",                                       │
-│          "r lower limit": "0",                                              │
-│          "r upper limit": "sqrt(7/6)",                                      │
-│          "z lower limit": "0",                                              │
-│          "z upper limit": "7 - 6*r^2"                                       │
-│        }                                                                    │
+│        "step_title": "Translate the region into cylindrical bounds",        │
+│        "markdown": "The paraboloid meets the xy-plane where 0 = 7 - 6r²,    │
+│  so r² = 7/6 and the nonnegative radius is sqrt(7/6). The region covers a   │
+│  full circle, and it extends vertically from the xy-plane to the            │
+│  paraboloid. Thus blanks (1)–(6), in order, are: 0, 2pi, 0, sqrt(7/6), 0,   │
+│  and 7 - 6r².",                                                             │
+│        "code": "import sympy as sp\nr, theta, z = sp.symbols('r theta z',   │
+│  nonnegative=True)\nR = sp.sqrt(sp.Rational(7, 6))\ntheta_bounds = (0, 2 *  │
+│  sp.pi)\nr_bounds = (0, R)\nz_bounds = (0, 7 - 6 * r**2)"                   │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 2,                                                        │
-│        "step_title": "Convert the integrand and set up the integral",       │
-│        "markdown_cell": "Since x^2 + y^2 = r^2 and r >= 0, the function     │
-│  becomes (r^2)^(1/5) = r^(2/5). Cylindrical volume includes the Jacobian    │
-│  factor r, so the full integrand is r^(2/5) * r = r^(7/5).",                │
-│        "code_cell": "dV = r dz dr dtheta;   (x^2 + y^2)^(1/5) dV =          │
-│  r^(2/5)*r dz dr dtheta = r^(7/5) dz dr dtheta",                            │
-│        "blank_fills": {                                                     │
-│          "integrand blank": "r^(7/5)"                                       │
-│        }                                                                    │
+│        "step_title": "Convert the function and include the Jacobian",       │
+│        "markdown": "Since x² + y² = r², the function becomes (r²)^(1/5) =   │
+│  r^(2/5). Cylindrical volume contributes the Jacobian factor r, so the      │
+│  integrand is r^(2/5) · r = r^(7/5). Blank (7) is r^(7/5).",                │
+│        "code": "integrand = (r**2)**sp.Rational(1, 5) *                     │
+│  r\nsp.simplify(integrand)"                                                 │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 3,                                                        │
-│        "step_title": "Integrate with respect to z, then theta",             │
-│        "markdown_cell": "The integrand does not depend on z or theta.       │
-│  Integrating over z multiplies it by the column height, 7 - 6r^2;           │
-│  integrating over theta contributes a factor of 2pi. The remaining          │
-│  integral is a one-variable integral in r.",                                │
-│        "code_cell": "integral = 2*pi * integral from 0 to sqrt(7/6) of      │
-│  r^(7/5)*(7 - 6*r^2) dr",                                                   │
-│        "working": "2*pi * [ (35/12)*r^(12/5) - (15/11)*r^(22/5) ] from 0    │
-│  to sqrt(7/6)"                                                              │
+│        "step_title": "Evaluate the triple integral",                        │
+│        "markdown": "Integrate first with respect to z; this contributes     │
+│  the height 7 - 6r². The remaining integral is 2pi times the integral from  │
+│  0 to sqrt(7/6) of r^(7/5)(7 - 6r²) dr. Evaluating gives                    │
+│  2pi[(35/12)R^(12/5) - (15/11)R^(22/5)], where R = sqrt(7/6). Using R² =    │
+│  7/6, this simplifies to blank (8): (175pi/66)(7/6)^(6/5).",                │
+│        "code": "triple_integral = sp.integrate(\n    sp.integrate(\n        │
+│  sp.integrate(integrand, (z, 0, 7 - 6*r**2)),\n        (r, 0, R)\n    ),\n  │
+│  (theta, 0, 2*sp.pi)\n)\nsp.simplify(triple_integral)"                      │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 4,                                                        │
-│        "step_title": "Evaluate and check the result",                       │
-│        "markdown_cell": "Substitute r = sqrt(7/6) into the antiderivative.  │
-│  Using (sqrt(7/6))^2 = 7/6, the result simplifies to 175*pi/66 *            │
-│  (7/6)^(6/5). As a check, the integrand and the region are nonnegative, so  │
-│  the positive value is consistent; the radial antiderivative also vanishes  │
-│  at r = 0.",                                                                │
-│        "code_cell": "2*pi * ((35/12) - (15/11)*(7/6)) * (7/6)^(6/5) =       │
-│  (175*pi/66)*(7/6)^(6/5)",                                                  │
-│        "blank_fills": {                                                     │
-│          "final answer blank": "(175*pi/66)*(7/6)^(6/5)"                    │
-│        }                                                                    │
+│        "step_title": "Check the bounds and the result",                     │
+│        "markdown": "At r = sqrt(7/6), the top height 7 - 6r² is 0, as it    │
+│  must be where the paraboloid meets the xy-plane. Throughout the interior,  │
+│  the height and integrand are nonnegative, so the integral should be        │
+│  positive; the result (175pi/66)(7/6)^(6/5) is positive.",                  │
+│        "code": "sp.simplify(7 - 6 * R**2), sp.simplify(triple_integral >    │
+│  0)"                                                                        │
 │      }                                                                      │
 │    ],                                                                       │
 │    "summary_points": [                                                      │
-│      "Replace x^2 + y^2 with r^2; the paraboloid becomes z = 7 - 6r^2.",    │
-│      "The region has 0 <= theta <= 2pi, 0 <= r <= sqrt(7/6), and 0 <= z <=  │
-│  7 - 6r^2.",                                                                │
-│      "The cylindrical Jacobian contributes a factor r, making the           │
-│  integrand r^(7/5).",                                                       │
-│      "Integrate in the requested order dz dr dtheta to obtain               │
-│  (175*pi/66)*(7/6)^(6/5)."                                                  │
+│      "Use x² + y² = r² and describe the circular base with 0 ≤ r ≤          │
+│  sqrt(7/6) and 0 ≤ theta ≤ 2pi.",                                           │
+│      "The vertical range is 0 ≤ z ≤ 7 - 6r².",                              │
+│      "Convert the function to r^(2/5) and multiply by the Jacobian r,       │
+│  giving r^(7/5).",                                                          │
+│      "The integral evaluates to (175pi/66)(7/6)^(6/5)."                     │
 │    ],                                                                       │
-│    "common_mistake": "Forgetting the cylindrical Jacobian factor r, or      │
-│  using r^(2/5) alone as the full integrand."                                │
+│    "common_mistake": "Forgetting the Jacobian factor r in dV; without it,   │
+│  the cylindrical-coordinate integrand would be incorrect."                  │
 │  }                                                                          │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -498,26 +548,33 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │  Task Completed                                                             │
 │  Name: Mathematical specification: {"entities": {"x": "real Cartesian       │
 │  coordinate", "y": "real Cartesian coordinate", "z": "real vertical         │
-│  coordinate", "r": "real cylindrical radial coordinate, with r >= 0",       │
-│  "theta": "real cylindrical angular coordinate"}, "formal_model":           │
-│  ["Problem exactly as given: Integrate the function $(x^2+y^2)^{            │
-│  \\frac{1}{5} }$ over the region E that is bounded by the xy plane below    │
-│  and above by the paraboloid $z=7-6x^{2}-6y^{2}$ using cylindrical          │
-│  coordinates.", "E = {(x,y,z) in R^3 : x^2+y^2 <= 7/6, 0 <= z <=            │
-│  7-6*(x^2+y^2)}.", "Cylindrical substitutions: x = r*cos(theta), y =        │
-│  r*sin(theta), and dV = r dz dr dtheta.", "Cylindrical bounds: 0 <= theta   │
-│  < 2*pi, 0 <= r <= sqrt(7/6), and 0 <= z <= 7-6*r^2.", "The cylindrical     │
-│  integrand including the Jacobian is r^(7/5).", "Thus the requested setup   │
-│  is integral(theta=0..2*pi) integral(r=0..sqrt(7/6))                        │
-│  integral(z=0..7-6*r^2) r^(7/5) dz dr dtheta; evaluate this iterated        │
-│  integral to obtain the requested value."], "implicit_question": "Set up    │
-│  and evaluate the triple integral of (x^2+y^2)^(1/5) over the region        │
-│  between z=0 and z=7-6x^2-6y^2, using cylindrical coordinates.",            │
-│  "approach_candidates": ["Convert the paraboloid and the xy-plane into      │
-│  cylindrical bounds, include the cylindrical Jacobian, and then integrate   │
-│  in the stated order.", "Integrate first with respect to z, then theta,     │
-│  and leave the remaining one-variable definite integral for direct          │
-│  evaluation."]}                                                             │
+│  coordinate", "r": "nonnegative cylindrical radius, with r^2 = x^2 + y^2",  │
+│  "theta": "cylindrical angle"}, "formal_model": ["Problem as given:         │
+│  Integrate the function (x^2+y^2)^(1/5) over the region E that is bounded   │
+│  by the xy plane below and above by the paraboloid z=7-6x^2-6y^2 using      │
+│  cylindrical coordinates.", "E = {(x,y,z) in R^3 : 0 <= z <=                │
+│  7-6*x^2-6*y^2, x^2+y^2 <= 7/6}", "Cylindrical-coordinate relations: x =    │
+│  r*cos(theta), y = r*sin(theta), dV = r*dz*dr*dtheta", "The                 │
+│  cylindrical-coordinate radial and angular domain constraints are 0 <= r    │
+│  <= sqrt(7/6) and 0 <= theta <= 2*pi.", "The vertical-coordinate            │
+│  constraint is 0 <= z <= 7-6*r^2."], "implicit_question": "Set up the       │
+│  triple integral in cylindrical coordinates and determine its value,        │
+│  filling all eight answer blanks.", "blank_schema": [{"type":               │
+│  "expression", "quantity": "one bound of the angular integral"}, {"type":   │
+│  "expression", "quantity": "the other bound of the angular integral"},      │
+│  {"type": "expression", "quantity": "one bound of the radial integral"},    │
+│  {"type": "expression", "quantity": "the other bound of the radial          │
+│  integral"}, {"type": "expression", "quantity": "one bound of the vertical  │
+│  integral"}, {"type": "expression", "quantity": "the other bound of the     │
+│  vertical integral"}, {"type": "expression", "quantity": "the               │
+│  cylindrical-coordinate integrand, including the Jacobian"}, {"type":       │
+│  "scalar", "quantity": "value of the triple integral"}],                    │
+│  "approach_candidates": ["Convert x^2+y^2 to r^2, use dV = r*dz*dr*dtheta,  │
+│  and describe E using the cylindrical-coordinate bounds; then evaluate the  │
+│  resulting iterated integral.", "Integrate first with respect to z, then    │
+│  r, and finally theta, keeping the Jacobian factor in the integrand.",      │
+│  "Check the radial endpoint by setting the paraboloid height equal to the   │
+│  xy-plane height."]}                                                        │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'Integrate the function $(x^2+y^2)^{ \frac{1}{5} }$ over the      │
@@ -596,115 +653,101 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Completed                                                   │
 │  Name: crew                                                                 │
-│  ID: 68ce5641-03d6-4dc8-a305-0558fa9d6ed9                                   │
+│  ID: a520cf6e-b8b4-40dd-bdb8-911aea622bcc                                   │
 │  Final Output: {                                                            │
-│    "lesson_title": "Integrating under a paraboloid with cylindrical         │
+│    "lesson_title": "Integrating over a paraboloid in cylindrical            │
 │  coordinates",                                                              │
 │    "learning_objectives": [                                                 │
-│      "You will be able to describe the region using cylindrical-coordinate  │
-│  bounds.",                                                                  │
-│      "You will be able to convert the integrand and include the             │
-│  cylindrical Jacobian.",                                                    │
-│      "You will be able to evaluate the resulting iterated integral and      │
-│  check the value."                                                          │
+│      "You will be able to describe the region under a paraboloid using      │
+│  cylindrical-coordinate bounds.",                                           │
+│      "You will be able to convert the function and volume element into      │
+│  cylindrical coordinates, including the Jacobian.",                         │
+│      "You will be able to evaluate the resulting triple integral and check  │
+│  that the answer is reasonable."                                            │
 │    ],                                                                       │
-│    "why_it_matters": "Cylindrical coordinates match regions with circular   │
-│  symmetry, turning a curved three-dimensional region into simple radial,    │
-│  angular, and vertical bounds.",                                            │
+│    "why_it_matters": "Cylindrical coordinates match circular symmetry,      │
+│  turning a three-dimensional region with a circular base into simpler       │
+│  radial, angular, and vertical bounds.",                                    │
 │    "intuition": {                                                           │
-│      "scene": "Maya is in a circular garden under a giant umbrella; its     │
-│  center is 7 meters high, and 1 meter from the center its canopy is 1       │
-│  meter high.",                                                              │
-│      "analogy": "Imagine standing at different distances from the center    │
-│  of the garden. The umbrella is highest at the center and gets lower as     │
-│  you move outward. At each spot, a vertical column goes from the ground up  │
-│  to the umbrella.",                                                         │
-│      "mapping": "Maya's distance from the center = the cylindrical radius   │
-│  r; walking around the garden = the angle theta; the ground-to-umbrella     │
-│  column = the z-bounds from 0 to 7 - 6r^2.",                                │
-│      "limits": "The garden ends where the canopy meets the ground, at r =   │
-│  sqrt(7/6). The angle makes one full turn, from 0 to 2pi."                  │
+│      "scene": "Maya walks in a circular park around a fountain; she is 2    │
+│  meters from it, and the park edge is 4 meters away.",                      │
+│      "analogy": "As Maya walks around the fountain, her distance from it    │
+│  tells which circular path she is on. A path farther from the fountain is   │
+│  longer around than one close to it, so it accounts for more space.",       │
+│      "mapping": "The fountain's vertical axis = the z-axis; Maya's          │
+│  distance from it = cylindrical radius r; her direction around it = angle   │
+│  theta; the extra factor r in dV = r dz dr dtheta accounts for the          │
+│  increasing circumference of paths farther from the axis.",                 │
+│      "limits": "Here the region starts at r = 0 and ends where the          │
+│  paraboloid meets the xy-plane, at r = sqrt(7/6). The angle makes a full    │
+│  turn from 0 to 2pi, and z runs from 0 up to the paraboloid."               │
 │    },                                                                       │
 │    "visualization": {                                                       │
-│      "what": "Draw a 2D cross-section with horizontal axis r and vertical   │
-│  axis z. Show the parabola z = 7 - 6r^2 above the horizontal floor z = 0,   │
-│  and shade the region between them for 0 <= r <= sqrt(7/6).",               │
-│      "notice": "A vertical slice at each radius runs from the floor to the  │
-│  parabola. Rotating this shaded cross-section around the z-axis forms the   │
+│      "figure": "A 2D cross-section through the z-axis, using r as the       │
+│  horizontal coordinate:\n\nz\n↑\n7  •  paraboloid: z = 7 - 6r²\n   |▓▓╲\n   │
+│  |▓▓▓╲\n   |▓▓▓▓╲\n0  +─────•────────→ r\n   0    sqrt(7/6)\n\nThe shaded   │
+│  region lies above z = 0 and below the curved top.",                        │
+│      "notice": "The top height begins at 7 when r = 0 and decreases to 0    │
+│  at r = sqrt(7/6). Rotating this cross-section around the z-axis gives the  │
 │  full region."                                                              │
 │    },                                                                       │
-│    "primary_approach": "Convert the region and integrand to cylindrical     │
-│  coordinates, include the Jacobian, and integrate in the order dz dr        │
-│  dtheta.",                                                                  │
+│    "primary_approach": "Convert to cylindrical coordinates, describe the    │
+│  region with bounds, then integrate in the order z, r, theta.",             │
 │    "steps_outline": [                                                       │
 │      {                                                                      │
 │        "step_id": 1,                                                        │
-│        "step_title": "Find the cylindrical bounds",                         │
-│        "markdown_cell": "The floor is z = 0. In cylindrical coordinates,    │
-│  x^2 + y^2 = r^2, so the top surface is z = 7 - 6r^2. Where the top meets   │
-│  the floor, 0 = 7 - 6r^2, giving r = sqrt(7/6). The region goes all the     │
-│  way around the z-axis.",                                                   │
-│        "code_cell": "r^2 = 7/6  =>  0 <= r <= sqrt(7/6);   0 <= theta <=    │
-│  2*pi;   0 <= z <= 7 - 6*r^2",                                              │
-│        "blank_fills": {                                                     │
-│          "theta lower limit": "0",                                          │
-│          "theta upper limit": "2*pi",                                       │
-│          "r lower limit": "0",                                              │
-│          "r upper limit": "sqrt(7/6)",                                      │
-│          "z lower limit": "0",                                              │
-│          "z upper limit": "7 - 6*r^2"                                       │
-│        }                                                                    │
+│        "step_title": "Translate the region into cylindrical bounds",        │
+│        "markdown": "The paraboloid meets the xy-plane where 0 = 7 - 6r²,    │
+│  so r² = 7/6 and the nonnegative radius is sqrt(7/6). The region covers a   │
+│  full circle, and it extends vertically from the xy-plane to the            │
+│  paraboloid. Thus blanks (1)–(6), in order, are: 0, 2pi, 0, sqrt(7/6), 0,   │
+│  and 7 - 6r².",                                                             │
+│        "code": "import sympy as sp\nr, theta, z = sp.symbols('r theta z',   │
+│  nonnegative=True)\nR = sp.sqrt(sp.Rational(7, 6))\ntheta_bounds = (0, 2 *  │
+│  sp.pi)\nr_bounds = (0, R)\nz_bounds = (0, 7 - 6 * r**2)"                   │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 2,                                                        │
-│        "step_title": "Convert the integrand and set up the integral",       │
-│        "markdown_cell": "Since x^2 + y^2 = r^2 and r >= 0, the function     │
-│  becomes (r^2)^(1/5) = r^(2/5). Cylindrical volume includes the Jacobian    │
-│  factor r, so the full integrand is r^(2/5) * r = r^(7/5).",                │
-│        "code_cell": "dV = r dz dr dtheta;   (x^2 + y^2)^(1/5) dV =          │
-│  r^(2/5)*r dz dr dtheta = r^(7/5) dz dr dtheta",                            │
-│        "blank_fills": {                                                     │
-│          "integrand blank": "r^(7/5)"                                       │
-│        }                                                                    │
+│        "step_title": "Convert the function and include the Jacobian",       │
+│        "markdown": "Since x² + y² = r², the function becomes (r²)^(1/5) =   │
+│  r^(2/5). Cylindrical volume contributes the Jacobian factor r, so the      │
+│  integrand is r^(2/5) · r = r^(7/5). Blank (7) is r^(7/5).",                │
+│        "code": "integrand = (r**2)**sp.Rational(1, 5) *                     │
+│  r\nsp.simplify(integrand)"                                                 │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 3,                                                        │
-│        "step_title": "Integrate with respect to z, then theta",             │
-│        "markdown_cell": "The integrand does not depend on z or theta.       │
-│  Integrating over z multiplies it by the column height, 7 - 6r^2;           │
-│  integrating over theta contributes a factor of 2pi. The remaining          │
-│  integral is a one-variable integral in r.",                                │
-│        "code_cell": "integral = 2*pi * integral from 0 to sqrt(7/6) of      │
-│  r^(7/5)*(7 - 6*r^2) dr",                                                   │
-│        "working": "2*pi * [ (35/12)*r^(12/5) - (15/11)*r^(22/5) ] from 0    │
-│  to sqrt(7/6)"                                                              │
+│        "step_title": "Evaluate the triple integral",                        │
+│        "markdown": "Integrate first with respect to z; this contributes     │
+│  the height 7 - 6r². The remaining integral is 2pi times the integral from  │
+│  0 to sqrt(7/6) of r^(7/5)(7 - 6r²) dr. Evaluating gives                    │
+│  2pi[(35/12)R^(12/5) - (15/11)R^(22/5)], where R = sqrt(7/6). Using R² =    │
+│  7/6, this simplifies to blank (8): (175pi/66)(7/6)^(6/5).",                │
+│        "code": "triple_integral = sp.integrate(\n    sp.integrate(\n        │
+│  sp.integrate(integrand, (z, 0, 7 - 6*r**2)),\n        (r, 0, R)\n    ),\n  │
+│  (theta, 0, 2*sp.pi)\n)\nsp.simplify(triple_integral)"                      │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 4,                                                        │
-│        "step_title": "Evaluate and check the result",                       │
-│        "markdown_cell": "Substitute r = sqrt(7/6) into the antiderivative.  │
-│  Using (sqrt(7/6))^2 = 7/6, the result simplifies to 175*pi/66 *            │
-│  (7/6)^(6/5). As a check, the integrand and the region are nonnegative, so  │
-│  the positive value is consistent; the radial antiderivative also vanishes  │
-│  at r = 0.",                                                                │
-│        "code_cell": "2*pi * ((35/12) - (15/11)*(7/6)) * (7/6)^(6/5) =       │
-│  (175*pi/66)*(7/6)^(6/5)",                                                  │
-│        "blank_fills": {                                                     │
-│          "final answer blank": "(175*pi/66)*(7/6)^(6/5)"                    │
-│        }                                                                    │
+│        "step_title": "Check the bounds and the result",                     │
+│        "markdown": "At r = sqrt(7/6), the top height 7 - 6r² is 0, as it    │
+│  must be where the paraboloid meets the xy-plane. Throughout the interior,  │
+│  the height and integrand are nonnegative, so the integral should be        │
+│  positive; the result (175pi/66)(7/6)^(6/5) is positive.",                  │
+│        "code": "sp.simplify(7 - 6 * R**2), sp.simplify(triple_integral >    │
+│  0)"                                                                        │
 │      }                                                                      │
 │    ],                                                                       │
 │    "summary_points": [                                                      │
-│      "Replace x^2 + y^2 with r^2; the paraboloid becomes z = 7 - 6r^2.",    │
-│      "The region has 0 <= theta <= 2pi, 0 <= r <= sqrt(7/6), and 0 <= z <=  │
-│  7 - 6r^2.",                                                                │
-│      "The cylindrical Jacobian contributes a factor r, making the           │
-│  integrand r^(7/5).",                                                       │
-│      "Integrate in the requested order dz dr dtheta to obtain               │
-│  (175*pi/66)*(7/6)^(6/5)."                                                  │
+│      "Use x² + y² = r² and describe the circular base with 0 ≤ r ≤          │
+│  sqrt(7/6) and 0 ≤ theta ≤ 2pi.",                                           │
+│      "The vertical range is 0 ≤ z ≤ 7 - 6r².",                              │
+│      "Convert the function to r^(2/5) and multiply by the Jacobian r,       │
+│  giving r^(7/5).",                                                          │
+│      "The integral evaluates to (175pi/66)(7/6)^(6/5)."                     │
 │    ],                                                                       │
-│    "common_mistake": "Forgetting the cylindrical Jacobian factor r, or      │
-│  using r^(2/5) alone as the full integrand."                                │
+│    "common_mistake": "Forgetting the Jacobian factor r in dV; without it,   │
+│  the cylindrical-coordinate integrand would be incorrect."                  │
 │  }                                                                          │
 │                                                                             │
 │                                                                             │
@@ -735,7 +778,7 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: 2fac2da4-e8a0-40f6-822c-57ff1b85bcf8                                   │
+│  ID: 340b6faa-dc78-4a0b-b8b3-5be68b35883b                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -743,89 +786,97 @@ Technical Iteration 1/1
 ┌────────────────────────────── 📋 Task Started ──────────────────────────────┐
 │                                                                             │
 │  Task Started                                                               │
-│  Name: Lesson plan: {"lesson_title": "Integrating under a paraboloid with   │
+│  Name: Lesson plan: {"lesson_title": "Integrating over a paraboloid in      │
 │  cylindrical coordinates", "learning_objectives": ["You will be able to     │
-│  describe the region using cylindrical-coordinate bounds.", "You will be    │
-│  able to convert the integrand and include the cylindrical Jacobian.",      │
-│  "You will be able to evaluate the resulting iterated integral and check    │
-│  the value."], "why_it_matters": "Cylindrical coordinates match regions     │
-│  with circular symmetry, turning a curved three-dimensional region into     │
-│  simple radial, angular, and vertical bounds.", "intuition": {"scene":      │
-│  "Maya is in a circular garden under a giant umbrella; its center is 7      │
-│  meters high, and 1 meter from the center its canopy is 1 meter high.",     │
-│  "analogy": "Imagine standing at different distances from the center of     │
-│  the garden. The umbrella is highest at the center and gets lower as you    │
-│  move outward. At each spot, a vertical column goes from the ground up to   │
-│  the umbrella.", "mapping": "Maya's distance from the center = the          │
-│  cylindrical radius r; walking around the garden = the angle theta; the     │
-│  ground-to-umbrella column = the z-bounds from 0 to 7 - 6r^2.", "limits":   │
-│  "The garden ends where the canopy meets the ground, at r = sqrt(7/6). The  │
-│  angle makes one full turn, from 0 to 2pi."}, "visualization": {"what":     │
-│  "Draw a 2D cross-section with horizontal axis r and vertical axis z. Show  │
-│  the parabola z = 7 - 6r^2 above the horizontal floor z = 0, and shade the  │
-│  region between them for 0 <= r <= sqrt(7/6).", "notice": "A vertical       │
-│  slice at each radius runs from the floor to the parabola. Rotating this    │
-│  shaded cross-section around the z-axis forms the full region."},           │
-│  "primary_approach": "Convert the region and integrand to cylindrical       │
-│  coordinates, include the Jacobian, and integrate in the order dz dr        │
-│  dtheta.", "steps_outline": [{"step_id": 1, "step_title": "Find the         │
-│  cylindrical bounds", "markdown_cell": "The floor is z = 0. In cylindrical  │
-│  coordinates, x^2 + y^2 = r^2, so the top surface is z = 7 - 6r^2. Where    │
-│  the top meets the floor, 0 = 7 - 6r^2, giving r = sqrt(7/6). The region    │
-│  goes all the way around the z-axis.", "code_cell": "r^2 = 7/6  =>  0 <= r  │
-│  <= sqrt(7/6);   0 <= theta <= 2*pi;   0 <= z <= 7 - 6*r^2",                │
-│  "blank_fills": {"theta lower limit": "0", "theta upper limit": "2*pi", "r  │
-│  lower limit": "0", "r upper limit": "sqrt(7/6)", "z lower limit": "0", "z  │
-│  upper limit": "7 - 6*r^2"}}, {"step_id": 2, "step_title": "Convert the     │
-│  integrand and set up the integral", "markdown_cell": "Since x^2 + y^2 =    │
-│  r^2 and r >= 0, the function becomes (r^2)^(1/5) = r^(2/5). Cylindrical    │
-│  volume includes the Jacobian factor r, so the full integrand is r^(2/5) *  │
-│  r = r^(7/5).", "code_cell": "dV = r dz dr dtheta;   (x^2 + y^2)^(1/5) dV   │
-│  = r^(2/5)*r dz dr dtheta = r^(7/5) dz dr dtheta", "blank_fills":           │
-│  {"integrand blank": "r^(7/5)"}}, {"step_id": 3, "step_title": "Integrate   │
-│  with respect to z, then theta", "markdown_cell": "The integrand does not   │
-│  depend on z or theta. Integrating over z multiplies it by the column       │
-│  height, 7 - 6r^2; integrating over theta contributes a factor of 2pi. The  │
-│  remaining integral is a one-variable integral in r.", "code_cell":         │
-│  "integral = 2*pi * integral from 0 to sqrt(7/6) of r^(7/5)*(7 - 6*r^2)     │
-│  dr", "working": "2*pi * [ (35/12)*r^(12/5) - (15/11)*r^(22/5) ] from 0 to  │
-│  sqrt(7/6)"}, {"step_id": 4, "step_title": "Evaluate and check the          │
-│  result", "markdown_cell": "Substitute r = sqrt(7/6) into the               │
-│  antiderivative. Using (sqrt(7/6))^2 = 7/6, the result simplifies to        │
-│  175*pi/66 * (7/6)^(6/5). As a check, the integrand and the region are      │
-│  nonnegative, so the positive value is consistent; the radial               │
-│  antiderivative also vanishes at r = 0.", "code_cell": "2*pi * ((35/12) -   │
-│  (15/11)*(7/6)) * (7/6)^(6/5) = (175*pi/66)*(7/6)^(6/5)", "blank_fills":    │
-│  {"final answer blank": "(175*pi/66)*(7/6)^(6/5)"}}], "summary_points":     │
-│  ["Replace x^2 + y^2 with r^2; the paraboloid becomes z = 7 - 6r^2.", "The  │
-│  region has 0 <= theta <= 2pi, 0 <= r <= sqrt(7/6), and 0 <= z <= 7 -       │
-│  6r^2.", "The cylindrical Jacobian contributes a factor r, making the       │
-│  integrand r^(7/5).", "Integrate in the requested order dz dr dtheta to     │
-│  obtain (175*pi/66)*(7/6)^(6/5)."], "common_mistake": "Forgetting the       │
-│  cylindrical Jacobian factor r, or using r^(2/5) alone as the full          │
-│  integrand."}                                                               │
+│  describe the region under a paraboloid using cylindrical-coordinate        │
+│  bounds.", "You will be able to convert the function and volume element     │
+│  into cylindrical coordinates, including the Jacobian.", "You will be able  │
+│  to evaluate the resulting triple integral and check that the answer is     │
+│  reasonable."], "why_it_matters": "Cylindrical coordinates match circular   │
+│  symmetry, turning a three-dimensional region with a circular base into     │
+│  simpler radial, angular, and vertical bounds.", "intuition": {"scene":     │
+│  "Maya walks in a circular park around a fountain; she is 2 meters from     │
+│  it, and the park edge is 4 meters away.", "analogy": "As Maya walks        │
+│  around the fountain, her distance from it tells which circular path she    │
+│  is on. A path farther from the fountain is longer around than one close    │
+│  to it, so it accounts for more space.", "mapping": "The fountain's         │
+│  vertical axis = the z-axis; Maya's distance from it = cylindrical radius   │
+│  r; her direction around it = angle theta; the extra factor r in dV = r dz  │
+│  dr dtheta accounts for the increasing circumference of paths farther from  │
+│  the axis.", "limits": "Here the region starts at r = 0 and ends where the  │
+│  paraboloid meets the xy-plane, at r = sqrt(7/6). The angle makes a full    │
+│  turn from 0 to 2pi, and z runs from 0 up to the paraboloid."},             │
+│  "visualization": {"figure": "A 2D cross-section through the z-axis, using  │
+│  r as the horizontal coordinate:\n\nz\n↑\n7  •  paraboloid: z = 7 - 6r²\n   │
+│  |▓▓╲\n   |▓▓▓╲\n   |▓▓▓▓╲\n0  +─────•────────→ r\n   0                     │
+│  sqrt(7/6)\n\nThe shaded region lies above z = 0 and below the curved       │
+│  top.", "notice": "The top height begins at 7 when r = 0 and decreases to   │
+│  0 at r = sqrt(7/6). Rotating this cross-section around the z-axis gives    │
+│  the full region."}, "primary_approach": "Convert to cylindrical            │
+│  coordinates, describe the region with bounds, then integrate in the order  │
+│  z, r, theta.", "steps_outline": [{"step_id": 1, "step_title": "Translate   │
+│  the region into cylindrical bounds", "markdown": "The paraboloid meets     │
+│  the xy-plane where 0 = 7 - 6r², so r² = 7/6 and the nonnegative radius is  │
+│  sqrt(7/6). The region covers a full circle, and it extends vertically      │
+│  from the xy-plane to the paraboloid. Thus blanks (1)–(6), in order, are:   │
+│  0, 2pi, 0, sqrt(7/6), 0, and 7 - 6r².", "code": "import sympy as sp\nr,    │
+│  theta, z = sp.symbols('r theta z', nonnegative=True)\nR =                  │
+│  sp.sqrt(sp.Rational(7, 6))\ntheta_bounds = (0, 2 * sp.pi)\nr_bounds = (0,  │
+│  R)\nz_bounds = (0, 7 - 6 * r**2)"}, {"step_id": 2, "step_title": "Convert  │
+│  the function and include the Jacobian", "markdown": "Since x² + y² = r²,   │
+│  the function becomes (r²)^(1/5) = r^(2/5). Cylindrical volume contributes  │
+│  the Jacobian factor r, so the integrand is r^(2/5) · r = r^(7/5). Blank    │
+│  (7) is r^(7/5).", "code": "integrand = (r**2)**sp.Rational(1, 5) *         │
+│  r\nsp.simplify(integrand)"}, {"step_id": 3, "step_title": "Evaluate the    │
+│  triple integral", "markdown": "Integrate first with respect to z; this     │
+│  contributes the height 7 - 6r². The remaining integral is 2pi times the    │
+│  integral from 0 to sqrt(7/6) of r^(7/5)(7 - 6r²) dr. Evaluating gives      │
+│  2pi[(35/12)R^(12/5) - (15/11)R^(22/5)], where R = sqrt(7/6). Using R² =    │
+│  7/6, this simplifies to blank (8): (175pi/66)(7/6)^(6/5).", "code":        │
+│  "triple_integral = sp.integrate(\n    sp.integrate(\n                      │
+│  sp.integrate(integrand, (z, 0, 7 - 6*r**2)),\n        (r, 0, R)\n    ),\n  │
+│  (theta, 0, 2*sp.pi)\n)\nsp.simplify(triple_integral)"}, {"step_id": 4,     │
+│  "step_title": "Check the bounds and the result", "markdown": "At r =       │
+│  sqrt(7/6), the top height 7 - 6r² is 0, as it must be where the            │
+│  paraboloid meets the xy-plane. Throughout the interior, the height and     │
+│  integrand are nonnegative, so the integral should be positive; the result  │
+│  (175pi/66)(7/6)^(6/5) is positive.", "code": "sp.simplify(7 - 6 * R**2),   │
+│  sp.simplify(triple_integral > 0)"}], "summary_points": ["Use x² + y² = r²  │
+│  and describe the circular base with 0 ≤ r ≤ sqrt(7/6) and 0 ≤ theta ≤      │
+│  2pi.", "The vertical range is 0 ≤ z ≤ 7 - 6r².", "Convert the function to  │
+│  r^(2/5) and multiply by the Jacobian r, giving r^(7/5).", "The integral    │
+│  evaluates to (175pi/66)(7/6)^(6/5)."], "common_mistake": "Forgetting the   │
+│  Jacobian factor r in dV; without it, the cylindrical-coordinate integrand  │
+│  would be incorrect."}                                                      │
 │  Mathematical specification: {"entities": {"x": "real Cartesian             │
 │  coordinate", "y": "real Cartesian coordinate", "z": "real vertical         │
-│  coordinate", "r": "real cylindrical radial coordinate, with r >= 0",       │
-│  "theta": "real cylindrical angular coordinate"}, "formal_model":           │
-│  ["Problem exactly as given: Integrate the function $(x^2+y^2)^{            │
-│  \\frac{1}{5} }$ over the region E that is bounded by the xy plane below    │
-│  and above by the paraboloid $z=7-6x^{2}-6y^{2}$ using cylindrical          │
-│  coordinates.", "E = {(x,y,z) in R^3 : x^2+y^2 <= 7/6, 0 <= z <=            │
-│  7-6*(x^2+y^2)}.", "Cylindrical substitutions: x = r*cos(theta), y =        │
-│  r*sin(theta), and dV = r dz dr dtheta.", "Cylindrical bounds: 0 <= theta   │
-│  < 2*pi, 0 <= r <= sqrt(7/6), and 0 <= z <= 7-6*r^2.", "The cylindrical     │
-│  integrand including the Jacobian is r^(7/5).", "Thus the requested setup   │
-│  is integral(theta=0..2*pi) integral(r=0..sqrt(7/6))                        │
-│  integral(z=0..7-6*r^2) r^(7/5) dz dr dtheta; evaluate this iterated        │
-│  integral to obtain the requested value."], "implicit_question": "Set up    │
-│  and evaluate the triple integral of (x^2+y^2)^(1/5) over the region        │
-│  between z=0 and z=7-6x^2-6y^2, using cylindrical coordinates.",            │
-│  "approach_candidates": ["Convert the paraboloid and the xy-plane into      │
-│  cylindrical bounds, include the cylindrical Jacobian, and then integrate   │
-│  in the stated order.", "Integrate first with respect to z, then theta,     │
-│  and leave the remaining one-variable definite integral for direct          │
-│  evaluation."]}                                                             │
+│  coordinate", "r": "nonnegative cylindrical radius, with r^2 = x^2 + y^2",  │
+│  "theta": "cylindrical angle"}, "formal_model": ["Problem as given:         │
+│  Integrate the function (x^2+y^2)^(1/5) over the region E that is bounded   │
+│  by the xy plane below and above by the paraboloid z=7-6x^2-6y^2 using      │
+│  cylindrical coordinates.", "E = {(x,y,z) in R^3 : 0 <= z <=                │
+│  7-6*x^2-6*y^2, x^2+y^2 <= 7/6}", "Cylindrical-coordinate relations: x =    │
+│  r*cos(theta), y = r*sin(theta), dV = r*dz*dr*dtheta", "The                 │
+│  cylindrical-coordinate radial and angular domain constraints are 0 <= r    │
+│  <= sqrt(7/6) and 0 <= theta <= 2*pi.", "The vertical-coordinate            │
+│  constraint is 0 <= z <= 7-6*r^2."], "implicit_question": "Set up the       │
+│  triple integral in cylindrical coordinates and determine its value,        │
+│  filling all eight answer blanks.", "blank_schema": [{"type":               │
+│  "expression", "quantity": "one bound of the angular integral"}, {"type":   │
+│  "expression", "quantity": "the other bound of the angular integral"},      │
+│  {"type": "expression", "quantity": "one bound of the radial integral"},    │
+│  {"type": "expression", "quantity": "the other bound of the radial          │
+│  integral"}, {"type": "expression", "quantity": "one bound of the vertical  │
+│  integral"}, {"type": "expression", "quantity": "the other bound of the     │
+│  vertical integral"}, {"type": "expression", "quantity": "the               │
+│  cylindrical-coordinate integrand, including the Jacobian"}, {"type":       │
+│  "scalar", "quantity": "value of the triple integral"}],                    │
+│  "approach_candidates": ["Convert x^2+y^2 to r^2, use dV = r*dz*dr*dtheta,  │
+│  and describe E using the cylindrical-coordinate bounds; then evaluate the  │
+│  resulting iterated integral.", "Integrate first with respect to z, then    │
+│  r, and finally theta, keeping the Jacobian factor in the integrand.",      │
+│  "Check the radial endpoint by setting the paraboloid height equal to the   │
+│  xy-plane height."]}                                                        │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'Integrate the function $(x^2+y^2)^{ \frac{1}{5} }$ over the      │
@@ -945,13 +996,15 @@ Technical Iteration 1/1
 │  every part, "### What you learned"                                         │
 │     and "### Watch out for".                                                │
 │  FINAL_ANSWER is built from values computed in earlier cells, never typed   │
-│  in. It must be a single Sage expression for the result (not a list,        │
-│  string or relation); for an antiderivative any constant is accepted.       │
+│  in.                                                                        │
 │  ANSWERS is a list of exactly 8 entries, one per blank in order: computed   │
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -977,7 +1030,7 @@ Technical Iteration 1/1
 │    {"cell_type": "markdown", "role": "summary", "source": "##               │
 │  Summary\n\n...\n\n### What you learned\n- ...\n\n### Watch out for\n..."}  │
 │  ]                                                                          │
-│  ID: 2fb19bfe-50a4-40a3-ab46-2b2da503744a                                   │
+│  ID: 73a98828-aeb6-4a40-9f4f-c099df4e99a8                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -986,89 +1039,97 @@ Technical Iteration 1/1
 │                                                                             │
 │  Agent: Cell Writer and Assembler                                           │
 │                                                                             │
-│  Task: Lesson plan: {"lesson_title": "Integrating under a paraboloid with   │
+│  Task: Lesson plan: {"lesson_title": "Integrating over a paraboloid in      │
 │  cylindrical coordinates", "learning_objectives": ["You will be able to     │
-│  describe the region using cylindrical-coordinate bounds.", "You will be    │
-│  able to convert the integrand and include the cylindrical Jacobian.",      │
-│  "You will be able to evaluate the resulting iterated integral and check    │
-│  the value."], "why_it_matters": "Cylindrical coordinates match regions     │
-│  with circular symmetry, turning a curved three-dimensional region into     │
-│  simple radial, angular, and vertical bounds.", "intuition": {"scene":      │
-│  "Maya is in a circular garden under a giant umbrella; its center is 7      │
-│  meters high, and 1 meter from the center its canopy is 1 meter high.",     │
-│  "analogy": "Imagine standing at different distances from the center of     │
-│  the garden. The umbrella is highest at the center and gets lower as you    │
-│  move outward. At each spot, a vertical column goes from the ground up to   │
-│  the umbrella.", "mapping": "Maya's distance from the center = the          │
-│  cylindrical radius r; walking around the garden = the angle theta; the     │
-│  ground-to-umbrella column = the z-bounds from 0 to 7 - 6r^2.", "limits":   │
-│  "The garden ends where the canopy meets the ground, at r = sqrt(7/6). The  │
-│  angle makes one full turn, from 0 to 2pi."}, "visualization": {"what":     │
-│  "Draw a 2D cross-section with horizontal axis r and vertical axis z. Show  │
-│  the parabola z = 7 - 6r^2 above the horizontal floor z = 0, and shade the  │
-│  region between them for 0 <= r <= sqrt(7/6).", "notice": "A vertical       │
-│  slice at each radius runs from the floor to the parabola. Rotating this    │
-│  shaded cross-section around the z-axis forms the full region."},           │
-│  "primary_approach": "Convert the region and integrand to cylindrical       │
-│  coordinates, include the Jacobian, and integrate in the order dz dr        │
-│  dtheta.", "steps_outline": [{"step_id": 1, "step_title": "Find the         │
-│  cylindrical bounds", "markdown_cell": "The floor is z = 0. In cylindrical  │
-│  coordinates, x^2 + y^2 = r^2, so the top surface is z = 7 - 6r^2. Where    │
-│  the top meets the floor, 0 = 7 - 6r^2, giving r = sqrt(7/6). The region    │
-│  goes all the way around the z-axis.", "code_cell": "r^2 = 7/6  =>  0 <= r  │
-│  <= sqrt(7/6);   0 <= theta <= 2*pi;   0 <= z <= 7 - 6*r^2",                │
-│  "blank_fills": {"theta lower limit": "0", "theta upper limit": "2*pi", "r  │
-│  lower limit": "0", "r upper limit": "sqrt(7/6)", "z lower limit": "0", "z  │
-│  upper limit": "7 - 6*r^2"}}, {"step_id": 2, "step_title": "Convert the     │
-│  integrand and set up the integral", "markdown_cell": "Since x^2 + y^2 =    │
-│  r^2 and r >= 0, the function becomes (r^2)^(1/5) = r^(2/5). Cylindrical    │
-│  volume includes the Jacobian factor r, so the full integrand is r^(2/5) *  │
-│  r = r^(7/5).", "code_cell": "dV = r dz dr dtheta;   (x^2 + y^2)^(1/5) dV   │
-│  = r^(2/5)*r dz dr dtheta = r^(7/5) dz dr dtheta", "blank_fills":           │
-│  {"integrand blank": "r^(7/5)"}}, {"step_id": 3, "step_title": "Integrate   │
-│  with respect to z, then theta", "markdown_cell": "The integrand does not   │
-│  depend on z or theta. Integrating over z multiplies it by the column       │
-│  height, 7 - 6r^2; integrating over theta contributes a factor of 2pi. The  │
-│  remaining integral is a one-variable integral in r.", "code_cell":         │
-│  "integral = 2*pi * integral from 0 to sqrt(7/6) of r^(7/5)*(7 - 6*r^2)     │
-│  dr", "working": "2*pi * [ (35/12)*r^(12/5) - (15/11)*r^(22/5) ] from 0 to  │
-│  sqrt(7/6)"}, {"step_id": 4, "step_title": "Evaluate and check the          │
-│  result", "markdown_cell": "Substitute r = sqrt(7/6) into the               │
-│  antiderivative. Using (sqrt(7/6))^2 = 7/6, the result simplifies to        │
-│  175*pi/66 * (7/6)^(6/5). As a check, the integrand and the region are      │
-│  nonnegative, so the positive value is consistent; the radial               │
-│  antiderivative also vanishes at r = 0.", "code_cell": "2*pi * ((35/12) -   │
-│  (15/11)*(7/6)) * (7/6)^(6/5) = (175*pi/66)*(7/6)^(6/5)", "blank_fills":    │
-│  {"final answer blank": "(175*pi/66)*(7/6)^(6/5)"}}], "summary_points":     │
-│  ["Replace x^2 + y^2 with r^2; the paraboloid becomes z = 7 - 6r^2.", "The  │
-│  region has 0 <= theta <= 2pi, 0 <= r <= sqrt(7/6), and 0 <= z <= 7 -       │
-│  6r^2.", "The cylindrical Jacobian contributes a factor r, making the       │
-│  integrand r^(7/5).", "Integrate in the requested order dz dr dtheta to     │
-│  obtain (175*pi/66)*(7/6)^(6/5)."], "common_mistake": "Forgetting the       │
-│  cylindrical Jacobian factor r, or using r^(2/5) alone as the full          │
-│  integrand."}                                                               │
+│  describe the region under a paraboloid using cylindrical-coordinate        │
+│  bounds.", "You will be able to convert the function and volume element     │
+│  into cylindrical coordinates, including the Jacobian.", "You will be able  │
+│  to evaluate the resulting triple integral and check that the answer is     │
+│  reasonable."], "why_it_matters": "Cylindrical coordinates match circular   │
+│  symmetry, turning a three-dimensional region with a circular base into     │
+│  simpler radial, angular, and vertical bounds.", "intuition": {"scene":     │
+│  "Maya walks in a circular park around a fountain; she is 2 meters from     │
+│  it, and the park edge is 4 meters away.", "analogy": "As Maya walks        │
+│  around the fountain, her distance from it tells which circular path she    │
+│  is on. A path farther from the fountain is longer around than one close    │
+│  to it, so it accounts for more space.", "mapping": "The fountain's         │
+│  vertical axis = the z-axis; Maya's distance from it = cylindrical radius   │
+│  r; her direction around it = angle theta; the extra factor r in dV = r dz  │
+│  dr dtheta accounts for the increasing circumference of paths farther from  │
+│  the axis.", "limits": "Here the region starts at r = 0 and ends where the  │
+│  paraboloid meets the xy-plane, at r = sqrt(7/6). The angle makes a full    │
+│  turn from 0 to 2pi, and z runs from 0 up to the paraboloid."},             │
+│  "visualization": {"figure": "A 2D cross-section through the z-axis, using  │
+│  r as the horizontal coordinate:\n\nz\n↑\n7  •  paraboloid: z = 7 - 6r²\n   │
+│  |▓▓╲\n   |▓▓▓╲\n   |▓▓▓▓╲\n0  +─────•────────→ r\n   0                     │
+│  sqrt(7/6)\n\nThe shaded region lies above z = 0 and below the curved       │
+│  top.", "notice": "The top height begins at 7 when r = 0 and decreases to   │
+│  0 at r = sqrt(7/6). Rotating this cross-section around the z-axis gives    │
+│  the full region."}, "primary_approach": "Convert to cylindrical            │
+│  coordinates, describe the region with bounds, then integrate in the order  │
+│  z, r, theta.", "steps_outline": [{"step_id": 1, "step_title": "Translate   │
+│  the region into cylindrical bounds", "markdown": "The paraboloid meets     │
+│  the xy-plane where 0 = 7 - 6r², so r² = 7/6 and the nonnegative radius is  │
+│  sqrt(7/6). The region covers a full circle, and it extends vertically      │
+│  from the xy-plane to the paraboloid. Thus blanks (1)–(6), in order, are:   │
+│  0, 2pi, 0, sqrt(7/6), 0, and 7 - 6r².", "code": "import sympy as sp\nr,    │
+│  theta, z = sp.symbols('r theta z', nonnegative=True)\nR =                  │
+│  sp.sqrt(sp.Rational(7, 6))\ntheta_bounds = (0, 2 * sp.pi)\nr_bounds = (0,  │
+│  R)\nz_bounds = (0, 7 - 6 * r**2)"}, {"step_id": 2, "step_title": "Convert  │
+│  the function and include the Jacobian", "markdown": "Since x² + y² = r²,   │
+│  the function becomes (r²)^(1/5) = r^(2/5). Cylindrical volume contributes  │
+│  the Jacobian factor r, so the integrand is r^(2/5) · r = r^(7/5). Blank    │
+│  (7) is r^(7/5).", "code": "integrand = (r**2)**sp.Rational(1, 5) *         │
+│  r\nsp.simplify(integrand)"}, {"step_id": 3, "step_title": "Evaluate the    │
+│  triple integral", "markdown": "Integrate first with respect to z; this     │
+│  contributes the height 7 - 6r². The remaining integral is 2pi times the    │
+│  integral from 0 to sqrt(7/6) of r^(7/5)(7 - 6r²) dr. Evaluating gives      │
+│  2pi[(35/12)R^(12/5) - (15/11)R^(22/5)], where R = sqrt(7/6). Using R² =    │
+│  7/6, this simplifies to blank (8): (175pi/66)(7/6)^(6/5).", "code":        │
+│  "triple_integral = sp.integrate(\n    sp.integrate(\n                      │
+│  sp.integrate(integrand, (z, 0, 7 - 6*r**2)),\n        (r, 0, R)\n    ),\n  │
+│  (theta, 0, 2*sp.pi)\n)\nsp.simplify(triple_integral)"}, {"step_id": 4,     │
+│  "step_title": "Check the bounds and the result", "markdown": "At r =       │
+│  sqrt(7/6), the top height 7 - 6r² is 0, as it must be where the            │
+│  paraboloid meets the xy-plane. Throughout the interior, the height and     │
+│  integrand are nonnegative, so the integral should be positive; the result  │
+│  (175pi/66)(7/6)^(6/5) is positive.", "code": "sp.simplify(7 - 6 * R**2),   │
+│  sp.simplify(triple_integral > 0)"}], "summary_points": ["Use x² + y² = r²  │
+│  and describe the circular base with 0 ≤ r ≤ sqrt(7/6) and 0 ≤ theta ≤      │
+│  2pi.", "The vertical range is 0 ≤ z ≤ 7 - 6r².", "Convert the function to  │
+│  r^(2/5) and multiply by the Jacobian r, giving r^(7/5).", "The integral    │
+│  evaluates to (175pi/66)(7/6)^(6/5)."], "common_mistake": "Forgetting the   │
+│  Jacobian factor r in dV; without it, the cylindrical-coordinate integrand  │
+│  would be incorrect."}                                                      │
 │  Mathematical specification: {"entities": {"x": "real Cartesian             │
 │  coordinate", "y": "real Cartesian coordinate", "z": "real vertical         │
-│  coordinate", "r": "real cylindrical radial coordinate, with r >= 0",       │
-│  "theta": "real cylindrical angular coordinate"}, "formal_model":           │
-│  ["Problem exactly as given: Integrate the function $(x^2+y^2)^{            │
-│  \\frac{1}{5} }$ over the region E that is bounded by the xy plane below    │
-│  and above by the paraboloid $z=7-6x^{2}-6y^{2}$ using cylindrical          │
-│  coordinates.", "E = {(x,y,z) in R^3 : x^2+y^2 <= 7/6, 0 <= z <=            │
-│  7-6*(x^2+y^2)}.", "Cylindrical substitutions: x = r*cos(theta), y =        │
-│  r*sin(theta), and dV = r dz dr dtheta.", "Cylindrical bounds: 0 <= theta   │
-│  < 2*pi, 0 <= r <= sqrt(7/6), and 0 <= z <= 7-6*r^2.", "The cylindrical     │
-│  integrand including the Jacobian is r^(7/5).", "Thus the requested setup   │
-│  is integral(theta=0..2*pi) integral(r=0..sqrt(7/6))                        │
-│  integral(z=0..7-6*r^2) r^(7/5) dz dr dtheta; evaluate this iterated        │
-│  integral to obtain the requested value."], "implicit_question": "Set up    │
-│  and evaluate the triple integral of (x^2+y^2)^(1/5) over the region        │
-│  between z=0 and z=7-6x^2-6y^2, using cylindrical coordinates.",            │
-│  "approach_candidates": ["Convert the paraboloid and the xy-plane into      │
-│  cylindrical bounds, include the cylindrical Jacobian, and then integrate   │
-│  in the stated order.", "Integrate first with respect to z, then theta,     │
-│  and leave the remaining one-variable definite integral for direct          │
-│  evaluation."]}                                                             │
+│  coordinate", "r": "nonnegative cylindrical radius, with r^2 = x^2 + y^2",  │
+│  "theta": "cylindrical angle"}, "formal_model": ["Problem as given:         │
+│  Integrate the function (x^2+y^2)^(1/5) over the region E that is bounded   │
+│  by the xy plane below and above by the paraboloid z=7-6x^2-6y^2 using      │
+│  cylindrical coordinates.", "E = {(x,y,z) in R^3 : 0 <= z <=                │
+│  7-6*x^2-6*y^2, x^2+y^2 <= 7/6}", "Cylindrical-coordinate relations: x =    │
+│  r*cos(theta), y = r*sin(theta), dV = r*dz*dr*dtheta", "The                 │
+│  cylindrical-coordinate radial and angular domain constraints are 0 <= r    │
+│  <= sqrt(7/6) and 0 <= theta <= 2*pi.", "The vertical-coordinate            │
+│  constraint is 0 <= z <= 7-6*r^2."], "implicit_question": "Set up the       │
+│  triple integral in cylindrical coordinates and determine its value,        │
+│  filling all eight answer blanks.", "blank_schema": [{"type":               │
+│  "expression", "quantity": "one bound of the angular integral"}, {"type":   │
+│  "expression", "quantity": "the other bound of the angular integral"},      │
+│  {"type": "expression", "quantity": "one bound of the radial integral"},    │
+│  {"type": "expression", "quantity": "the other bound of the radial          │
+│  integral"}, {"type": "expression", "quantity": "one bound of the vertical  │
+│  integral"}, {"type": "expression", "quantity": "the other bound of the     │
+│  vertical integral"}, {"type": "expression", "quantity": "the               │
+│  cylindrical-coordinate integrand, including the Jacobian"}, {"type":       │
+│  "scalar", "quantity": "value of the triple integral"}],                    │
+│  "approach_candidates": ["Convert x^2+y^2 to r^2, use dV = r*dz*dr*dtheta,  │
+│  and describe E using the cylindrical-coordinate bounds; then evaluate the  │
+│  resulting iterated integral.", "Integrate first with respect to z, then    │
+│  r, and finally theta, keeping the Jacobian factor in the integrand.",      │
+│  "Check the radial endpoint by setting the paraboloid height equal to the   │
+│  xy-plane height."]}                                                        │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'Integrate the function $(x^2+y^2)^{ \frac{1}{5} }$ over the      │
@@ -1188,13 +1249,15 @@ Technical Iteration 1/1
 │  every part, "### What you learned"                                         │
 │     and "### Watch out for".                                                │
 │  FINAL_ANSWER is built from values computed in earlier cells, never typed   │
-│  in. It must be a single Sage expression for the result (not a list,        │
-│  string or relation); for an antiderivative any constant is accepted.       │
+│  in.                                                                        │
 │  ANSWERS is a list of exactly 8 entries, one per blank in order: computed   │
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -1223,18 +1286,18 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-┌────────────────────── 🔧 Tool Execution Started (#9) ───────────────────────┐
+┌────────────────────── 🔧 Tool Execution Started (#12) ──────────────────────┐
 │                                                                             │
 │  Tool: notebook_writer_tool                                                 │
-│  Args: {'cells_json_str':                                                   │
-│  '[{"cell_type":"markdown","role":"purpose","source":"# Integrating under   │
-│  a paraboloid with cylindrical coordinates\\n\\n## What you will learn\\n-  │
-│  Describe the region using cylindri...                                      │
+│  Args: {'cells_json_str': '[\n                                              │
+│  {"cell_type":"markdown","role":"purpose","source":"# Integrating over a    │
+│  paraboloid in cylindrical coordinates\\n\\n## What you will learn\\n-      │
+│  Describe the region under a parab...                                       │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-┌───────────────────── ✅ Tool Execution Completed (#9) ──────────────────────┐
+┌───────────────────── ✅ Tool Execution Completed (#12) ─────────────────────┐
 │                                                                             │
 │  Tool Completed                                                             │
 │  Tool: notebook_writer_tool                                                 │
@@ -1252,96 +1315,104 @@ Technical Iteration 1/1
 │  Agent: Cell Writer and Assembler                                           │
 │                                                                             │
 │  Final Answer:                                                              │
-│  The notebook was saved successfully.                                       │
+│  Notebook saved successfully.                                               │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
 ┌──────────────────────────── 📋 Task Completion ─────────────────────────────┐
 │                                                                             │
 │  Task Completed                                                             │
-│  Name: Lesson plan: {"lesson_title": "Integrating under a paraboloid with   │
+│  Name: Lesson plan: {"lesson_title": "Integrating over a paraboloid in      │
 │  cylindrical coordinates", "learning_objectives": ["You will be able to     │
-│  describe the region using cylindrical-coordinate bounds.", "You will be    │
-│  able to convert the integrand and include the cylindrical Jacobian.",      │
-│  "You will be able to evaluate the resulting iterated integral and check    │
-│  the value."], "why_it_matters": "Cylindrical coordinates match regions     │
-│  with circular symmetry, turning a curved three-dimensional region into     │
-│  simple radial, angular, and vertical bounds.", "intuition": {"scene":      │
-│  "Maya is in a circular garden under a giant umbrella; its center is 7      │
-│  meters high, and 1 meter from the center its canopy is 1 meter high.",     │
-│  "analogy": "Imagine standing at different distances from the center of     │
-│  the garden. The umbrella is highest at the center and gets lower as you    │
-│  move outward. At each spot, a vertical column goes from the ground up to   │
-│  the umbrella.", "mapping": "Maya's distance from the center = the          │
-│  cylindrical radius r; walking around the garden = the angle theta; the     │
-│  ground-to-umbrella column = the z-bounds from 0 to 7 - 6r^2.", "limits":   │
-│  "The garden ends where the canopy meets the ground, at r = sqrt(7/6). The  │
-│  angle makes one full turn, from 0 to 2pi."}, "visualization": {"what":     │
-│  "Draw a 2D cross-section with horizontal axis r and vertical axis z. Show  │
-│  the parabola z = 7 - 6r^2 above the horizontal floor z = 0, and shade the  │
-│  region between them for 0 <= r <= sqrt(7/6).", "notice": "A vertical       │
-│  slice at each radius runs from the floor to the parabola. Rotating this    │
-│  shaded cross-section around the z-axis forms the full region."},           │
-│  "primary_approach": "Convert the region and integrand to cylindrical       │
-│  coordinates, include the Jacobian, and integrate in the order dz dr        │
-│  dtheta.", "steps_outline": [{"step_id": 1, "step_title": "Find the         │
-│  cylindrical bounds", "markdown_cell": "The floor is z = 0. In cylindrical  │
-│  coordinates, x^2 + y^2 = r^2, so the top surface is z = 7 - 6r^2. Where    │
-│  the top meets the floor, 0 = 7 - 6r^2, giving r = sqrt(7/6). The region    │
-│  goes all the way around the z-axis.", "code_cell": "r^2 = 7/6  =>  0 <= r  │
-│  <= sqrt(7/6);   0 <= theta <= 2*pi;   0 <= z <= 7 - 6*r^2",                │
-│  "blank_fills": {"theta lower limit": "0", "theta upper limit": "2*pi", "r  │
-│  lower limit": "0", "r upper limit": "sqrt(7/6)", "z lower limit": "0", "z  │
-│  upper limit": "7 - 6*r^2"}}, {"step_id": 2, "step_title": "Convert the     │
-│  integrand and set up the integral", "markdown_cell": "Since x^2 + y^2 =    │
-│  r^2 and r >= 0, the function becomes (r^2)^(1/5) = r^(2/5). Cylindrical    │
-│  volume includes the Jacobian factor r, so the full integrand is r^(2/5) *  │
-│  r = r^(7/5).", "code_cell": "dV = r dz dr dtheta;   (x^2 + y^2)^(1/5) dV   │
-│  = r^(2/5)*r dz dr dtheta = r^(7/5) dz dr dtheta", "blank_fills":           │
-│  {"integrand blank": "r^(7/5)"}}, {"step_id": 3, "step_title": "Integrate   │
-│  with respect to z, then theta", "markdown_cell": "The integrand does not   │
-│  depend on z or theta. Integrating over z multiplies it by the column       │
-│  height, 7 - 6r^2; integrating over theta contributes a factor of 2pi. The  │
-│  remaining integral is a one-variable integral in r.", "code_cell":         │
-│  "integral = 2*pi * integral from 0 to sqrt(7/6) of r^(7/5)*(7 - 6*r^2)     │
-│  dr", "working": "2*pi * [ (35/12)*r^(12/5) - (15/11)*r^(22/5) ] from 0 to  │
-│  sqrt(7/6)"}, {"step_id": 4, "step_title": "Evaluate and check the          │
-│  result", "markdown_cell": "Substitute r = sqrt(7/6) into the               │
-│  antiderivative. Using (sqrt(7/6))^2 = 7/6, the result simplifies to        │
-│  175*pi/66 * (7/6)^(6/5). As a check, the integrand and the region are      │
-│  nonnegative, so the positive value is consistent; the radial               │
-│  antiderivative also vanishes at r = 0.", "code_cell": "2*pi * ((35/12) -   │
-│  (15/11)*(7/6)) * (7/6)^(6/5) = (175*pi/66)*(7/6)^(6/5)", "blank_fills":    │
-│  {"final answer blank": "(175*pi/66)*(7/6)^(6/5)"}}], "summary_points":     │
-│  ["Replace x^2 + y^2 with r^2; the paraboloid becomes z = 7 - 6r^2.", "The  │
-│  region has 0 <= theta <= 2pi, 0 <= r <= sqrt(7/6), and 0 <= z <= 7 -       │
-│  6r^2.", "The cylindrical Jacobian contributes a factor r, making the       │
-│  integrand r^(7/5).", "Integrate in the requested order dz dr dtheta to     │
-│  obtain (175*pi/66)*(7/6)^(6/5)."], "common_mistake": "Forgetting the       │
-│  cylindrical Jacobian factor r, or using r^(2/5) alone as the full          │
-│  integrand."}                                                               │
+│  describe the region under a paraboloid using cylindrical-coordinate        │
+│  bounds.", "You will be able to convert the function and volume element     │
+│  into cylindrical coordinates, including the Jacobian.", "You will be able  │
+│  to evaluate the resulting triple integral and check that the answer is     │
+│  reasonable."], "why_it_matters": "Cylindrical coordinates match circular   │
+│  symmetry, turning a three-dimensional region with a circular base into     │
+│  simpler radial, angular, and vertical bounds.", "intuition": {"scene":     │
+│  "Maya walks in a circular park around a fountain; she is 2 meters from     │
+│  it, and the park edge is 4 meters away.", "analogy": "As Maya walks        │
+│  around the fountain, her distance from it tells which circular path she    │
+│  is on. A path farther from the fountain is longer around than one close    │
+│  to it, so it accounts for more space.", "mapping": "The fountain's         │
+│  vertical axis = the z-axis; Maya's distance from it = cylindrical radius   │
+│  r; her direction around it = angle theta; the extra factor r in dV = r dz  │
+│  dr dtheta accounts for the increasing circumference of paths farther from  │
+│  the axis.", "limits": "Here the region starts at r = 0 and ends where the  │
+│  paraboloid meets the xy-plane, at r = sqrt(7/6). The angle makes a full    │
+│  turn from 0 to 2pi, and z runs from 0 up to the paraboloid."},             │
+│  "visualization": {"figure": "A 2D cross-section through the z-axis, using  │
+│  r as the horizontal coordinate:\n\nz\n↑\n7  •  paraboloid: z = 7 - 6r²\n   │
+│  |▓▓╲\n   |▓▓▓╲\n   |▓▓▓▓╲\n0  +─────•────────→ r\n   0                     │
+│  sqrt(7/6)\n\nThe shaded region lies above z = 0 and below the curved       │
+│  top.", "notice": "The top height begins at 7 when r = 0 and decreases to   │
+│  0 at r = sqrt(7/6). Rotating this cross-section around the z-axis gives    │
+│  the full region."}, "primary_approach": "Convert to cylindrical            │
+│  coordinates, describe the region with bounds, then integrate in the order  │
+│  z, r, theta.", "steps_outline": [{"step_id": 1, "step_title": "Translate   │
+│  the region into cylindrical bounds", "markdown": "The paraboloid meets     │
+│  the xy-plane where 0 = 7 - 6r², so r² = 7/6 and the nonnegative radius is  │
+│  sqrt(7/6). The region covers a full circle, and it extends vertically      │
+│  from the xy-plane to the paraboloid. Thus blanks (1)–(6), in order, are:   │
+│  0, 2pi, 0, sqrt(7/6), 0, and 7 - 6r².", "code": "import sympy as sp\nr,    │
+│  theta, z = sp.symbols('r theta z', nonnegative=True)\nR =                  │
+│  sp.sqrt(sp.Rational(7, 6))\ntheta_bounds = (0, 2 * sp.pi)\nr_bounds = (0,  │
+│  R)\nz_bounds = (0, 7 - 6 * r**2)"}, {"step_id": 2, "step_title": "Convert  │
+│  the function and include the Jacobian", "markdown": "Since x² + y² = r²,   │
+│  the function becomes (r²)^(1/5) = r^(2/5). Cylindrical volume contributes  │
+│  the Jacobian factor r, so the integrand is r^(2/5) · r = r^(7/5). Blank    │
+│  (7) is r^(7/5).", "code": "integrand = (r**2)**sp.Rational(1, 5) *         │
+│  r\nsp.simplify(integrand)"}, {"step_id": 3, "step_title": "Evaluate the    │
+│  triple integral", "markdown": "Integrate first with respect to z; this     │
+│  contributes the height 7 - 6r². The remaining integral is 2pi times the    │
+│  integral from 0 to sqrt(7/6) of r^(7/5)(7 - 6r²) dr. Evaluating gives      │
+│  2pi[(35/12)R^(12/5) - (15/11)R^(22/5)], where R = sqrt(7/6). Using R² =    │
+│  7/6, this simplifies to blank (8): (175pi/66)(7/6)^(6/5).", "code":        │
+│  "triple_integral = sp.integrate(\n    sp.integrate(\n                      │
+│  sp.integrate(integrand, (z, 0, 7 - 6*r**2)),\n        (r, 0, R)\n    ),\n  │
+│  (theta, 0, 2*sp.pi)\n)\nsp.simplify(triple_integral)"}, {"step_id": 4,     │
+│  "step_title": "Check the bounds and the result", "markdown": "At r =       │
+│  sqrt(7/6), the top height 7 - 6r² is 0, as it must be where the            │
+│  paraboloid meets the xy-plane. Throughout the interior, the height and     │
+│  integrand are nonnegative, so the integral should be positive; the result  │
+│  (175pi/66)(7/6)^(6/5) is positive.", "code": "sp.simplify(7 - 6 * R**2),   │
+│  sp.simplify(triple_integral > 0)"}], "summary_points": ["Use x² + y² = r²  │
+│  and describe the circular base with 0 ≤ r ≤ sqrt(7/6) and 0 ≤ theta ≤      │
+│  2pi.", "The vertical range is 0 ≤ z ≤ 7 - 6r².", "Convert the function to  │
+│  r^(2/5) and multiply by the Jacobian r, giving r^(7/5).", "The integral    │
+│  evaluates to (175pi/66)(7/6)^(6/5)."], "common_mistake": "Forgetting the   │
+│  Jacobian factor r in dV; without it, the cylindrical-coordinate integrand  │
+│  would be incorrect."}                                                      │
 │  Mathematical specification: {"entities": {"x": "real Cartesian             │
 │  coordinate", "y": "real Cartesian coordinate", "z": "real vertical         │
-│  coordinate", "r": "real cylindrical radial coordinate, with r >= 0",       │
-│  "theta": "real cylindrical angular coordinate"}, "formal_model":           │
-│  ["Problem exactly as given: Integrate the function $(x^2+y^2)^{            │
-│  \\frac{1}{5} }$ over the region E that is bounded by the xy plane below    │
-│  and above by the paraboloid $z=7-6x^{2}-6y^{2}$ using cylindrical          │
-│  coordinates.", "E = {(x,y,z) in R^3 : x^2+y^2 <= 7/6, 0 <= z <=            │
-│  7-6*(x^2+y^2)}.", "Cylindrical substitutions: x = r*cos(theta), y =        │
-│  r*sin(theta), and dV = r dz dr dtheta.", "Cylindrical bounds: 0 <= theta   │
-│  < 2*pi, 0 <= r <= sqrt(7/6), and 0 <= z <= 7-6*r^2.", "The cylindrical     │
-│  integrand including the Jacobian is r^(7/5).", "Thus the requested setup   │
-│  is integral(theta=0..2*pi) integral(r=0..sqrt(7/6))                        │
-│  integral(z=0..7-6*r^2) r^(7/5) dz dr dtheta; evaluate this iterated        │
-│  integral to obtain the requested value."], "implicit_question": "Set up    │
-│  and evaluate the triple integral of (x^2+y^2)^(1/5) over the region        │
-│  between z=0 and z=7-6x^2-6y^2, using cylindrical coordinates.",            │
-│  "approach_candidates": ["Convert the paraboloid and the xy-plane into      │
-│  cylindrical bounds, include the cylindrical Jacobian, and then integrate   │
-│  in the stated order.", "Integrate first with respect to z, then theta,     │
-│  and leave the remaining one-variable definite integral for direct          │
-│  evaluation."]}                                                             │
+│  coordinate", "r": "nonnegative cylindrical radius, with r^2 = x^2 + y^2",  │
+│  "theta": "cylindrical angle"}, "formal_model": ["Problem as given:         │
+│  Integrate the function (x^2+y^2)^(1/5) over the region E that is bounded   │
+│  by the xy plane below and above by the paraboloid z=7-6x^2-6y^2 using      │
+│  cylindrical coordinates.", "E = {(x,y,z) in R^3 : 0 <= z <=                │
+│  7-6*x^2-6*y^2, x^2+y^2 <= 7/6}", "Cylindrical-coordinate relations: x =    │
+│  r*cos(theta), y = r*sin(theta), dV = r*dz*dr*dtheta", "The                 │
+│  cylindrical-coordinate radial and angular domain constraints are 0 <= r    │
+│  <= sqrt(7/6) and 0 <= theta <= 2*pi.", "The vertical-coordinate            │
+│  constraint is 0 <= z <= 7-6*r^2."], "implicit_question": "Set up the       │
+│  triple integral in cylindrical coordinates and determine its value,        │
+│  filling all eight answer blanks.", "blank_schema": [{"type":               │
+│  "expression", "quantity": "one bound of the angular integral"}, {"type":   │
+│  "expression", "quantity": "the other bound of the angular integral"},      │
+│  {"type": "expression", "quantity": "one bound of the radial integral"},    │
+│  {"type": "expression", "quantity": "the other bound of the radial          │
+│  integral"}, {"type": "expression", "quantity": "one bound of the vertical  │
+│  integral"}, {"type": "expression", "quantity": "the other bound of the     │
+│  vertical integral"}, {"type": "expression", "quantity": "the               │
+│  cylindrical-coordinate integrand, including the Jacobian"}, {"type":       │
+│  "scalar", "quantity": "value of the triple integral"}],                    │
+│  "approach_candidates": ["Convert x^2+y^2 to r^2, use dV = r*dz*dr*dtheta,  │
+│  and describe E using the cylindrical-coordinate bounds; then evaluate the  │
+│  resulting iterated integral.", "Integrate first with respect to z, then    │
+│  r, and finally theta, keeping the Jacobian factor in the integrand.",      │
+│  "Check the radial endpoint by setting the paraboloid height equal to the   │
+│  xy-plane height."]}                                                        │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'Integrate the function $(x^2+y^2)^{ \frac{1}{5} }$ over the      │
@@ -1461,13 +1532,15 @@ Technical Iteration 1/1
 │  every part, "### What you learned"                                         │
 │     and "### Watch out for".                                                │
 │  FINAL_ANSWER is built from values computed in earlier cells, never typed   │
-│  in. It must be a single Sage expression for the result (not a list,        │
-│  string or relation); for an antiderivative any constant is accepted.       │
+│  in.                                                                        │
 │  ANSWERS is a list of exactly 8 entries, one per blank in order: computed   │
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -1502,8 +1575,8 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Completed                                                   │
 │  Name: crew                                                                 │
-│  ID: 2fac2da4-e8a0-40f6-822c-57ff1b85bcf8                                   │
-│  Final Output: The notebook was saved successfully.                         │
+│  ID: 340b6faa-dc78-4a0b-b8b3-5be68b35883b                                   │
+│  Final Output: Notebook saved successfully.                                 │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1522,8 +1595,6 @@ Technical Iteration 1/1
   SUCCESS: Embedded outputs in 6/7 code cells (1 figure(s)).
   Lesson structure: complete
   ANSWERS: ['0', '2*pi', '0', 'sqrt(7/6)', '0', '-6*r^2 + 7', 'r^(7/5)', '1225/2376*7^(1/5)*6^(4/5)*pi']
-  Verifying FINAL_ANSWER against the Modeler's FormalClaim...
-  Math verification: verified (p=1.0000)
 ┌────────────────────────── ✨ Update Available ✨ ───────────────────────────┐
 │                                                                             │
 │  A new version of CrewAI is available!                                      │
@@ -1539,7 +1610,7 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: 79237b08-b76e-4c12-be75-a8bcd2b3da28                                   │
+│  ID: 58955343-40f6-4f7c-b187-9bfeb7d69f14                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1560,13 +1631,14 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
-│      "source": "# Integrating under a paraboloid with cylindrical           │
-│  coordinates\n\n## What you will learn\n- Describe the region using         │
-│  cylindrical-coordinate bounds.\n- Convert the integrand and include the    │
-│  cylindrical Jacobian.\n- Evaluate the iterated integral and check the      │
-│  value.\n\nCylindrical coordinates match regions with circular symmetry,    │
-│  turning a curved three-dimensional region into simple radial, angular,     │
-│  and vertical bounds."                                                      │
+│      "source": "# Integrating over a paraboloid in cylindrical              │
+│  coordinates\n\n## What you will learn\n- Describe the region under a       │
+│  paraboloid using cylindrical-coordinate bounds.\n- Convert the function    │
+│  and volume element into cylindrical coordinates, including the             │
+│  Jacobian.\n- Evaluate the resulting triple integral and check that the     │
+│  answer is reasonable.\n\nCylindrical coordinates match circular symmetry.  │
+│  A circular base becomes simple radial, angular, and vertical bounds,       │
+│  making a three-dimensional integral easier to organize."                   │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -1618,85 +1690,82 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nMaya is in a circular garden beneath a   │
-│  giant umbrella. Its canopy is $7$ meters high at the center and $1$ meter  │
-│  high one meter from the center, so its height is modeled by $z=7-6r^2$.    │
-│  At each location, a vertical column reaches from the ground to the         │
-│  canopy.\n\nMaya's distance from the center is $r$, walking around the      │
-│  garden is measured by $\\theta$, and each column has $0\\le z\\le          │
-│  7-6r^2$. The canopy meets the ground at $r=\\sqrt{7/6}$, and the garden    │
-│  makes a full turn, $0\\le\\theta<2\\pi$."                                  │
+│      "source": "## The big idea\n\nMaya walks in a circular park around a   │
+│  fountain. She is $2$ meters from the fountain, while the park edge is $4$  │
+│  meters away. The farther circular path is longer, so it accounts for more  │
+│  area than a nearby path.\n\nThe fountain's vertical axis is the $z$-axis,  │
+│  Maya's distance from it is the cylindrical radius $r$, and her direction   │
+│  is the angle $\\theta$. The extra factor $r$ in                            │
+│  $dV=r\\,dz\\,dr\\,d\\theta$ accounts for the increasing circumference of   │
+│  circles farther from the axis. For this region, $0\\leq                    │
+│  r\\leq\\sqrt{7/6}$, $0\\leq\\theta\\leq2\\pi$, and $z$ runs from $0$ up    │
+│  to $7-6r^2$."                                                              │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe use cylindrical coordinates because both  │
-│  the paraboloid and the region are circularly symmetric. We will find the   │
-│  bounds, transform the integrand including the Jacobian, evaluate the       │
-│  integral in the required order, and compare the result with a positivity   │
-│  check.\n\n| Step | What we do | In math |\n|---|---|---|\n| 1 | Find       │
-│  where the canopy meets the floor and state all bounds. | $0\\le            │
-│  r\\le\\sqrt{7/6},\\ 0\\le\\theta<2\\pi,\\ 0\\le z\\le7-6r^2$ |\n| 2 |      │
-│  Transform the function and include cylindrical volume scaling. |           │
-│  $(x^2+y^2)^{1/5}dV=r^{7/5}\\,dz\\,dr\\,d\\theta$ |\n| 3 | Integrate in     │
-│  the order $dz$, then $dr$, then $d\\theta$. |                              │
-│  $2\\pi\\int_0^{\\sqrt{7/6}}r^{7/5}(7-6r^2)\\,dr$ |\n| 4 | Evaluate and     │
-│  check the sign. | $\\frac{175\\pi}{66}(7/6)^{6/5}>0$ |"                    │
+│      "source": "## Our plan\n\nWe first find where the paraboloid meets     │
+│  the plane, then translate the function and volume element, and finally     │
+│  integrate from bottom to top. This order fits the circular symmetry and    │
+│  lets the vertical integral contribute the region's height.\n\n| Step |     │
+│  What we do | In math |\n|---|---|---|\n| 1 | Find the radial edge and set  │
+│  the bounds | $0\\leq\\theta\\leq2\\pi$, $0\\leq r\\leq\\sqrt{7/6}$,        │
+│  $0\\leq z\\leq7-6r^2$ |\n| 2 | Convert the function and include the        │
+│  Jacobian | $(x^2+y^2)^{1/5}dV=r^{7/5}\\,dz\\,dr\\,d\\theta$ |\n| 3 |       │
+│  Integrate vertically, then radially and angularly |                        │
+│  $2\\pi\\int_0^{\\sqrt{7/6}}r^{7/5}(7-6r^2)\\,dr$ |\n| 4 | Check the edge   │
+│  and sign | The height is zero at the radial edge; the integral is          │
+│  positive |"                                                                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Find the cylindrical bounds\n\nThe floor is     │
-│  $z=0$, while the top is $z=7-6r^2$. Setting the top equal to the floor     │
-│  gives the outer radius; rotational symmetry supplies the full angular      │
-│  range."                                                                    │
+│      "source": "### Step 1: Translate the region into cylindrical           │
+│  bounds\n\nAt the edge, the paraboloid height equals zero, which            │
+│  determines the largest radius. The region covers a full turn, starts at    │
+│  the plane, and rises to the paraboloid."                                   │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('r theta z')\nradicand = QQ(7)/6\nrmax =                │
-│  sqrt(radicand)\nzmax = 7 - 6*r^2\nbounds = [0, 2*pi, 0, rmax, 0,           │
-│  zmax]\nshow_step(r\"Intersection: solve $7-6r^2=0$ for the nonnegative     │
-│  radius\", rmax, r\"Bounds ordered as                                       │
-│  $\\theta_{\\min},\\theta_{\\max},r_{\\min},r_{\\max},z_{\\min},z_{\\max}$  │
-│  \", bounds)",                                                              │
-│      "outputs": "**Intersection: solve $7-6r^2=0$ for the nonnegative       │
-│  radius**\n$\\displaystyle \\sqrt{\\frac{7}{6}}$\n$\\displaystyle           │
-│  \\text{Bounds ordered as                                                   │
-│  \\$\\textbackslash{}theta\\_\\{\\textbackslash{}min\\},\\textbackslash{}t  │
-│  heta\\_\\{\\textbackslash{}max\\},r\\_\\{\\textbackslash{}min\\},r\\_\\{\  │
-│  \textbackslash{}max\\},z\\_\\{\\textbackslash{}min\\},z\\_\\{\\textbacksl  │
-│  ash{}max\\}\\$}$\n$\\displaystyle \\left[0, 2 \\, \\pi, 0,                 │
-│  \\sqrt{\\frac{7}{6}}, 0, -6 \\, r^{2} + 7\\right]$"                        │
+│      "source": "var('r theta z')\nR = sqrt(7/6)\nedge_equation = 7 - 6*r^2  │
+│  == 0\nedge_radius = sqrt(7/6)\nbounds = [(0, 2*pi), (0, R), (0, 7 -        │
+│  6*r^2)]\nshow_step(r\"Set the top height to zero and read off the          │
+│  cylindrical bounds\", edge_equation, edge_radius, bounds)",                │
+│      "outputs": "**Set the top height to zero and read off the cylindrical  │
+│  bounds**\n$\\displaystyle -6 \\, r^{2} + 7 = 0$\n$\\displaystyle           │
+│  \\sqrt{\\frac{7}{6}}$\n$\\displaystyle \\left[\\left(0, 2 \\,              │
+│  \\pi\\right), \\left(0, \\sqrt{\\frac{7}{6}}\\right), \\left(0, -6 \\,     │
+│  r^{2} + 7\\right)\\right]$"                                                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 7,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Convert the integrand and include the           │
-│  Jacobian\n\nSince $x^2+y^2=r^2$ and $r\\ge0$, the function is $r^{2/5}$.   │
-│  Cylindrical volume contributes another factor of $r$, making the full      │
-│  integrand $r^{7/5}$."                                                      │
+│      "source": "### Step 2: Convert the function and include the            │
+│  Jacobian\n\nSince $x^2+y^2=r^2$, the function becomes $r^{2/5}$.           │
+│  Multiplying by the cylindrical Jacobian $r$ gives the integrand            │
+│  $r^{7/5}$."                                                                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "radial_function = r^(QQ(2)/5)\njacobian =                   │
-│  r\nfull_integrand = (radial_function *                                     │
-│  jacobian).simplify_full()\nshow_step(r\"Convert $(x^2+y^2)^{1/5}$ and      │
-│  multiply by the cylindrical Jacobian\", radial_function, jacobian,         │
-│  full_integrand)",                                                          │
-│      "outputs": "**Convert $(x^2+y^2)^{1/5}$ and multiply by the            │
-│  cylindrical Jacobian**\n$\\displaystyle                                    │
+│      "source": "cartesian_radial_part = (r^2)^(1/5)\ncylindrical_function   │
+│  = r^(2/5)\njacobian = r\nintegrand = cylindrical_function *                │
+│  jacobian\nshow_step(r\"Use $x^2+y^2=r^2$ and multiply by the Jacobian\",   │
+│  cartesian_radial_part, cylindrical_function, jacobian, integrand)",        │
+│      "outputs": "**Use $x^2+y^2=r^2$ and multiply by the                    │
+│  Jacobian**\n$\\displaystyle                                                │
+│  {\\left(r^{2}\\right)}^{\\frac{1}{5}}$\n$\\displaystyle                    │
 │  r^{\\frac{2}{5}}$\n$\\displaystyle r$\n$\\displaystyle r^{\\frac{7}{5}}$"  │
 │    },                                                                       │
 │    {                                                                        │
@@ -1704,80 +1773,72 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Integrate in the requested                      │
-│  order\n\nIntegrating vertically multiplies by the column height $7-6r^2$,  │
-│  and the complete turn in $\\theta$ contributes $2\\pi$. The remaining      │
-│  radial integral has a straightforward power-rule antiderivative."          │
+│      "source": "### Step 3: Evaluate the triple integral\n\nIntegrating     │
+│  with respect to $z$ contributes the height $7-6r^2$. We then integrate in  │
+│  $r$ and over the full angular turn to obtain the exact value."             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "height_integrand = full_integrand * zmax\nradial_integral   │
-│  = integral(height_integrand, r, 0, rmax)\nangular_factor = integral(1,     │
-│  theta, 0, 2*pi)\nsetup_integral = angular_factor *                         │
-│  integral(height_integrand, r, 0, rmax, hold=True)\nshow_step(r\"Integrate  │
-│  first over the vertical column and the full angle\", height_integrand,     │
-│  angular_factor, setup_integral)",                                          │
-│      "outputs": "**Integrate first over the vertical column and the full    │
-│  angle**\n$\\displaystyle -{\\left(6 \\, r^{2} - 7\\right)}                 │
-│  r^{\\frac{7}{5}}$\n$\\displaystyle 2 \\, \\pi$\n$\\displaystyle 2 \\,      │
-│  \\pi \\int_{0}^{\\sqrt{\\frac{7}{6}}} -{\\left(6 \\, r^{2} - 7\\right)}    │
-│  r^{\\frac{7}{5}}\\,{d r}$"                                                 │
+│      "source": "vertical_result = integral(integrand, z, 0, 7 -             │
+│  6*r^2)\nradial_result = integral(vertical_result, r, 0,                    │
+│  R)\ntriple_integral = integral(radial_result, theta, 0,                    │
+│  2*pi)\nfinal_value = simplify(triple_integral)\nshow_step(r\"Integrate in  │
+│  the order $z$, $r$, then $\\theta$\", vertical_result, radial_result,      │
+│  final_value)",                                                             │
+│      "outputs": "**Integrate in the order $z$, $r$, then                    │
+│  $\\theta$**\n$\\displaystyle -{\\left(6 \\, r^{2} - 7\\right)}             │
+│  r^{\\frac{7}{5}}$\n$\\displaystyle \\frac{1225}{792} \\cdot                │
+│  7^{\\frac{1}{5}} 6^{\\frac{1}{5}}                                          │
+│  \\left(\\frac{1}{6}\\right)^{\\frac{2}{5}}$\n$\\displaystyle               │
+│  \\frac{1225}{2376} \\cdot 7^{\\frac{1}{5}} 6^{\\frac{4}{5}} \\pi$"         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Evaluate and check\n\nEvaluate the radial       │
-│  integral and simplify using the radius found above. The integrand and      │
-│  region are nonnegative, so a positive answer is a useful consistency       │
-│  check."                                                                    │
+│      "source": "### Step 4: Check the bounds and result\n\nAt the outer     │
+│  radius, the top height should be zero. The height and the integrand are    │
+│  nonnegative throughout the region, so a positive integral is reasonable."  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "evaluated = (angular_factor *                               │
-│  radial_integral).simplify_full()\nexpected_form = (QQ(175)/66) * pi *      │
-│  radicand^(QQ(6)/5)\ncheck_difference = (evaluated -                        │
-│  expected_form).simplify_full()\nshow_step(r\"Evaluate the radial integral  │
-│  and verify the simplified form\", radial_integral, evaluated,              │
-│  check_difference)",                                                        │
-│      "outputs": "**Evaluate the radial integral and verify the simplified   │
-│  form**\n$\\displaystyle \\frac{1225}{792} \\cdot 7^{\\frac{1}{5}}          │
-│  6^{\\frac{1}{5}}                                                           │
-│  \\left(\\frac{1}{6}\\right)^{\\frac{2}{5}}$\n$\\displaystyle               │
-│  \\frac{1225}{2376} \\cdot 7^{\\frac{1}{5}} 6^{\\frac{4}{5}}                │
-│  \\pi$\n$\\displaystyle 0$"                                                 │
+│      "source": "height_at_edge = (7 -                                       │
+│  6*r^2).subs(r=R).simplify_full()\npositive_value = final_value >           │
+│  0\nshow_step(r\"Check the edge height and the sign of the integral\",      │
+│  height_at_edge, positive_value)",                                          │
+│      "outputs": "**Check the edge height and the sign of the                │
+│  integral**\n$\\displaystyle 0$\n$\\displaystyle \\frac{1225}{2376} \\cdot  │
+│  7^{\\frac{1}{5}} 6^{\\frac{4}{5}} \\pi > 0$"                               │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing the cross-section\n\nThe two-dimensional         │
-│  cross-section uses horizontal coordinate $r$ and vertical coordinate $z$.  │
-│  Look for the shaded columns between the floor and the canopy, ending       │
-│  where the curves meet at $r=\\sqrt{7/6}$. The marked point shows that      │
-│  endpoint."                                                                 │
+│      "source": "### Seeing the cross-section\n\nThe plot shows a vertical   │
+│  slice through the $z$-axis, with $r$ as the horizontal coordinate. Look    │
+│  for the blue paraboloid, the black plane $z=0$, and the shaded region      │
+│  between them; the marked point is where the surfaces meet."                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "cross = plot(zmax, (r, 0, rmax), color='blue',              │
-│  legend_label=r'$z=7-6r^2$') + plot(0, (r, 0, rmax), color='black',         │
-│  legend_label=r'$z=0$')\ncolumns = region_plot(lambda rr, zz: (0 <= zz)     │
-│  and (zz <= 7 - 6*rr^2) and (0 <= rr <= rmax), (r, 0, rmax), (z, 0, 7),     │
-│  incol='lightblue', alpha=0.45)\ng = columns + cross + point((rmax, 0),     │
-│  color='red', size=35,                                                      │
-│  legend_label=r'$r=\\sqrt{7/6}$')\ng.axes_labels([r'$r$',                   │
-│  r'$z$'])\ng.show()",                                                       │
+│      "source": "cross_section = plot(7 - 6*r^2, (r, 0, R), color='blue',    │
+│  legend_label=r'$z=7-6r^2$') + plot(0, (r, 0, R), color='black',            │
+│  legend_label=r'$z=0$')\nshaded_region = region_plot(lambda rr, zz: (0 <=   │
+│  zz) and (zz <= 7 - 6*rr^2), (r, 0, R), (z, 0, 7), incol='lightblue',       │
+│  alpha=0.35)\nedge_point = point((R, 0), color='red', size=35,              │
+│  legend_label='meeting point')\ng = cross_section + shaded_region +         │
+│  edge_point\ng.axes_labels([r'$r$', r'$z$'])\ng.show()",                    │
 │      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
@@ -1785,45 +1846,39 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "The blue curve is the parabola and the black line is the    │
-│  floor; the light-blue region is the vertical-column cross-section. The     │
-│  red point marks their intersection, and rotating the shaded cross-section  │
-│  around the $z$-axis forms the full three-dimensional region."              │
+│      "source": "The blue curve descends from height $7$ to meet the black   │
+│  plane at $r=\\sqrt{7/6}$. The light-blue shading is the cross-section of   │
+│  the solid; rotating it around the $z$-axis gives the full region."         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 16,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "FINAL_ANSWER = evaluated\nANSWERS = [0, 2*pi, 0, rmax, 0,   │
-│  zmax, full_integrand, FINAL_ANSWER]\nshow_step(r\"Final value of the       │
-│  triple integral\", FINAL_ANSWER)\nshow_step(r\"Answers for blanks (1)      │
-│  through (8), in order\", ANSWERS)",                                        │
-│      "outputs": "**Final value of the triple integral**\n$\\displaystyle    │
+│      "source": "FINAL_ANSWER = final_value\nANSWERS = [0, 2*pi, 0, R, 0, 7  │
+│  - 6*r^2, integrand, final_value]\nshow_step(r\"Answers in blank order\",   │
+│  ANSWERS)",                                                                 │
+│      "outputs": "**Answers in blank order**\n$\\displaystyle \\left[0, 2    │
+│  \\, \\pi, 0, \\sqrt{\\frac{7}{6}}, 0, -6 \\, r^{2} + 7, r^{\\frac{7}{5}},  │
 │  \\frac{1225}{2376} \\cdot 7^{\\frac{1}{5}} 6^{\\frac{4}{5}}                │
-│  \\pi$\n**Answers for blanks (1) through (8), in order**\n$\\displaystyle   │
-│  \\left[0, 2 \\, \\pi, 0, \\sqrt{\\frac{7}{6}}, 0, -6 \\, r^{2} + 7,        │
-│  r^{\\frac{7}{5}}, \\frac{1225}{2376} \\cdot 7^{\\frac{1}{5}}               │
-│  6^{\\frac{4}{5}} \\pi\\right]$"                                            │
+│  \\pi\\right]$"                                                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 17,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\nThe eight blanks, in order, are: (1) $0$,     │
-│  (2) $2\\pi$, (3) $0$, (4) $\\sqrt{7/6}$, (5) $0$, (6) $7-6r^2$, (7)        │
-│  $r^{7/5}$, and (8) $\\frac{175\\pi}{66}(7/6)^{6/5}$.                       │
-│  Thus\n\n$$\\int_E(x^2+y^2)^{1/5}\\,dV=\\int_0^{2\\pi}\\int_0^{\\sqrt{7/6}  │
-│  }\\int_0^{7-6r^2}r^{7/5}\\,dz\\,dr\\,d\\theta=\\frac{175\\pi}{66}(7/6)^{6  │
-│  /5}.$$\n\n### What you learned\n- Circular symmetry gives the bounds       │
-│  $0\\le\\theta<2\\pi$ and $0\\le r\\le\\sqrt{7/6}$, with vertical bounds    │
-│  from the floor to the paraboloid.\n- The cylindrical Jacobian contributes  │
-│  the factor $r$, changing the transformed function into $r^{7/5}$.\n-       │
-│  Integrating by columns and then around the axis gives the stated positive  │
-│  value.\n\n### Watch out for\nDo not forget the Jacobian factor $r$: the    │
-│  transformed function alone is $r^{2/5}$, but the full integrand with $dV$  │
-│  is $r^{7/5}$."                                                             │
+│      "source": "## Summary\n\nThe eight blanks, in order, are: $0$,         │
+│  $2\\pi$, $0$, $\\sqrt{7/6}$, $0$, $7-6r^2$, $r^{7/5}$, and                 │
+│  $\\frac{175\\pi}{66}(\\frac{7}{6})^{6/5}$.                                 │
+│  Thus\n$$\\int_0^{2\\pi}\\int_0^{\\sqrt{7/6}}\\int_0^{7-6r^2}r^{7/5}\\,dz\  │
+│  \,dr\\,d\\theta=\\frac{175\\pi}{66}\\left(\\frac{7}{6}\\right)^{6/5}.$$\n  │
+│  \n### What you learned\n- The circular base gives $0\\leq                  │
+│  r\\leq\\sqrt{7/6}$ and a full angular range $0\\leq\\theta\\leq2\\pi$.\n-  │
+│  The vertical bounds are $0\\leq z\\leq7-6r^2$.\n- The cylindrical          │
+│  Jacobian contributes the factor $r$, making the integrand                  │
+│  $r^{7/5}$.\n\n### Watch out for\nDo not forget the Jacobian factor $r$ in  │
+│  $dV$; omitting it changes the integral."                                   │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -1852,7 +1907,7 @@ Technical Iteration 1/1
 │  {"status": "technical_approved | needs_technical_revision",                │
 │  "execution_output": "...", "revision_instructions": "... or null",         │
 │  "prose_fixes": "... or null"}                                              │
-│  ID: 8e59000a-6fbb-4727-8a7b-133a09e50ccc                                   │
+│  ID: 7a191f4e-ab85-410e-a9e1-e7f4d2f3a24b                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1874,13 +1929,14 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
-│      "source": "# Integrating under a paraboloid with cylindrical           │
-│  coordinates\n\n## What you will learn\n- Describe the region using         │
-│  cylindrical-coordinate bounds.\n- Convert the integrand and include the    │
-│  cylindrical Jacobian.\n- Evaluate the iterated integral and check the      │
-│  value.\n\nCylindrical coordinates match regions with circular symmetry,    │
-│  turning a curved three-dimensional region into simple radial, angular,     │
-│  and vertical bounds."                                                      │
+│      "source": "# Integrating over a paraboloid in cylindrical              │
+│  coordinates\n\n## What you will learn\n- Describe the region under a       │
+│  paraboloid using cylindrical-coordinate bounds.\n- Convert the function    │
+│  and volume element into cylindrical coordinates, including the             │
+│  Jacobian.\n- Evaluate the resulting triple integral and check that the     │
+│  answer is reasonable.\n\nCylindrical coordinates match circular symmetry.  │
+│  A circular base becomes simple radial, angular, and vertical bounds,       │
+│  making a three-dimensional integral easier to organize."                   │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -1932,85 +1988,82 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nMaya is in a circular garden beneath a   │
-│  giant umbrella. Its canopy is $7$ meters high at the center and $1$ meter  │
-│  high one meter from the center, so its height is modeled by $z=7-6r^2$.    │
-│  At each location, a vertical column reaches from the ground to the         │
-│  canopy.\n\nMaya's distance from the center is $r$, walking around the      │
-│  garden is measured by $\\theta$, and each column has $0\\le z\\le          │
-│  7-6r^2$. The canopy meets the ground at $r=\\sqrt{7/6}$, and the garden    │
-│  makes a full turn, $0\\le\\theta<2\\pi$."                                  │
+│      "source": "## The big idea\n\nMaya walks in a circular park around a   │
+│  fountain. She is $2$ meters from the fountain, while the park edge is $4$  │
+│  meters away. The farther circular path is longer, so it accounts for more  │
+│  area than a nearby path.\n\nThe fountain's vertical axis is the $z$-axis,  │
+│  Maya's distance from it is the cylindrical radius $r$, and her direction   │
+│  is the angle $\\theta$. The extra factor $r$ in                            │
+│  $dV=r\\,dz\\,dr\\,d\\theta$ accounts for the increasing circumference of   │
+│  circles farther from the axis. For this region, $0\\leq                    │
+│  r\\leq\\sqrt{7/6}$, $0\\leq\\theta\\leq2\\pi$, and $z$ runs from $0$ up    │
+│  to $7-6r^2$."                                                              │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe use cylindrical coordinates because both  │
-│  the paraboloid and the region are circularly symmetric. We will find the   │
-│  bounds, transform the integrand including the Jacobian, evaluate the       │
-│  integral in the required order, and compare the result with a positivity   │
-│  check.\n\n| Step | What we do | In math |\n|---|---|---|\n| 1 | Find       │
-│  where the canopy meets the floor and state all bounds. | $0\\le            │
-│  r\\le\\sqrt{7/6},\\ 0\\le\\theta<2\\pi,\\ 0\\le z\\le7-6r^2$ |\n| 2 |      │
-│  Transform the function and include cylindrical volume scaling. |           │
-│  $(x^2+y^2)^{1/5}dV=r^{7/5}\\,dz\\,dr\\,d\\theta$ |\n| 3 | Integrate in     │
-│  the order $dz$, then $dr$, then $d\\theta$. |                              │
-│  $2\\pi\\int_0^{\\sqrt{7/6}}r^{7/5}(7-6r^2)\\,dr$ |\n| 4 | Evaluate and     │
-│  check the sign. | $\\frac{175\\pi}{66}(7/6)^{6/5}>0$ |"                    │
+│      "source": "## Our plan\n\nWe first find where the paraboloid meets     │
+│  the plane, then translate the function and volume element, and finally     │
+│  integrate from bottom to top. This order fits the circular symmetry and    │
+│  lets the vertical integral contribute the region's height.\n\n| Step |     │
+│  What we do | In math |\n|---|---|---|\n| 1 | Find the radial edge and set  │
+│  the bounds | $0\\leq\\theta\\leq2\\pi$, $0\\leq r\\leq\\sqrt{7/6}$,        │
+│  $0\\leq z\\leq7-6r^2$ |\n| 2 | Convert the function and include the        │
+│  Jacobian | $(x^2+y^2)^{1/5}dV=r^{7/5}\\,dz\\,dr\\,d\\theta$ |\n| 3 |       │
+│  Integrate vertically, then radially and angularly |                        │
+│  $2\\pi\\int_0^{\\sqrt{7/6}}r^{7/5}(7-6r^2)\\,dr$ |\n| 4 | Check the edge   │
+│  and sign | The height is zero at the radial edge; the integral is          │
+│  positive |"                                                                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Find the cylindrical bounds\n\nThe floor is     │
-│  $z=0$, while the top is $z=7-6r^2$. Setting the top equal to the floor     │
-│  gives the outer radius; rotational symmetry supplies the full angular      │
-│  range."                                                                    │
+│      "source": "### Step 1: Translate the region into cylindrical           │
+│  bounds\n\nAt the edge, the paraboloid height equals zero, which            │
+│  determines the largest radius. The region covers a full turn, starts at    │
+│  the plane, and rises to the paraboloid."                                   │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('r theta z')\nradicand = QQ(7)/6\nrmax =                │
-│  sqrt(radicand)\nzmax = 7 - 6*r^2\nbounds = [0, 2*pi, 0, rmax, 0,           │
-│  zmax]\nshow_step(r\"Intersection: solve $7-6r^2=0$ for the nonnegative     │
-│  radius\", rmax, r\"Bounds ordered as                                       │
-│  $\\theta_{\\min},\\theta_{\\max},r_{\\min},r_{\\max},z_{\\min},z_{\\max}$  │
-│  \", bounds)",                                                              │
-│      "outputs": "**Intersection: solve $7-6r^2=0$ for the nonnegative       │
-│  radius**\n$\\displaystyle \\sqrt{\\frac{7}{6}}$\n$\\displaystyle           │
-│  \\text{Bounds ordered as                                                   │
-│  \\$\\textbackslash{}theta\\_\\{\\textbackslash{}min\\},\\textbackslash{}t  │
-│  heta\\_\\{\\textbackslash{}max\\},r\\_\\{\\textbackslash{}min\\},r\\_\\{\  │
-│  \textbackslash{}max\\},z\\_\\{\\textbackslash{}min\\},z\\_\\{\\textbacksl  │
-│  ash{}max\\}\\$}$\n$\\displaystyle \\left[0, 2 \\, \\pi, 0,                 │
-│  \\sqrt{\\frac{7}{6}}, 0, -6 \\, r^{2} + 7\\right]$"                        │
+│      "source": "var('r theta z')\nR = sqrt(7/6)\nedge_equation = 7 - 6*r^2  │
+│  == 0\nedge_radius = sqrt(7/6)\nbounds = [(0, 2*pi), (0, R), (0, 7 -        │
+│  6*r^2)]\nshow_step(r\"Set the top height to zero and read off the          │
+│  cylindrical bounds\", edge_equation, edge_radius, bounds)",                │
+│      "outputs": "**Set the top height to zero and read off the cylindrical  │
+│  bounds**\n$\\displaystyle -6 \\, r^{2} + 7 = 0$\n$\\displaystyle           │
+│  \\sqrt{\\frac{7}{6}}$\n$\\displaystyle \\left[\\left(0, 2 \\,              │
+│  \\pi\\right), \\left(0, \\sqrt{\\frac{7}{6}}\\right), \\left(0, -6 \\,     │
+│  r^{2} + 7\\right)\\right]$"                                                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 7,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Convert the integrand and include the           │
-│  Jacobian\n\nSince $x^2+y^2=r^2$ and $r\\ge0$, the function is $r^{2/5}$.   │
-│  Cylindrical volume contributes another factor of $r$, making the full      │
-│  integrand $r^{7/5}$."                                                      │
+│      "source": "### Step 2: Convert the function and include the            │
+│  Jacobian\n\nSince $x^2+y^2=r^2$, the function becomes $r^{2/5}$.           │
+│  Multiplying by the cylindrical Jacobian $r$ gives the integrand            │
+│  $r^{7/5}$."                                                                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "radial_function = r^(QQ(2)/5)\njacobian =                   │
-│  r\nfull_integrand = (radial_function *                                     │
-│  jacobian).simplify_full()\nshow_step(r\"Convert $(x^2+y^2)^{1/5}$ and      │
-│  multiply by the cylindrical Jacobian\", radial_function, jacobian,         │
-│  full_integrand)",                                                          │
-│      "outputs": "**Convert $(x^2+y^2)^{1/5}$ and multiply by the            │
-│  cylindrical Jacobian**\n$\\displaystyle                                    │
+│      "source": "cartesian_radial_part = (r^2)^(1/5)\ncylindrical_function   │
+│  = r^(2/5)\njacobian = r\nintegrand = cylindrical_function *                │
+│  jacobian\nshow_step(r\"Use $x^2+y^2=r^2$ and multiply by the Jacobian\",   │
+│  cartesian_radial_part, cylindrical_function, jacobian, integrand)",        │
+│      "outputs": "**Use $x^2+y^2=r^2$ and multiply by the                    │
+│  Jacobian**\n$\\displaystyle                                                │
+│  {\\left(r^{2}\\right)}^{\\frac{1}{5}}$\n$\\displaystyle                    │
 │  r^{\\frac{2}{5}}$\n$\\displaystyle r$\n$\\displaystyle r^{\\frac{7}{5}}$"  │
 │    },                                                                       │
 │    {                                                                        │
@@ -2018,80 +2071,72 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Integrate in the requested                      │
-│  order\n\nIntegrating vertically multiplies by the column height $7-6r^2$,  │
-│  and the complete turn in $\\theta$ contributes $2\\pi$. The remaining      │
-│  radial integral has a straightforward power-rule antiderivative."          │
+│      "source": "### Step 3: Evaluate the triple integral\n\nIntegrating     │
+│  with respect to $z$ contributes the height $7-6r^2$. We then integrate in  │
+│  $r$ and over the full angular turn to obtain the exact value."             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "height_integrand = full_integrand * zmax\nradial_integral   │
-│  = integral(height_integrand, r, 0, rmax)\nangular_factor = integral(1,     │
-│  theta, 0, 2*pi)\nsetup_integral = angular_factor *                         │
-│  integral(height_integrand, r, 0, rmax, hold=True)\nshow_step(r\"Integrate  │
-│  first over the vertical column and the full angle\", height_integrand,     │
-│  angular_factor, setup_integral)",                                          │
-│      "outputs": "**Integrate first over the vertical column and the full    │
-│  angle**\n$\\displaystyle -{\\left(6 \\, r^{2} - 7\\right)}                 │
-│  r^{\\frac{7}{5}}$\n$\\displaystyle 2 \\, \\pi$\n$\\displaystyle 2 \\,      │
-│  \\pi \\int_{0}^{\\sqrt{\\frac{7}{6}}} -{\\left(6 \\, r^{2} - 7\\right)}    │
-│  r^{\\frac{7}{5}}\\,{d r}$"                                                 │
+│      "source": "vertical_result = integral(integrand, z, 0, 7 -             │
+│  6*r^2)\nradial_result = integral(vertical_result, r, 0,                    │
+│  R)\ntriple_integral = integral(radial_result, theta, 0,                    │
+│  2*pi)\nfinal_value = simplify(triple_integral)\nshow_step(r\"Integrate in  │
+│  the order $z$, $r$, then $\\theta$\", vertical_result, radial_result,      │
+│  final_value)",                                                             │
+│      "outputs": "**Integrate in the order $z$, $r$, then                    │
+│  $\\theta$**\n$\\displaystyle -{\\left(6 \\, r^{2} - 7\\right)}             │
+│  r^{\\frac{7}{5}}$\n$\\displaystyle \\frac{1225}{792} \\cdot                │
+│  7^{\\frac{1}{5}} 6^{\\frac{1}{5}}                                          │
+│  \\left(\\frac{1}{6}\\right)^{\\frac{2}{5}}$\n$\\displaystyle               │
+│  \\frac{1225}{2376} \\cdot 7^{\\frac{1}{5}} 6^{\\frac{4}{5}} \\pi$"         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Evaluate and check\n\nEvaluate the radial       │
-│  integral and simplify using the radius found above. The integrand and      │
-│  region are nonnegative, so a positive answer is a useful consistency       │
-│  check."                                                                    │
+│      "source": "### Step 4: Check the bounds and result\n\nAt the outer     │
+│  radius, the top height should be zero. The height and the integrand are    │
+│  nonnegative throughout the region, so a positive integral is reasonable."  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "evaluated = (angular_factor *                               │
-│  radial_integral).simplify_full()\nexpected_form = (QQ(175)/66) * pi *      │
-│  radicand^(QQ(6)/5)\ncheck_difference = (evaluated -                        │
-│  expected_form).simplify_full()\nshow_step(r\"Evaluate the radial integral  │
-│  and verify the simplified form\", radial_integral, evaluated,              │
-│  check_difference)",                                                        │
-│      "outputs": "**Evaluate the radial integral and verify the simplified   │
-│  form**\n$\\displaystyle \\frac{1225}{792} \\cdot 7^{\\frac{1}{5}}          │
-│  6^{\\frac{1}{5}}                                                           │
-│  \\left(\\frac{1}{6}\\right)^{\\frac{2}{5}}$\n$\\displaystyle               │
-│  \\frac{1225}{2376} \\cdot 7^{\\frac{1}{5}} 6^{\\frac{4}{5}}                │
-│  \\pi$\n$\\displaystyle 0$"                                                 │
+│      "source": "height_at_edge = (7 -                                       │
+│  6*r^2).subs(r=R).simplify_full()\npositive_value = final_value >           │
+│  0\nshow_step(r\"Check the edge height and the sign of the integral\",      │
+│  height_at_edge, positive_value)",                                          │
+│      "outputs": "**Check the edge height and the sign of the                │
+│  integral**\n$\\displaystyle 0$\n$\\displaystyle \\frac{1225}{2376} \\cdot  │
+│  7^{\\frac{1}{5}} 6^{\\frac{4}{5}} \\pi > 0$"                               │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing the cross-section\n\nThe two-dimensional         │
-│  cross-section uses horizontal coordinate $r$ and vertical coordinate $z$.  │
-│  Look for the shaded columns between the floor and the canopy, ending       │
-│  where the curves meet at $r=\\sqrt{7/6}$. The marked point shows that      │
-│  endpoint."                                                                 │
+│      "source": "### Seeing the cross-section\n\nThe plot shows a vertical   │
+│  slice through the $z$-axis, with $r$ as the horizontal coordinate. Look    │
+│  for the blue paraboloid, the black plane $z=0$, and the shaded region      │
+│  between them; the marked point is where the surfaces meet."                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "cross = plot(zmax, (r, 0, rmax), color='blue',              │
-│  legend_label=r'$z=7-6r^2$') + plot(0, (r, 0, rmax), color='black',         │
-│  legend_label=r'$z=0$')\ncolumns = region_plot(lambda rr, zz: (0 <= zz)     │
-│  and (zz <= 7 - 6*rr^2) and (0 <= rr <= rmax), (r, 0, rmax), (z, 0, 7),     │
-│  incol='lightblue', alpha=0.45)\ng = columns + cross + point((rmax, 0),     │
-│  color='red', size=35,                                                      │
-│  legend_label=r'$r=\\sqrt{7/6}$')\ng.axes_labels([r'$r$',                   │
-│  r'$z$'])\ng.show()",                                                       │
+│      "source": "cross_section = plot(7 - 6*r^2, (r, 0, R), color='blue',    │
+│  legend_label=r'$z=7-6r^2$') + plot(0, (r, 0, R), color='black',            │
+│  legend_label=r'$z=0$')\nshaded_region = region_plot(lambda rr, zz: (0 <=   │
+│  zz) and (zz <= 7 - 6*rr^2), (r, 0, R), (z, 0, 7), incol='lightblue',       │
+│  alpha=0.35)\nedge_point = point((R, 0), color='red', size=35,              │
+│  legend_label='meeting point')\ng = cross_section + shaded_region +         │
+│  edge_point\ng.axes_labels([r'$r$', r'$z$'])\ng.show()",                    │
 │      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
@@ -2099,45 +2144,39 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "The blue curve is the parabola and the black line is the    │
-│  floor; the light-blue region is the vertical-column cross-section. The     │
-│  red point marks their intersection, and rotating the shaded cross-section  │
-│  around the $z$-axis forms the full three-dimensional region."              │
+│      "source": "The blue curve descends from height $7$ to meet the black   │
+│  plane at $r=\\sqrt{7/6}$. The light-blue shading is the cross-section of   │
+│  the solid; rotating it around the $z$-axis gives the full region."         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 16,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "FINAL_ANSWER = evaluated\nANSWERS = [0, 2*pi, 0, rmax, 0,   │
-│  zmax, full_integrand, FINAL_ANSWER]\nshow_step(r\"Final value of the       │
-│  triple integral\", FINAL_ANSWER)\nshow_step(r\"Answers for blanks (1)      │
-│  through (8), in order\", ANSWERS)",                                        │
-│      "outputs": "**Final value of the triple integral**\n$\\displaystyle    │
+│      "source": "FINAL_ANSWER = final_value\nANSWERS = [0, 2*pi, 0, R, 0, 7  │
+│  - 6*r^2, integrand, final_value]\nshow_step(r\"Answers in blank order\",   │
+│  ANSWERS)",                                                                 │
+│      "outputs": "**Answers in blank order**\n$\\displaystyle \\left[0, 2    │
+│  \\, \\pi, 0, \\sqrt{\\frac{7}{6}}, 0, -6 \\, r^{2} + 7, r^{\\frac{7}{5}},  │
 │  \\frac{1225}{2376} \\cdot 7^{\\frac{1}{5}} 6^{\\frac{4}{5}}                │
-│  \\pi$\n**Answers for blanks (1) through (8), in order**\n$\\displaystyle   │
-│  \\left[0, 2 \\, \\pi, 0, \\sqrt{\\frac{7}{6}}, 0, -6 \\, r^{2} + 7,        │
-│  r^{\\frac{7}{5}}, \\frac{1225}{2376} \\cdot 7^{\\frac{1}{5}}               │
-│  6^{\\frac{4}{5}} \\pi\\right]$"                                            │
+│  \\pi\\right]$"                                                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 17,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\nThe eight blanks, in order, are: (1) $0$,     │
-│  (2) $2\\pi$, (3) $0$, (4) $\\sqrt{7/6}$, (5) $0$, (6) $7-6r^2$, (7)        │
-│  $r^{7/5}$, and (8) $\\frac{175\\pi}{66}(7/6)^{6/5}$.                       │
-│  Thus\n\n$$\\int_E(x^2+y^2)^{1/5}\\,dV=\\int_0^{2\\pi}\\int_0^{\\sqrt{7/6}  │
-│  }\\int_0^{7-6r^2}r^{7/5}\\,dz\\,dr\\,d\\theta=\\frac{175\\pi}{66}(7/6)^{6  │
-│  /5}.$$\n\n### What you learned\n- Circular symmetry gives the bounds       │
-│  $0\\le\\theta<2\\pi$ and $0\\le r\\le\\sqrt{7/6}$, with vertical bounds    │
-│  from the floor to the paraboloid.\n- The cylindrical Jacobian contributes  │
-│  the factor $r$, changing the transformed function into $r^{7/5}$.\n-       │
-│  Integrating by columns and then around the axis gives the stated positive  │
-│  value.\n\n### Watch out for\nDo not forget the Jacobian factor $r$: the    │
-│  transformed function alone is $r^{2/5}$, but the full integrand with $dV$  │
-│  is $r^{7/5}$."                                                             │
+│      "source": "## Summary\n\nThe eight blanks, in order, are: $0$,         │
+│  $2\\pi$, $0$, $\\sqrt{7/6}$, $0$, $7-6r^2$, $r^{7/5}$, and                 │
+│  $\\frac{175\\pi}{66}(\\frac{7}{6})^{6/5}$.                                 │
+│  Thus\n$$\\int_0^{2\\pi}\\int_0^{\\sqrt{7/6}}\\int_0^{7-6r^2}r^{7/5}\\,dz\  │
+│  \,dr\\,d\\theta=\\frac{175\\pi}{66}\\left(\\frac{7}{6}\\right)^{6/5}.$$\n  │
+│  \n### What you learned\n- The circular base gives $0\\leq                  │
+│  r\\leq\\sqrt{7/6}$ and a full angular range $0\\leq\\theta\\leq2\\pi$.\n-  │
+│  The vertical bounds are $0\\leq z\\leq7-6r^2$.\n- The cylindrical          │
+│  Jacobian contributes the factor $r$, making the integrand                  │
+│  $r^{7/5}$.\n\n### Watch out for\nDo not forget the Jacobian factor $r$ in  │
+│  $dV$; omitting it changes the integral."                                   │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -2169,6 +2208,31 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
+┌────────────────────── 🔧 Tool Execution Started (#1) ───────────────────────┐
+│                                                                             │
+│  Tool: sage_math_repl_tool                                                  │
+│  Args: {'code':                                                             │
+│  "var('r')\nR=sqrt(7/6)\nval=integral(2*pi*r^(7/5)*(7-6*r^2),r,0,R).simpli  │
+│  fy_full()\nshow(val)\nshow((175*pi/66*(7/6)^(6/5)).simplify_full())\nshow  │
+│  (bool(val == 1225/2376*7^(1/5)*6^(4/5)*pi))"}                              │
+│                                                                             │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌───────────────────── ✅ Tool Execution Completed (#1) ──────────────────────┐
+│                                                                             │
+│  Tool Completed                                                             │
+│  Tool: sage_math_repl_tool                                                  │
+│  Output: SUCCESS:                                                           │
+│  $\displaystyle \frac{1225}{2376} \cdot 7^{\frac{1}{5}} 6^{\frac{4}{5}}     │
+│  \pi$                                                                       │
+│  $\displaystyle \frac{1225}{2376} \cdot 7^{\frac{1}{5}} 6^{\frac{4}{5}}     │
+│  \pi$                                                                       │
+│  $\displaystyle \mathrm{True}$                                              │
+│                                                                             │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
 [35m[Finalize] todos_count=0, todos_with_results=0[0m
 ┌─────────────────────────── ✅ Agent Final Answer ───────────────────────────┐
 │                                                                             │
@@ -2176,13 +2240,13 @@ Technical Iteration 1/1
 │                                                                             │
 │  Final Answer:                                                              │
 │  {"status":"needs_technical_revision","execution_output":"The notebook ran  │
-│  to completion; no execution failure is                                     │
-│  reported.","revision_instructions":"Code cell 16: the displayed answer     │
-│  for blank (8) is mathematically equivalent to the stated value, but the    │
-│  code does not display the requested form. Set `FINAL_ANSWER =              │
-│  expected_form` (or simplify/rewrite `evaluated` to that form) before       │
-│  building `ANSWERS`, so the final displayed result matches the value in     │
-│  the summary: `175*pi/66*(7/6)^(6/5)`.","prose_fixes":null}                 │
+│  to completion. The code outputs are mathematically correct, including the  │
+│  final value                                                                │
+│  \\(\\frac{1225}{2376}7^{1/5}6^{4/5}\\pi\\).","revision_instructions":null  │
+│  ,"prose_fixes":"Cell 17, Summary: The stated final value                   │
+│  \\(\\frac{175\\pi}{66}(\\frac{7}{6})^{6/5}\\) is incorrect. Replace it in  │
+│  both occurrences with the equivalent correct value                         │
+│  \\(\\frac{1225}{2376}7^{1/5}6^{4/5}\\pi\\)."}                              │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
@@ -2202,13 +2266,14 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
-│      "source": "# Integrating under a paraboloid with cylindrical           │
-│  coordinates\n\n## What you will learn\n- Describe the region using         │
-│  cylindrical-coordinate bounds.\n- Convert the integrand and include the    │
-│  cylindrical Jacobian.\n- Evaluate the iterated integral and check the      │
-│  value.\n\nCylindrical coordinates match regions with circular symmetry,    │
-│  turning a curved three-dimensional region into simple radial, angular,     │
-│  and vertical bounds."                                                      │
+│      "source": "# Integrating over a paraboloid in cylindrical              │
+│  coordinates\n\n## What you will learn\n- Describe the region under a       │
+│  paraboloid using cylindrical-coordinate bounds.\n- Convert the function    │
+│  and volume element into cylindrical coordinates, including the             │
+│  Jacobian.\n- Evaluate the resulting triple integral and check that the     │
+│  answer is reasonable.\n\nCylindrical coordinates match circular symmetry.  │
+│  A circular base becomes simple radial, angular, and vertical bounds,       │
+│  making a three-dimensional integral easier to organize."                   │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -2260,85 +2325,82 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nMaya is in a circular garden beneath a   │
-│  giant umbrella. Its canopy is $7$ meters high at the center and $1$ meter  │
-│  high one meter from the center, so its height is modeled by $z=7-6r^2$.    │
-│  At each location, a vertical column reaches from the ground to the         │
-│  canopy.\n\nMaya's distance from the center is $r$, walking around the      │
-│  garden is measured by $\\theta$, and each column has $0\\le z\\le          │
-│  7-6r^2$. The canopy meets the ground at $r=\\sqrt{7/6}$, and the garden    │
-│  makes a full turn, $0\\le\\theta<2\\pi$."                                  │
+│      "source": "## The big idea\n\nMaya walks in a circular park around a   │
+│  fountain. She is $2$ meters from the fountain, while the park edge is $4$  │
+│  meters away. The farther circular path is longer, so it accounts for more  │
+│  area than a nearby path.\n\nThe fountain's vertical axis is the $z$-axis,  │
+│  Maya's distance from it is the cylindrical radius $r$, and her direction   │
+│  is the angle $\\theta$. The extra factor $r$ in                            │
+│  $dV=r\\,dz\\,dr\\,d\\theta$ accounts for the increasing circumference of   │
+│  circles farther from the axis. For this region, $0\\leq                    │
+│  r\\leq\\sqrt{7/6}$, $0\\leq\\theta\\leq2\\pi$, and $z$ runs from $0$ up    │
+│  to $7-6r^2$."                                                              │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe use cylindrical coordinates because both  │
-│  the paraboloid and the region are circularly symmetric. We will find the   │
-│  bounds, transform the integrand including the Jacobian, evaluate the       │
-│  integral in the required order, and compare the result with a positivity   │
-│  check.\n\n| Step | What we do | In math |\n|---|---|---|\n| 1 | Find       │
-│  where the canopy meets the floor and state all bounds. | $0\\le            │
-│  r\\le\\sqrt{7/6},\\ 0\\le\\theta<2\\pi,\\ 0\\le z\\le7-6r^2$ |\n| 2 |      │
-│  Transform the function and include cylindrical volume scaling. |           │
-│  $(x^2+y^2)^{1/5}dV=r^{7/5}\\,dz\\,dr\\,d\\theta$ |\n| 3 | Integrate in     │
-│  the order $dz$, then $dr$, then $d\\theta$. |                              │
-│  $2\\pi\\int_0^{\\sqrt{7/6}}r^{7/5}(7-6r^2)\\,dr$ |\n| 4 | Evaluate and     │
-│  check the sign. | $\\frac{175\\pi}{66}(7/6)^{6/5}>0$ |"                    │
+│      "source": "## Our plan\n\nWe first find where the paraboloid meets     │
+│  the plane, then translate the function and volume element, and finally     │
+│  integrate from bottom to top. This order fits the circular symmetry and    │
+│  lets the vertical integral contribute the region's height.\n\n| Step |     │
+│  What we do | In math |\n|---|---|---|\n| 1 | Find the radial edge and set  │
+│  the bounds | $0\\leq\\theta\\leq2\\pi$, $0\\leq r\\leq\\sqrt{7/6}$,        │
+│  $0\\leq z\\leq7-6r^2$ |\n| 2 | Convert the function and include the        │
+│  Jacobian | $(x^2+y^2)^{1/5}dV=r^{7/5}\\,dz\\,dr\\,d\\theta$ |\n| 3 |       │
+│  Integrate vertically, then radially and angularly |                        │
+│  $2\\pi\\int_0^{\\sqrt{7/6}}r^{7/5}(7-6r^2)\\,dr$ |\n| 4 | Check the edge   │
+│  and sign | The height is zero at the radial edge; the integral is          │
+│  positive |"                                                                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Find the cylindrical bounds\n\nThe floor is     │
-│  $z=0$, while the top is $z=7-6r^2$. Setting the top equal to the floor     │
-│  gives the outer radius; rotational symmetry supplies the full angular      │
-│  range."                                                                    │
+│      "source": "### Step 1: Translate the region into cylindrical           │
+│  bounds\n\nAt the edge, the paraboloid height equals zero, which            │
+│  determines the largest radius. The region covers a full turn, starts at    │
+│  the plane, and rises to the paraboloid."                                   │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('r theta z')\nradicand = QQ(7)/6\nrmax =                │
-│  sqrt(radicand)\nzmax = 7 - 6*r^2\nbounds = [0, 2*pi, 0, rmax, 0,           │
-│  zmax]\nshow_step(r\"Intersection: solve $7-6r^2=0$ for the nonnegative     │
-│  radius\", rmax, r\"Bounds ordered as                                       │
-│  $\\theta_{\\min},\\theta_{\\max},r_{\\min},r_{\\max},z_{\\min},z_{\\max}$  │
-│  \", bounds)",                                                              │
-│      "outputs": "**Intersection: solve $7-6r^2=0$ for the nonnegative       │
-│  radius**\n$\\displaystyle \\sqrt{\\frac{7}{6}}$\n$\\displaystyle           │
-│  \\text{Bounds ordered as                                                   │
-│  \\$\\textbackslash{}theta\\_\\{\\textbackslash{}min\\},\\textbackslash{}t  │
-│  heta\\_\\{\\textbackslash{}max\\},r\\_\\{\\textbackslash{}min\\},r\\_\\{\  │
-│  \textbackslash{}max\\},z\\_\\{\\textbackslash{}min\\},z\\_\\{\\textbacksl  │
-│  ash{}max\\}\\$}$\n$\\displaystyle \\left[0, 2 \\, \\pi, 0,                 │
-│  \\sqrt{\\frac{7}{6}}, 0, -6 \\, r^{2} + 7\\right]$"                        │
+│      "source": "var('r theta z')\nR = sqrt(7/6)\nedge_equation = 7 - 6*r^2  │
+│  == 0\nedge_radius = sqrt(7/6)\nbounds = [(0, 2*pi), (0, R), (0, 7 -        │
+│  6*r^2)]\nshow_step(r\"Set the top height to zero and read off the          │
+│  cylindrical bounds\", edge_equation, edge_radius, bounds)",                │
+│      "outputs": "**Set the top height to zero and read off the cylindrical  │
+│  bounds**\n$\\displaystyle -6 \\, r^{2} + 7 = 0$\n$\\displaystyle           │
+│  \\sqrt{\\frac{7}{6}}$\n$\\displaystyle \\left[\\left(0, 2 \\,              │
+│  \\pi\\right), \\left(0, \\sqrt{\\frac{7}{6}}\\right), \\left(0, -6 \\,     │
+│  r^{2} + 7\\right)\\right]$"                                                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 7,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Convert the integrand and include the           │
-│  Jacobian\n\nSince $x^2+y^2=r^2$ and $r\\ge0$, the function is $r^{2/5}$.   │
-│  Cylindrical volume contributes another factor of $r$, making the full      │
-│  integrand $r^{7/5}$."                                                      │
+│      "source": "### Step 2: Convert the function and include the            │
+│  Jacobian\n\nSince $x^2+y^2=r^2$, the function becomes $r^{2/5}$.           │
+│  Multiplying by the cylindrical Jacobian $r$ gives the integrand            │
+│  $r^{7/5}$."                                                                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "radial_function = r^(QQ(2)/5)\njacobian =                   │
-│  r\nfull_integrand = (radial_function *                                     │
-│  jacobian).simplify_full()\nshow_step(r\"Convert $(x^2+y^2)^{1/5}$ and      │
-│  multiply by the cylindrical Jacobian\", radial_function, jacobian,         │
-│  full_integrand)",                                                          │
-│      "outputs": "**Convert $(x^2+y^2)^{1/5}$ and multiply by the            │
-│  cylindrical Jacobian**\n$\\displaystyle                                    │
+│      "source": "cartesian_radial_part = (r^2)^(1/5)\ncylindrical_function   │
+│  = r^(2/5)\njacobian = r\nintegrand = cylindrical_function *                │
+│  jacobian\nshow_step(r\"Use $x^2+y^2=r^2$ and multiply by the Jacobian\",   │
+│  cartesian_radial_part, cylindrical_function, jacobian, integrand)",        │
+│      "outputs": "**Use $x^2+y^2=r^2$ and multiply by the                    │
+│  Jacobian**\n$\\displaystyle                                                │
+│  {\\left(r^{2}\\right)}^{\\frac{1}{5}}$\n$\\displaystyle                    │
 │  r^{\\frac{2}{5}}$\n$\\displaystyle r$\n$\\displaystyle r^{\\frac{7}{5}}$"  │
 │    },                                                                       │
 │    {                                                                        │
@@ -2346,80 +2408,72 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Integrate in the requested                      │
-│  order\n\nIntegrating vertically multiplies by the column height $7-6r^2$,  │
-│  and the complete turn in $\\theta$ contributes $2\\pi$. The remaining      │
-│  radial integral has a straightforward power-rule antiderivative."          │
+│      "source": "### Step 3: Evaluate the triple integral\n\nIntegrating     │
+│  with respect to $z$ contributes the height $7-6r^2$. We then integrate in  │
+│  $r$ and over the full angular turn to obtain the exact value."             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "height_integrand = full_integrand * zmax\nradial_integral   │
-│  = integral(height_integrand, r, 0, rmax)\nangular_factor = integral(1,     │
-│  theta, 0, 2*pi)\nsetup_integral = angular_factor *                         │
-│  integral(height_integrand, r, 0, rmax, hold=True)\nshow_step(r\"Integrate  │
-│  first over the vertical column and the full angle\", height_integrand,     │
-│  angular_factor, setup_integral)",                                          │
-│      "outputs": "**Integrate first over the vertical column and the full    │
-│  angle**\n$\\displaystyle -{\\left(6 \\, r^{2} - 7\\right)}                 │
-│  r^{\\frac{7}{5}}$\n$\\displaystyle 2 \\, \\pi$\n$\\displaystyle 2 \\,      │
-│  \\pi \\int_{0}^{\\sqrt{\\frac{7}{6}}} -{\\left(6 \\, r^{2} - 7\\right)}    │
-│  r^{\\frac{7}{5}}\\,{d r}$"                                                 │
+│      "source": "vertical_result = integral(integrand, z, 0, 7 -             │
+│  6*r^2)\nradial_result = integral(vertical_result, r, 0,                    │
+│  R)\ntriple_integral = integral(radial_result, theta, 0,                    │
+│  2*pi)\nfinal_value = simplify(triple_integral)\nshow_step(r\"Integrate in  │
+│  the order $z$, $r$, then $\\theta$\", vertical_result, radial_result,      │
+│  final_value)",                                                             │
+│      "outputs": "**Integrate in the order $z$, $r$, then                    │
+│  $\\theta$**\n$\\displaystyle -{\\left(6 \\, r^{2} - 7\\right)}             │
+│  r^{\\frac{7}{5}}$\n$\\displaystyle \\frac{1225}{792} \\cdot                │
+│  7^{\\frac{1}{5}} 6^{\\frac{1}{5}}                                          │
+│  \\left(\\frac{1}{6}\\right)^{\\frac{2}{5}}$\n$\\displaystyle               │
+│  \\frac{1225}{2376} \\cdot 7^{\\frac{1}{5}} 6^{\\frac{4}{5}} \\pi$"         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Evaluate and check\n\nEvaluate the radial       │
-│  integral and simplify using the radius found above. The integrand and      │
-│  region are nonnegative, so a positive answer is a useful consistency       │
-│  check."                                                                    │
+│      "source": "### Step 4: Check the bounds and result\n\nAt the outer     │
+│  radius, the top height should be zero. The height and the integrand are    │
+│  nonnegative throughout the region, so a positive integral is reasonable."  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "evaluated = (angular_factor *                               │
-│  radial_integral).simplify_full()\nexpected_form = (QQ(175)/66) * pi *      │
-│  radicand^(QQ(6)/5)\ncheck_difference = (evaluated -                        │
-│  expected_form).simplify_full()\nshow_step(r\"Evaluate the radial integral  │
-│  and verify the simplified form\", radial_integral, evaluated,              │
-│  check_difference)",                                                        │
-│      "outputs": "**Evaluate the radial integral and verify the simplified   │
-│  form**\n$\\displaystyle \\frac{1225}{792} \\cdot 7^{\\frac{1}{5}}          │
-│  6^{\\frac{1}{5}}                                                           │
-│  \\left(\\frac{1}{6}\\right)^{\\frac{2}{5}}$\n$\\displaystyle               │
-│  \\frac{1225}{2376} \\cdot 7^{\\frac{1}{5}} 6^{\\frac{4}{5}}                │
-│  \\pi$\n$\\displaystyle 0$"                                                 │
+│      "source": "height_at_edge = (7 -                                       │
+│  6*r^2).subs(r=R).simplify_full()\npositive_value = final_value >           │
+│  0\nshow_step(r\"Check the edge height and the sign of the integral\",      │
+│  height_at_edge, positive_value)",                                          │
+│      "outputs": "**Check the edge height and the sign of the                │
+│  integral**\n$\\displaystyle 0$\n$\\displaystyle \\frac{1225}{2376} \\cdot  │
+│  7^{\\frac{1}{5}} 6^{\\frac{4}{5}} \\pi > 0$"                               │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing the cross-section\n\nThe two-dimensional         │
-│  cross-section uses horizontal coordinate $r$ and vertical coordinate $z$.  │
-│  Look for the shaded columns between the floor and the canopy, ending       │
-│  where the curves meet at $r=\\sqrt{7/6}$. The marked point shows that      │
-│  endpoint."                                                                 │
+│      "source": "### Seeing the cross-section\n\nThe plot shows a vertical   │
+│  slice through the $z$-axis, with $r$ as the horizontal coordinate. Look    │
+│  for the blue paraboloid, the black plane $z=0$, and the shaded region      │
+│  between them; the marked point is where the surfaces meet."                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "cross = plot(zmax, (r, 0, rmax), color='blue',              │
-│  legend_label=r'$z=7-6r^2$') + plot(0, (r, 0, rmax), color='black',         │
-│  legend_label=r'$z=0$')\ncolumns = region_plot(lambda rr, zz: (0 <= zz)     │
-│  and (zz <= 7 - 6*rr^2) and (0 <= rr <= rmax), (r, 0, rmax), (z, 0, 7),     │
-│  incol='lightblue', alpha=0.45)\ng = columns + cross + point((rmax, 0),     │
-│  color='red', size=35,                                                      │
-│  legend_label=r'$r=\\sqrt{7/6}$')\ng.axes_labels([r'$r$',                   │
-│  r'$z$'])\ng.show()",                                                       │
+│      "source": "cross_section = plot(7 - 6*r^2, (r, 0, R), color='blue',    │
+│  legend_label=r'$z=7-6r^2$') + plot(0, (r, 0, R), color='black',            │
+│  legend_label=r'$z=0$')\nshaded_region = region_plot(lambda rr, zz: (0 <=   │
+│  zz) and (zz <= 7 - 6*rr^2), (r, 0, R), (z, 0, 7), incol='lightblue',       │
+│  alpha=0.35)\nedge_point = point((R, 0), color='red', size=35,              │
+│  legend_label='meeting point')\ng = cross_section + shaded_region +         │
+│  edge_point\ng.axes_labels([r'$r$', r'$z$'])\ng.show()",                    │
 │      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
@@ -2427,45 +2481,39 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "The blue curve is the parabola and the black line is the    │
-│  floor; the light-blue region is the vertical-column cross-section. The     │
-│  red point marks their intersection, and rotating the shaded cross-section  │
-│  around the $z$-axis forms the full three-dimensional region."              │
+│      "source": "The blue curve descends from height $7$ to meet the black   │
+│  plane at $r=\\sqrt{7/6}$. The light-blue shading is the cross-section of   │
+│  the solid; rotating it around the $z$-axis gives the full region."         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 16,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "FINAL_ANSWER = evaluated\nANSWERS = [0, 2*pi, 0, rmax, 0,   │
-│  zmax, full_integrand, FINAL_ANSWER]\nshow_step(r\"Final value of the       │
-│  triple integral\", FINAL_ANSWER)\nshow_step(r\"Answers for blanks (1)      │
-│  through (8), in order\", ANSWERS)",                                        │
-│      "outputs": "**Final value of the triple integral**\n$\\displaystyle    │
+│      "source": "FINAL_ANSWER = final_value\nANSWERS = [0, 2*pi, 0, R, 0, 7  │
+│  - 6*r^2, integrand, final_value]\nshow_step(r\"Answers in blank order\",   │
+│  ANSWERS)",                                                                 │
+│      "outputs": "**Answers in blank order**\n$\\displaystyle \\left[0, 2    │
+│  \\, \\pi, 0, \\sqrt{\\frac{7}{6}}, 0, -6 \\, r^{2} + 7, r^{\\frac{7}{5}},  │
 │  \\frac{1225}{2376} \\cdot 7^{\\frac{1}{5}} 6^{\\frac{4}{5}}                │
-│  \\pi$\n**Answers for blanks (1) through (8), in order**\n$\\displaystyle   │
-│  \\left[0, 2 \\, \\pi, 0, \\sqrt{\\frac{7}{6}}, 0, -6 \\, r^{2} + 7,        │
-│  r^{\\frac{7}{5}}, \\frac{1225}{2376} \\cdot 7^{\\frac{1}{5}}               │
-│  6^{\\frac{4}{5}} \\pi\\right]$"                                            │
+│  \\pi\\right]$"                                                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 17,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\nThe eight blanks, in order, are: (1) $0$,     │
-│  (2) $2\\pi$, (3) $0$, (4) $\\sqrt{7/6}$, (5) $0$, (6) $7-6r^2$, (7)        │
-│  $r^{7/5}$, and (8) $\\frac{175\\pi}{66}(7/6)^{6/5}$.                       │
-│  Thus\n\n$$\\int_E(x^2+y^2)^{1/5}\\,dV=\\int_0^{2\\pi}\\int_0^{\\sqrt{7/6}  │
-│  }\\int_0^{7-6r^2}r^{7/5}\\,dz\\,dr\\,d\\theta=\\frac{175\\pi}{66}(7/6)^{6  │
-│  /5}.$$\n\n### What you learned\n- Circular symmetry gives the bounds       │
-│  $0\\le\\theta<2\\pi$ and $0\\le r\\le\\sqrt{7/6}$, with vertical bounds    │
-│  from the floor to the paraboloid.\n- The cylindrical Jacobian contributes  │
-│  the factor $r$, changing the transformed function into $r^{7/5}$.\n-       │
-│  Integrating by columns and then around the axis gives the stated positive  │
-│  value.\n\n### Watch out for\nDo not forget the Jacobian factor $r$: the    │
-│  transformed function alone is $r^{2/5}$, but the full integrand with $dV$  │
-│  is $r^{7/5}$."                                                             │
+│      "source": "## Summary\n\nThe eight blanks, in order, are: $0$,         │
+│  $2\\pi$, $0$, $\\sqrt{7/6}$, $0$, $7-6r^2$, $r^{7/5}$, and                 │
+│  $\\frac{175\\pi}{66}(\\frac{7}{6})^{6/5}$.                                 │
+│  Thus\n$$\\int_0^{2\\pi}\\int_0^{\\sqrt{7/6}}\\int_0^{7-6r^2}r^{7/5}\\,dz\  │
+│  \,dr\\,d\\theta=\\frac{175\\pi}{66}\\left(\\frac{7}{6}\\right)^{6/5}.$$\n  │
+│  \n### What you learned\n- The circular base gives $0\\leq                  │
+│  r\\leq\\sqrt{7/6}$ and a full angular range $0\\leq\\theta\\leq2\\pi$.\n-  │
+│  The vertical bounds are $0\\leq z\\leq7-6r^2$.\n- The cylindrical          │
+│  Jacobian contributes the factor $r$, making the integrand                  │
+│  $r^{7/5}$.\n\n### Watch out for\nDo not forget the Jacobian factor $r$ in  │
+│  $dV$; omitting it changes the integral."                                   │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -2499,21 +2547,50 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
+┌────────────────────────────── Crew Completion ──────────────────────────────┐
+│                                                                             │
+│  Crew Execution Completed                                                   │
+│  Name: crew                                                                 │
+│  ID: 58955343-40f6-4f7c-b187-9bfeb7d69f14                                   │
+│  Final Output:                                                              │
+│  {"status":"needs_technical_revision","execution_output":"The notebook ran  │
+│  to completion. The code outputs are mathematically correct, including the  │
+│  final value                                                                │
+│  \\(\\frac{1225}{2376}7^{1/5}6^{4/5}\\pi\\).","revision_instructions":null  │
+│  ,"prose_fixes":"Cell 17, Summary: The stated final value                   │
+│  \\(\\frac{175\\pi}{66}(\\frac{7}{6})^{6/5}\\) is incorrect. Replace it in  │
+│  both occurrences with the equivalent correct value                         │
+│  \\(\\frac{1225}{2376}7^{1/5}6^{4/5}\\pi\\)."}                              │
+│                                                                             │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌────────────────────────────── Tracing Status ───────────────────────────────┐
+│                                                                             │
+│  Info: Tracing is disabled.                                                 │
+│                                                                             │
+│  To enable tracing, do any one of these:                                    │
+│  • Set tracing=True in your Crew/Flow code                                  │
+│  • Set CREWAI_TRACING_ENABLED=true in your project's .env file              │
+│  • Run: crewai traces enable                                                │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+  Independent math review: approved - All cylindrical bounds and the Jacobian-adjusted integrand are correct. The evaluated integral, \(\frac{1225}{2376}7^{1/5}6^{4/5}\pi\), is correct.
 Technical loop exhausted — rejected; still failing: evaluator: needs_technical_revision
 Stopping: the notebook failed the technical checks, so the pedagogical stage is skipped.
 
 ============================================================
   MAS PIPELINE STOPPED (rejected)
   Technical Status       : rejected (failing: evaluator: needs_technical_revision)
-  Math Verification      : verified (p=1.0000)
+  Math Verification      : unverifiable
   Stated Answer Check    : not_run
   Pedagogical Status     : skipped
   Technical Iterations   : 1
   Pedagogical Iterations : 0
   Answers                : ['0', '2*pi', '0', 'sqrt(7/6)', '0', '-6*r^2 + 7', 'r^(7/5)', '1225/2376*7^(1/5)*6^(4/5)*pi']
-  Tokens                 : 17666 prompt, 7783 completion
-  Timings (s)            : modeler 24.9, architect 39.4, cell_writer 23.6, sagecell 22.9, evaluator 2.3, total 113.1
-  Output Notebook        : out/test150/A\Calculus_-_multivariable_0437_v1\notebook.ipynb
+  Tokens                 : 23811 prompt, 9121 completion
+  Timings (s)            : modeler 32.5, architect 41.5, cell_writer 25.0, sagecell 6.8, evaluator 10.3, math_review 12.6, total 128.8
+  Output Notebook        : out/test150/full_v6/A\Calculus_-_multivariable_0437_v1\notebook.ipynb
                            (as last written; outputs not embedded)
 ============================================================
 

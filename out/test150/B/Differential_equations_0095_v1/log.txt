@@ -1,102 +1,122 @@
-# Modeling Radioactive Decay with Exponential Functions
+# Modeling Radioactive Decay with SageMath
 
 ## What you will learn
 
-- You will be able to turn a percentage decrease over a known time into an exponential decay model.
-- You will be able to use logarithms to find a half-life and a time to reach a target amount.
-- You will be able to check both times on a graph.
+- You will be able to turn a percentage decrease into a retained fraction.
+- You will be able to use an exponential model to find a decay rate.
+- You will be able to calculate a half-life and the time to reach a target amount using SageMath.
 
-This skill is useful whenever something loses the same *share* of what remains over equal time intervals, such as a battery charge or a medicine concentration.
+This skill is useful whenever an amount shrinks by the same proportion over equal time periods, such as when modeling medicine leaving the body or a substance breaking down.
 
 ## The big idea
 
-A phone battery loses the same share of its charge during every equal-length stretch of time. If it starts with $100$ units and loses $20$ in one stretch, it has $80$ left; losing $20\%$ of that next leaves $64$. The battery keeps the same pattern, even though the amount lost gets smaller.
+A phone battery may lose the same share of its charge during each equal stretch of time. If it keeps $90\%$ of its charge each hour, then $100$ units becomes $90$ after one hour and $81$ after two.  
+The share retained after $780$ days = $1-\frac{46}{100}$; the share retained when $100$ mg reaches $77$ mg = $\frac{77}{100}$.  
+This story tracks the changing amount; it does not explain why radioactive atoms decay.
 
-- The fraction remaining after $780$ days is $\dfrac{54}{100}$.
-- The remaining fraction after $t$ days is $\left(\dfrac{54}{100}\right)^{t/780}$.
-
-The phone story explains repeated proportional loss; it does not supply the particular measurements or units in this problem.
-
-## Approach
+## The approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Same-share loss each equal stretch: build a model for the remaining fraction. | $R(t)=\left(\dfrac{54}{100}\right)^{t/780}$ |
-| 2 | Find when half the original radioactivity remains. | $R(t)=\dfrac{1}{2}$ |
-| 3 | Find when $77$ mg remains from $100$ mg. | $R(t)=\dfrac{77}{100}$ |
-| 4 | Check both answers on a graph of the model. | Intersections with $R=\dfrac{1}{2}$ and $R=\dfrac{77}{100}$ |
+| 1 | Same share each time: convert the loss to a retained fraction and set up the model. | $M(t)=M_0e^{-kt}$ |
+| 2 | Use the $780$-day observation to find the decay rate. | $e^{-780k}=1-\frac{46}{100}$ |
+| 3 | Set the remaining fraction to one half and find the half-life. | $e^{-kt}=\frac{1}{2}$ |
+| 4 | Set the remaining fraction to $\frac{77}{100}$ and find the time. | $e^{-kt}=\frac{77}{100}$ |
 
-## Step 1: Build the decay model
+## Step 1: Set up the decay model
 
-A decrease of $46\%$ means that $54\%$ remains after $780$ days. Write the model using the fraction remaining as the quantity being tracked.
-
-```sage
-var('t')
-decay_ratio = QQ(1) - QQ(46)/100
-k = log(decay_ratio)/780
-remaining = exp(k*t)
-show_step(r"Remaining fraction after $t$ days", decay_ratio, k, remaining)
-```
-
-## Step 2: Find the half-life
-
-At the half-life, the remaining fraction is $\dfrac{1}{2}$. Take logarithms of both sides of $e^{kt}=\dfrac{1}{2}$, then isolate the time.
+The sample retains the fraction that was not lost. We use an exponential model, where $k$ is the decay rate per day.
 
 ```sage
-half_time = log(QQ(1)/2)/k
-show_step(r"Half-life: exact value and approximate value in days", half_time, half_time.n(digits=6))
+var('t k M0 x')
+assume(k > 0)
+show_step = lambda label, *values: display(Markdown(label), *[value if isinstance(value, Math) else Math(latex(value)) for value in values])
+isolate = lambda rel, z: [z == -((rel.lhs()-rel.rhs()).expand().subs(z=0))/((rel.lhs()-rel.rhs()).expand().coefficient(z))]
+show_step(r"Set up the symbolic tools", Math(r"\text{Use }k>0\text{ for the decay rate.}"))
 ```
-
-## Step 3: Find the time to reach $77$ mg
-
-The sample goes from $100$ mg to $77$ mg, so the remaining fraction is $\dfrac{77}{100}$. Use that fraction in the same model and take logarithms to find the time.
 
 ```sage
-target_time = log(QQ(77)/100)/k
-show_step(r"Time to reach $77$ mg: exact value and approximate value in days", target_time, target_time.n(digits=6))
+loss_fraction = QQ(46)/100
+survival = 1 - loss_fraction
+model = M0*exp(-k*t)
+observed_mass = 100*survival
+show_step(r"Convert the loss to a retained fraction", Math(r"\text{Retained fraction} = " + latex(survival)), Math(r"M(t) = " + latex(model)))
 ```
 
-## Step 4: Check both times on a graph
+## Step 2: Find the decay rate
 
-Look for where the decay curve crosses the two horizontal target levels. The marked points show the half-life and the time when $77\%$ remains.
+After $780$ days, the retained fraction is the survival fraction from Step 1. Take logarithms to get an equation linear in $k$, then isolate $k$.
 
 ```sage
-half_num = half_time.n()
-target_num = target_time.n()
-g = plot(remaining, (t, 0, 1100), color="black", ymin=0.4, ymax=1.03)
-g += plot(QQ(1)/2, (t, 0, 1100), color="red", linestyle="--")
-g += plot(QQ(77)/100, (t, 0, 1100), color="blue", linestyle="--")
-g += point((half_num, QQ(1)/2), color="red", size=35)
-g += point((target_num, QQ(77)/100), color="blue", size=35)
-g += text(r"$t_{1/2}$", (half_num, QQ(1)/2 + QQ(1)/25), color="red")
-g += text(r"$t_{77}$", (target_num, QQ(77)/100 + QQ(1)/25), color="blue")
-g.axes_labels([r"$t$ (days)", "Remaining fraction"])
-g.show()
+decay_eq = exp(-780*k) == survival
+log_eq = -780*k == log(survival)
+rate_lines = isolate(log_eq, k)
+k_value = rate_lines[-1].rhs().simplify_full()
+show_step(r"Take logarithms and isolate $k$", Math(r"\text{Observed relation: }" + latex(decay_eq)), Math(r"\text{After taking logarithms: }" + latex(log_eq)), *rate_lines, Math(r"\text{Decay rate per day: }k = " + latex(k_value)))
 ```
 
-These points line up with the target levels: the red point is where half remains, and the blue point is where $\dfrac{77}{100}$ remains.
+## Step 3: Find the half-life
+
+Half-life means the sample has retained half its starting amount. Take logarithms and isolate the time $t$.
 
 ```sage
-ANSWERS = [half_time, target_time]
-FINAL_ANSWER = [half_time, target_time]
-show_step(r"Answers to the blanks, in days (approximate)", *[value.n(digits=6) for value in ANSWERS])
+half_mass = QQ(100)/2
+half_eq = exp(-k_value*t) == QQ(1)/2
+log_half_eq = -k_value*t == log(QQ(1)/2)
+half_lines = isolate(log_half_eq, t)
+half_life = half_lines[-1].rhs().simplify_full()
+half_life_n = half_life.n(digits=6)
+show_step(r"Set the retained fraction to one half and isolate $t$", Math(r"\text{Half-life relation: }" + latex(half_eq)), Math(r"\text{After taking logarithms: }" + latex(log_half_eq)), *half_lines, Math(r"\text{Half-life (days)} = " + latex(half_life)), Math(r"\text{Half-life (days)} \approx " + latex(half_life_n)))
 ```
+
+## Step 4: Find when the sample reaches $77$ mg
+
+For a sample starting at $100$ mg, reaching $77$ mg means retaining the fraction $\frac{77}{100}$. Use the same decay rate and isolate the time.
+
+```sage
+target_mass = QQ(77)
+target_fraction = target_mass/QQ(100)
+target_eq = exp(-k_value*t) == target_fraction
+log_target_eq = -k_value*t == log(target_fraction)
+target_lines = isolate(log_target_eq, t)
+time_77 = target_lines[-1].rhs().simplify_full()
+time_77_n = time_77.n(digits=6)
+show_step(r"Set the retained fraction to the target and isolate $t$", Math(r"\text{Target relation: }" + latex(target_eq)), Math(r"\text{After taking logarithms: }" + latex(log_target_eq)), *target_lines, Math(r"\text{Time to reach }77\text{ mg (days)} = " + latex(time_77)), Math(r"\text{Time to reach }77\text{ mg (days)} \approx " + latex(time_77_n)))
+```
+
+Before looking at the graph, look for the decay curve, the $780$-day observation, and the two marked answer points. The graph uses a $100$ mg starting amount to show both requested times on the same curve.
+
+```sage
+curve = plot(100*exp(-k_value*x), (x, 0, 2000), ymin=0, ymax=105, color="navy", thickness=2)
+references = plot(half_mass, (x, 0, 2000), color="gray", linestyle="--") + plot(target_mass, (x, 0, 2000), color="gray", linestyle="--") + plot(observed_mass, (x, 0, 2000), color="gray", linestyle=":")
+marks = point([(half_life_n, half_mass), (time_77_n, target_mass), (780, observed_mass)], color="red", size=35)
+graph = curve + references + marks + text(r"$t_{1/2}$", (half_life_n+35, half_mass+7)) + text(r"$t_{77}$", (time_77_n+45, target_mass+8)) + text(r"$780\ \mathrm{days}$", (780+55, observed_mass+7))
+graph.axes_labels([r"$t\ (\mathrm{days})$", r"$M(t)\ (\mathrm{mg})$"])
+graph.show()
+```
+
+The marked point at $780$ days shows the observed remaining amount. The other marked points show the half-life and the time to reach $77$ mg.
 
 ## Summary
 
-**Answers:**  
-(a) The half-life is $\displaystyle 780\frac{\ln(1/2)}{\ln(54/100)}$ days.  
-(b) The time to reach $77$ mg is $\displaystyle 780\frac{\ln(77/100)}{\ln(54/100)}$ days. The approximate values are displayed above.
+### Answers
+
+The final SageMath output below reports both answers in exact form and as decimal approximations.
+
+```sage
+ANSWERS = [half_life, time_77]
+FINAL_ANSWER = [half_life, time_77]
+show_step(r"Report the requested values", Math(r"\text{(a) Half-life (days)} = " + latex(half_life)), Math(r"\text{(a) Half-life (days)} \approx " + latex(half_life_n)), Math(r"\text{(b) Time needed (days)} = " + latex(time_77)), Math(r"\text{(b) Time needed (days)} \approx " + latex(time_77_n)))
+```
 
 ### What you learned
 
-- You modeled a repeated percentage decrease with an exponential function.
-- You used logarithms to find the half-life.
-- You used the remaining fraction to find the time to reach a target amount.
-- You checked both results against the graph.
+- You converted the percentage decrease into the fraction that remains.
+- You used the exponential decay model to determine the decay rate.
+- You used logarithms to find both the half-life and the time to reach a target amount.
 
 ### Watch out for
 
-A decrease of $46\%$ means that $54\%$ remains. Using $46\%$ as the remaining fraction would give the wrong decay model.
+A decrease of $46\%$ means that $54\%$ remains; do not use $46\%$ as the retained fraction.
 
-baseline: rejected, verifier format_error, answers ['780*log(1/2)/log(27/50)', '780*log(77/100)/log(27/50)'], error None
+baseline: rejected, verifier execution_error, answers None, error the notebook did not run to the end: TypeError: cannot evaluate symbolic expression numerically

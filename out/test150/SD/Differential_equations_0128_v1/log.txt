@@ -1,103 +1,488 @@
-# Comparing Cooling Times with Newton’s Law
+# Using Newton’s Law of Cooling to Find an Unknown Bath Temperature
 
 ## What you will learn
 
-- You will be able to use a known cooling time to find the cooling fraction for a different time.
-- You will be able to set up and rearrange a cooling equation for an unknown bath temperature.
-- You will be able to use SageMath to display and check the result.
+- You will be able to use a known cooling measurement to find how much an object’s temperature difference shrinks over time.
+- You will be able to use that shrinkage factor to find an unknown surrounding temperature.
+- You will be able to check and visualize the result with SageMath.
 
-This skill is useful whenever a model has a known rate in one situation and you need to predict what happens in a related situation.
+This skill is useful when comparing cooling or warming in different surroundings, such as in food safety, materials testing, or environmental studies.
 
 ## The big idea
 
-A mug of tea cools in a room. It loses warmth quickly when it is much hotter than the room, then more slowly as it gets closer. For example, if the room is at \(20^\circ\text{C}\), tea at \(80^\circ\text{C}\) is \(60^\circ\text{C}\) warmer than the room, while tea at \(50^\circ\text{C}\) is \(30^\circ\text{C}\) warmer.
+A hot mug cools toward the temperature of the room. If it starts 60 degrees warmer than the room and later is 30 degrees warmer, half of its extra warmth remains. For example, in a $20^\circ\mathrm{C}$ room, a mug at $80^\circ\mathrm{C}$ is $60^\circ\mathrm{C}$ warmer; at $50^\circ\mathrm{C}$ it is $30^\circ\mathrm{C}$ warmer.
 
-- Temperature above the first bath = \(T(t)-25\).
-- The fraction remaining after \(190\) seconds in the first bath = \(\dfrac{50-25}{100-25}\).
-- This scene explains the cooling pattern, but the given times and temperatures come from the problem’s data.
+- The object’s excess temperature above the bath = its temperature minus the bath temperature.
+- In the first bath, the excess-temperature fraction is $\frac{50-25}{100-25}=\frac{1}{3}$. For the same object, the fraction after $170\ \mathrm{s}$ is $\left(\frac{1}{3}\right)^{170/190}$.
+- The mug scene does not tell us the second bath temperature by itself; we use the measured cooling to calculate it.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Find the fraction of the temperature difference left after the first cooling time. | \(\dfrac{50-25}{100-25}=\dfrac{1}{3}\) |
-| 2 | Use the same cooling pattern to find the fraction left after the second time. | \(\left(\dfrac{1}{3}\right)^{170/190}\) |
-| 3 | Use that fraction to form an equation for the second bath temperature. | \(\dfrac{50-T_2}{100-T_2}=\left(\dfrac{1}{3}\right)^{17/19}\) |
-| 4 | Rearrange the equation and check the answer on a graph. | \(T_2=\dfrac{50-100\left(3^{-17/19}\right)}{1-3^{-17/19}}\) |
+| 1 | Calibrate the cooling using the first bath. | $\frac{50-25}{100-25}=\frac{1}{3}$ |
+| 2 | Same fraction of extra warmth: find the fraction for $170\ \mathrm{s}$. | $q=\left(\frac{1}{3}\right)^{170/190}$ |
+| 3 | Relate the two excess temperatures and isolate the bath temperature. | $50-B_2=q(100-B_2)$ |
+| 4 | Check the value and view the two sides of the equation. | $50-B_2$ and $q(100-B_2)$ |
 
-## Step 1: Find the first cooling fraction
-
-Newton’s cooling model says that the temperature difference from the bath shrinks exponentially. Let \(k\) be the cooling constant. After \(190\) seconds, the object’s temperature difference has changed from \(100-25\) to \(50-25\).
+The setup cell defines a small display helper and a linear-equation isolator. It also declares the symbols used below.
 
 ```sage
-var('k B z')
-first_fraction = QQ(50 - 25) / QQ(100 - 25)
-show_step(r"First bath: calculate the remaining fraction", first_fraction, exp(-190*k) == first_fraction)
+def show_step(label, *values):
+    display(Math(label))
+    for value in values: display(Math(latex(value)))
+def isolate(rel, x):
+    expr = rel.lhs() - rel.rhs(); return [x == -expr.subs(x=0)/expr.coefficient(x)]
+var('t k T T0 B B2')
+show_step(r"Symbols for time, temperature, bath, and cooling rate", t, k, T, T0, B, B2)
 ```
 
-## Step 2: Find the fraction after the second time
+## Step 1: Calibrate the cooling in the first bath
 
-The object and its cooling constant are the same, so the fraction remaining depends on the elapsed time. Since \(170/190=17/19\), raise the first cooling fraction to the power \(17/19\).
+Newton’s law of cooling says that the difference between the object’s temperature and the bath temperature shrinks exponentially. Here, $T$ is the object’s temperature after time $t$, $T_0$ is its starting temperature, $B$ is the bath temperature, and $k$ is the cooling rate.
 
 ```sage
-r = SR(3)^(-QQ(17)/19)
-show_step(r"Use the time ratio", exp(-170*k) == (QQ(1)/3)^(QQ(17)/19), r == 3^(-QQ(17)/19))
+cooling_law = T - B == (T0 - B)*exp(-k*t)
+ratio_first = (QQ(50) - QQ(25))/(QQ(100) - QQ(25))
+first_constraint = exp(-190*k) == ratio_first
+show_step(r"Model and first-bath measurement", cooling_law, first_constraint)
 ```
 
-## Step 3: Form and rearrange the second-bath equation
+The first measurement shows that after $190\ \mathrm{s}$, one-third of the original excess temperature remains.
 
-After \(170\) seconds in the second bath, the temperature has gone from \(100^\circ\text{C}\) to \(50^\circ\text{C}\). The remaining fraction of the temperature difference is therefore \(\dfrac{50-B}{100-B}\), where \(B\) is the second bath temperature. Set this fraction equal to the value from Step 2, then rearrange for \(B\).
+## Step 2: Find the fraction remaining after $170$ seconds
+
+The same object has the same cooling rate, so the excess-temperature fraction after $170\ \mathrm{s}$ follows from the fraction measured after $190\ \mathrm{s}$.
 
 ```sage
-cooling_eq = (50 - B)/(100 - B) == r
-cross_multiplied = 50 - B == r*(100 - B)
-expanded_eq = 50 - B == 100*r - B*r
-solution_eq = B == (50 - 100*r)/(1 - r)
-Bsol = (50 - 100*r)/(1 - r)
-show_step(r"Set the fractions equal and rearrange", cooling_eq, cross_multiplied, expanded_eq, solution_eq)
+q = ratio_first^(QQ(170)/190)
+show_step(r"Excess-temperature fraction after $170$ seconds", q, q.n(digits=8))
 ```
 
-The graph below compares the two sides of the cooling-fraction equation. Look for where the curve meets the horizontal line; the marked point shows the corresponding bath temperature.
+## Step 3: Isolate the second bath temperature
+
+After $170\ \mathrm{s}$, the object is at $50^\circ\mathrm{C}$. Its excess temperature is therefore $50-B_2$. The fraction of its starting excess temperature that remains is $q$.
 
 ```sage
-Bnum = Bsol.n()
-g = plot((50 - z)/(100 - z), (z, 0, 45), color="navy", legend_label=r"$\frac{50-T_2}{100-T_2}$")
-g += plot(r.n(), (z, 0, 45), color="darkorange", legend_label=r"$3^{-17/19}$")
-g += point((Bnum, r.n()), color="red", size=35) + text(r"$T_2$", (Bnum + 1, r.n() + 0.025), color="red")
-g.axes_labels([r"$T_2\ (^\circ\mathrm{C})$", "Cooling fraction"])
+relation = (QQ(50) - B2 == q*(QQ(100) - B2))
+lines = isolate(relation, B2)
+B2_value = lines[-1].rhs()
+show_step(r"Set the excess temperatures equal and isolate $B_2$", relation, *lines)
+```
+
+## Step 4: View and check the result
+
+Before the figure, look for the point where the two curves cross: at that point, the two sides of the cooling equation agree. The marked horizontal coordinate is the second bath temperature.
+
+```sage
+var('z')
+q_num = q.n()
+left_curve = plot(50 - z, (z, 0, 50), legend_label=r"$50-B_2$")
+right_curve = plot(q_num*(100 - z), (z, 0, 50), legend_label=r"$q(100-B_2)$")
+answer_dot = point((B2_value.n(), (50 - B2_value).n()), color='red', size=45)
+answer_label = text(r"$B_2$", (B2_value.n(), (50 - B2_value).n()), color='red')
+g = left_curve + right_curve + answer_dot + answer_label
+g.axes_labels([r"$B_2\ (^\circ\mathrm{C})$", r"$\mathrm{excess}\ (^\circ\mathrm{C})$"])
 g.show()
 ```
 
-## Step 4: State the temperature
+The curves cross at the bath temperature that makes the two sides of the equation equal.
 
-SageMath gives the exact expression and a decimal approximation. The requested temperature is approximately \(20.1^\circ\text{C}\).
+Now check the equation by substituting the calculated value. Sage also evaluates the temperature numerically.
 
 ```sage
-show_step(r"Second bath temperature, exact and approximate", Bsol, Bsol.n(digits=8))
+check = ((QQ(50) - B2_value) - q*(QQ(100) - B2_value)).simplify_full()
+show_step(r"Substitution check", check)
+show_step(r"Second bath temperature", B2_value, B2_value.n(digits=8))
+```
+
+```sage
+ANSWERS = [B2_value]
+FINAL_ANSWER = [B2_value]
+show_step(r"Final temperature of the second bath", B2_value, B2_value.n(digits=8))
 ```
 
 ## Summary
 
 The second bath temperature is
-\[
-\boxed{\frac{50-100\left(3^{-17/19}\right)}{1-3^{-17/19}}\ ^\circ\text{C}
-\approx 20.1^\circ\text{C}}.
-\]
+$$
+B_2=\frac{50-100\left(\frac{1}{3}\right)^{17/19}}{1-\left(\frac{1}{3}\right)^{17/19}}
+\approx 20.1^\circ\mathrm{C}.
+$$
 
 ### What you learned
 
-- You will be able to use a known cooling time to find the cooling fraction for a different time.
-- You will be able to set up and rearrange a cooling equation for an unknown bath temperature.
-- You will be able to use a graph to check where the two sides of an equation agree.
+- Newton’s law of cooling tracks how the difference from the bath temperature shrinks.
+- A measurement in one bath can determine the cooling fraction for a different elapsed time.
+- Setting the remaining excess temperatures equal gives an equation for an unknown bath temperature.
+- A graph and a substitution check can help confirm the result.
 
 ### Watch out for
 
-The fraction is based on the temperature difference from the bath, not on the object’s temperature alone.
+Do not use the object’s full temperatures when comparing cooling fractions. Use the temperatures **above the bath temperature** instead.
+# Using Newton’s Law of Cooling to Find an Unknown Bath Temperature
+
+## What you will learn
+
+- You will be able to use a known cooling measurement to find how much an object’s temperature difference shrinks over time.
+- You will be able to use that shrinkage factor to find an unknown surrounding temperature.
+- You will be able to check and visualize the result with SageMath.
+
+This skill is useful when comparing cooling or warming in different surroundings, such as in food safety, materials testing, or environmental studies.
+
+## The big idea
+
+A hot mug cools toward the temperature of the room. If it starts $60$ degrees warmer than the room and later is $30$ degrees warmer, half of its extra warmth remains. For example, in a $20^\circ\mathrm{C}$ room, a mug at $80^\circ\mathrm{C}$ is $60^\circ\mathrm{C}$ warmer; at $50^\circ\mathrm{C}$ it is $30^\circ\mathrm{C}$ warmer.
+
+- The object’s excess temperature above the bath = its temperature minus the bath temperature.
+- In the first bath, the excess-temperature fraction is $\frac{50-25}{100-25}=\frac{1}{3}$. For the same object, the fraction after $170\ \mathrm{s}$ is $\left(\frac{1}{3}\right)^{170/190}$.
+- The mug scene does not tell us the second bath temperature by itself; we use the measured cooling to calculate it.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Calibrate the cooling using the first bath. | $\frac{50-25}{100-25}=\frac{1}{3}$ |
+| 2 | Same fraction of extra warmth: find the fraction for $170\ \mathrm{s}$. | $q=\left(\frac{1}{3}\right)^{170/190}$ |
+| 3 | Relate the two excess temperatures and isolate the bath temperature. | $50-B_2=q(100-B_2)$ |
+| 4 | Check the value and view the two sides of the equation. | $50-B_2$ and $q(100-B_2)$ |
+
+The setup cell defines a display helper and a method for isolating the variable in a linear equation. It also declares the symbols used below.
 
 ```sage
-ANSWERS = [Bsol]
-FINAL_ANSWER = [Bsol]
-show_step(r"Final answer in degrees Celsius", Bsol.n(digits=8))
+def show_step(label, *values):
+    display(Math(label))
+    for value in values: display(Math(latex(value)))
+def isolate(rel, x):
+    expr = rel.lhs() - rel.rhs()
+    return [x == -expr.subs(x=0)/expr.coefficient(x, 1)]
+var('t k T T0 B B2')
+show_step(r"Symbols for time, temperature, bath, and cooling rate", t, k, T, T0, B, B2)
 ```
 
-repair: accepted, verifier verified, answers ['50*(2*3^(2/19) - 3)/(3^(2/19) - 3)'], error None
+## Step 1: Calibrate the cooling in the first bath
+
+Newton’s law of cooling says that the difference between the object’s temperature and the bath temperature shrinks exponentially. Here, $T$ is the object’s temperature after time $t$, $T_0$ is its starting temperature, $B$ is the bath temperature, and $k$ is the cooling rate.
+
+```sage
+cooling_law = T - B == (T0 - B)*exp(-k*t)
+ratio_first = (QQ(50) - QQ(25))/(QQ(100) - QQ(25))
+first_constraint = exp(-190*k) == ratio_first
+show_step(r"Model and first-bath measurement", cooling_law, first_constraint)
+```
+
+The first measurement shows that after $190\ \mathrm{s}$, one-third of the original excess temperature remains.
+
+## Step 2: Find the fraction remaining after $170$ seconds
+
+The same object has the same cooling rate, so the excess-temperature fraction after $170\ \mathrm{s}$ follows from the fraction measured after $190\ \mathrm{s}$. We use Sage’s real-number field here so the later graph and numerical answer are computed directly as real numbers.
+
+```sage
+q = RR(ratio_first)^(RR(170)/190)
+show_step(r"Excess-temperature fraction after $170$ seconds", q)
+```
+
+## Step 3: Isolate the second bath temperature
+
+After $170\ \mathrm{s}$, the object is at $50^\circ\mathrm{C}$. Its excess temperature is therefore $50-B_2$, and the fraction of its starting excess temperature that remains is $q$.
+
+```sage
+relation = (QQ(50) - B2 == q*(QQ(100) - B2))
+lines = isolate(relation, B2)
+B2_value = lines[-1].rhs()
+show_step(r"Set the excess temperatures equal and isolate $B_2$", relation, *lines)
+```
+
+## Step 4: View and check the result
+
+Before the figure, look for the point where the two curves cross: at that point, the two sides of the cooling equation agree. The marked horizontal coordinate is the second bath temperature.
+
+```sage
+var('z')
+left_curve = plot(50 - z, (z, 0, 50), legend_label=r"$50-z$")
+right_curve = plot(q*(100 - z), (z, 0, 50), legend_label=r"$q(100-z)$")
+answer_dot = point((B2_value, 50 - B2_value), color='red', size=45)
+answer_label = text(r"$B_2$", (B2_value, 50 - B2_value), color='red')
+g = left_curve + right_curve + answer_dot + answer_label
+g.axes_labels([r"$B_2\ (^\circ\mathrm{C})$", r"$\mathrm{excess}\ (^\circ\mathrm{C})$"])
+g.show()
+```
+
+The curves cross at the bath temperature that makes the two sides of the equation equal. Substitute the calculated value back into the equation to check it.
+
+```sage
+check = ((QQ(50) - B2_value) - q*(QQ(100) - B2_value)).simplify_full()
+show_step(r"Substitution check", check)
+show_step(r"Second bath temperature", B2_value, B2_value.n(digits=8))
+```
+
+```sage
+ANSWERS = [B2_value]
+FINAL_ANSWER = [B2_value]
+show_step(r"Final temperature of the second bath", B2_value, B2_value.n(digits=8))
+```
+
+## Summary
+
+The second bath temperature is
+$$
+B_2=\frac{50-100\left(\frac{1}{3}\right)^{17/19}}{1-\left(\frac{1}{3}\right)^{17/19}}
+\approx 20.1^\circ\mathrm{C}.
+$$
+
+### What you learned
+
+- Newton’s law of cooling tracks how the difference from the bath temperature shrinks.
+- A measurement in one bath can determine the cooling fraction for a different elapsed time.
+- Setting the remaining excess temperatures equal gives an equation for an unknown bath temperature.
+- A graph and a substitution check can help confirm the result.
+
+### Watch out for
+
+Do not use the object’s full temperatures when comparing cooling fractions. Use the temperatures **above the bath temperature** instead.
+# Using Newton’s Law of Cooling to Find an Unknown Bath Temperature
+
+## What you will learn
+
+- You will be able to use a known cooling measurement to find how much an object’s temperature difference shrinks over time.
+- You will be able to use that shrinkage factor to find an unknown surrounding temperature.
+- You will be able to check and visualize the result with SageMath.
+
+This skill is useful when comparing cooling or warming in different surroundings, such as in food safety, materials testing, or environmental studies.
+
+## The big idea
+
+A hot mug cools toward the temperature of the room. If it starts $60$ degrees warmer than the room and later is $30$ degrees warmer, half of its extra warmth remains. For example, in a $20^\circ\mathrm{C}$ room, a mug at $80^\circ\mathrm{C}$ is $60^\circ\mathrm{C}$ warmer; at $50^\circ\mathrm{C}$ it is $30^\circ\mathrm{C}$ warmer.
+
+- The object’s excess temperature above the bath = its temperature minus the bath temperature.
+- In the first bath, the excess-temperature fraction is $\frac{50-25}{100-25}=\frac{1}{3}$. For the same object, the fraction after $170\ \mathrm{s}$ is $\left(\frac{1}{3}\right)^{170/190}$.
+- The mug scene does not tell us the second bath temperature by itself; we use the measured cooling to calculate it.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Calibrate the cooling using the first bath. | $\frac{50-25}{100-25}=\frac{1}{3}$ |
+| 2 | Same fraction of extra warmth: find the fraction for $170\ \mathrm{s}$. | $q=\left(\frac{1}{3}\right)^{170/190}$ |
+| 3 | Relate the two excess temperatures and isolate the bath temperature. | $50-B_2=q(100-B_2)$ |
+| 4 | Check the value and view the two sides of the equation. | $50-B_2$ and $q(100-B_2)$ |
+
+The setup cell defines a display helper and a method for isolating the variable in a linear equation. It also declares the symbols used below.
+
+```sage
+def show_step(label, *values):
+    display(Math(label))
+    for value in values: display(Math(latex(value)))
+def isolate(rel, x):
+    expr = rel.lhs() - rel.rhs()
+    return [x == -expr.subs(x=0)/expr.coefficient(x, 1)]
+var('t k T T0 B B2')
+show_step(r"Symbols for time, temperature, bath, and cooling rate", t, k, T, T0, B, B2)
+```
+
+## Step 1: Calibrate the cooling in the first bath
+
+Newton’s law of cooling says that the difference between the object’s temperature and the bath temperature shrinks exponentially. Here, $T$ is the object’s temperature after time $t$, $T_0$ is its starting temperature, $B$ is the bath temperature, and $k$ is the cooling rate.
+
+```sage
+cooling_law = T - B == (T0 - B)*exp(-k*t)
+ratio_first = (QQ(50) - QQ(25))/(QQ(100) - QQ(25))
+first_constraint = exp(-190*k) == ratio_first
+show_step(r"Model and first-bath measurement", cooling_law, first_constraint)
+```
+
+The first measurement shows that after $190\ \mathrm{s}$, one-third of the original excess temperature remains.
+
+## Step 2: Find the fraction remaining after $170$ seconds
+
+The same object has the same cooling rate, so the excess-temperature fraction after $170\ \mathrm{s}$ follows from the fraction measured after $190\ \mathrm{s}$.
+
+```sage
+q = ratio_first^(QQ(170)/190)
+show_step(r"Excess-temperature fraction after $170$ seconds", q, q.n(digits=8))
+```
+
+## Step 3: Isolate the second bath temperature
+
+After $170\ \mathrm{s}$, the object is at $50^\circ\mathrm{C}$. Its excess temperature is therefore $50-B_2$, and the fraction of its starting excess temperature that remains is $q$.
+
+```sage
+relation = (QQ(50) - B2 == q*(QQ(100) - B2))
+lines = isolate(relation, B2)
+B2_value = lines[-1].rhs()
+show_step(r"Set the excess temperatures equal and isolate $B_2$", relation, *lines)
+```
+
+## Step 4: View and check the result
+
+Before the figure, look for the point where the two curves cross: at that point, the two sides of the cooling equation agree. The marked horizontal coordinate is the second bath temperature.
+
+```sage
+var('z')
+q_plot = q.n()
+left_curve = plot(50 - z, (z, 0, 50), legend_label=r"$50-z$")
+right_curve = plot(q_plot*(100 - z), (z, 0, 50), legend_label=r"$q(100-z)$")
+B2_plot = B2_value.n()
+y_plot = (50 - B2_value).n()
+answer_dot = list_plot([(B2_plot, y_plot)], color='red', size=45)
+answer_label = text(r"$B_2$", (B2_plot, y_plot), color='red')
+g = left_curve + right_curve + answer_dot + answer_label
+g.axes_labels([r"$B_2\ (^\circ\mathrm{C})$", r"$\mathrm{excess}\ (^\circ\mathrm{C})$"])
+g.show()
+```
+
+The curves cross at the bath temperature that makes the two sides of the equation equal. Substitute the calculated value back into the equation to check it.
+
+```sage
+check = ((QQ(50) - B2_value) - q*(QQ(100) - B2_value)).simplify_full()
+show_step(r"Substitution check", check)
+show_step(r"Second bath temperature", B2_value, B2_value.n(digits=8))
+```
+
+```sage
+ANSWERS = [B2_value]
+FINAL_ANSWER = [B2_value]
+show_step(r"Final temperature of the second bath", B2_value, B2_value.n(digits=8))
+```
+
+## Summary
+
+The second bath temperature is
+$$
+B_2=\frac{50-100\left(\frac{1}{3}\right)^{17/19}}{1-\left(\frac{1}{3}\right)^{17/19}}
+\approx 20.1^\circ\mathrm{C}.
+$$
+
+### What you learned
+
+- Newton’s law of cooling tracks how the difference from the bath temperature shrinks.
+- A measurement in one bath can determine the cooling fraction for a different elapsed time.
+- Setting the remaining excess temperatures equal gives an equation for an unknown bath temperature.
+- A graph and a substitution check can help confirm the result.
+
+### Watch out for
+
+Do not use the object’s full temperatures when comparing cooling fractions. Use the temperatures **above the bath temperature** instead.
+# Using Newton’s Law of Cooling to Find an Unknown Bath Temperature
+
+## What you will learn
+
+- You will be able to use a known cooling measurement to find how much an object’s temperature difference shrinks over time.
+- You will be able to use that shrinkage factor to find an unknown surrounding temperature.
+- You will be able to check and visualize the result with SageMath.
+
+This skill is useful when comparing cooling or warming in different surroundings, such as in food safety, materials testing, or environmental studies.
+
+## The big idea
+
+A hot mug cools toward the temperature of the room. If it starts $60$ degrees warmer than the room and later is $30$ degrees warmer, half of its extra warmth remains. For example, in a $20^\circ\mathrm{C}$ room, a mug at $80^\circ\mathrm{C}$ is $60^\circ\mathrm{C}$ warmer; at $50^\circ\mathrm{C}$ it is $30^\circ\mathrm{C}$ warmer.
+
+- The object’s excess temperature above the bath = its temperature minus the bath temperature.
+- In the first bath, the excess-temperature fraction is $\frac{50-25}{100-25}=\frac{1}{3}$. For the same object, the fraction after $170\ \mathrm{s}$ is $\left(\frac{1}{3}\right)^{170/190}$.
+- The mug scene does not tell us the second bath temperature by itself; we use the measured cooling to calculate it.
+
+## Approach
+
+| Step | What we do (plain words) | In math |
+|---|---|---|
+| 1 | Calibrate the cooling using the first bath. | $\frac{50-25}{100-25}=\frac{1}{3}$ |
+| 2 | Same fraction of extra warmth: find the fraction for $170\ \mathrm{s}$. | $q=\left(\frac{1}{3}\right)^{170/190}$ |
+| 3 | Relate the two excess temperatures and isolate the bath temperature. | $50-B_2=q(100-B_2)$ |
+| 4 | Check the value and view the two sides of the equation. | $50-B_2$ and $q(100-B_2)$ |
+
+The setup cell defines a display helper and an isolator for linear equations. It also declares the symbols used below.
+
+```sage
+def show_step(label, *values):
+    display(Math(label))
+    for value in values: display(Math(latex(value)))
+def isolate(rel, x):
+    expr = rel.lhs() - rel.rhs()
+    return [x == -expr.subs(x=0)/expr.coefficient(x, 1)]
+var('t k T T0 B B2')
+show_step(r"Symbols for time, temperature, bath, and cooling rate", t, k, T, T0, B, B2)
+```
+
+## Step 1: Calibrate the cooling in the first bath
+
+Newton’s law of cooling says that the difference between the object’s temperature and the bath temperature shrinks exponentially. Here, $T$ is the object’s temperature after time $t$, $T_0$ is its starting temperature, $B$ is the bath temperature, and $k$ is the cooling rate.
+
+```sage
+cooling_law = T - B == (T0 - B)*exp(-k*t)
+ratio_first = (QQ(50) - QQ(25))/(QQ(100) - QQ(25))
+first_constraint = exp(-190*k) == ratio_first
+show_step(r"Model and first-bath measurement", cooling_law, first_constraint)
+```
+
+The first measurement shows that after $190\ \mathrm{s}$, one-third of the original excess temperature remains.
+
+## Step 2: Find the fraction remaining after $170$ seconds
+
+The same object has the same cooling rate, so the excess-temperature fraction after $170\ \mathrm{s}$ follows from the fraction measured after $190\ \mathrm{s}$. We use Sage’s real-number field for this calculation so later numerical values and the graph are directly evaluable.
+
+```sage
+q = (RR(1)/3)^(RR(170)/190)
+show_step(r"Excess-temperature fraction after $170$ seconds", q)
+```
+
+## Step 3: Isolate the second bath temperature
+
+After $170\ \mathrm{s}$, the object is at $50^\circ\mathrm{C}$. Its excess temperature is therefore $50-B_2$, and the fraction of its starting excess temperature that remains is $q$.
+
+```sage
+relation = (QQ(50) - B2 == q*(QQ(100) - B2))
+lines = isolate(relation, B2)
+B2_value = RR(lines[-1].rhs())
+show_step(r"Set the excess temperatures equal and isolate $B_2$", relation, *lines)
+```
+
+## Step 4: View and check the result
+
+Before the figure, look for the point where the two curves cross: at that point, the two sides of the cooling equation agree. The marked horizontal coordinate is the second bath temperature.
+
+```sage
+var('z')
+left_curve = plot(50 - z, (z, 0, 50), legend_label=r"$50-z$")
+right_curve = plot(q*(100 - z), (z, 0, 50), legend_label=r"$q(100-z)$")
+y_plot = RR(50) - B2_value
+answer_dot = list_plot([(B2_value, y_plot)], color='red', size=45)
+answer_label = text(r"$B_2$", (B2_value, y_plot), color='red')
+g = left_curve + right_curve + answer_dot + answer_label
+g.axes_labels([r"$B_2\ (^\circ\mathrm{C})$", r"$\mathrm{excess}\ (^\circ\mathrm{C})$"])
+g.show()
+```
+
+The curves cross at the bath temperature that makes the two sides of the equation equal. Substituting the value back into the equation checks the result.
+
+```sage
+check = ((QQ(50) - B2_value) - q*(QQ(100) - B2_value)).simplify_full()
+show_step(r"Substitution check", check)
+show_step(r"Second bath temperature", B2_value, B2_value.n(digits=8))
+```
+
+```sage
+ANSWERS = [B2_value]
+FINAL_ANSWER = [B2_value]
+show_step(r"Final temperature of the second bath", B2_value, B2_value.n(digits=8))
+```
+
+## Summary
+
+The second bath temperature is
+$$
+B_2=\frac{50-100\left(\frac{1}{3}\right)^{17/19}}{1-\left(\frac{1}{3}\right)^{17/19}}
+\approx 20.1^\circ\mathrm{C}.
+$$
+
+### What you learned
+
+- Newton’s law of cooling tracks how the difference from the bath temperature shrinks.
+- A measurement in one bath can determine the cooling fraction for a different elapsed time.
+- Setting the remaining excess temperatures equal gives an equation for an unknown bath temperature.
+- A graph and a substitution check can help confirm the result.
+
+### Watch out for
+
+Do not use the object’s full temperatures when comparing cooling fractions. Use the temperatures **above the bath temperature** instead.
+
+repair: rejected, verifier execution_error, answers None, error the notebook did not run to the end: TypeError: cannot evaluate symbolic expression to a numeric value

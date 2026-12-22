@@ -2,94 +2,92 @@
 
 ## What you will learn
 
-- You will be able to identify the flat footprint of a piece of a surface.
-- You will be able to find the area stretch caused by a tilted plane.
-- You will be able to combine the stretch and the footprint area in SageMath.
+- You will be able to rewrite a plane as a graph over the $xy$-plane.
+- You will be able to find how much the plane’s area differs from its projection.
+- You will be able to use SageMath to integrate over a circular region and report an exact answer.
 
-This skill matters whenever you need the area of a tilted surface from its flat projection.
+These skills are useful whenever a sloped surface is described by a simpler region beneath it.
 
 ## The big idea
 
-A slanted tarp covers a floor patch, but the tarp itself uses more material than the patch seen from above. If a strip spans 3 steps across the floor and rises 4 steps, the strip itself is 5 steps long.
+A sloped tarp covers more area than its shadow on a patio. If the tarp has the same tilt everywhere, each small shadow patch grows by the same amount on the tarp. For example, a one-by-one shadow beneath a tarp rising $4$ units in one direction and $3$ units in the other corresponds to a tarp patch with area $\sqrt{26}$ square units.
 
-- The tarp’s footprint = the disk $x^2+y^2\leq 16$.
-- The plane’s area stretch = $\sqrt{1+(-4)^2+(-3)^2}$ for $z=4-4x-3y$.
-- The story does not set the footprint; the cylinder does.
+- Tarp = the plane $4x+3y+z=4$.
+- Shadow = the disk $x^2+y^2\leq 16$; the fixed area expansion factor is $\sqrt{1+(-4)^2+(-3)^2}$.
+
+The tarp story explains the area expansion, but not why the boundary of the shadow is circular.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Read the plane as a graph. | $z=4-4x-3y$ |
-| 2 | How much extra tarp? Find the plane’s area stretch. | $\sqrt{1+z_x^2+z_y^2}$ |
-| 3 | Use the cylinder’s footprint. | $x^2+y^2\leq 16,\quad A_D=16\pi$ |
-| 4 | Multiply stretch by footprint area. | $A=\sqrt{26}(16\pi)$ |
+| 1 | Find the plane’s constant area expansion. Same tilt everywhere. | $z=4-4x-3y$, with factor $\sqrt{1+z_x^2+z_y^2}$ |
+| 2 | Set up the surface-area integral over the disk. | $\displaystyle \int_0^{2\pi}\int_0^4 \sqrt{26}\,r\,dr\,d\theta$ |
+| 3 | Display the projected region and report the exact area. | $\displaystyle S=\int_0^{2\pi}\int_0^4 \sqrt{26}\,r\,dr\,d\theta$ |
 
-The figure shows the shaded disk in the $xy$-plane. It is the footprint of the part of the plane inside the cylinder; the label $D$ marks that region.
+## Step 1: Write the plane as a graph
 
-```sage
-var('x y')
-disk = region_plot(x^2 + y^2 <= 16, (x, -4, 4), (y, -4, 4), incol='lightblue', aspect_ratio=1)
-disk += implicit_plot(x^2 + y^2 == 16, (x, -4, 4), (y, -4, 4), color='navy')
-disk += text(r"$D$", (0, 0), fontsize=16)
-disk.axes_labels([r"$x$", r"$y$"])
-disk.show()
-```
-
-### Step 1: Read the plane as a graph
-
-Rearrange the plane equation to express $z$ in terms of $x$ and $y$. The partial derivatives tell us how steep the plane is in each coordinate direction.
+Solving for $z$ makes the plane a height above each point $(x,y)$. Its slopes in the two coordinate directions determine the constant area expansion factor.
 
 ```sage
-plane_height = 4 - 4*x - 3*y
-show_step(r"Read the plane as a graph", plane_height, plane_height.diff(x), plane_height.diff(y))
-```
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
 
-### Step 2: Find the area stretch
-
-For a graph $z=f(x,y)$, the surface area stretch relative to its footprint is $\sqrt{1+f_x^2+f_y^2}$. Use the derivatives from the previous step to calculate it.
-
-```sage
-surface_stretch = sqrt(1 + plane_height.diff(x)^2 + plane_height.diff(y)^2).simplify_full()
-show_step(r"Find the surface stretch", surface_stretch)
-```
-
-### Step 3: Find the footprint area
-
-The cylinder bounds the plane patch above the disk $x^2+y^2\leq 16$. The disk has radius $4$, so its area is $\pi(4)^2$.
-
-```sage
-footprint_area = pi * 4^2
-show_step(r"Use the cylinder's footprint", x^2 + y^2 <= 16, footprint_area)
-```
-
-### Step 4: Multiply the stretch by the footprint area
-
-The plane’s area over the disk is its stretch factor times the disk’s area. SageMath evaluates that product below.
-
-```sage
-surface_area = surface_stretch * footprint_area
-show_step(r"Multiply stretch by footprint area", surface_stretch, footprint_area, surface_area)
+x, y, r, theta = var('x y r theta')
+show_step(r"Symbols", x, y, r, theta)
 ```
 
 ```sage
-FINAL_ANSWER = surface_area
-ANSWERS = [FINAL_ANSWER]
-show_step(r"Surface area", FINAL_ANSWER)
+z = 4 - 4*x - 3*y
+area_factor = sqrt(1 + diff(z, x)^2 + diff(z, y)^2)
+show_step(r"Graph the plane and compute its area scale", z, diff(z, x), diff(z, y), area_factor)
+```
+
+The factor is constant across the plane, so the surface area is that factor times the area of the projected disk.
+
+## Step 2: Integrate over the disk
+
+In polar coordinates, the disk has radius $4$, and the area element in the $xy$-plane is $r\,dr\,d\theta$. The integral includes both this polar-coordinate factor and the plane’s area expansion factor.
+
+```sage
+surface_area = integral(integral(area_factor*r, r, 0, 4), theta, 0, 2*pi)
+show_step(r"Integrate over the projected disk", area_factor*r, surface_area)
+```
+
+## Step 3: View the projected region and answer
+
+The figure shows the disk that the plane patch projects onto; the label gives the surface area of the patch itself. Look for the circular boundary and the shaded interior.
+
+```sage
+g = region_plot(x^2 + y^2 <= 16, (x, -4, 4), (y, -4, 4), incol='lightblue', bordercol='navy')
+g += text(r"$x^2+y^2\leq16$", (0, 0), color='navy')
+g += text("$S=" + latex(surface_area) + "$", (0, 2.7), fontsize=12)
+g.axes_labels([r"$x$", r"$y$"])
+g.show()
+```
+
+The shaded disk is the projection, while the labeled value accounts for the plane being sloped.
+
+```sage
+ANSWERS = [surface_area]
+show_step(r"Answer for blank (1)", ANSWERS[0])
 ```
 
 ## Summary
 
-The requested surface area is $16\pi\sqrt{26}$.
+The surface area is $\displaystyle 16\pi\sqrt{26}$.
 
 ### What you learned
 
-- The cylinder determines the disk that forms the plane patch’s footprint.
-- The plane’s slopes determine how much its area exceeds the footprint area.
-- The surface area is the footprint area multiplied by the area stretch.
+- You will be able to express a plane as a graph $z=f(x,y)$.
+- You will be able to calculate the constant area expansion factor for a plane.
+- You will be able to set up and evaluate a polar-coordinate integral in SageMath.
+- You will be able to use a plot to distinguish a projected region from the surface above it.
 
 ### Watch out for
 
-Do not use only the disk’s area: that measures the flat footprint, not the tilted plane patch.
+The disk’s area is only the area of the projection. Multiply by the plane’s area expansion factor to get the actual surface area.
 
-baseline: accepted, verifier verified, answers ['16*sqrt(26)*pi'], error None
+baseline: accepted, verifier unverifiable, answers ['16*sqrt(26)*pi'], error None

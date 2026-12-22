@@ -2,99 +2,100 @@
 
 ## What you will learn
 
-- You will be able to describe a cylinder using cylindrical coordinates.
-- You will be able to build a mass integral from a density and a volume element.
-- You will be able to evaluate the integral in SageMath and report the mass with units.
+- You will be able to describe a cylinder as thin layers at different distances from its axis.
+- You will be able to set up a mass integral when density varies with position.
+- You will be able to use SageMath to evaluate the integral and report the mass with units.
 
-This skill is useful whenever an object’s density changes from place to place: the mass depends on both how much material is present and where it is.
+This skill is useful whenever an object’s material is not equally dense everywhere.
 
 ## The big idea
 
-At a fountain, a path $2$ metres out takes about $12.6$ metres to walk around; a path $4$ metres out takes about $25.1$ metres. The farther path has room for a wider strip of ground.
-
-- The length around a path at radius $r$ is $2\pi r$.
-- A thin circular band in the cylinder has volume factor $2\pi r\,dr\,dz$.
-
-This story explains why circular bands farther from the axis contribute more volume; it does not cover the cylinder’s height.
+When you walk around a fountain, every spot at the same distance from its center is equally far away. For example, a spot 3 steps from the fountain is 3 steps away all around it.  
+A ring at distance \(r\) from the axis corresponds to the density \(\delta=4+r\).  
+The ring idea captures how the density changes with distance; it does not by itself account for the cylinder’s height.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Set the cylindrical-coordinate bounds and ingredients. | $0\le r\le 4,\quad 0\le\theta\le 2\pi,\quad 0\le z\le 4$ |
-| 2 | Use the wider-path idea to form density times volume. | $(4+r)\,r$ |
-| 3 | Integrate through the radius, angle, and height. | $\displaystyle m=\int_0^4\int_0^{2\pi}\int_0^4(4+r)r\,dr\,d\theta\,dz$ |
-| 4 | Report the mass and show the cylinder’s cross-section. | $m$ in grams |
+| 1 | Same distance all around? Find the mass contribution of a thin ring. | \(\delta=4+r,\quad \mathrm{d}V=2\pi r(4)\,\mathrm{d}r\) |
+| 2 | Add the contributions from the center to the outer edge. | \(m=\displaystyle\int_0^4 (4+r)\,2\pi r(4)\,\mathrm{d}r\) |
+| 3 | Evaluate the integral and report the mass. | \(m=\text{integral value}\) |
 
-## Step 1: Set the cylindrical-coordinate ingredients
-
-The radius runs from the axis to the cylinder’s edge. The factor $r$ in the volume element accounts for the increasing size of circular bands.
+First, set up the symbols and a helper for displaying each step as rendered mathematics.
 
 ```sage
-var('r theta z')
+var('r x y t')
+def show_step(label, *values):
+    display(Markdown(label))
+    display(Math(r"\begin{aligned}" + r"\\ ".join(latex(value) for value in values) + r"\end{aligned}"))
+show_step(r"Symbols used", r, x, y, t)
+```
+
+## Step 1: Model a thin ring
+
+At distance \(r\), the density is the same all around the ring. A thin ring has circumference \(2\pi r\), thickness \(\mathrm{d}r\), and extends through the cylinder’s height.
+
+```sage
+radius = 4
+height = 4
 density = 4 + r
-volume_factor = r
-show_step(r"Cylindrical-coordinate ingredients", density, volume_factor)
+shell_volume_per_dr = 2*pi*r*height
+mass_per_dr = density*shell_volume_per_dr
+show_step(r"Density, shell volume per unit thickness, and mass per unit thickness", density, shell_volume_per_dr, mass_per_dr)
 ```
 
-## Step 2: Form density times volume
-
-Multiply the density by the cylindrical volume factor. The resulting expression is the mass contribution before integrating over the cylinder.
+The first figure shows the cylinder’s circular base. The shaded disk represents the region whose mass is being added; the arrow marks the distance \(r\) from the axis.
 
 ```sage
-mass_integrand = density * volume_factor
-show_step(r"Density times the cylindrical volume factor", mass_integrand)
+disk = region_plot(x^2 + y^2 <= radius^2, (x, -radius, radius), (y, -radius, radius), incol='lightblue', bordercol='black')
+rim = parametric_plot((radius*cos(t), radius*sin(t)), (t, 0, 2*pi), color='black')
+radial_arrow = arrow((0, 0), (radius, 0), color='red')
+labels = text("$M$", (0, 2)) + text("$r$", (1.5, 0.25))
+figure = disk + rim + radial_arrow + labels
+figure.axes_labels([r"$x$", r"$y$"])
+figure.show(aspect_ratio=1)
 ```
 
-## Step 3: Integrate from the axis to the edge
+Look for the radial distance marked inside the disk. The whole disk corresponds to the cylinder’s base, and the height used for each thin ring is \(4\).
 
-Integrate the mass contribution over the radius, from $0$ to $4$ cm.
+## Step 2: Add the ring contributions
+
+Integrating from the axis out to the radius adds the mass contributions of all the rings.
 
 ```sage
-radial_result = integral(mass_integrand, r, 0, 4)
-show_step(r"Integrate over the radius", radial_result)
+mass_integral = integral(mass_per_dr, r, 0, radius, hold=True)
+mass = integral(mass_per_dr, r, 0, radius)
+show_step(r"Set up the mass integral and evaluate it", mass_integral, mass)
 ```
 
-## Step 4: Integrate over angle and height
+## Step 3: Check the numerical value
 
-The radial result does not depend on $\theta$ or $z$, so integrate it over the full angle and height ranges. The resulting value is the mass in grams.
-
-```sage
-angular_result = integral(radial_result, theta, 0, 2*pi)
-total_mass = integral(angular_result, z, 0, 4)
-show_step(r"Integrate over angle and height", angular_result, total_mass)
-```
-
-The figure shows the cylinder’s cross-section in the radius-height plane. Look for the shaded region representing the cylinder and its mass label.
+The exact value is useful for an exact answer; the decimal gives a quick sense of its size.
 
 ```sage
-cross_section = polygon([(0, 0), (4, 0), (4, 4), (0, 4)], color='lightblue', alpha=0.6)
-cross_section += text("$m=" + latex(total_mass) + r"\,\mathrm{g}$", (2, 2), color='black')
-cross_section.axes_labels([r"$r\;(\mathrm{cm})$", r"$z\;(\mathrm{cm})$"])
-cross_section.show()
-```
-
-The shaded rectangle represents all radii and heights in the cylinder’s cross-section. Its label gives the computed mass.
-
-```sage
-ANSWERS = [total_mass]
-FINAL_ANSWER = total_mass
-show_step(r"Mass for the answer blank, in grams", total_mass)
+mass_decimal = mass.n(digits=8)
+show_step(r"Mass in grams: exact value, then decimal value", mass, mass_decimal)
 ```
 
 ## Summary
 
-The cylinder’s mass is $\dfrac{1280\pi}{3}\,\mathrm{g}$.
+The cylinder’s mass is \(\displaystyle \frac{1280\pi}{3}\,\mathrm{g}\), approximately \(1340.4129\,\mathrm{g}\).
 
 ### What you learned
 
-- You described the cylinder using cylindrical-coordinate bounds.
-- You multiplied the density by the cylindrical volume factor.
-- You evaluated the mass integral with SageMath.
-- You reported the result with its unit.
+- You can represent the cylinder as thin rings at distance \(r\) from its axis.
+- You can find a thin ring’s volume using its circumference, thickness, and height.
+- You can add the mass contributions with a definite integral.
+- You can use SageMath to report both an exact result and a decimal approximation.
 
 ### Watch out for
 
-Do not forget the factor $r$ in the cylindrical volume element. Leaving it out would fail to account for the larger circular bands farther from the axis.
+Do not treat every ring as having the same circumference: the circumference depends on its distance \(r\) from the axis.
 
-repair: accepted, verifier verified, answers ['1280/3*pi'], error None
+```sage
+ANSWERS = [mass]
+show_step(r"Answer for the blank, in grams", *ANSWERS)
+```
+
+repair: accepted, verifier unverifiable, answers ['1280/3*pi'], error None

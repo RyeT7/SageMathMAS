@@ -1,35 +1,35 @@
-# Solving an Exact Differential Initial Value Problem
+# Solving an Exact Differential Equation
 
 ## What you will learn
 
 - You will be able to check whether a differential equation is exact.
-- You will be able to construct a potential function from its differential form.
-- You will be able to use an initial condition to find the solution curve.
-- You will be able to represent and plot an implicit solution with SageMath.
+- You will be able to build a potential function from its coefficients.
+- You will be able to use an initial condition to find the constant in an implicit solution.
 
-Exact differential equations are useful because they turn a two-variable differential form into a single function whose value stays constant along a solution.
+Recognizing an exact equation can turn a differential equation into a simpler task: finding a quantity that stays constant along the solution.
 
 ## The big idea
 
-When you walk between two places, the change in elevation depends only on the elevations at the start and finish, not on the route. If one place is $5$ meters higher, the elevation change is $5$ meters whether you take a short path or a long one.
+A walking app can record how much higher or lower you are as you move along a route. The total change depends on where you start and finish, not on the bends in the route. For example, a path that ends $3$ meters higher records a $3$-meter gain whether it bends left or right.
 
-- The two coefficients of $dx$ and $dy$ = the changes in one potential function as $x$ and $y$ change.
-- Here, that means $F_x=y^{2}\cos(x)-3x^{2}y-2x$ and $F_y=2y\sin(x)-x^{3}+\ln(y)$.
+- The coefficient of $dx$, $y^{2}\cos(x)-3x^{2}y-2x$, is the partial derivative of a potential function with respect to $x$.
+- The coefficient of $dy$, $2y\sin(x)-x^{3}+\ln(y)$, is the partial derivative of that same function with respect to $y$.
+- The equation says the potential does not change along a solution.
 
-The story explains why a potential function is useful; it does not determine the constant selected by the initial condition.
+The route story does not explain how to construct the potential function; we will find it from the two coefficients.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Check whether both directions fit one potential. | $M_y=N_x$ |
-| 2 | Construct the potential function. | $F_x=M,\quad F_y=N$ |
-| 3 | Use the initial value to find the constant. | $F(0,e^4)=C$ |
-| 4 | State and plot the implicit solution. | $F(x,y)-C=0$ |
+| 1 | Check that the two coefficients fit together as derivatives of one function. | Compare $\frac{\partial}{\partial y}\left(y^{2}\cos(x)-3x^{2}y-2x\right)$ and $\frac{\partial}{\partial x}\left(2y\sin(x)-x^{3}+\ln(y)\right)$. |
+| 2 | Build the potential by integrating the $dx$ coefficient, then use the $dy$ coefficient to find the missing part. | Find $F$ with $F_x=y^{2}\cos(x)-3x^{2}y-2x$ and $F_y=2y\sin(x)-x^{3}+\ln(y)$. |
+| 3 | Use the initial value to determine the constant. | Set $F(0,e^{4})=C$. |
+| 4 | State and plot the implicit solution through the initial point. | $F(x,y)=C$. |
 
-## Step 1: Check exactness
+## Set up SageMath
 
-For the two coefficients to come from one potential function, their cross-partial derivatives must match. Compute those derivatives and compare them.
+We will use a small helper to show computed expressions as rendered mathematics.
 
 ```sage
 var("x y")
@@ -37,86 +37,94 @@ def show_step(label, *values):
     display(Math(label))
     for value in values:
         display(Math(latex(value)))
-show_step(r"\text{Setup ready}")
+show_step(r"Variables", x, y)
 ```
+
+## Step 1: Check exactness
+
+Left or right of the shop? Here, the check is whether differentiating the $dx$ coefficient with respect to $y$ gives the same result as differentiating the $dy$ coefficient with respect to $x$. Matching results mean the coefficients can come from one potential function.
 
 ```sage
 M = y^2*cos(x) - 3*x^2*y - 2*x
 N = 2*y*sin(x) - x^3 + log(y)
-M_y = diff(M, y)
-N_x = diff(N, x)
-show_step(r"\text{Check exactness}", M_y, N_x)
+show_step(r"Mixed partial derivatives", diff(M, y), diff(N, x))
 ```
 
-The derivatives match, so we can construct a potential function $F$ with $F_x=M$ and $F_y=N$.
+The two derivatives match, so we can build a potential function $F(x,y)$.
 
-## Step 2: Construct a potential function
+## Step 2: Build the potential function
 
-Integrate the coefficient of $dx$ with respect to $x$. Then compare its $y$-derivative with the coefficient of $dy$; the leftover part supplies the missing function of $y$.
+Integrate the $dx$ coefficient with respect to $x$. This gives part of the potential; its missing part can depend on $y$. Compare its $y$-derivative with the $dy$ coefficient to find that missing part.
 
 ```sage
-P = integral(M, x)
-R = N - diff(P, y)
-G = integral(R, y)
-F = P + G
-show_step(r"\text{Build the potential}", P, R, G, F)
+base = integral(M, x)
+gprime = (N - diff(base, y)).simplify_full()
+g = integral(gprime, y)
+F = (base + g).simplify_full()
+show_step(r"Potential construction", base, gprime, g, F)
 ```
 
-Thus the solution curves lie on level sets of $F$. The initial condition selects which level set to use.
+Thus the differential expression is the total differential of $F$. Setting that differential equal to zero means that $F$ stays constant along a solution.
 
-## Step 3: Apply the initial value
+## Step 3: Use the initial condition
 
-Substitute $x=0$ and $y=e^4$ into the potential. This gives the constant value for the level set containing the initial point.
+Substitute the given initial point into the potential to find the constant $C$.
 
 ```sage
-raw_C = F.subs({x: 0, y: exp(4)})
-C = raw_C.simplify_full()
-show_step(r"\text{Apply the initial value}", raw_C, C)
+y0 = exp(4)
+C = F.subs({x: 0, y: y0}).simplify_full()
+show_step(r"Initial value and constant", y0, C)
 ```
 
-## Step 4: State and plot the implicit solution
+The constant is $C=3e^{4}$. The solution is therefore the level curve of $F$ through the initial point.
 
-Subtract the initial level value from the potential. The resulting equation gives the solution implicitly; because it contains $y\ln(y)$, it need not have an elementary explicit formula for $y$.
+## Step 4: State and view the solution
+
+The plot below shows the implicit solution curve near the initial point. The marked point is $(0,e^{4})$; the curve through it represents the local solution.
 
 ```sage
-solution_residual = (F - C).simplify_full()
-show_step(r"\text{Implicit solution}", solution_residual)
+solution = (F == C)
+show_step(r"Implicit solution", solution)
 ```
 
-Before the figure, look for the level curve through the marked initial point. The figure shows that curve and the point $(0,e^4)$.
+This curve is an implicit solution because it specifies the relationship between $x$ and $y$ without isolating $y$ as a formula. The logarithm requires $y>0$, and near the initial point the curve gives the solution branch through $(0,e^{4})$.
 
 ```sage
-g = implicit_plot(solution_residual, (x, -0.5, 0.5), (y, 40, 70), plot_points=200)
-g += point((0, exp(4)), color="red", size=45)
-g += text(r"$(0,e^4)$", (0.08, exp(4) + 2), color="red")
-g.axes_labels([r"$x$", r"$y$"])
-g.show()
+fig = implicit_plot(F - C, (x, -1, 1), (y, 40, 70), plot_points=200, color="navy")
+fig += point((0, exp(4)), color="red", size=45)
+fig += text(r"$(0,e^4)$", (0, exp(4)), color="red", vertical_alignment="bottom")
+fig.axes_labels([r"$x$", r"$y$"])
+fig.show()
 ```
 
-The curve is the local solution described by the implicit equation, and the red point marks the prescribed initial value.
-
-```sage
-ANSWERS = [solution_residual]
-FINAL_ANSWER = (solution_residual == 0)
-show_step(r"\text{Answer}", FINAL_ANSWER)
-```
+Look for the marked initial point on the curve. The curve shows the values of $x$ and $y$ near that point that satisfy the implicit solution.
 
 ## Summary
 
-The solution is the level curve through the initial point:
+The potential function is
 $$
-y^{2}\sin(x)-x^{3}y-x^{2}+y\ln(y)-y-3e^{4}=0.
+F(x,y)=y^{2}\sin(x)-x^{3}y-x^{2}+y\ln(y)-y.
 $$
+Applying the initial condition gives the solution
+$$
+y^{2}\sin(x)-x^{3}y-x^{2}+y\ln(y)-y=3e^{4},
+\qquad y>0,
+$$
+with the solution branch passing through $(0,e^{4})$.
 
 ### What you learned
 
-- You can check exactness by comparing $M_y$ and $N_x$.
-- You can construct a potential function by integrating one coefficient and matching the other.
-- You can use the initial condition to select the correct constant level.
-- You can represent a solution implicitly and plot its curve.
+- Exactness can be checked by comparing the two mixed partial derivatives.
+- Integrating one coefficient gives part of the potential; the other coefficient determines the missing part.
+- The initial value determines the constant in the implicit solution.
 
 ### Watch out for
 
-Do not stop after integrating $M$ with respect to $x$: the resulting expression may still be missing a function of $y$. Check its $y$-derivative against $N$.
+When integrating the $dx$ coefficient, the missing term can still depend on $y$. Do not omit it; use the $dy$ coefficient to determine it.
 
-repair: accepted, verifier unverifiable, answers ['y^2*sin(x) - x^2 - (x^3 + 1)*y + y*log(y) - 3*e^4'], error None
+```sage
+ANSWERS = [solution]
+show_step(r"Answer", *ANSWERS)
+```
+
+repair: accepted, verifier unverifiable, answers ['y^2*sin(x) - x^2 - (x^3 + 1)*y + y*log(y) == 3*e^4'], error None

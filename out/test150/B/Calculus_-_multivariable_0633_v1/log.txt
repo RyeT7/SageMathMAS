@@ -1,129 +1,114 @@
-# Green’s Theorem and Maximizing a Circular Line Integral
+# Using Green’s Theorem to Maximize a Circulation
 
 ## What you will learn
 
-- You will be able to use Green’s theorem to change a counterclockwise line integral into a double integral.
-- You will be able to evaluate a double integral over a disk using polar coordinates.
-- You will be able to prove that a radius gives a global maximum by completing the square.
+- You will be able to use Green’s Theorem to turn a circulation around a closed curve into an integral over the enclosed region.
+- You will be able to use polar coordinates to evaluate the resulting integral over a disk.
+- You will be able to find and justify the radius that maximizes the circulation.
 
-This skill is useful because it can replace a complicated calculation along a curve with a simpler calculation over the region inside it.
+This skill is useful when a boundary integral is difficult to calculate directly but the quantity being accumulated inside the boundary is simpler.
 
 ## The big idea
 
-Imagine walking beside a breeze around a circular park. The total push along the walk can be accounted for by the little swirls across the park. If four equal patches each add $3$ units, together they add $12$ units.
+Imagine walking once around a circular park on a windy day and tracking how much the wind pushes along your direction of travel. You can find the total around the fence by adding the tiny local swirls throughout the park. If a tiny patch contributes $5$ units, then five equal patches contribute $25$ units.
 
-- Total push around the boundary $= \displaystyle\oint_C (6x^2y+2y^3+6e^x)\,dx+(7e^{y^2}+216x)\,dy$
-- Swirling accumulated across the park $= \displaystyle\iint_D (216-6x^2-6y^2)\,dA$
+- Local swirl = $Q_x-P_y=216-6x^2-6y^2$.
+- Total around the boundary = the accumulated local swirl over the disk.
 
-This story does not explain which radius makes the total largest; we will check that separately.
+This picture explains the boundary-to-interior conversion, but not which radius makes the total largest.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Across the park, replace boundary circulation with accumulated local circulation. | $\displaystyle\oint_C P\,dx+Q\,dy=\iint_D(Q_x-P_y)\,dA$ |
-| 2 | Use polar coordinates to evaluate the disk integral. | $\displaystyle\int_0^{2\pi}\int_0^a (216-6r^2)r\,dr\,d\theta$ |
-| 3 | Evaluate at unit radius, then prove which radius maximizes the result. | $\mathcal I(1)$ and $\mathcal I(a)$ |
+| 1 | Left or right of the park boundary? Convert the circulation to an interior accumulation. | $\displaystyle \oint_C P\,dx+Q\,dy=\iint_D (Q_x-P_y)\,dA$ |
+| 2 | Accumulate the local swirl over a disk of radius $a$. | $\displaystyle \int_0^a\int_0^{2\pi}(Q_x-P_y)\,r\,d\theta\,dr$ |
+| 3 | Evaluate the circulation when the radius is $1$. | $\displaystyle L(1)$ |
+| 4 | Find where the circulation increases and decreases for $a\geq 0$. | $\displaystyle L'(a)$ |
 
-## Step 1: Find the local circulation
+## Step 1: Find the local swirl
 
-For a counterclockwise curve, Green’s theorem says to subtract the change in the first component with respect to $y$ from the change in the second component with respect to $x$. We calculate that difference with Sage.
+For a counterclockwise curve, Green’s Theorem says that the circulation around the boundary equals the integral of $Q_x-P_y$ over the enclosed region. First, calculate this quantity from the two components of the given vector field.
 
 ```sage
 def show_step(label, *values):
     display(Markdown(label))
     for value in values:
         display(Math(latex(value)))
-z = var('z')
-show_step(r"Notebook display helper", z)
+var('x y r a theta')
 ```
 
 ```sage
-var('x y r theta a')
-assume(a > 0)
-P = 6*x^2*y + 2*y^3 + 6*e^x
-Q = 7*e^(y^2) + 216*x
-curl = diff(Q, x) - diff(P, y)
-show_step(r"Apply Green's theorem: compute $Q_x-P_y$", curl)
+P = 6*x^2*y + 2*y^3 + 6*exp(x)
+Q = 7*exp(y^2) + 216*x
+local_swirl = diff(Q, x) - diff(P, y)
+show_step(r"\text{Local swirl}", diff(P, y), diff(Q, x), local_swirl)
 ```
 
-The result is $216-6x^2-6y^2$. This is the integrand over the disk bounded by the circle.
+## Step 2: Accumulate the local swirl over the disk
 
-## Step 2: Evaluate the disk integral
-
-In polar coordinates, $x^2+y^2=r^2$ and the area element is $r\,dr\,d\theta$. Sage first rewrites the integrand in polar coordinates, then integrates over the disk.
+In polar coordinates, the area element is $r\,d\theta\,dr$. The local swirl depends only on the distance from the origin, so integrating around the angle and then out to radius $a$ gives the circulation as a function of $a$.
 
 ```sage
-polar_density = (curl.subs({x: r*cos(theta), y: r*sin(theta)}) * r).trig_reduce().simplify_full()
-radial_density = integral(polar_density, theta, 0, 2*pi).simplify_full()
-circulation = integral(radial_density, r, 0, a).simplify_full()
-show_step(r"Convert to polar coordinates and integrate", polar_density, radial_density, circulation)
+polar_swirl = local_swirl.subs({x: r*cos(theta), y: r*sin(theta)}).trig_reduce()
+radial_integrand = polar_swirl*r
+L = integral(integral(radial_integrand, theta, 0, 2*pi), r, 0, a).simplify_full()
+show_step(r"\text{Polar local swirl, area-weighted integrand, and circulation}", polar_swirl, radial_integrand, L)
 ```
 
-The values shown are the polar integrand, its angular integral, and the line integral as a function of the radius. Thus the line integral is $\mathcal I(a)=216\pi a^2-3\pi a^4$.
+## Step 3: Evaluate the circulation for radius $1$
 
-## Step 3: Evaluate the line integral at unit radius
-
-Substitute $a=1$ into the expression just computed.
+Substitute $a=1$ into the circulation formula. Sage displays the exact value.
 
 ```sage
-unit_value = circulation.subs(a=1).simplify_full()
-show_step(r"Substitute $a=1$", circulation, unit_value)
+value_at_one = L.subs(a=1).simplify_full()
+show_step(r"\text{Circulation for }a=1", value_at_one)
 ```
 
-The second expression is the line integral for $a=1$.
+## Step 4: Find and justify the maximizing radius
 
-## Step 4: Prove which radius gives the maximum
-
-Since a radius is nonnegative, set $s=a^2$, so $s\geq 0$. We express the integral in terms of $s$ and get its coefficients from the Sage result.
+A radius cannot be negative, so we consider $a\geq 0$. The derivative shows where the circulation is increasing or decreasing; the largest nonnegative critical radius is the candidate for the maximum.
 
 ```sage
-s = var('s')
-c_a2 = circulation.coefficient(a, 2)
-c_a4 = circulation.coefficient(a, 4)
-I_s = c_a2*s + c_a4*s^2
-c2 = I_s.coefficient(s, 2)
-c1 = I_s.coefficient(s, 1)
-show_step(r"Rewrite the integral using $s=a^2$", I_s, c2, c1)
+dL = diff(L, a).factor()
+critical_roots = dL.roots(a)
+a_star = max(root for root, multiplicity in critical_roots)
+show_step(r"\text{Derivative, critical radii, and maximizing candidate}", dL, critical_roots, a_star)
 ```
 
+For $0<a<a_{\max}$, the derivative is positive, and for $a>a_{\max}$, it is negative. Also, the leading term of $L(a)$ is negative as $a$ grows, so the circulation eventually decreases without bound. Thus the positive critical radius gives the global maximum.
+
+The graph below shows the circulation as a function of radius. Look for the marked peak; it shows the radius at which the circulation is largest.
+
 ```sage
-s_star = (-c1/(2*c2)).simplify_full()
-I_star = I_s.subs(s=s_star).simplify_full()
-completed = (c2*(s-s_star)^2 + I_star).simplify_full()
-max_radius = sqrt(s_star).simplify_full()
-show_step(r"Complete the square and find the maximizing radius", completed, s_star, max_radius, I_star)
+peak_value = L.subs(a=a_star).simplify_full()
+graph = plot(L, (a, 0, 10), color="blue")
+graph += point((a_star, peak_value), color="red", size=50)
+graph += text(r"$a_{\max}$", (a_star, peak_value), color="red", vertical_alignment="bottom")
+graph.axes_labels([r"$a$", r"$L(a)$"])
+graph.show()
 ```
 
-The completed-square form is $\mathcal I(s)=\mathcal I(s_*)+c_2(s-s_*)^2$. Since $c_2<0$, the squared term can only decrease the value from $\mathcal I(s_*)$. Sage gives $s_*>0$, so this value is allowed because $s=a^2\geq 0$. Therefore, the corresponding radius gives the global maximum.
-
-The figure shows the line integral as the radius varies. Look for the marked peak and its radius label.
+The marked point is the peak: the circulation increases up to this radius and decreases afterward.
 
 ```sage
-graphic = plot(circulation, (a, 0, 10), color='navy') + point((max_radius, I_star), color='red', size=45) + text("$a=" + str(max_radius) + "$", (max_radius, I_star), color='red', vertical_alignment='bottom')
-graphic.axes_labels([r"$a$", r"$\mathcal{I}(a)$"])
-graphic.show()
-```
-
-The marked peak confirms visually the maximum established by the completed-square argument.
-
-```sage
-ANSWERS = [unit_value, max_radius]
-show_step(r"Answers recorded", *ANSWERS)
+ANSWERS = [value_at_one, a_star]
+show_step(r"\text{Answers in blank order}", *ANSWERS)
 ```
 
 ## Summary
 
-For part (a), the line integral at radius $1$ is $213\pi$. For part (b), the radius giving the maximum is $6$; completing the square shows that the integral is largest there, with maximum value $3888\pi$.
+The circulation for radius $1$ is $213\pi$, and the maximizing radius is $6$.
 
 ### What you learned
 
-- You will be able to use Green’s theorem to convert a counterclockwise line integral into a double integral.
-- You will be able to evaluate a disk integral using polar coordinates.
-- You will be able to prove a global maximum using a completed-square expression.
+- You can replace a counterclockwise circulation with an area integral using Green’s Theorem.
+- You can integrate over a disk by using polar coordinates and the area element $r\,d\theta\,dr$.
+- You can locate a maximum by checking where a derivative changes from positive to negative.
+- You can use the behavior for large radius to confirm that the critical radius gives the global maximum.
 
 ### Watch out for
 
-A circle’s radius must satisfy $a\geq 0$. When using $s=a^2$, check that the maximizing value of $s$ is nonnegative so it corresponds to a valid radius.
+When using polar coordinates, do not omit the factor $r$ in the area element. Also, because $a$ is a radius, only nonnegative values are relevant.
 
 baseline: accepted, verifier unverifiable, answers ['213*pi', '6'], error None

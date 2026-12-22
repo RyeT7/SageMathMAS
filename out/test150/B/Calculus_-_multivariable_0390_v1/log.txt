@@ -1,98 +1,88 @@
-# Integrating Over a Quarter Annulus in Polar Coordinates
+# Polar Coordinates for a Quarter-Ring Integral
 
 ## What you will learn
 
-- You will be able to recognize when polar coordinates match a circular region.
-- You will be able to convert an integrand and area element into polar coordinates.
-- You will be able to evaluate the resulting iterated integral exactly.
+- You will be able to describe a quarter-ring region with polar-coordinate bounds.
+- You will be able to convert an integrand and the area element to polar coordinates.
+- You will be able to evaluate the resulting integral in SageMath.
 
-This skill matters because a region bounded by circles is often simpler to describe by distance and direction than by Cartesian coordinates.
+These skills are useful when a region is described by circles, because polar coordinates can make its boundaries easier to express.
 
 ## The big idea
 
-Imagine walking through a quarter-circle park from a fountain. You choose a direction and walk outward; the paved strip begins $4$ meters away and ends $7$ meters away. For example, on a $30$-degree path, you walk through the strip only between $4$ and $7$ meters.
+Imagine a park with a fountain at its center and curved walking paths around it. You can walk in the northeast corner between the path that is $4$ meters away and the path that is $7$ meters away. A spot $5$ meters from the fountain is between those paths.
 
-- Distance from the origin = $r$, so $4\le r\le 7$.
-- Direction from the positive $x$-axis = $\theta$, so the first quadrant means $0\le\theta\le\frac{\pi}{2}$.
-
-This walking picture explains the region, but not how $x^{2}-2y^{2}$ varies across it.
+Distance from the fountain corresponds to $r$, so the two paths give $4\leq r\leq 7$. The northeast corner corresponds to $0\leq\theta\leq\pi/2$. This walking picture describes the region, not the weight $x^2-2y^2$ in the integrand.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Choose the park's distance and direction. | $4\le r\le 7,\quad 0\le\theta\le\frac{\pi}{2}$ |
-| 2 | Rewrite the integrand and area element. | $x=r\cos\theta,\quad y=r\sin\theta,\quad dA=r\,dr\,d\theta$ |
-| 3 | Integrate with respect to $r$. | $\displaystyle\int_4^7 r^3(\cos^2\theta-2\sin^2\theta)\,dr$ |
-| 4 | Integrate with respect to $\theta$. | $\displaystyle\int_0^{\pi/2}(\text{radial result})\,d\theta$ |
+| 1 | Between the curved paths, describe the region in polar coordinates. | $4\leq r\leq 7,\quad 0\leq\theta\leq\pi/2$ |
+| 2 | Convert the integrand and area element. | $x=r\cos\theta,\quad y=r\sin\theta,\quad dA=r\,dr\,d\theta$ |
+| 3 | Integrate first with respect to $r$, then with respect to $\theta$. | $\displaystyle\int_0^{\pi/2}\int_4^7 \cdots\,dr\,d\theta$ |
 
-### Step 1: Describe the region
-
-Look for the quarter-annular region between the circles of radii $4$ and $7$, in the first quadrant.
+The shaded quarter-ring is the region $R$. Look for the two circular boundaries and the first-quadrant axes.
 
 ```sage
-region = region_plot([x^2 + y^2 >= 16, x^2 + y^2 <= 49, x >= 0, y >= 0], (x, 0, 8), (y, 0, 8), incol="lightblue", bordercol="black")
-inner_arc = parametric_plot((4*cos(theta), 4*sin(theta)), (theta, 0, pi/2), color="black")
-outer_arc = parametric_plot((7*cos(theta), 7*sin(theta)), (theta, 0, pi/2), color="black")
-g = region + inner_arc + outer_arc + text(r"$R$", (4.7, 3.0), fontsize=14)
-g += text(r"$r=4$", (2.1, 3.5), fontsize=10) + text(r"$r=7$", (4.0, 6.0), fontsize=10)
-g.axes_labels([r"$x$", r"$y$"])
-g.show(aspect_ratio=1)
+var('x y r theta')
+radial_region = region_plot((x^2 + y^2 >= 16) & (x^2 + y^2 <= 49) & (x >= 0) & (y >= 0), (x, -1, 8), (y, -1, 8), incol='lightblue', plot_points=200)
+inner_arc = parametric_plot((4*cos(theta), 4*sin(theta)), (theta, 0, pi/2), color='blue')
+outer_arc = parametric_plot((7*cos(theta), 7*sin(theta)), (theta, 0, pi/2), color='blue')
+radial_region += inner_arc + outer_arc + text("$R$", (4, 4), fontsize=14)
+radial_region.axes_labels([r"$x$", r"$y$"])
+radial_region.show()
 ```
 
-The shaded region is $R$. Its inner and outer boundaries are the quarter-circles with radii $4$ and $7$.
+The shaded area is the quarter of the ring between the circles, including its curved boundaries.
 
-### Step 2: Convert the integrand and area element
+## Step 1: Convert to polar coordinates
 
-In polar coordinates, $x=r\cos\theta$ and $y=r\sin\theta$. The area element contributes an additional factor of $r$, so the full integrand becomes $r^3(\cos^2\theta-2\sin^2\theta)$.
+In polar coordinates, $x=r\cos\theta$ and $y=r\sin\theta$. The area element contributes an additional factor of $r$, so Sage can form the polar integrand directly.
 
 ```sage
-polar_f = (r*cos(theta))^2 - 2*(r*sin(theta))^2
-polar_density = polar_f*r
-show_step(r"Integrand and area density", polar_f, polar_density)
+polar_integrand = ((r*cos(theta))^2 - 2*(r*sin(theta))^2)*r
+held_radial_integral = integral(polar_integrand, r, 4, 7, hold=True)
+held_double_integral = integral(held_radial_integral, theta, 0, pi/2, hold=True)
+show_step(r"Convert to polar coordinates", polar_integrand, held_double_integral)
 ```
 
-Thus the integral becomes
-$$
-\int_0^{\pi/2}\int_4^7 r^3(\cos^2\theta-2\sin^2\theta)\,dr\,d\theta.
-$$
+## Step 2: Integrate with respect to the radius
 
-### Step 3: Integrate with respect to the radius
-
-First integrate from $r=4$ to $r=7$, treating $\theta$ as fixed. This leaves an expression that depends only on the direction.
+Now integrate the polar integrand from the inner radius to the outer radius. This leaves an expression depending only on the angle.
 
 ```sage
-inner = integral(polar_density, r, 4, 7).simplify_full()
-show_step(r"Result after integrating with respect to $r$", inner)
+radial_result = integral(polar_integrand, r, 4, 7)
+show_step(r"Integrate with respect to $r$", polar_integrand, radial_result)
 ```
 
-### Step 4: Integrate with respect to the direction
+## Step 3: Integrate with respect to the angle
 
-Now integrate the remaining expression over the first-quadrant directions, from $\theta=0$ to $\theta=\frac{\pi}{2}$.
-
-```sage
-answer = integral(inner, theta, 0, pi/2).simplify_full()
-show_step(r"Value of the integral", answer)
-```
+Integrate the remaining expression across the first-quadrant angles. The result is the value of the double integral.
 
 ```sage
-ANSWERS = [answer]
-show_step(r"Answer for the blank", ANSWERS[0])
+answer = integral(radial_result, theta, 0, pi/2)
+show_step(r"Integrate with respect to $\theta$", radial_result, answer)
 ```
 
 ## Summary
 
-The value of the integral is $\displaystyle-\frac{2145\pi}{16}$.
+The value for the answer blank is $\displaystyle-\frac{2145\pi}{16}$.
 
 ### What you learned
 
-- Circular boundaries centered at the origin are naturally described using polar coordinates.
-- In polar coordinates, the first-quadrant bounds are $0\le\theta\le\frac{\pi}{2}$, and the radial bounds are $4\le r\le7$.
-- The polar area element is $dA=r\,dr\,d\theta$.
-- Integrating the radial part first gives the exact value $\displaystyle-\frac{2145\pi}{16}$.
+- You described the quarter-ring using the polar bounds $4\leq r\leq 7$ and $0\leq\theta\leq\pi/2$.
+- You converted $x^2-2y^2$ and included the factor $r$ from the area element.
+- You evaluated the radial and angular integrals in SageMath.
 
 ### Watch out for
 
-Remember the extra factor of $r$ in $dA$. Leaving it out changes the integral.
+Do not forget the extra factor of $r$ in $dA=r\,dr\,d\theta$.
 
-baseline: rejected, verifier unverifiable, answers None, error the notebook did not run to the end: NameError: name 'y' is not defined
+```sage
+ANSWERS = [answer]
+FINAL_ANSWER = answer
+show_step(r"\text{Final value}", FINAL_ANSWER)
+```
+
+baseline: rejected, verifier execution_error, answers None, error the notebook did not run to the end: TypeError: unsupported operand type(s) for &: 'sage.symbolic.expression.Expression' and 'sage.symbolic.expression.Expression'

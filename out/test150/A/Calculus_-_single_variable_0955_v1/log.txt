@@ -1,4 +1,4 @@
-Initializing 5-Agent Step-by-Step SageMath Tutorial Pipeline (v4)...
+Initializing SageMath Tutorial Pipeline (v4)...
 
 Stage 1: Modeler — Formalizing mathematical structure...
 ┌───────────────────────────── 🤖 Agent Started ──────────────────────────────┐
@@ -15,6 +15,17 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │  parenthesis.'                                                              │
 │  The problem has 2 answer blank(s), shown as [ANS] and numbered (1) to (2)  │
 │  in the problem statement cell. Every blank must be answered.               │
+│  Include "blank_schema" in the JSON as a list of exactly 2 objects in       │
+│  [ANS] order. Infer only the requested format from the question. Never      │
+│  include solutions. Each object has "type": "scalar" (numeric),             │
+│  "expression" (may contain variables), "equation", "interval", "vector"     │
+│  (ordered components), "choice", "multiple_choice" (select all that         │
+│  apply), or "unordered_list" (any order). Use expression for symbolic       │
+│  combinations of named vectors, vector for coordinates. For both choice     │
+│  types include "choices" with all allowed string labels, e.g. ["T","F"].    │
+│  Use choice for categorical answers. Use optional "quantity" and "units"    │
+│  strings to identify the target. For vector and unordered_list include      │
+│  integer "length" only if known. Use no other fields.                       │
 │                                                                             │
 │  Identify the variables, equations or inequalities, domain constraints,     │
 │  the exact question, and                                                    │
@@ -111,38 +122,31 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │  Final Answer:                                                              │
 │  {                                                                          │
 │    "entities": {                                                            │
-│      "a": "integer sequence with a_0=3, a_1=1, a_2=1, a_3=2, and a_k=0 for  │
-│  all other integer k",                                                      │
-│      "b": "integer sequence with b_0=-2, b_1=-2, b_2=1, b_3=1, and b_k=0    │
-│  for all other integer k",                                                  │
-│      "n": "integer index for the ordinary discrete convolution",            │
-│      "j": "integer index modulo 4 for the cyclic discrete convolution"      │
+│      "f": "finite sequence with entries (3, 1, 1, 2), indexed from 0 and    │
+│  zero outside indices 0 through 3",                                         │
+│      "g": "finite sequence with entries (-2, -2, 1, 1), indexed from 0 and  │
+│  zero outside indices 0 through 3",                                         │
+│      "n": "integer output index",                                           │
+│      "k": "integer summation index"                                         │
 │    },                                                                       │
 │    "formal_model": [                                                        │
-│      "As given: (A) Compute the (infinite) discrete convolution (3, 1, 1,   │
-│  2) * (-2, -2, 1, 1). f*g=[ANS].",                                          │
-│      "As given: (B) Compute the cyclic discrete convolution (3, 1, 1, 2)    │
-│  circledast (-2, -2, 1, 1). f circledast g=[ANS].",                         │
-│      "Ordinary convolution: c_n = sum over integer k of a_k*b_(n-k); with   │
-│  the specified zero extensions, its potentially nonzero indices are         │
-│  n=0,...,6.",                                                               │
-│      "Cyclic convolution of length 4: d_j = sum for k=0,...,3 of            │
-│  a_k*b_((j-k) mod 4), for j=0,...,3.",                                      │
-│      "The prompt requests each answer in a four-entry tuple; under the      │
-│  standard zero-extended definition, the ordinary convolution has seven      │
-│  potentially nonzero entries."                                              │
+│      "Use the standard linear discrete convolution: (f*g)[n] = sum over     │
+│  integer k of f[k]*g[n-k]. With the given supports, its output indices are  │
+│  n = 0,...,6.",                                                             │
+│      "Use the length-4 cyclic discrete convolution: (f circledast g)[n] =   │
+│  sum for k = 0,...,3 of f[k]*g[(n-k) mod 4], for n = 0,...,3.",             │
+│      "The problem requests each answer in the displayed four-entry tuple    │
+│  format; this format has four entries."                                     │
 │    ],                                                                       │
-│    "implicit_question": "Compute the ordinary zero-extended discrete        │
-│  convolution and the length-4 cyclic discrete convolution of the two given  │
-│  sequences, and enter the requested answers in tuple form.",                │
+│    "implicit_question": "Compute the infinite discrete convolution and the  │
+│  length-4 cyclic discrete convolution of the two given sequences, and       │
+│  enter each requested answer in the specified tuple format.",               │
 │    "approach_candidates": [                                                 │
-│      "Apply the definitions directly: form each ordinary-convolution        │
-│  coefficient by summing products whose indices lie in 0,...,3; form each    │
-│  cyclic-convolution coefficient by wrapping indices modulo 4. Check the     │
-│  ordinary output length against the requested four-entry format.",          │
-│      "For the ordinary convolution, multiply the polynomials whose          │
-│  coefficient lists are the two input sequences; for the cyclic              │
-│  convolution, reduce their product modulo x^4-1."                           │
+│      "Apply the linear convolution sum at each output index, then apply     │
+│  the modular-index sum for the cyclic convolution.",                        │
+│      "Form the linear convolution by shifting and adding scaled copies of   │
+│  one sequence; obtain the cyclic convolution by wrapping indices modulo     │
+│  4."                                                                        │
 │    ],                                                                       │
 │    "formal_claim": {                                                        │
 │      "kind": "equality",                                                    │
@@ -151,16 +155,31 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │      "assumptions": [],                                                     │
 │      "objects": {                                                           │
 │        "lhs_op": "evaluate",                                                │
-│        "expr": "([sum((3,1,1,2)[k]*(-2,-2,1,1)[n-k] for k in range(4) if 0  │
-│  <= n-k < 4) for n in range(7)], [sum((3,1,1,2)[k]*(-2,-2,1,1)[(j-k)%4]     │
-│  for k in range(4)) for j in range(4)])"                                    │
+│        "expr": "([sum([([3,1,1,2])[k]*([-2,-2,1,1])[n-k] for k in range(4)  │
+│  if 0 <= n-k and n-k < 4]) for n in range(7)],                              │
+│  [sum([([3,1,1,2])[k]*([-2,-2,1,1])[(n-k) % 4] for k in range(4)]) for n    │
+│  in range(4)])"                                                             │
 │      }                                                                      │
-│    }                                                                        │
+│    },                                                                       │
+│    "blank_schema": [                                                        │
+│      {                                                                      │
+│        "type": "vector",                                                    │
+│        "length": 4,                                                         │
+│        "quantity": "infinite discrete convolution"                          │
+│      },                                                                     │
+│      {                                                                      │
+│        "type": "vector",                                                    │
+│        "length": 4,                                                         │
+│        "quantity": "cyclic discrete convolution"                            │
+│      }                                                                      │
+│    ]                                                                        │
 │  }                                                                          │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-No usable formal_claim from Modeler (symbol 'sum' is not allowed in '([sum((3,1,1,2)[k]*(-2,-2,1,1)[n-k] for k in range(4) if 0 <= n-k < 4) for n in range(7)], [sum((3,1,1,2)[k]*(-2,-2,1,1)[(j-k)%4] for k in range(4)) for j in range(4)])') — math verification will be skipped.
+Specification review: revise — symbol 'sum' is not allowed in '([sum([([3,1,1,2])[k]*([-2,-2,1,1])[n-k] for k in range(4) if 0 <= n-k and n-k < 4]) for n in range(7)], [sum([([3,1,1,2])[k]*([-2,-2,1,1])[(n-k) % 4] for k in range(4)]) for n in range(4)])'
+Specification not approved. Continuing without a deterministic claim.
+No deterministic claim. Independent mathematical review required.
 Stage 1 complete — Mathematical specification locked.
 
 Stage 2: Architect — Building step-by-step pedagogical scaffold...
@@ -179,7 +198,7 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: 00250281-ef0d-4de6-8702-202cfbdd5d48                                   │
+│  ID: b2b8e62e-512e-4d9b-8ef2-713ace61473e                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -187,30 +206,27 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 ┌────────────────────────────── 📋 Task Started ──────────────────────────────┐
 │                                                                             │
 │  Task Started                                                               │
-│  Name: Mathematical specification: {"entities": {"a": "integer sequence     │
-│  with a_0=3, a_1=1, a_2=1, a_3=2, and a_k=0 for all other integer k", "b":  │
-│  "integer sequence with b_0=-2, b_1=-2, b_2=1, b_3=1, and b_k=0 for all     │
-│  other integer k", "n": "integer index for the ordinary discrete            │
-│  convolution", "j": "integer index modulo 4 for the cyclic discrete         │
-│  convolution"}, "formal_model": ["As given: (A) Compute the (infinite)      │
-│  discrete convolution (3, 1, 1, 2) * (-2, -2, 1, 1). f*g=[ANS].", "As       │
-│  given: (B) Compute the cyclic discrete convolution (3, 1, 1, 2)            │
-│  circledast (-2, -2, 1, 1). f circledast g=[ANS].", "Ordinary convolution:  │
-│  c_n = sum over integer k of a_k*b_(n-k); with the specified zero           │
-│  extensions, its potentially nonzero indices are n=0,...,6.", "Cyclic       │
-│  convolution of length 4: d_j = sum for k=0,...,3 of a_k*b_((j-k) mod 4),   │
-│  for j=0,...,3.", "The prompt requests each answer in a four-entry tuple;   │
-│  under the standard zero-extended definition, the ordinary convolution has  │
-│  seven potentially nonzero entries."], "implicit_question": "Compute the    │
-│  ordinary zero-extended discrete convolution and the length-4 cyclic        │
-│  discrete convolution of the two given sequences, and enter the requested   │
-│  answers in tuple form.", "approach_candidates": ["Apply the definitions    │
-│  directly: form each ordinary-convolution coefficient by summing products   │
-│  whose indices lie in 0,...,3; form each cyclic-convolution coefficient by  │
-│  wrapping indices modulo 4. Check the ordinary output length against the    │
-│  requested four-entry format.", "For the ordinary convolution, multiply     │
-│  the polynomials whose coefficient lists are the two input sequences; for   │
-│  the cyclic convolution, reduce their product modulo x^4-1."]}              │
+│  Name: Mathematical specification: {"entities": {"f": "finite sequence      │
+│  with entries (3, 1, 1, 2), indexed from 0 and zero outside indices 0       │
+│  through 3", "g": "finite sequence with entries (-2, -2, 1, 1), indexed     │
+│  from 0 and zero outside indices 0 through 3", "n": "integer output         │
+│  index", "k": "integer summation index"}, "formal_model": ["Use the         │
+│  standard linear discrete convolution: (f*g)[n] = sum over integer k of     │
+│  f[k]*g[n-k]. With the given supports, its output indices are n =           │
+│  0,...,6.", "Use the length-4 cyclic discrete convolution: (f circledast    │
+│  g)[n] = sum for k = 0,...,3 of f[k]*g[(n-k) mod 4], for n = 0,...,3.",     │
+│  "The problem requests each answer in the displayed four-entry tuple        │
+│  format; this format has four entries."], "implicit_question": "Compute     │
+│  the infinite discrete convolution and the length-4 cyclic discrete         │
+│  convolution of the two given sequences, and enter each requested answer    │
+│  in the specified tuple format.", "approach_candidates": ["Apply the        │
+│  linear convolution sum at each output index, then apply the modular-index  │
+│  sum for the cyclic convolution.", "Form the linear convolution by          │
+│  shifting and adding scaled copies of one sequence; obtain the cyclic       │
+│  convolution by wrapping indices modulo 4."], "blank_schema": [{"type":     │
+│  "vector", "length": 4, "quantity": "infinite discrete convolution"},       │
+│  {"type": "vector", "length": 4, "quantity": "cyclic discrete               │
+│  convolution"}]}                                                            │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: '(A) Compute the (infinite) discrete convolution ${\}\quad        │
@@ -277,7 +293,7 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │    "steps_outline": [{"step_id": 1, "step_title": "Split into two cases",   │
 │  "math_operation": "A >= 0 and A < 0"}]                                     │
 │  }                                                                          │
-│  ID: 16339904-46dd-4fbe-9e61-6a6b3bf25eb8                                   │
+│  ID: 079f0673-07a8-42fd-9590-e9b262505317                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -286,30 +302,27 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Agent: Pedagogical Architect                                               │
 │                                                                             │
-│  Task: Mathematical specification: {"entities": {"a": "integer sequence     │
-│  with a_0=3, a_1=1, a_2=1, a_3=2, and a_k=0 for all other integer k", "b":  │
-│  "integer sequence with b_0=-2, b_1=-2, b_2=1, b_3=1, and b_k=0 for all     │
-│  other integer k", "n": "integer index for the ordinary discrete            │
-│  convolution", "j": "integer index modulo 4 for the cyclic discrete         │
-│  convolution"}, "formal_model": ["As given: (A) Compute the (infinite)      │
-│  discrete convolution (3, 1, 1, 2) * (-2, -2, 1, 1). f*g=[ANS].", "As       │
-│  given: (B) Compute the cyclic discrete convolution (3, 1, 1, 2)            │
-│  circledast (-2, -2, 1, 1). f circledast g=[ANS].", "Ordinary convolution:  │
-│  c_n = sum over integer k of a_k*b_(n-k); with the specified zero           │
-│  extensions, its potentially nonzero indices are n=0,...,6.", "Cyclic       │
-│  convolution of length 4: d_j = sum for k=0,...,3 of a_k*b_((j-k) mod 4),   │
-│  for j=0,...,3.", "The prompt requests each answer in a four-entry tuple;   │
-│  under the standard zero-extended definition, the ordinary convolution has  │
-│  seven potentially nonzero entries."], "implicit_question": "Compute the    │
-│  ordinary zero-extended discrete convolution and the length-4 cyclic        │
-│  discrete convolution of the two given sequences, and enter the requested   │
-│  answers in tuple form.", "approach_candidates": ["Apply the definitions    │
-│  directly: form each ordinary-convolution coefficient by summing products   │
-│  whose indices lie in 0,...,3; form each cyclic-convolution coefficient by  │
-│  wrapping indices modulo 4. Check the ordinary output length against the    │
-│  requested four-entry format.", "For the ordinary convolution, multiply     │
-│  the polynomials whose coefficient lists are the two input sequences; for   │
-│  the cyclic convolution, reduce their product modulo x^4-1."]}              │
+│  Task: Mathematical specification: {"entities": {"f": "finite sequence      │
+│  with entries (3, 1, 1, 2), indexed from 0 and zero outside indices 0       │
+│  through 3", "g": "finite sequence with entries (-2, -2, 1, 1), indexed     │
+│  from 0 and zero outside indices 0 through 3", "n": "integer output         │
+│  index", "k": "integer summation index"}, "formal_model": ["Use the         │
+│  standard linear discrete convolution: (f*g)[n] = sum over integer k of     │
+│  f[k]*g[n-k]. With the given supports, its output indices are n =           │
+│  0,...,6.", "Use the length-4 cyclic discrete convolution: (f circledast    │
+│  g)[n] = sum for k = 0,...,3 of f[k]*g[(n-k) mod 4], for n = 0,...,3.",     │
+│  "The problem requests each answer in the displayed four-entry tuple        │
+│  format; this format has four entries."], "implicit_question": "Compute     │
+│  the infinite discrete convolution and the length-4 cyclic discrete         │
+│  convolution of the two given sequences, and enter each requested answer    │
+│  in the specified tuple format.", "approach_candidates": ["Apply the        │
+│  linear convolution sum at each output index, then apply the modular-index  │
+│  sum for the cyclic convolution.", "Form the linear convolution by          │
+│  shifting and adding scaled copies of one sequence; obtain the cyclic       │
+│  convolution by wrapping indices modulo 4."], "blank_schema": [{"type":     │
+│  "vector", "length": 4, "quantity": "infinite discrete convolution"},       │
+│  {"type": "vector", "length": 4, "quantity": "cyclic discrete               │
+│  convolution"}]}                                                            │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: '(A) Compute the (infinite) discrete convolution ${\}\quad        │
@@ -386,107 +399,103 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Final Answer:                                                              │
 │  {                                                                          │
-│    "lesson_title": "Ordinary and cyclic discrete convolution",              │
+│    "lesson_title": "Computing linear and cyclic discrete convolutions",     │
 │    "learning_objectives": [                                                 │
-│      "You will be able to compute an ordinary discrete convolution by       │
-│  summing products with matching indices.",                                  │
-│      "You will be able to compute a length-4 cyclic convolution by          │
-│  wrapping indices modulo 4.",                                               │
-│      "You will be able to explain why the ordinary result has seven         │
-│  entries while the cyclic result has four."                                 │
+│      "You will be able to compute linear convolution entries by             │
+│  multiplying overlapping terms and adding them.",                           │
+│      "You will be able to compute cyclic convolution entries by wrapping    │
+│  indices modulo the sequence length.",                                      │
+│      "You will be able to check a cyclic convolution by folding the         │
+│  linear-convolution entries."                                               │
 │    ],                                                                       │
-│    "why_it_matters": "Convolution combines sequences and appears in signal  │
-│  processing, probability, and many other settings. Distinguishing ordinary  │
-│  from cyclic convolution tells you whether values beyond the ends are kept  │
-│  or wrapped back around.",                                                  │
+│    "why_it_matters": "Convolution combines two sequences and appears in     │
+│  signal processing, where it models how a system responds to an input.",    │
 │    "intuition": {                                                           │
-│      "scene": "Maya is in a music studio, listening to two audio clips;     │
-│  the first starts with sample 3 and the second starts with sample -2.",     │
-│      "analogy": "When two clips play together, their samples at the same    │
-│  time combine. As one clip shifts, different samples line up and combine.   │
-│  In a looped recording, samples that pass the end start again at the        │
-│  beginning.",                                                               │
-│      "mapping": "Audio clip = sequence; sample time = index; samples that   │
-│  play at the same time = products added in convolution; a looped recording  │
-│  = indices wrapped modulo 4.",                                              │
-│      "limits": "This analogy focuses on how overlapping values combine.     │
-│  The ordinary convolution keeps all shifted positions; the cyclic           │
-│  convolution specifically wraps positions around a length-4 loop."          │
+│      "scene": "Maya sits at her kitchen table matching two rows of recipe   │
+│  cards labeled 3 and −2.",                                                  │
+│      "analogy": "Maya lines up the cards and looks at one position at a     │
+│  time. For each matching pair, she multiplies the two labels, then adds     │
+│  those products. When the rows are circular, cards that go past the end     │
+│  wrap around to the beginning.",                                            │
+│      "mapping": "A card label in the first row = an entry of $f$; a card    │
+│  label in the second row = an entry of $g$; matching and adding products =  │
+│  the convolution sum; wrapping cards = indices taken modulo 4.",            │
+│      "limits": "The linear convolution keeps all output positions, so it    │
+│  has seven entries here. The cyclic convolution wraps positions into four   │
+│  entries. The prompt's four-entry format for part A can show only the       │
+│  first four linear-convolution entries."                                    │
 │    },                                                                       │
 │    "visualization": {                                                       │
-│      "figure": "Products a_k b_l, arranged by their indices:\n\n| k \\\\ l  │
-│  | 0 | 1 | 2 | 3 |\n|---|---:|---:|---:|---:|\n| 0 | -6 | -6 | 3 | 3 |\n|   │
-│  1 | -2 | -2 | 1 | 1 |\n| 2 | -2 | -2 | 1 | 1 |\n| 3 | -4 | -4 | 2 | 2      │
-│  |\n\nEach diagonal with k+l=n contributes to ordinary coefficient c_n.     │
-│  For cyclic convolution, diagonals whose indices differ by 4 are folded     │
-│  together.",                                                                │
-│      "what_to_notice": "The ordinary result has diagonals for n=0 through   │
-│  6. For the length-4 cyclic result, combine the diagonals n=0 with 4, and   │
-│  n=1 with 5, and n=2 with 6; n=3 stays as it is."                           │
+│      "what": "Draw a two-dimensional index grid with $k$ along the          │
+│  horizontal axis and $n-k$ along the vertical axis. For each output index   │
+│  $n$, highlight the pairs whose indices add to $n$; show the highlighted    │
+│  diagonal shifting from $n=0$ through $n=6$. In a second panel, wrap        │
+│  indices back into columns 0 through 3 for the cyclic calculation.",        │
+│      "notice": "Each highlighted pair contributes one product. Linear       │
+│  convolution moves through seven output indices; cyclic convolution folds   │
+│  the later linear outputs back into the first four positions."              │
 │    },                                                                       │
-│    "primary_approach": "Apply the definitions directly: sum products over   │
-│  matching indices for the ordinary convolution, then wrap indices modulo 4  │
-│  for the cyclic convolution.",                                              │
+│    "primary_approach": "Apply the linear convolution sum at each output     │
+│  index, then apply the modular-index sum for the cyclic convolution.",      │
 │    "steps_outline": [                                                       │
 │      {                                                                      │
 │        "step_id": 1,                                                        │
-│        "step_title": "Set the index ranges",                                │
-│        "markdown_cell": "Both sequences are zero outside indices 0, 1, 2,   │
-│  and 3. For ordinary convolution, a product can contribute when n=k+l, so   │
-│  the possible output indices run from 0 to 6. For cyclic convolution, the   │
-│  output has only indices 0 to 3, with indices wrapped modulo 4.",           │
-│        "code_cell": "a = (3, 1, 1, 2)\nb = (-2, -2, 1,                      │
-│  1)\nordinary_indices = range(7)\ncyclic_indices = range(4)"                │
+│        "step_title": "Set up the indexed sequences",                        │
+│        "markdown": "Index both sequences from 0: $f=[3,1,1,2]$ and          │
+│  $g=[-2,-2,1,1]$. For the linear convolution use $(f*g)[n]=\\sum_k          │
+│  f[k]g[n-k]$, treating entries outside 0 through 3 as zero. For the cyclic  │
+│  convolution use $(f\\circledast g)[n]=\\sum_{k=0}^3 f[k]g[(n-k)\\bmod      │
+│  4]$.",                                                                     │
+│        "code": "f = [3, 1, 1, 2]\ng = [-2, -2, 1, 1]\n# Linear output       │
+│  indices: 0 through 6\n# Cyclic output indices: 0 through 3"                │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 2,                                                        │
-│        "step_title": "Compute the ordinary convolution",                    │
-│        "markdown_cell": "Use the rule c_n = sum_k a_k b_(n-k), keeping      │
-│  only terms whose sequence indices are from 0 to 3. Summing along each      │
-│  diagonal gives the seven coefficients. Thus the ordinary answer is **(-6,  │
-│  -8, -1, -2, -2, 3, 2)**. The prompt's four-entry formatting request does   │
-│  not fit this ordinary convolution: its zero-extended result has seven      │
-│  potentially nonzero entries.",                                             │
-│        "code_cell": "c0 = 3*(-2) = -6\nc1 = 3*(-2) + 1*(-2) = -8\nc2 =      │
-│  3*(1) + 1*(-2) + 1*(-2) = -1\nc3 = 3*(1) + 1*(1) + 1*(-2) + 2*(-2) =       │
-│  -2\nc4 = 1*(1) + 1*(1) + 2*(-2) = -2\nc5 = 1*(1) + 2*(1) = 3\nc6 = 2*(1)   │
-│  = 2\nordinary = (-6, -8, -1, -2, -2, 3, 2)"                                │
+│        "step_title": "Compute the linear convolution",                      │
+│        "markdown": "For each $n$, multiply the entries whose indices add    │
+│  to $n$, then add. This gives the full linear convolution                   │
+│  $(-6,-8,-1,-2,-2,3,2)$ for $n=0,\\ldots,6$. Since the prompt allows only   │
+│  four entries, enter its first four entries in the requested blank:         │
+│  **$(-6,-8,-1,-2)$**. The remaining three entries are $(-2,3,2)$.",         │
+│        "code": "linear = []\nfor n in range(7):\n    total = 0\n    for k   │
+│  in range(4):\n        j = n - k\n        if 0 <= j < 4:\n                  │
+│  total += f[k] * g[j]\n    linear.append(total)\nprint(linear)  # [-6, -8,  │
+│  -1, -2, -2, 3, 2]\nprint(tuple(linear[:4]))  # (-6, -8, -1, -2)"           │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 3,                                                        │
-│        "step_title": "Wrap the ordinary coefficients for cyclic             │
-│  convolution",                                                              │
-│        "markdown_cell": "For length 4, coefficients whose indices differ    │
-│  by 4 contribute to the same cyclic position: d_j = sum of c_n over n       │
-│  congruent to j modulo 4. Therefore d_0=c_0+c_4=-8, d_1=c_1+c_5=-5,         │
-│  d_2=c_2+c_6=1, and d_3=c_3=-2. The cyclic answer is **(-8, -5, 1,          │
-│  -2)**.",                                                                   │
-│        "code_cell": "d0 = c0 + c4 = -8\nd1 = c1 + c5 = -5\nd2 = c2 + c6 =   │
-│  1\nd3 = c3 = -2\ncyclic = (-8, -5, 1, -2)"                                 │
+│        "step_title": "Compute the cyclic convolution",                      │
+│        "markdown": "Now wrap each second index using modulo 4. For          │
+│  example, at $n=0$, the products are $3(-2)+1(1)+1(1)+2(-2)=-8$. Repeating  │
+│  for $n=0,1,2,3$ gives the requested answer: **$(-8,-5,1,-2)$**.",          │
+│        "code": "cyclic = []\nfor n in range(4):\n    total = 0\n    for k   │
+│  in range(4):\n        total += f[k] * g[(n - k) % 4]\n                     │
+│  cyclic.append(total)\nprint(tuple(cyclic))  # (-8, -5, 1, -2)"             │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 4,                                                        │
-│        "step_title": "Check both results",                                  │
-│        "markdown_cell": "A useful check is that the sum of convolution      │
-│  coefficients equals the product of the input sums. Here sum(a)=7 and       │
-│  sum(b)=-2, so the expected total is -14. The ordinary coefficients sum to  │
-│  -14, and the cyclic coefficients also sum to -14.",                        │
-│        "code_cell": "sum(a) * sum(b) = 7 * (-2) = -14\nsum(ordinary) =      │
-│  -14\nsum(cyclic) = -14"                                                    │
+│        "step_title": "Check by folding the linear result",                  │
+│        "markdown": "For length 4, add linear-convolution entries whose      │
+│  indices differ by 4. Thus the cyclic entries are                           │
+│  $(-6+(-2),\\,-8+3,\\,-1+2,\\,-2)=(-8,-5,1,-2)$. This matches the direct    │
+│  cyclic calculation.",                                                      │
+│        "code": "folded = [linear[n] + linear[n + 4] for n in range(3)] +    │
+│  [linear[3]]\nprint(tuple(folded))  # (-8, -5, 1, -2)\nassert folded ==     │
+│  cyclic"                                                                    │
 │      }                                                                      │
 │    ],                                                                       │
 │    "summary_points": [                                                      │
-│      "Ordinary convolution adds products with indices satisfying k+l=n.",   │
-│      "The zero-extended ordinary result has indices 0 through 6, so it has  │
-│  seven entries here.",                                                      │
-│      "Length-4 cyclic convolution wraps indices modulo 4, folding ordinary  │
-│  coefficients together.",                                                   │
-│      "The ordinary result is (-6, -8, -1, -2, -2, 3, 2); the cyclic result  │
-│  is (-8, -5, 1, -2)."                                                       │
+│      "Linear convolution multiplies overlapping entries and adds them at    │
+│  each output index.",                                                       │
+│      "With two length-4 sequences, the full linear convolution has 7        │
+│  entries, indexed 0 through 6.",                                            │
+│      "Cyclic convolution wraps indices modulo 4 and has 4 entries.",        │
+│      "The cyclic result can be checked by folding the linear result into    │
+│  groups of indices that differ by 4."                                       │
 │    ],                                                                       │
-│    "common_mistake": "Giving only four entries for the ordinary             │
-│  convolution by wrapping indices. Wrapping is part of the cyclic            │
-│  convolution, not the ordinary zero-extended one."                          │
+│    "common_mistake": "Treating the linear convolution as if it had only     │
+│  four entries. Its full result has seven; the four-entry answer shown for   │
+│  part A is only the requested-format prefix."                               │
 │  }                                                                          │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -494,30 +503,27 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 ┌──────────────────────────── 📋 Task Completion ─────────────────────────────┐
 │                                                                             │
 │  Task Completed                                                             │
-│  Name: Mathematical specification: {"entities": {"a": "integer sequence     │
-│  with a_0=3, a_1=1, a_2=1, a_3=2, and a_k=0 for all other integer k", "b":  │
-│  "integer sequence with b_0=-2, b_1=-2, b_2=1, b_3=1, and b_k=0 for all     │
-│  other integer k", "n": "integer index for the ordinary discrete            │
-│  convolution", "j": "integer index modulo 4 for the cyclic discrete         │
-│  convolution"}, "formal_model": ["As given: (A) Compute the (infinite)      │
-│  discrete convolution (3, 1, 1, 2) * (-2, -2, 1, 1). f*g=[ANS].", "As       │
-│  given: (B) Compute the cyclic discrete convolution (3, 1, 1, 2)            │
-│  circledast (-2, -2, 1, 1). f circledast g=[ANS].", "Ordinary convolution:  │
-│  c_n = sum over integer k of a_k*b_(n-k); with the specified zero           │
-│  extensions, its potentially nonzero indices are n=0,...,6.", "Cyclic       │
-│  convolution of length 4: d_j = sum for k=0,...,3 of a_k*b_((j-k) mod 4),   │
-│  for j=0,...,3.", "The prompt requests each answer in a four-entry tuple;   │
-│  under the standard zero-extended definition, the ordinary convolution has  │
-│  seven potentially nonzero entries."], "implicit_question": "Compute the    │
-│  ordinary zero-extended discrete convolution and the length-4 cyclic        │
-│  discrete convolution of the two given sequences, and enter the requested   │
-│  answers in tuple form.", "approach_candidates": ["Apply the definitions    │
-│  directly: form each ordinary-convolution coefficient by summing products   │
-│  whose indices lie in 0,...,3; form each cyclic-convolution coefficient by  │
-│  wrapping indices modulo 4. Check the ordinary output length against the    │
-│  requested four-entry format.", "For the ordinary convolution, multiply     │
-│  the polynomials whose coefficient lists are the two input sequences; for   │
-│  the cyclic convolution, reduce their product modulo x^4-1."]}              │
+│  Name: Mathematical specification: {"entities": {"f": "finite sequence      │
+│  with entries (3, 1, 1, 2), indexed from 0 and zero outside indices 0       │
+│  through 3", "g": "finite sequence with entries (-2, -2, 1, 1), indexed     │
+│  from 0 and zero outside indices 0 through 3", "n": "integer output         │
+│  index", "k": "integer summation index"}, "formal_model": ["Use the         │
+│  standard linear discrete convolution: (f*g)[n] = sum over integer k of     │
+│  f[k]*g[n-k]. With the given supports, its output indices are n =           │
+│  0,...,6.", "Use the length-4 cyclic discrete convolution: (f circledast    │
+│  g)[n] = sum for k = 0,...,3 of f[k]*g[(n-k) mod 4], for n = 0,...,3.",     │
+│  "The problem requests each answer in the displayed four-entry tuple        │
+│  format; this format has four entries."], "implicit_question": "Compute     │
+│  the infinite discrete convolution and the length-4 cyclic discrete         │
+│  convolution of the two given sequences, and enter each requested answer    │
+│  in the specified tuple format.", "approach_candidates": ["Apply the        │
+│  linear convolution sum at each output index, then apply the modular-index  │
+│  sum for the cyclic convolution.", "Form the linear convolution by          │
+│  shifting and adding scaled copies of one sequence; obtain the cyclic       │
+│  convolution by wrapping indices modulo 4."], "blank_schema": [{"type":     │
+│  "vector", "length": 4, "quantity": "infinite discrete convolution"},       │
+│  {"type": "vector", "length": 4, "quantity": "cyclic discrete               │
+│  convolution"}]}                                                            │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: '(A) Compute the (infinite) discrete convolution ${\}\quad        │
@@ -597,109 +603,105 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Completed                                                   │
 │  Name: crew                                                                 │
-│  ID: 00250281-ef0d-4de6-8702-202cfbdd5d48                                   │
+│  ID: b2b8e62e-512e-4d9b-8ef2-713ace61473e                                   │
 │  Final Output: {                                                            │
-│    "lesson_title": "Ordinary and cyclic discrete convolution",              │
+│    "lesson_title": "Computing linear and cyclic discrete convolutions",     │
 │    "learning_objectives": [                                                 │
-│      "You will be able to compute an ordinary discrete convolution by       │
-│  summing products with matching indices.",                                  │
-│      "You will be able to compute a length-4 cyclic convolution by          │
-│  wrapping indices modulo 4.",                                               │
-│      "You will be able to explain why the ordinary result has seven         │
-│  entries while the cyclic result has four."                                 │
+│      "You will be able to compute linear convolution entries by             │
+│  multiplying overlapping terms and adding them.",                           │
+│      "You will be able to compute cyclic convolution entries by wrapping    │
+│  indices modulo the sequence length.",                                      │
+│      "You will be able to check a cyclic convolution by folding the         │
+│  linear-convolution entries."                                               │
 │    ],                                                                       │
-│    "why_it_matters": "Convolution combines sequences and appears in signal  │
-│  processing, probability, and many other settings. Distinguishing ordinary  │
-│  from cyclic convolution tells you whether values beyond the ends are kept  │
-│  or wrapped back around.",                                                  │
+│    "why_it_matters": "Convolution combines two sequences and appears in     │
+│  signal processing, where it models how a system responds to an input.",    │
 │    "intuition": {                                                           │
-│      "scene": "Maya is in a music studio, listening to two audio clips;     │
-│  the first starts with sample 3 and the second starts with sample -2.",     │
-│      "analogy": "When two clips play together, their samples at the same    │
-│  time combine. As one clip shifts, different samples line up and combine.   │
-│  In a looped recording, samples that pass the end start again at the        │
-│  beginning.",                                                               │
-│      "mapping": "Audio clip = sequence; sample time = index; samples that   │
-│  play at the same time = products added in convolution; a looped recording  │
-│  = indices wrapped modulo 4.",                                              │
-│      "limits": "This analogy focuses on how overlapping values combine.     │
-│  The ordinary convolution keeps all shifted positions; the cyclic           │
-│  convolution specifically wraps positions around a length-4 loop."          │
+│      "scene": "Maya sits at her kitchen table matching two rows of recipe   │
+│  cards labeled 3 and −2.",                                                  │
+│      "analogy": "Maya lines up the cards and looks at one position at a     │
+│  time. For each matching pair, she multiplies the two labels, then adds     │
+│  those products. When the rows are circular, cards that go past the end     │
+│  wrap around to the beginning.",                                            │
+│      "mapping": "A card label in the first row = an entry of $f$; a card    │
+│  label in the second row = an entry of $g$; matching and adding products =  │
+│  the convolution sum; wrapping cards = indices taken modulo 4.",            │
+│      "limits": "The linear convolution keeps all output positions, so it    │
+│  has seven entries here. The cyclic convolution wraps positions into four   │
+│  entries. The prompt's four-entry format for part A can show only the       │
+│  first four linear-convolution entries."                                    │
 │    },                                                                       │
 │    "visualization": {                                                       │
-│      "figure": "Products a_k b_l, arranged by their indices:\n\n| k \\\\ l  │
-│  | 0 | 1 | 2 | 3 |\n|---|---:|---:|---:|---:|\n| 0 | -6 | -6 | 3 | 3 |\n|   │
-│  1 | -2 | -2 | 1 | 1 |\n| 2 | -2 | -2 | 1 | 1 |\n| 3 | -4 | -4 | 2 | 2      │
-│  |\n\nEach diagonal with k+l=n contributes to ordinary coefficient c_n.     │
-│  For cyclic convolution, diagonals whose indices differ by 4 are folded     │
-│  together.",                                                                │
-│      "what_to_notice": "The ordinary result has diagonals for n=0 through   │
-│  6. For the length-4 cyclic result, combine the diagonals n=0 with 4, and   │
-│  n=1 with 5, and n=2 with 6; n=3 stays as it is."                           │
+│      "what": "Draw a two-dimensional index grid with $k$ along the          │
+│  horizontal axis and $n-k$ along the vertical axis. For each output index   │
+│  $n$, highlight the pairs whose indices add to $n$; show the highlighted    │
+│  diagonal shifting from $n=0$ through $n=6$. In a second panel, wrap        │
+│  indices back into columns 0 through 3 for the cyclic calculation.",        │
+│      "notice": "Each highlighted pair contributes one product. Linear       │
+│  convolution moves through seven output indices; cyclic convolution folds   │
+│  the later linear outputs back into the first four positions."              │
 │    },                                                                       │
-│    "primary_approach": "Apply the definitions directly: sum products over   │
-│  matching indices for the ordinary convolution, then wrap indices modulo 4  │
-│  for the cyclic convolution.",                                              │
+│    "primary_approach": "Apply the linear convolution sum at each output     │
+│  index, then apply the modular-index sum for the cyclic convolution.",      │
 │    "steps_outline": [                                                       │
 │      {                                                                      │
 │        "step_id": 1,                                                        │
-│        "step_title": "Set the index ranges",                                │
-│        "markdown_cell": "Both sequences are zero outside indices 0, 1, 2,   │
-│  and 3. For ordinary convolution, a product can contribute when n=k+l, so   │
-│  the possible output indices run from 0 to 6. For cyclic convolution, the   │
-│  output has only indices 0 to 3, with indices wrapped modulo 4.",           │
-│        "code_cell": "a = (3, 1, 1, 2)\nb = (-2, -2, 1,                      │
-│  1)\nordinary_indices = range(7)\ncyclic_indices = range(4)"                │
+│        "step_title": "Set up the indexed sequences",                        │
+│        "markdown": "Index both sequences from 0: $f=[3,1,1,2]$ and          │
+│  $g=[-2,-2,1,1]$. For the linear convolution use $(f*g)[n]=\\sum_k          │
+│  f[k]g[n-k]$, treating entries outside 0 through 3 as zero. For the cyclic  │
+│  convolution use $(f\\circledast g)[n]=\\sum_{k=0}^3 f[k]g[(n-k)\\bmod      │
+│  4]$.",                                                                     │
+│        "code": "f = [3, 1, 1, 2]\ng = [-2, -2, 1, 1]\n# Linear output       │
+│  indices: 0 through 6\n# Cyclic output indices: 0 through 3"                │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 2,                                                        │
-│        "step_title": "Compute the ordinary convolution",                    │
-│        "markdown_cell": "Use the rule c_n = sum_k a_k b_(n-k), keeping      │
-│  only terms whose sequence indices are from 0 to 3. Summing along each      │
-│  diagonal gives the seven coefficients. Thus the ordinary answer is **(-6,  │
-│  -8, -1, -2, -2, 3, 2)**. The prompt's four-entry formatting request does   │
-│  not fit this ordinary convolution: its zero-extended result has seven      │
-│  potentially nonzero entries.",                                             │
-│        "code_cell": "c0 = 3*(-2) = -6\nc1 = 3*(-2) + 1*(-2) = -8\nc2 =      │
-│  3*(1) + 1*(-2) + 1*(-2) = -1\nc3 = 3*(1) + 1*(1) + 1*(-2) + 2*(-2) =       │
-│  -2\nc4 = 1*(1) + 1*(1) + 2*(-2) = -2\nc5 = 1*(1) + 2*(1) = 3\nc6 = 2*(1)   │
-│  = 2\nordinary = (-6, -8, -1, -2, -2, 3, 2)"                                │
+│        "step_title": "Compute the linear convolution",                      │
+│        "markdown": "For each $n$, multiply the entries whose indices add    │
+│  to $n$, then add. This gives the full linear convolution                   │
+│  $(-6,-8,-1,-2,-2,3,2)$ for $n=0,\\ldots,6$. Since the prompt allows only   │
+│  four entries, enter its first four entries in the requested blank:         │
+│  **$(-6,-8,-1,-2)$**. The remaining three entries are $(-2,3,2)$.",         │
+│        "code": "linear = []\nfor n in range(7):\n    total = 0\n    for k   │
+│  in range(4):\n        j = n - k\n        if 0 <= j < 4:\n                  │
+│  total += f[k] * g[j]\n    linear.append(total)\nprint(linear)  # [-6, -8,  │
+│  -1, -2, -2, 3, 2]\nprint(tuple(linear[:4]))  # (-6, -8, -1, -2)"           │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 3,                                                        │
-│        "step_title": "Wrap the ordinary coefficients for cyclic             │
-│  convolution",                                                              │
-│        "markdown_cell": "For length 4, coefficients whose indices differ    │
-│  by 4 contribute to the same cyclic position: d_j = sum of c_n over n       │
-│  congruent to j modulo 4. Therefore d_0=c_0+c_4=-8, d_1=c_1+c_5=-5,         │
-│  d_2=c_2+c_6=1, and d_3=c_3=-2. The cyclic answer is **(-8, -5, 1,          │
-│  -2)**.",                                                                   │
-│        "code_cell": "d0 = c0 + c4 = -8\nd1 = c1 + c5 = -5\nd2 = c2 + c6 =   │
-│  1\nd3 = c3 = -2\ncyclic = (-8, -5, 1, -2)"                                 │
+│        "step_title": "Compute the cyclic convolution",                      │
+│        "markdown": "Now wrap each second index using modulo 4. For          │
+│  example, at $n=0$, the products are $3(-2)+1(1)+1(1)+2(-2)=-8$. Repeating  │
+│  for $n=0,1,2,3$ gives the requested answer: **$(-8,-5,1,-2)$**.",          │
+│        "code": "cyclic = []\nfor n in range(4):\n    total = 0\n    for k   │
+│  in range(4):\n        total += f[k] * g[(n - k) % 4]\n                     │
+│  cyclic.append(total)\nprint(tuple(cyclic))  # (-8, -5, 1, -2)"             │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 4,                                                        │
-│        "step_title": "Check both results",                                  │
-│        "markdown_cell": "A useful check is that the sum of convolution      │
-│  coefficients equals the product of the input sums. Here sum(a)=7 and       │
-│  sum(b)=-2, so the expected total is -14. The ordinary coefficients sum to  │
-│  -14, and the cyclic coefficients also sum to -14.",                        │
-│        "code_cell": "sum(a) * sum(b) = 7 * (-2) = -14\nsum(ordinary) =      │
-│  -14\nsum(cyclic) = -14"                                                    │
+│        "step_title": "Check by folding the linear result",                  │
+│        "markdown": "For length 4, add linear-convolution entries whose      │
+│  indices differ by 4. Thus the cyclic entries are                           │
+│  $(-6+(-2),\\,-8+3,\\,-1+2,\\,-2)=(-8,-5,1,-2)$. This matches the direct    │
+│  cyclic calculation.",                                                      │
+│        "code": "folded = [linear[n] + linear[n + 4] for n in range(3)] +    │
+│  [linear[3]]\nprint(tuple(folded))  # (-8, -5, 1, -2)\nassert folded ==     │
+│  cyclic"                                                                    │
 │      }                                                                      │
 │    ],                                                                       │
 │    "summary_points": [                                                      │
-│      "Ordinary convolution adds products with indices satisfying k+l=n.",   │
-│      "The zero-extended ordinary result has indices 0 through 6, so it has  │
-│  seven entries here.",                                                      │
-│      "Length-4 cyclic convolution wraps indices modulo 4, folding ordinary  │
-│  coefficients together.",                                                   │
-│      "The ordinary result is (-6, -8, -1, -2, -2, 3, 2); the cyclic result  │
-│  is (-8, -5, 1, -2)."                                                       │
+│      "Linear convolution multiplies overlapping entries and adds them at    │
+│  each output index.",                                                       │
+│      "With two length-4 sequences, the full linear convolution has 7        │
+│  entries, indexed 0 through 6.",                                            │
+│      "Cyclic convolution wraps indices modulo 4 and has 4 entries.",        │
+│      "The cyclic result can be checked by folding the linear result into    │
+│  groups of indices that differ by 4."                                       │
 │    ],                                                                       │
-│    "common_mistake": "Giving only four entries for the ordinary             │
-│  convolution by wrapping indices. Wrapping is part of the cyclic            │
-│  convolution, not the ordinary zero-extended one."                          │
+│    "common_mistake": "Treating the linear convolution as if it had only     │
+│  four entries. Its full result has seven; the four-entry answer shown for   │
+│  part A is only the requested-format prefix."                               │
 │  }                                                                          │
 │                                                                             │
 │                                                                             │
@@ -730,7 +732,7 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: ba3c4777-6afd-47c9-94d2-5e855143da50                                   │
+│  ID: bce282bb-1435-4380-a702-1f5649268f85                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -738,97 +740,94 @@ Technical Iteration 1/1
 ┌────────────────────────────── 📋 Task Started ──────────────────────────────┐
 │                                                                             │
 │  Task Started                                                               │
-│  Name: Lesson plan: {"lesson_title": "Ordinary and cyclic discrete          │
-│  convolution", "learning_objectives": ["You will be able to compute an      │
-│  ordinary discrete convolution by summing products with matching            │
-│  indices.", "You will be able to compute a length-4 cyclic convolution by   │
-│  wrapping indices modulo 4.", "You will be able to explain why the          │
-│  ordinary result has seven entries while the cyclic result has four."],     │
-│  "why_it_matters": "Convolution combines sequences and appears in signal    │
-│  processing, probability, and many other settings. Distinguishing ordinary  │
-│  from cyclic convolution tells you whether values beyond the ends are kept  │
-│  or wrapped back around.", "intuition": {"scene": "Maya is in a music       │
-│  studio, listening to two audio clips; the first starts with sample 3 and   │
-│  the second starts with sample -2.", "analogy": "When two clips play        │
-│  together, their samples at the same time combine. As one clip shifts,      │
-│  different samples line up and combine. In a looped recording, samples      │
-│  that pass the end start again at the beginning.", "mapping": "Audio clip   │
-│  = sequence; sample time = index; samples that play at the same time =      │
-│  products added in convolution; a looped recording = indices wrapped        │
-│  modulo 4.", "limits": "This analogy focuses on how overlapping values      │
-│  combine. The ordinary convolution keeps all shifted positions; the cyclic  │
-│  convolution specifically wraps positions around a length-4 loop."},        │
-│  "visualization": {"figure": "Products a_k b_l, arranged by their           │
-│  indices:\n\n| k \\\\ l | 0 | 1 | 2 | 3 |\n|---|---:|---:|---:|---:|\n| 0   │
-│  | -6 | -6 | 3 | 3 |\n| 1 | -2 | -2 | 1 | 1 |\n| 2 | -2 | -2 | 1 | 1 |\n|   │
-│  3 | -4 | -4 | 2 | 2 |\n\nEach diagonal with k+l=n contributes to ordinary  │
-│  coefficient c_n. For cyclic convolution, diagonals whose indices differ    │
-│  by 4 are folded together.", "what_to_notice": "The ordinary result has     │
-│  diagonals for n=0 through 6. For the length-4 cyclic result, combine the   │
-│  diagonals n=0 with 4, and n=1 with 5, and n=2 with 6; n=3 stays as it      │
-│  is."}, "primary_approach": "Apply the definitions directly: sum products   │
-│  over matching indices for the ordinary convolution, then wrap indices      │
-│  modulo 4 for the cyclic convolution.", "steps_outline": [{"step_id": 1,    │
-│  "step_title": "Set the index ranges", "markdown_cell": "Both sequences     │
-│  are zero outside indices 0, 1, 2, and 3. For ordinary convolution, a       │
-│  product can contribute when n=k+l, so the possible output indices run      │
-│  from 0 to 6. For cyclic convolution, the output has only indices 0 to 3,   │
-│  with indices wrapped modulo 4.", "code_cell": "a = (3, 1, 1, 2)\nb = (-2,  │
-│  -2, 1, 1)\nordinary_indices = range(7)\ncyclic_indices = range(4)"},       │
-│  {"step_id": 2, "step_title": "Compute the ordinary convolution",           │
-│  "markdown_cell": "Use the rule c_n = sum_k a_k b_(n-k), keeping only       │
-│  terms whose sequence indices are from 0 to 3. Summing along each diagonal  │
-│  gives the seven coefficients. Thus the ordinary answer is **(-6, -8, -1,   │
-│  -2, -2, 3, 2)**. The prompt's four-entry formatting request does not fit   │
-│  this ordinary convolution: its zero-extended result has seven potentially  │
-│  nonzero entries.", "code_cell": "c0 = 3*(-2) = -6\nc1 = 3*(-2) + 1*(-2) =  │
-│  -8\nc2 = 3*(1) + 1*(-2) + 1*(-2) = -1\nc3 = 3*(1) + 1*(1) + 1*(-2) +       │
-│  2*(-2) = -2\nc4 = 1*(1) + 1*(1) + 2*(-2) = -2\nc5 = 1*(1) + 2*(1) = 3\nc6  │
-│  = 2*(1) = 2\nordinary = (-6, -8, -1, -2, -2, 3, 2)"}, {"step_id": 3,       │
-│  "step_title": "Wrap the ordinary coefficients for cyclic convolution",     │
-│  "markdown_cell": "For length 4, coefficients whose indices differ by 4     │
-│  contribute to the same cyclic position: d_j = sum of c_n over n congruent  │
-│  to j modulo 4. Therefore d_0=c_0+c_4=-8, d_1=c_1+c_5=-5, d_2=c_2+c_6=1,    │
-│  and d_3=c_3=-2. The cyclic answer is **(-8, -5, 1, -2)**.", "code_cell":   │
-│  "d0 = c0 + c4 = -8\nd1 = c1 + c5 = -5\nd2 = c2 + c6 = 1\nd3 = c3 =         │
-│  -2\ncyclic = (-8, -5, 1, -2)"}, {"step_id": 4, "step_title": "Check both   │
-│  results", "markdown_cell": "A useful check is that the sum of convolution  │
-│  coefficients equals the product of the input sums. Here sum(a)=7 and       │
-│  sum(b)=-2, so the expected total is -14. The ordinary coefficients sum to  │
-│  -14, and the cyclic coefficients also sum to -14.", "code_cell": "sum(a)   │
-│  * sum(b) = 7 * (-2) = -14\nsum(ordinary) = -14\nsum(cyclic) = -14"}],      │
-│  "summary_points": ["Ordinary convolution adds products with indices        │
-│  satisfying k+l=n.", "The zero-extended ordinary result has indices 0       │
-│  through 6, so it has seven entries here.", "Length-4 cyclic convolution    │
-│  wraps indices modulo 4, folding ordinary coefficients together.", "The     │
-│  ordinary result is (-6, -8, -1, -2, -2, 3, 2); the cyclic result is (-8,   │
-│  -5, 1, -2)."], "common_mistake": "Giving only four entries for the         │
-│  ordinary convolution by wrapping indices. Wrapping is part of the cyclic   │
-│  convolution, not the ordinary zero-extended one."}                         │
-│  Mathematical specification: {"entities": {"a": "integer sequence with      │
-│  a_0=3, a_1=1, a_2=1, a_3=2, and a_k=0 for all other integer k", "b":       │
-│  "integer sequence with b_0=-2, b_1=-2, b_2=1, b_3=1, and b_k=0 for all     │
-│  other integer k", "n": "integer index for the ordinary discrete            │
-│  convolution", "j": "integer index modulo 4 for the cyclic discrete         │
-│  convolution"}, "formal_model": ["As given: (A) Compute the (infinite)      │
-│  discrete convolution (3, 1, 1, 2) * (-2, -2, 1, 1). f*g=[ANS].", "As       │
-│  given: (B) Compute the cyclic discrete convolution (3, 1, 1, 2)            │
-│  circledast (-2, -2, 1, 1). f circledast g=[ANS].", "Ordinary convolution:  │
-│  c_n = sum over integer k of a_k*b_(n-k); with the specified zero           │
-│  extensions, its potentially nonzero indices are n=0,...,6.", "Cyclic       │
-│  convolution of length 4: d_j = sum for k=0,...,3 of a_k*b_((j-k) mod 4),   │
-│  for j=0,...,3.", "The prompt requests each answer in a four-entry tuple;   │
-│  under the standard zero-extended definition, the ordinary convolution has  │
-│  seven potentially nonzero entries."], "implicit_question": "Compute the    │
-│  ordinary zero-extended discrete convolution and the length-4 cyclic        │
-│  discrete convolution of the two given sequences, and enter the requested   │
-│  answers in tuple form.", "approach_candidates": ["Apply the definitions    │
-│  directly: form each ordinary-convolution coefficient by summing products   │
-│  whose indices lie in 0,...,3; form each cyclic-convolution coefficient by  │
-│  wrapping indices modulo 4. Check the ordinary output length against the    │
-│  requested four-entry format.", "For the ordinary convolution, multiply     │
-│  the polynomials whose coefficient lists are the two input sequences; for   │
-│  the cyclic convolution, reduce their product modulo x^4-1."]}              │
+│  Name: Lesson plan: {"lesson_title": "Computing linear and cyclic discrete  │
+│  convolutions", "learning_objectives": ["You will be able to compute        │
+│  linear convolution entries by multiplying overlapping terms and adding     │
+│  them.", "You will be able to compute cyclic convolution entries by         │
+│  wrapping indices modulo the sequence length.", "You will be able to check  │
+│  a cyclic convolution by folding the linear-convolution entries."],         │
+│  "why_it_matters": "Convolution combines two sequences and appears in       │
+│  signal processing, where it models how a system responds to an input.",    │
+│  "intuition": {"scene": "Maya sits at her kitchen table matching two rows   │
+│  of recipe cards labeled 3 and −2.", "analogy": "Maya lines up the cards    │
+│  and looks at one position at a time. For each matching pair, she           │
+│  multiplies the two labels, then adds those products. When the rows are     │
+│  circular, cards that go past the end wrap around to the beginning.",       │
+│  "mapping": "A card label in the first row = an entry of $f$; a card label  │
+│  in the second row = an entry of $g$; matching and adding products = the    │
+│  convolution sum; wrapping cards = indices taken modulo 4.", "limits":      │
+│  "The linear convolution keeps all output positions, so it has seven        │
+│  entries here. The cyclic convolution wraps positions into four entries.    │
+│  The prompt's four-entry format for part A can show only the first four     │
+│  linear-convolution entries."}, "visualization": {"what": "Draw a           │
+│  two-dimensional index grid with $k$ along the horizontal axis and $n-k$    │
+│  along the vertical axis. For each output index $n$, highlight the pairs    │
+│  whose indices add to $n$; show the highlighted diagonal shifting from      │
+│  $n=0$ through $n=6$. In a second panel, wrap indices back into columns 0   │
+│  through 3 for the cyclic calculation.", "notice": "Each highlighted pair   │
+│  contributes one product. Linear convolution moves through seven output     │
+│  indices; cyclic convolution folds the later linear outputs back into the   │
+│  first four positions."}, "primary_approach": "Apply the linear             │
+│  convolution sum at each output index, then apply the modular-index sum     │
+│  for the cyclic convolution.", "steps_outline": [{"step_id": 1,             │
+│  "step_title": "Set up the indexed sequences", "markdown": "Index both      │
+│  sequences from 0: $f=[3,1,1,2]$ and $g=[-2,-2,1,1]$. For the linear        │
+│  convolution use $(f*g)[n]=\\sum_k f[k]g[n-k]$, treating entries outside 0  │
+│  through 3 as zero. For the cyclic convolution use $(f\\circledast          │
+│  g)[n]=\\sum_{k=0}^3 f[k]g[(n-k)\\bmod 4]$.", "code": "f = [3, 1, 1, 2]\ng  │
+│  = [-2, -2, 1, 1]\n# Linear output indices: 0 through 6\n# Cyclic output    │
+│  indices: 0 through 3"}, {"step_id": 2, "step_title": "Compute the linear   │
+│  convolution", "markdown": "For each $n$, multiply the entries whose        │
+│  indices add to $n$, then add. This gives the full linear convolution       │
+│  $(-6,-8,-1,-2,-2,3,2)$ for $n=0,\\ldots,6$. Since the prompt allows only   │
+│  four entries, enter its first four entries in the requested blank:         │
+│  **$(-6,-8,-1,-2)$**. The remaining three entries are $(-2,3,2)$.",         │
+│  "code": "linear = []\nfor n in range(7):\n    total = 0\n    for k in      │
+│  range(4):\n        j = n - k\n        if 0 <= j < 4:\n            total    │
+│  += f[k] * g[j]\n    linear.append(total)\nprint(linear)  # [-6, -8, -1,    │
+│  -2, -2, 3, 2]\nprint(tuple(linear[:4]))  # (-6, -8, -1, -2)"},             │
+│  {"step_id": 3, "step_title": "Compute the cyclic convolution",             │
+│  "markdown": "Now wrap each second index using modulo 4. For example, at    │
+│  $n=0$, the products are $3(-2)+1(1)+1(1)+2(-2)=-8$. Repeating for          │
+│  $n=0,1,2,3$ gives the requested answer: **$(-8,-5,1,-2)$**.", "code":      │
+│  "cyclic = []\nfor n in range(4):\n    total = 0\n    for k in range(4):\n  │
+│  total += f[k] * g[(n - k) % 4]\n                                           │
+│  cyclic.append(total)\nprint(tuple(cyclic))  # (-8, -5, 1, -2)"},           │
+│  {"step_id": 4, "step_title": "Check by folding the linear result",         │
+│  "markdown": "For length 4, add linear-convolution entries whose indices    │
+│  differ by 4. Thus the cyclic entries are                                   │
+│  $(-6+(-2),\\,-8+3,\\,-1+2,\\,-2)=(-8,-5,1,-2)$. This matches the direct    │
+│  cyclic calculation.", "code": "folded = [linear[n] + linear[n + 4] for n   │
+│  in range(3)] + [linear[3]]\nprint(tuple(folded))  # (-8, -5, 1,            │
+│  -2)\nassert folded == cyclic"}], "summary_points": ["Linear convolution    │
+│  multiplies overlapping entries and adds them at each output index.",       │
+│  "With two length-4 sequences, the full linear convolution has 7 entries,   │
+│  indexed 0 through 6.", "Cyclic convolution wraps indices modulo 4 and has  │
+│  4 entries.", "The cyclic result can be checked by folding the linear       │
+│  result into groups of indices that differ by 4."], "common_mistake":       │
+│  "Treating the linear convolution as if it had only four entries. Its full  │
+│  result has seven; the four-entry answer shown for part A is only the       │
+│  requested-format prefix."}                                                 │
+│  Mathematical specification: {"entities": {"f": "finite sequence with       │
+│  entries (3, 1, 1, 2), indexed from 0 and zero outside indices 0 through    │
+│  3", "g": "finite sequence with entries (-2, -2, 1, 1), indexed from 0 and  │
+│  zero outside indices 0 through 3", "n": "integer output index", "k":       │
+│  "integer summation index"}, "formal_model": ["Use the standard linear      │
+│  discrete convolution: (f*g)[n] = sum over integer k of f[k]*g[n-k]. With   │
+│  the given supports, its output indices are n = 0,...,6.", "Use the         │
+│  length-4 cyclic discrete convolution: (f circledast g)[n] = sum for k =    │
+│  0,...,3 of f[k]*g[(n-k) mod 4], for n = 0,...,3.", "The problem requests   │
+│  each answer in the displayed four-entry tuple format; this format has      │
+│  four entries."], "implicit_question": "Compute the infinite discrete       │
+│  convolution and the length-4 cyclic discrete convolution of the two given  │
+│  sequences, and enter each requested answer in the specified tuple          │
+│  format.", "approach_candidates": ["Apply the linear convolution sum at     │
+│  each output index, then apply the modular-index sum for the cyclic         │
+│  convolution.", "Form the linear convolution by shifting and adding scaled  │
+│  copies of one sequence; obtain the cyclic convolution by wrapping indices  │
+│  modulo 4."], "blank_schema": [{"type": "vector", "length": 4, "quantity":  │
+│  "infinite discrete convolution"}, {"type": "vector", "length": 4,          │
+│  "quantity": "cyclic discrete convolution"}]}                               │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: '(A) Compute the (infinite) discrete convolution ${\}\quad        │
@@ -954,7 +953,10 @@ Technical Iteration 1/1
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -980,7 +982,7 @@ Technical Iteration 1/1
 │    {"cell_type": "markdown", "role": "summary", "source": "##               │
 │  Summary\n\n...\n\n### What you learned\n- ...\n\n### Watch out for\n..."}  │
 │  ]                                                                          │
-│  ID: 6f506168-5c7c-4809-a592-46a4b55d7f64                                   │
+│  ID: 21e9923d-11e6-4e15-b1fd-0c91c513154f                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -989,97 +991,94 @@ Technical Iteration 1/1
 │                                                                             │
 │  Agent: Cell Writer and Assembler                                           │
 │                                                                             │
-│  Task: Lesson plan: {"lesson_title": "Ordinary and cyclic discrete          │
-│  convolution", "learning_objectives": ["You will be able to compute an      │
-│  ordinary discrete convolution by summing products with matching            │
-│  indices.", "You will be able to compute a length-4 cyclic convolution by   │
-│  wrapping indices modulo 4.", "You will be able to explain why the          │
-│  ordinary result has seven entries while the cyclic result has four."],     │
-│  "why_it_matters": "Convolution combines sequences and appears in signal    │
-│  processing, probability, and many other settings. Distinguishing ordinary  │
-│  from cyclic convolution tells you whether values beyond the ends are kept  │
-│  or wrapped back around.", "intuition": {"scene": "Maya is in a music       │
-│  studio, listening to two audio clips; the first starts with sample 3 and   │
-│  the second starts with sample -2.", "analogy": "When two clips play        │
-│  together, their samples at the same time combine. As one clip shifts,      │
-│  different samples line up and combine. In a looped recording, samples      │
-│  that pass the end start again at the beginning.", "mapping": "Audio clip   │
-│  = sequence; sample time = index; samples that play at the same time =      │
-│  products added in convolution; a looped recording = indices wrapped        │
-│  modulo 4.", "limits": "This analogy focuses on how overlapping values      │
-│  combine. The ordinary convolution keeps all shifted positions; the cyclic  │
-│  convolution specifically wraps positions around a length-4 loop."},        │
-│  "visualization": {"figure": "Products a_k b_l, arranged by their           │
-│  indices:\n\n| k \\\\ l | 0 | 1 | 2 | 3 |\n|---|---:|---:|---:|---:|\n| 0   │
-│  | -6 | -6 | 3 | 3 |\n| 1 | -2 | -2 | 1 | 1 |\n| 2 | -2 | -2 | 1 | 1 |\n|   │
-│  3 | -4 | -4 | 2 | 2 |\n\nEach diagonal with k+l=n contributes to ordinary  │
-│  coefficient c_n. For cyclic convolution, diagonals whose indices differ    │
-│  by 4 are folded together.", "what_to_notice": "The ordinary result has     │
-│  diagonals for n=0 through 6. For the length-4 cyclic result, combine the   │
-│  diagonals n=0 with 4, and n=1 with 5, and n=2 with 6; n=3 stays as it      │
-│  is."}, "primary_approach": "Apply the definitions directly: sum products   │
-│  over matching indices for the ordinary convolution, then wrap indices      │
-│  modulo 4 for the cyclic convolution.", "steps_outline": [{"step_id": 1,    │
-│  "step_title": "Set the index ranges", "markdown_cell": "Both sequences     │
-│  are zero outside indices 0, 1, 2, and 3. For ordinary convolution, a       │
-│  product can contribute when n=k+l, so the possible output indices run      │
-│  from 0 to 6. For cyclic convolution, the output has only indices 0 to 3,   │
-│  with indices wrapped modulo 4.", "code_cell": "a = (3, 1, 1, 2)\nb = (-2,  │
-│  -2, 1, 1)\nordinary_indices = range(7)\ncyclic_indices = range(4)"},       │
-│  {"step_id": 2, "step_title": "Compute the ordinary convolution",           │
-│  "markdown_cell": "Use the rule c_n = sum_k a_k b_(n-k), keeping only       │
-│  terms whose sequence indices are from 0 to 3. Summing along each diagonal  │
-│  gives the seven coefficients. Thus the ordinary answer is **(-6, -8, -1,   │
-│  -2, -2, 3, 2)**. The prompt's four-entry formatting request does not fit   │
-│  this ordinary convolution: its zero-extended result has seven potentially  │
-│  nonzero entries.", "code_cell": "c0 = 3*(-2) = -6\nc1 = 3*(-2) + 1*(-2) =  │
-│  -8\nc2 = 3*(1) + 1*(-2) + 1*(-2) = -1\nc3 = 3*(1) + 1*(1) + 1*(-2) +       │
-│  2*(-2) = -2\nc4 = 1*(1) + 1*(1) + 2*(-2) = -2\nc5 = 1*(1) + 2*(1) = 3\nc6  │
-│  = 2*(1) = 2\nordinary = (-6, -8, -1, -2, -2, 3, 2)"}, {"step_id": 3,       │
-│  "step_title": "Wrap the ordinary coefficients for cyclic convolution",     │
-│  "markdown_cell": "For length 4, coefficients whose indices differ by 4     │
-│  contribute to the same cyclic position: d_j = sum of c_n over n congruent  │
-│  to j modulo 4. Therefore d_0=c_0+c_4=-8, d_1=c_1+c_5=-5, d_2=c_2+c_6=1,    │
-│  and d_3=c_3=-2. The cyclic answer is **(-8, -5, 1, -2)**.", "code_cell":   │
-│  "d0 = c0 + c4 = -8\nd1 = c1 + c5 = -5\nd2 = c2 + c6 = 1\nd3 = c3 =         │
-│  -2\ncyclic = (-8, -5, 1, -2)"}, {"step_id": 4, "step_title": "Check both   │
-│  results", "markdown_cell": "A useful check is that the sum of convolution  │
-│  coefficients equals the product of the input sums. Here sum(a)=7 and       │
-│  sum(b)=-2, so the expected total is -14. The ordinary coefficients sum to  │
-│  -14, and the cyclic coefficients also sum to -14.", "code_cell": "sum(a)   │
-│  * sum(b) = 7 * (-2) = -14\nsum(ordinary) = -14\nsum(cyclic) = -14"}],      │
-│  "summary_points": ["Ordinary convolution adds products with indices        │
-│  satisfying k+l=n.", "The zero-extended ordinary result has indices 0       │
-│  through 6, so it has seven entries here.", "Length-4 cyclic convolution    │
-│  wraps indices modulo 4, folding ordinary coefficients together.", "The     │
-│  ordinary result is (-6, -8, -1, -2, -2, 3, 2); the cyclic result is (-8,   │
-│  -5, 1, -2)."], "common_mistake": "Giving only four entries for the         │
-│  ordinary convolution by wrapping indices. Wrapping is part of the cyclic   │
-│  convolution, not the ordinary zero-extended one."}                         │
-│  Mathematical specification: {"entities": {"a": "integer sequence with      │
-│  a_0=3, a_1=1, a_2=1, a_3=2, and a_k=0 for all other integer k", "b":       │
-│  "integer sequence with b_0=-2, b_1=-2, b_2=1, b_3=1, and b_k=0 for all     │
-│  other integer k", "n": "integer index for the ordinary discrete            │
-│  convolution", "j": "integer index modulo 4 for the cyclic discrete         │
-│  convolution"}, "formal_model": ["As given: (A) Compute the (infinite)      │
-│  discrete convolution (3, 1, 1, 2) * (-2, -2, 1, 1). f*g=[ANS].", "As       │
-│  given: (B) Compute the cyclic discrete convolution (3, 1, 1, 2)            │
-│  circledast (-2, -2, 1, 1). f circledast g=[ANS].", "Ordinary convolution:  │
-│  c_n = sum over integer k of a_k*b_(n-k); with the specified zero           │
-│  extensions, its potentially nonzero indices are n=0,...,6.", "Cyclic       │
-│  convolution of length 4: d_j = sum for k=0,...,3 of a_k*b_((j-k) mod 4),   │
-│  for j=0,...,3.", "The prompt requests each answer in a four-entry tuple;   │
-│  under the standard zero-extended definition, the ordinary convolution has  │
-│  seven potentially nonzero entries."], "implicit_question": "Compute the    │
-│  ordinary zero-extended discrete convolution and the length-4 cyclic        │
-│  discrete convolution of the two given sequences, and enter the requested   │
-│  answers in tuple form.", "approach_candidates": ["Apply the definitions    │
-│  directly: form each ordinary-convolution coefficient by summing products   │
-│  whose indices lie in 0,...,3; form each cyclic-convolution coefficient by  │
-│  wrapping indices modulo 4. Check the ordinary output length against the    │
-│  requested four-entry format.", "For the ordinary convolution, multiply     │
-│  the polynomials whose coefficient lists are the two input sequences; for   │
-│  the cyclic convolution, reduce their product modulo x^4-1."]}              │
+│  Task: Lesson plan: {"lesson_title": "Computing linear and cyclic discrete  │
+│  convolutions", "learning_objectives": ["You will be able to compute        │
+│  linear convolution entries by multiplying overlapping terms and adding     │
+│  them.", "You will be able to compute cyclic convolution entries by         │
+│  wrapping indices modulo the sequence length.", "You will be able to check  │
+│  a cyclic convolution by folding the linear-convolution entries."],         │
+│  "why_it_matters": "Convolution combines two sequences and appears in       │
+│  signal processing, where it models how a system responds to an input.",    │
+│  "intuition": {"scene": "Maya sits at her kitchen table matching two rows   │
+│  of recipe cards labeled 3 and −2.", "analogy": "Maya lines up the cards    │
+│  and looks at one position at a time. For each matching pair, she           │
+│  multiplies the two labels, then adds those products. When the rows are     │
+│  circular, cards that go past the end wrap around to the beginning.",       │
+│  "mapping": "A card label in the first row = an entry of $f$; a card label  │
+│  in the second row = an entry of $g$; matching and adding products = the    │
+│  convolution sum; wrapping cards = indices taken modulo 4.", "limits":      │
+│  "The linear convolution keeps all output positions, so it has seven        │
+│  entries here. The cyclic convolution wraps positions into four entries.    │
+│  The prompt's four-entry format for part A can show only the first four     │
+│  linear-convolution entries."}, "visualization": {"what": "Draw a           │
+│  two-dimensional index grid with $k$ along the horizontal axis and $n-k$    │
+│  along the vertical axis. For each output index $n$, highlight the pairs    │
+│  whose indices add to $n$; show the highlighted diagonal shifting from      │
+│  $n=0$ through $n=6$. In a second panel, wrap indices back into columns 0   │
+│  through 3 for the cyclic calculation.", "notice": "Each highlighted pair   │
+│  contributes one product. Linear convolution moves through seven output     │
+│  indices; cyclic convolution folds the later linear outputs back into the   │
+│  first four positions."}, "primary_approach": "Apply the linear             │
+│  convolution sum at each output index, then apply the modular-index sum     │
+│  for the cyclic convolution.", "steps_outline": [{"step_id": 1,             │
+│  "step_title": "Set up the indexed sequences", "markdown": "Index both      │
+│  sequences from 0: $f=[3,1,1,2]$ and $g=[-2,-2,1,1]$. For the linear        │
+│  convolution use $(f*g)[n]=\\sum_k f[k]g[n-k]$, treating entries outside 0  │
+│  through 3 as zero. For the cyclic convolution use $(f\\circledast          │
+│  g)[n]=\\sum_{k=0}^3 f[k]g[(n-k)\\bmod 4]$.", "code": "f = [3, 1, 1, 2]\ng  │
+│  = [-2, -2, 1, 1]\n# Linear output indices: 0 through 6\n# Cyclic output    │
+│  indices: 0 through 3"}, {"step_id": 2, "step_title": "Compute the linear   │
+│  convolution", "markdown": "For each $n$, multiply the entries whose        │
+│  indices add to $n$, then add. This gives the full linear convolution       │
+│  $(-6,-8,-1,-2,-2,3,2)$ for $n=0,\\ldots,6$. Since the prompt allows only   │
+│  four entries, enter its first four entries in the requested blank:         │
+│  **$(-6,-8,-1,-2)$**. The remaining three entries are $(-2,3,2)$.",         │
+│  "code": "linear = []\nfor n in range(7):\n    total = 0\n    for k in      │
+│  range(4):\n        j = n - k\n        if 0 <= j < 4:\n            total    │
+│  += f[k] * g[j]\n    linear.append(total)\nprint(linear)  # [-6, -8, -1,    │
+│  -2, -2, 3, 2]\nprint(tuple(linear[:4]))  # (-6, -8, -1, -2)"},             │
+│  {"step_id": 3, "step_title": "Compute the cyclic convolution",             │
+│  "markdown": "Now wrap each second index using modulo 4. For example, at    │
+│  $n=0$, the products are $3(-2)+1(1)+1(1)+2(-2)=-8$. Repeating for          │
+│  $n=0,1,2,3$ gives the requested answer: **$(-8,-5,1,-2)$**.", "code":      │
+│  "cyclic = []\nfor n in range(4):\n    total = 0\n    for k in range(4):\n  │
+│  total += f[k] * g[(n - k) % 4]\n                                           │
+│  cyclic.append(total)\nprint(tuple(cyclic))  # (-8, -5, 1, -2)"},           │
+│  {"step_id": 4, "step_title": "Check by folding the linear result",         │
+│  "markdown": "For length 4, add linear-convolution entries whose indices    │
+│  differ by 4. Thus the cyclic entries are                                   │
+│  $(-6+(-2),\\,-8+3,\\,-1+2,\\,-2)=(-8,-5,1,-2)$. This matches the direct    │
+│  cyclic calculation.", "code": "folded = [linear[n] + linear[n + 4] for n   │
+│  in range(3)] + [linear[3]]\nprint(tuple(folded))  # (-8, -5, 1,            │
+│  -2)\nassert folded == cyclic"}], "summary_points": ["Linear convolution    │
+│  multiplies overlapping entries and adds them at each output index.",       │
+│  "With two length-4 sequences, the full linear convolution has 7 entries,   │
+│  indexed 0 through 6.", "Cyclic convolution wraps indices modulo 4 and has  │
+│  4 entries.", "The cyclic result can be checked by folding the linear       │
+│  result into groups of indices that differ by 4."], "common_mistake":       │
+│  "Treating the linear convolution as if it had only four entries. Its full  │
+│  result has seven; the four-entry answer shown for part A is only the       │
+│  requested-format prefix."}                                                 │
+│  Mathematical specification: {"entities": {"f": "finite sequence with       │
+│  entries (3, 1, 1, 2), indexed from 0 and zero outside indices 0 through    │
+│  3", "g": "finite sequence with entries (-2, -2, 1, 1), indexed from 0 and  │
+│  zero outside indices 0 through 3", "n": "integer output index", "k":       │
+│  "integer summation index"}, "formal_model": ["Use the standard linear      │
+│  discrete convolution: (f*g)[n] = sum over integer k of f[k]*g[n-k]. With   │
+│  the given supports, its output indices are n = 0,...,6.", "Use the         │
+│  length-4 cyclic discrete convolution: (f circledast g)[n] = sum for k =    │
+│  0,...,3 of f[k]*g[(n-k) mod 4], for n = 0,...,3.", "The problem requests   │
+│  each answer in the displayed four-entry tuple format; this format has      │
+│  four entries."], "implicit_question": "Compute the infinite discrete       │
+│  convolution and the length-4 cyclic discrete convolution of the two given  │
+│  sequences, and enter each requested answer in the specified tuple          │
+│  format.", "approach_candidates": ["Apply the linear convolution sum at     │
+│  each output index, then apply the modular-index sum for the cyclic         │
+│  convolution.", "Form the linear convolution by shifting and adding scaled  │
+│  copies of one sequence; obtain the cyclic convolution by wrapping indices  │
+│  modulo 4."], "blank_schema": [{"type": "vector", "length": 4, "quantity":  │
+│  "infinite discrete convolution"}, {"type": "vector", "length": 4,          │
+│  "quantity": "cyclic discrete convolution"}]}                               │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: '(A) Compute the (infinite) discrete convolution ${\}\quad        │
@@ -1205,7 +1204,10 @@ Technical Iteration 1/1
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -1234,18 +1236,18 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-┌────────────────────── 🔧 Tool Execution Started (#33) ──────────────────────┐
+┌────────────────────── 🔧 Tool Execution Started (#51) ──────────────────────┐
 │                                                                             │
 │  Tool: notebook_writer_tool                                                 │
 │  Args: {'cells_json_str':                                                   │
-│  '[{"cell_type":"markdown","role":"purpose","source":"# Ordinary and        │
-│  cyclic discrete convolution\\n\\n## What you will learn\\n- Compute        │
-│  ordinary discrete convolution by summing prod...                           │
+│  '[{"cell_type":"markdown","role":"purpose","source":"# Computing linear    │
+│  and cyclic discrete convolutions\\n\\n## What you will learn\\n- Compute   │
+│  linear convolution entries by multip...                                    │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-┌───────────────────── ✅ Tool Execution Completed (#33) ─────────────────────┐
+┌───────────────────── ✅ Tool Execution Completed (#51) ─────────────────────┐
 │                                                                             │
 │  Tool Completed                                                             │
 │  Tool: notebook_writer_tool                                                 │
@@ -1263,107 +1265,101 @@ Technical Iteration 1/1
 │  Agent: Cell Writer and Assembler                                           │
 │                                                                             │
 │  Final Answer:                                                              │
-│  The notebook was saved successfully. Its worked answers are:               │
-│                                                                             │
-│  - **(A) Ordinary convolution:** \((-6,-8,-1,-2,-2,3,2)\)                   │
-│  - **(B) Length-4 cyclic convolution:** \((-8,-5,1,-2)\)                    │
+│  The notebook was saved successfully.                                       │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
 ┌──────────────────────────── 📋 Task Completion ─────────────────────────────┐
 │                                                                             │
 │  Task Completed                                                             │
-│  Name: Lesson plan: {"lesson_title": "Ordinary and cyclic discrete          │
-│  convolution", "learning_objectives": ["You will be able to compute an      │
-│  ordinary discrete convolution by summing products with matching            │
-│  indices.", "You will be able to compute a length-4 cyclic convolution by   │
-│  wrapping indices modulo 4.", "You will be able to explain why the          │
-│  ordinary result has seven entries while the cyclic result has four."],     │
-│  "why_it_matters": "Convolution combines sequences and appears in signal    │
-│  processing, probability, and many other settings. Distinguishing ordinary  │
-│  from cyclic convolution tells you whether values beyond the ends are kept  │
-│  or wrapped back around.", "intuition": {"scene": "Maya is in a music       │
-│  studio, listening to two audio clips; the first starts with sample 3 and   │
-│  the second starts with sample -2.", "analogy": "When two clips play        │
-│  together, their samples at the same time combine. As one clip shifts,      │
-│  different samples line up and combine. In a looped recording, samples      │
-│  that pass the end start again at the beginning.", "mapping": "Audio clip   │
-│  = sequence; sample time = index; samples that play at the same time =      │
-│  products added in convolution; a looped recording = indices wrapped        │
-│  modulo 4.", "limits": "This analogy focuses on how overlapping values      │
-│  combine. The ordinary convolution keeps all shifted positions; the cyclic  │
-│  convolution specifically wraps positions around a length-4 loop."},        │
-│  "visualization": {"figure": "Products a_k b_l, arranged by their           │
-│  indices:\n\n| k \\\\ l | 0 | 1 | 2 | 3 |\n|---|---:|---:|---:|---:|\n| 0   │
-│  | -6 | -6 | 3 | 3 |\n| 1 | -2 | -2 | 1 | 1 |\n| 2 | -2 | -2 | 1 | 1 |\n|   │
-│  3 | -4 | -4 | 2 | 2 |\n\nEach diagonal with k+l=n contributes to ordinary  │
-│  coefficient c_n. For cyclic convolution, diagonals whose indices differ    │
-│  by 4 are folded together.", "what_to_notice": "The ordinary result has     │
-│  diagonals for n=0 through 6. For the length-4 cyclic result, combine the   │
-│  diagonals n=0 with 4, and n=1 with 5, and n=2 with 6; n=3 stays as it      │
-│  is."}, "primary_approach": "Apply the definitions directly: sum products   │
-│  over matching indices for the ordinary convolution, then wrap indices      │
-│  modulo 4 for the cyclic convolution.", "steps_outline": [{"step_id": 1,    │
-│  "step_title": "Set the index ranges", "markdown_cell": "Both sequences     │
-│  are zero outside indices 0, 1, 2, and 3. For ordinary convolution, a       │
-│  product can contribute when n=k+l, so the possible output indices run      │
-│  from 0 to 6. For cyclic convolution, the output has only indices 0 to 3,   │
-│  with indices wrapped modulo 4.", "code_cell": "a = (3, 1, 1, 2)\nb = (-2,  │
-│  -2, 1, 1)\nordinary_indices = range(7)\ncyclic_indices = range(4)"},       │
-│  {"step_id": 2, "step_title": "Compute the ordinary convolution",           │
-│  "markdown_cell": "Use the rule c_n = sum_k a_k b_(n-k), keeping only       │
-│  terms whose sequence indices are from 0 to 3. Summing along each diagonal  │
-│  gives the seven coefficients. Thus the ordinary answer is **(-6, -8, -1,   │
-│  -2, -2, 3, 2)**. The prompt's four-entry formatting request does not fit   │
-│  this ordinary convolution: its zero-extended result has seven potentially  │
-│  nonzero entries.", "code_cell": "c0 = 3*(-2) = -6\nc1 = 3*(-2) + 1*(-2) =  │
-│  -8\nc2 = 3*(1) + 1*(-2) + 1*(-2) = -1\nc3 = 3*(1) + 1*(1) + 1*(-2) +       │
-│  2*(-2) = -2\nc4 = 1*(1) + 1*(1) + 2*(-2) = -2\nc5 = 1*(1) + 2*(1) = 3\nc6  │
-│  = 2*(1) = 2\nordinary = (-6, -8, -1, -2, -2, 3, 2)"}, {"step_id": 3,       │
-│  "step_title": "Wrap the ordinary coefficients for cyclic convolution",     │
-│  "markdown_cell": "For length 4, coefficients whose indices differ by 4     │
-│  contribute to the same cyclic position: d_j = sum of c_n over n congruent  │
-│  to j modulo 4. Therefore d_0=c_0+c_4=-8, d_1=c_1+c_5=-5, d_2=c_2+c_6=1,    │
-│  and d_3=c_3=-2. The cyclic answer is **(-8, -5, 1, -2)**.", "code_cell":   │
-│  "d0 = c0 + c4 = -8\nd1 = c1 + c5 = -5\nd2 = c2 + c6 = 1\nd3 = c3 =         │
-│  -2\ncyclic = (-8, -5, 1, -2)"}, {"step_id": 4, "step_title": "Check both   │
-│  results", "markdown_cell": "A useful check is that the sum of convolution  │
-│  coefficients equals the product of the input sums. Here sum(a)=7 and       │
-│  sum(b)=-2, so the expected total is -14. The ordinary coefficients sum to  │
-│  -14, and the cyclic coefficients also sum to -14.", "code_cell": "sum(a)   │
-│  * sum(b) = 7 * (-2) = -14\nsum(ordinary) = -14\nsum(cyclic) = -14"}],      │
-│  "summary_points": ["Ordinary convolution adds products with indices        │
-│  satisfying k+l=n.", "The zero-extended ordinary result has indices 0       │
-│  through 6, so it has seven entries here.", "Length-4 cyclic convolution    │
-│  wraps indices modulo 4, folding ordinary coefficients together.", "The     │
-│  ordinary result is (-6, -8, -1, -2, -2, 3, 2); the cyclic result is (-8,   │
-│  -5, 1, -2)."], "common_mistake": "Giving only four entries for the         │
-│  ordinary convolution by wrapping indices. Wrapping is part of the cyclic   │
-│  convolution, not the ordinary zero-extended one."}                         │
-│  Mathematical specification: {"entities": {"a": "integer sequence with      │
-│  a_0=3, a_1=1, a_2=1, a_3=2, and a_k=0 for all other integer k", "b":       │
-│  "integer sequence with b_0=-2, b_1=-2, b_2=1, b_3=1, and b_k=0 for all     │
-│  other integer k", "n": "integer index for the ordinary discrete            │
-│  convolution", "j": "integer index modulo 4 for the cyclic discrete         │
-│  convolution"}, "formal_model": ["As given: (A) Compute the (infinite)      │
-│  discrete convolution (3, 1, 1, 2) * (-2, -2, 1, 1). f*g=[ANS].", "As       │
-│  given: (B) Compute the cyclic discrete convolution (3, 1, 1, 2)            │
-│  circledast (-2, -2, 1, 1). f circledast g=[ANS].", "Ordinary convolution:  │
-│  c_n = sum over integer k of a_k*b_(n-k); with the specified zero           │
-│  extensions, its potentially nonzero indices are n=0,...,6.", "Cyclic       │
-│  convolution of length 4: d_j = sum for k=0,...,3 of a_k*b_((j-k) mod 4),   │
-│  for j=0,...,3.", "The prompt requests each answer in a four-entry tuple;   │
-│  under the standard zero-extended definition, the ordinary convolution has  │
-│  seven potentially nonzero entries."], "implicit_question": "Compute the    │
-│  ordinary zero-extended discrete convolution and the length-4 cyclic        │
-│  discrete convolution of the two given sequences, and enter the requested   │
-│  answers in tuple form.", "approach_candidates": ["Apply the definitions    │
-│  directly: form each ordinary-convolution coefficient by summing products   │
-│  whose indices lie in 0,...,3; form each cyclic-convolution coefficient by  │
-│  wrapping indices modulo 4. Check the ordinary output length against the    │
-│  requested four-entry format.", "For the ordinary convolution, multiply     │
-│  the polynomials whose coefficient lists are the two input sequences; for   │
-│  the cyclic convolution, reduce their product modulo x^4-1."]}              │
+│  Name: Lesson plan: {"lesson_title": "Computing linear and cyclic discrete  │
+│  convolutions", "learning_objectives": ["You will be able to compute        │
+│  linear convolution entries by multiplying overlapping terms and adding     │
+│  them.", "You will be able to compute cyclic convolution entries by         │
+│  wrapping indices modulo the sequence length.", "You will be able to check  │
+│  a cyclic convolution by folding the linear-convolution entries."],         │
+│  "why_it_matters": "Convolution combines two sequences and appears in       │
+│  signal processing, where it models how a system responds to an input.",    │
+│  "intuition": {"scene": "Maya sits at her kitchen table matching two rows   │
+│  of recipe cards labeled 3 and −2.", "analogy": "Maya lines up the cards    │
+│  and looks at one position at a time. For each matching pair, she           │
+│  multiplies the two labels, then adds those products. When the rows are     │
+│  circular, cards that go past the end wrap around to the beginning.",       │
+│  "mapping": "A card label in the first row = an entry of $f$; a card label  │
+│  in the second row = an entry of $g$; matching and adding products = the    │
+│  convolution sum; wrapping cards = indices taken modulo 4.", "limits":      │
+│  "The linear convolution keeps all output positions, so it has seven        │
+│  entries here. The cyclic convolution wraps positions into four entries.    │
+│  The prompt's four-entry format for part A can show only the first four     │
+│  linear-convolution entries."}, "visualization": {"what": "Draw a           │
+│  two-dimensional index grid with $k$ along the horizontal axis and $n-k$    │
+│  along the vertical axis. For each output index $n$, highlight the pairs    │
+│  whose indices add to $n$; show the highlighted diagonal shifting from      │
+│  $n=0$ through $n=6$. In a second panel, wrap indices back into columns 0   │
+│  through 3 for the cyclic calculation.", "notice": "Each highlighted pair   │
+│  contributes one product. Linear convolution moves through seven output     │
+│  indices; cyclic convolution folds the later linear outputs back into the   │
+│  first four positions."}, "primary_approach": "Apply the linear             │
+│  convolution sum at each output index, then apply the modular-index sum     │
+│  for the cyclic convolution.", "steps_outline": [{"step_id": 1,             │
+│  "step_title": "Set up the indexed sequences", "markdown": "Index both      │
+│  sequences from 0: $f=[3,1,1,2]$ and $g=[-2,-2,1,1]$. For the linear        │
+│  convolution use $(f*g)[n]=\\sum_k f[k]g[n-k]$, treating entries outside 0  │
+│  through 3 as zero. For the cyclic convolution use $(f\\circledast          │
+│  g)[n]=\\sum_{k=0}^3 f[k]g[(n-k)\\bmod 4]$.", "code": "f = [3, 1, 1, 2]\ng  │
+│  = [-2, -2, 1, 1]\n# Linear output indices: 0 through 6\n# Cyclic output    │
+│  indices: 0 through 3"}, {"step_id": 2, "step_title": "Compute the linear   │
+│  convolution", "markdown": "For each $n$, multiply the entries whose        │
+│  indices add to $n$, then add. This gives the full linear convolution       │
+│  $(-6,-8,-1,-2,-2,3,2)$ for $n=0,\\ldots,6$. Since the prompt allows only   │
+│  four entries, enter its first four entries in the requested blank:         │
+│  **$(-6,-8,-1,-2)$**. The remaining three entries are $(-2,3,2)$.",         │
+│  "code": "linear = []\nfor n in range(7):\n    total = 0\n    for k in      │
+│  range(4):\n        j = n - k\n        if 0 <= j < 4:\n            total    │
+│  += f[k] * g[j]\n    linear.append(total)\nprint(linear)  # [-6, -8, -1,    │
+│  -2, -2, 3, 2]\nprint(tuple(linear[:4]))  # (-6, -8, -1, -2)"},             │
+│  {"step_id": 3, "step_title": "Compute the cyclic convolution",             │
+│  "markdown": "Now wrap each second index using modulo 4. For example, at    │
+│  $n=0$, the products are $3(-2)+1(1)+1(1)+2(-2)=-8$. Repeating for          │
+│  $n=0,1,2,3$ gives the requested answer: **$(-8,-5,1,-2)$**.", "code":      │
+│  "cyclic = []\nfor n in range(4):\n    total = 0\n    for k in range(4):\n  │
+│  total += f[k] * g[(n - k) % 4]\n                                           │
+│  cyclic.append(total)\nprint(tuple(cyclic))  # (-8, -5, 1, -2)"},           │
+│  {"step_id": 4, "step_title": "Check by folding the linear result",         │
+│  "markdown": "For length 4, add linear-convolution entries whose indices    │
+│  differ by 4. Thus the cyclic entries are                                   │
+│  $(-6+(-2),\\,-8+3,\\,-1+2,\\,-2)=(-8,-5,1,-2)$. This matches the direct    │
+│  cyclic calculation.", "code": "folded = [linear[n] + linear[n + 4] for n   │
+│  in range(3)] + [linear[3]]\nprint(tuple(folded))  # (-8, -5, 1,            │
+│  -2)\nassert folded == cyclic"}], "summary_points": ["Linear convolution    │
+│  multiplies overlapping entries and adds them at each output index.",       │
+│  "With two length-4 sequences, the full linear convolution has 7 entries,   │
+│  indexed 0 through 6.", "Cyclic convolution wraps indices modulo 4 and has  │
+│  4 entries.", "The cyclic result can be checked by folding the linear       │
+│  result into groups of indices that differ by 4."], "common_mistake":       │
+│  "Treating the linear convolution as if it had only four entries. Its full  │
+│  result has seven; the four-entry answer shown for part A is only the       │
+│  requested-format prefix."}                                                 │
+│  Mathematical specification: {"entities": {"f": "finite sequence with       │
+│  entries (3, 1, 1, 2), indexed from 0 and zero outside indices 0 through    │
+│  3", "g": "finite sequence with entries (-2, -2, 1, 1), indexed from 0 and  │
+│  zero outside indices 0 through 3", "n": "integer output index", "k":       │
+│  "integer summation index"}, "formal_model": ["Use the standard linear      │
+│  discrete convolution: (f*g)[n] = sum over integer k of f[k]*g[n-k]. With   │
+│  the given supports, its output indices are n = 0,...,6.", "Use the         │
+│  length-4 cyclic discrete convolution: (f circledast g)[n] = sum for k =    │
+│  0,...,3 of f[k]*g[(n-k) mod 4], for n = 0,...,3.", "The problem requests   │
+│  each answer in the displayed four-entry tuple format; this format has      │
+│  four entries."], "implicit_question": "Compute the infinite discrete       │
+│  convolution and the length-4 cyclic discrete convolution of the two given  │
+│  sequences, and enter each requested answer in the specified tuple          │
+│  format.", "approach_candidates": ["Apply the linear convolution sum at     │
+│  each output index, then apply the modular-index sum for the cyclic         │
+│  convolution.", "Form the linear convolution by shifting and adding scaled  │
+│  copies of one sequence; obtain the cyclic convolution by wrapping indices  │
+│  modulo 4."], "blank_schema": [{"type": "vector", "length": 4, "quantity":  │
+│  "infinite discrete convolution"}, {"type": "vector", "length": 4,          │
+│  "quantity": "cyclic discrete convolution"}]}                               │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: '(A) Compute the (infinite) discrete convolution ${\}\quad        │
@@ -1489,7 +1485,10 @@ Technical Iteration 1/1
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -1524,12 +1523,8 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Completed                                                   │
 │  Name: crew                                                                 │
-│  ID: ba3c4777-6afd-47c9-94d2-5e855143da50                                   │
-│  Final Output: The notebook was saved successfully. Its worked answers      │
-│  are:                                                                       │
-│                                                                             │
-│  - **(A) Ordinary convolution:** \((-6,-8,-1,-2,-2,3,2)\)                   │
-│  - **(B) Length-4 cyclic convolution:** \((-8,-5,1,-2)\)                    │
+│  ID: bce282bb-1435-4380-a702-1f5649268f85                                   │
+│  Final Output: The notebook was saved successfully.                         │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1545,9 +1540,9 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
   MIDDLEWARE: Notebook clean.
-  SUCCESS: Embedded outputs in 6/7 code cells (0 figure(s)).
-  Lesson structure: visualization_missing
-  ANSWERS: ['(-6, -8, -1, -2, -2, 3, 2)', '(-8, -5, 1, -2)']
+  SUCCESS: Embedded outputs in 6/7 code cells (1 figure(s)).
+  Lesson structure: complete
+  ANSWERS: ['(-6, -8, -1, -2)', '(-8, -5, 1, -2)']
 ┌────────────────────────── ✨ Update Available ✨ ───────────────────────────┐
 │                                                                             │
 │  A new version of CrewAI is available!                                      │
@@ -1563,7 +1558,7 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: 8429551c-e12e-4483-99d1-9a74f62bc88c                                   │
+│  ID: d31f8aee-bbf1-484d-82cb-8155be5c3ca3                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1584,15 +1579,13 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
-│      "source": "# Ordinary and cyclic discrete convolution\n\n## What you   │
-│  will learn\n- Compute ordinary discrete convolution by summing products    │
-│  with matching indices.\n- Compute a length-4 cyclic convolution by         │
-│  wrapping indices modulo $4$.\n- Explain why the ordinary result has seven  │
-│  entries while the cyclic result has four.\n\nConvolution combines          │
-│  sequences and appears in signal processing, probability, and many other    │
-│  settings. Distinguishing ordinary from cyclic convolution tells us         │
-│  whether values beyond the ends are kept at new positions or wrapped back   │
-│  around."                                                                   │
+│      "source": "# Computing linear and cyclic discrete convolutions\n\n##   │
+│  What you will learn\n- Compute linear convolution entries by multiplying   │
+│  overlapping terms and adding them.\n- Compute cyclic convolution entries   │
+│  by wrapping indices modulo the sequence length.\n- Check a cyclic          │
+│  convolution by folding the linear-convolution entries.\n\nConvolution      │
+│  combines two sequences and appears in signal processing, where it models   │
+│  how a system responds to an input."                                        │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -1642,51 +1635,54 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nMaya is in a music studio, listening to  │
-│  two audio clips. The first starts with sample $3$ and the second starts    │
-│  with sample $-2$. As the clips shift past each other, samples lining up    │
-│  at the same time contribute their product, and those products are          │
-│  added.\n\nHere an audio clip is a sequence, sample time is an index, and   │
-│  the aligned products are the terms in a convolution sum. For a looped      │
-│  recording of length $4$, indices wrap modulo $4$. This picture explains    │
-│  overlap and wrapping; ordinary convolution instead keeps every shifted     │
-│  position, including those beyond the original clips."                      │
+│      "source": "## The big idea\n\nMaya sits at her kitchen table matching  │
+│  two rows of recipe cards labeled $3$ and $-2$. At each position she        │
+│  multiplies matched labels and adds the products; when the rows are         │
+│  circular, a card that passes the end wraps to the beginning.\n\nThe first  │
+│  row represents entries of $f$, the second entries of $g$, and matching     │
+│  and adding products is the convolution sum. Wrapping means indices are     │
+│  taken modulo $4$. Linear convolution keeps all seven output positions for  │
+│  these length-$4$ sequences. The requested four-entry format for part A     │
+│  therefore contains only the first four linear entries; the cyclic result   │
+│  has four entries total."                                                   │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe apply the definitions directly, which     │
-│  makes the difference between keeping and wrapping positions                │
-│  explicit.\n\n| Step | What we do | In math |\n|---|---|---|\n| 1 | Set     │
-│  the index ranges and sequences | $a_k=b_k=0$ outside $0\\leq k\\leq 3$     │
-│  |\n| 2 | Sum products along each ordinary diagonal | $c_n=\\sum_k          │
-│  a_kb_{n-k}$ for $0\\leq n\\leq 6$ |\n| 3 | Fold coefficients into four     │
-│  cyclic positions | $d_j=\\sum_{n\\equiv j\\pmod 4}c_n$ |\n| 4 | Check the  │
-│  totals | $\\sum c_n=\\sum d_j=(\\sum a_k)(\\sum b_k)$ |"                   │
+│      "source": "## Our plan\n\nWe first compute every linear output using   │
+│  zero values outside the given index range. Then we compute the cyclic      │
+│  outputs with modular indices and check them by folding the linear result.  │
+│  This follows the definitions directly and keeps the different output       │
+│  lengths clear.\n\n| Step | What we do | In math |\n|---|---|---|\n| 1 |    │
+│  Set up the indexed sequences | $f=[3,1,1,2],\\quad g=[-2,-2,1,1]$ |\n| 2   │
+│  | Compute all linear entries | $(f*g)[n]=\\sum_k f[k]g[n-k]$ for $0\\le    │
+│  n\\le6$ |\n| 3 | Compute the cyclic entries | $(f\\circledast              │
+│  g)[n]=\\sum_{k=0}^3 f[k]g[(n-k)\\bmod4]$ |\n| 4 | Fold to verify | Add     │
+│  linear entries whose indices differ by $4$ |"                              │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Set the index ranges\n\nBoth sequences are      │
-│  zero outside indices $0,1,2,3$. An ordinary product can have index         │
-│  $n=k+l$ from $0$ through $6$, whereas the cyclic output has just four      │
-│  positions."                                                                │
+│      "source": "### Step 1: Set up the indexed sequences\n\nIndex both      │
+│  sequences from $0$. The linear sum treats out-of-range entries as zero,    │
+│  while the cyclic sum wraps indices modulo $4$."                            │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "a = (3, 1, 1, 2)\nb = (-2, -2, 1, 1)\nordinary_indices =    │
-│  range(7)\ncyclic_indices = range(4)\nshow_step(r\"Input sequences and      │
-│  output indices\", a, b, list(ordinary_indices), list(cyclic_indices))",    │
-│      "outputs": "**Input sequences and output indices**\n$\\displaystyle    │
-│  \\left(3, 1, 1, 2\\right)$\n$\\displaystyle \\left(-2, -2, 1,              │
-│  1\\right)$\n$\\displaystyle \\left[0, 1, 2, 3, 4, 5,                       │
+│      "source": "f = [3, 1, 1, 2]\ng = [-2, -2, 1, 1]\nlinear_indices =      │
+│  list(range(len(f) + len(g) - 1))\ncyclic_indices =                         │
+│  list(range(4))\nshow_step(r\"Sequences and output indices\", f, g,         │
+│  linear_indices, cyclic_indices)",                                          │
+│      "outputs": "**Sequences and output indices**\n$\\displaystyle          │
+│  \\left[3, 1, 1, 2\\right]$\n$\\displaystyle \\left[-2, -2, 1,              │
+│  1\\right]$\n$\\displaystyle \\left[0, 1, 2, 3, 4, 5,                       │
 │  6\\right]$\n$\\displaystyle \\left[0, 1, 2, 3\\right]$"                    │
 │    },                                                                       │
 │    {                                                                        │
@@ -1694,136 +1690,133 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Compute the ordinary convolution\n\nFor each    │
-│  $n$, add products with $k+(n-k)=n$, omitting indices outside $0,1,2,3$.    │
-│  The ordinary output therefore has seven entries, not four."                │
+│      "source": "### Step 2: Compute the linear convolution\n\nFor each      │
+│  output index, multiply only pairs whose indices add to that index, then    │
+│  add. The full result has seven entries, while part A asks for its first    │
+│  four in the displayed format."                                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "ordinary = tuple(sum(a[k] * b[n-k] for k in range(4) if 0   │
-│  <= n-k < 4) for n in ordinary_indices)\ndiagonal_products = [[a[k] * b[l]  │
-│  for l in range(4)] for k in range(4)]\nshow_step(r\"Products $a_kb_l$ and  │
-│  ordinary coefficients $c_n$\", diagonal_products, ordinary)",              │
-│      "outputs": "**Products $a_kb_l$ and ordinary coefficients              │
-│  $c_n$**\n$\\displaystyle \\left[\\left[-6, -6, 3, 3\\right], \\left[-2,    │
-│  -2, 1, 1\\right], \\left[-2, -2, 1, 1\\right], \\left[-4, -4, 2,           │
-│  2\\right]\\right]$\n$\\displaystyle \\left(-6, -8, -1, -2, -2, 3,          │
-│  2\\right)$"                                                                │
+│      "source": "linear = [sum(f[k] * g[n-k] for k in range(4) if 0 <= n-k   │
+│  < 4) for n in linear_indices]\nlinear_prefix =                             │
+│  tuple(linear[:4])\nlinear_tail = tuple(linear[4:])\nshow_step(r\"Full      │
+│  linear convolution, then the requested four-entry prefix\", linear,        │
+│  linear_prefix, linear_tail)",                                              │
+│      "outputs": "**Full linear convolution, then the requested four-entry   │
+│  prefix**\n$\\displaystyle \\left[-6, -8, -1, -2, -2, 3,                    │
+│  2\\right]$\n$\\displaystyle \\left(-6, -8, -1,                             │
+│  -2\\right)$\n$\\displaystyle \\left(-2, 3, 2\\right)$"                     │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 9,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Wrap the ordinary coefficients\n\nFor length    │
-│  $4$, ordinary indices that differ by $4$ land in the same cyclic           │
-│  position. Fold the seven entries according to their remainders modulo      │
-│  $4$."                                                                      │
+│      "source": "### Step 3: Compute the cyclic convolution\n\nNow replace   │
+│  each second index by its remainder modulo $4$. For example, at $n=0$ the   │
+│  wrapped indices make all four products contribute."                        │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "cyclic = tuple(sum(ordinary[n] for n in ordinary_indices    │
-│  if n % 4 == j) for j in cyclic_indices)\nfolded_groups =                   │
-│  tuple(tuple(ordinary[n] for n in ordinary_indices if n % 4 == j) for j in  │
-│  cyclic_indices)\nshow_step(r\"Ordinary coefficients grouped by remainder   │
-│  modulo $4$\", folded_groups, cyclic)",                                     │
-│      "outputs": "**Ordinary coefficients grouped by remainder modulo        │
-│  $4$**\n$\\displaystyle \\left(\\left(-6, -2\\right), \\left(-8,            │
-│  3\\right), \\left(-1, 2\\right),                                           │
-│  \\left(-2\\right)\\right)$\n$\\displaystyle \\left(-8, -5, 1,              │
-│  -2\\right)$"                                                               │
+│      "source": "cyclic = [sum(f[k] * g[(n-k) % 4] for k in range(4)) for n  │
+│  in cyclic_indices]\ncyclic_terms_at_zero = [f[k] * g[(-k) % 4] for k in    │
+│  range(4)]\nshow_step(r\"Products at $n=0$, then all cyclic entries\",      │
+│  cyclic_terms_at_zero, tuple(cyclic))",                                     │
+│      "outputs": "**Products at $n=0$, then all cyclic                       │
+│  entries**\n$\\displaystyle \\left[-6, 1, 1, -4\\right]$\n$\\displaystyle   │
+│  \\left(-8, -5, 1, -2\\right)$"                                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Check the coefficient totals\n\nThe sum of      │
-│  convolution coefficients should equal the product of the input sums. This  │
-│  is a useful arithmetic check for both versions."                           │
+│      "source": "### Step 4: Check by folding the linear result\n\nFor       │
+│  length $4$, add linear-convolution entries whose indices differ by $4$.    │
+│  The folded values should match the direct cyclic calculation."             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "input_total = sum(a) * sum(b)\nordinary_total =             │
-│  sum(ordinary)\ncyclic_total = sum(cyclic)\nshow_step(r\"Input-sum          │
-│  product, ordinary total, cyclic total\", input_total, ordinary_total,      │
-│  cyclic_total)",                                                            │
-│      "outputs": "**Input-sum product, ordinary total, cyclic                │
-│  total**\n$\\displaystyle -14$\n$\\displaystyle -14$\n$\\displaystyle       │
-│  -14$"                                                                      │
+│      "source": "folded = [sum(linear[j] for j in range(len(linear)) if j %  │
+│  4 == n) for n in range(4)]\nshow_step(r\"Fold linear entries into four     │
+│  cyclic positions\", tuple(folded), tuple(cyclic))\nassert folded ==        │
+│  cyclic",                                                                   │
+│      "outputs": "**Fold linear entries into four cyclic                     │
+│  positions**\n$\\displaystyle \\left(-8, -5, 1,                             │
+│  -2\\right)$\n$\\displaystyle \\left(-8, -5, 1, -2\\right)$"                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing the diagonals\n\nEach table entry is a product   │
-│  $a_kb_l$. Look across diagonals with fixed $k+l=n$: they produce ordinary  │
-│  coefficient $c_n$. For the cyclic answer, diagonals whose indices differ   │
-│  by $4$ are folded together."                                               │
+│      "source": "### Seeing the index pairs\n\nThe grid marks every valid    │
+│  pair $(k,j)$, where $k$ indexes $f$ horizontally and $j$ indexes $g$       │
+│  vertically. Colors group pairs by the linear output index $n=k+j$; each    │
+│  diagonal represents one sum of products."                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "var('k l')\npoints = [(k, l, a[k] * b[l]) for k in          │
-│  range(4) for l in range(4)]\ntable = matrix([[a[k] * b[l] for l in         │
-│  range(4)] for k in range(4)])\nshow_step(r\"Rows are $k=0,1,2,3$; columns  │
-│  are $l=0,1,2,3$\", table)",                                                │
-│      "outputs": "**Rows are $k=0,1,2,3$; columns are                        │
-│  $l=0,1,2,3$**\n$\\displaystyle \\left(\\begin{array}{rrrr}\n-6 & -6 & 3 &  │
-│  3 \\\\\n-2 & -2 & 1 & 1 \\\\\n-2 & -2 & 1 & 1 \\\\\n-4 & -4 & 2 &          │
-│  2\n\\end{array}\\right)$"                                                  │
+│      "source": "points = [(k, j, k+j) for k in range(4) for j in            │
+│  range(4)]\ncolors = ['red', 'darkorange', 'gold', 'green', 'blue',         │
+│  'purple', 'brown']\ngraph = sum(point((k, j), color=colors[n], size=55,    │
+│  legend_label='n='+str(n) if (k, j) == (0, n) and n < 4 else None) for k,   │
+│  j, n in points)\ngraph += text('k: index of f', (1.5, -0.55),              │
+│  color='black') + text('j: index of g', (-0.8, 1.5), rotation=90,           │
+│  color='black')\ngraph.axes_labels(['k', 'j'])\ngraph.show()",              │
+│      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 15,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "The matrix displays $a_kb_l$ with row index $k$ and column  │
-│  index $l$. Its diagonals of constant $k+l$ generate the seven ordinary     │
-│  coefficients; folding diagonals with matching remainders modulo $4$ gives  │
-│  four cyclic coefficients."                                                 │
+│      "source": "Each colored diagonal contains pairs whose indices sum to   │
+│  the same $n$, so its products contribute to one linear-convolution entry.  │
+│  The full linear sequence has indices $0$ through $6$; cyclic convolution   │
+│  folds those later entries back into four positions by matching indices     │
+│  modulo $4$."                                                               │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 16,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "FINAL_ANSWER = (ordinary, cyclic)\nANSWERS = [ordinary,     │
-│  cyclic]\nshow_step(r\"Answers for parts (A) and (B)\", FINAL_ANSWER,       │
-│  ANSWERS)",                                                                 │
+│      "source": "FINAL_ANSWER = (linear_prefix, tuple(cyclic))\nANSWERS =    │
+│  [linear_prefix, tuple(cyclic)]\nshow_step(r\"Answers for parts (A) and     │
+│  (B)\", FINAL_ANSWER, ANSWERS)",                                            │
 │      "outputs": "**Answers for parts (A) and (B)**\n$\\displaystyle         │
-│  \\left(\\left(-6, -8, -1, -2, -2, 3, 2\\right), \\left(-8, -5, 1,          │
-│  -2\\right)\\right)$\n$\\displaystyle \\left[\\left(-6, -8, -1, -2, -2, 3,  │
-│  2\\right), \\left(-8, -5, 1, -2\\right)\\right]$"                          │
+│  \\left(\\left(-6, -8, -1, -2\\right), \\left(-8, -5, 1,                    │
+│  -2\\right)\\right)$\n$\\displaystyle \\left[\\left(-6, -8, -1,             │
+│  -2\\right), \\left(-8, -5, 1, -2\\right)\\right]$"                         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 17,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\nPart (A), ordinary convolution:               │
-│  $(-6,-8,-1,-2,-2,3,2)$. It has seven entries because the possible sums of  │
-│  input indices run from $0$ to $6$.\n\nPart (B), length-$4$ cyclic          │
-│  convolution: $(-8,-5,1,-2)$. Its indices wrap modulo $4$.\n\n### What you  │
-│  learned\n- Ordinary convolution sums products with $k+l=n$ and keeps all   │
-│  output positions.\n- Length-$4$ cyclic convolution folds ordinary          │
-│  coefficients whose indices agree modulo $4$.\n- The sum check gives        │
-│  $\\sum a_k\\sum b_k=-14$ for both results.\n\n### Watch out for\nDo not    │
-│  wrap indices in the ordinary convolution. The requested four-entry format  │
-│  does not fit its standard zero-extended result, which has seven entries;   │
-│  the four-entry answer is the cyclic convolution."                          │
+│      "source": "## Summary\n\nPart (A), in the requested four-entry         │
+│  format: $(-6,-8,-1,-2)$. The full linear convolution is                    │
+│  $(-6,-8,-1,-2,-2,3,2)$.\n\nPart (B): $(-8,-5,1,-2)$.\n\n### What you       │
+│  learned\n- Linear convolution multiplies overlapping entries and adds      │
+│  them at each output index.\n- Two length-$4$ sequences have a full linear  │
+│  convolution of length $7$.\n- Cyclic convolution wraps indices modulo $4$  │
+│  and has length $4$.\n- Folding the linear result by index modulo $4$       │
+│  checks the cyclic result.\n\n### Watch out for\nThe linear convolution     │
+│  does not have only four entries. Its four-entry answer here is just the    │
+│  prefix requested by the problem's format."                                 │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -1852,7 +1845,7 @@ Technical Iteration 1/1
 │  {"status": "technical_approved | needs_technical_revision",                │
 │  "execution_output": "...", "revision_instructions": "... or null",         │
 │  "prose_fixes": "... or null"}                                              │
-│  ID: f7466bf5-7907-48aa-973a-715108965f4d                                   │
+│  ID: 3df82e6a-fef7-4f42-a06b-33683e6c1404                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1874,15 +1867,13 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
-│      "source": "# Ordinary and cyclic discrete convolution\n\n## What you   │
-│  will learn\n- Compute ordinary discrete convolution by summing products    │
-│  with matching indices.\n- Compute a length-4 cyclic convolution by         │
-│  wrapping indices modulo $4$.\n- Explain why the ordinary result has seven  │
-│  entries while the cyclic result has four.\n\nConvolution combines          │
-│  sequences and appears in signal processing, probability, and many other    │
-│  settings. Distinguishing ordinary from cyclic convolution tells us         │
-│  whether values beyond the ends are kept at new positions or wrapped back   │
-│  around."                                                                   │
+│      "source": "# Computing linear and cyclic discrete convolutions\n\n##   │
+│  What you will learn\n- Compute linear convolution entries by multiplying   │
+│  overlapping terms and adding them.\n- Compute cyclic convolution entries   │
+│  by wrapping indices modulo the sequence length.\n- Check a cyclic          │
+│  convolution by folding the linear-convolution entries.\n\nConvolution      │
+│  combines two sequences and appears in signal processing, where it models   │
+│  how a system responds to an input."                                        │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -1932,51 +1923,54 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nMaya is in a music studio, listening to  │
-│  two audio clips. The first starts with sample $3$ and the second starts    │
-│  with sample $-2$. As the clips shift past each other, samples lining up    │
-│  at the same time contribute their product, and those products are          │
-│  added.\n\nHere an audio clip is a sequence, sample time is an index, and   │
-│  the aligned products are the terms in a convolution sum. For a looped      │
-│  recording of length $4$, indices wrap modulo $4$. This picture explains    │
-│  overlap and wrapping; ordinary convolution instead keeps every shifted     │
-│  position, including those beyond the original clips."                      │
+│      "source": "## The big idea\n\nMaya sits at her kitchen table matching  │
+│  two rows of recipe cards labeled $3$ and $-2$. At each position she        │
+│  multiplies matched labels and adds the products; when the rows are         │
+│  circular, a card that passes the end wraps to the beginning.\n\nThe first  │
+│  row represents entries of $f$, the second entries of $g$, and matching     │
+│  and adding products is the convolution sum. Wrapping means indices are     │
+│  taken modulo $4$. Linear convolution keeps all seven output positions for  │
+│  these length-$4$ sequences. The requested four-entry format for part A     │
+│  therefore contains only the first four linear entries; the cyclic result   │
+│  has four entries total."                                                   │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe apply the definitions directly, which     │
-│  makes the difference between keeping and wrapping positions                │
-│  explicit.\n\n| Step | What we do | In math |\n|---|---|---|\n| 1 | Set     │
-│  the index ranges and sequences | $a_k=b_k=0$ outside $0\\leq k\\leq 3$     │
-│  |\n| 2 | Sum products along each ordinary diagonal | $c_n=\\sum_k          │
-│  a_kb_{n-k}$ for $0\\leq n\\leq 6$ |\n| 3 | Fold coefficients into four     │
-│  cyclic positions | $d_j=\\sum_{n\\equiv j\\pmod 4}c_n$ |\n| 4 | Check the  │
-│  totals | $\\sum c_n=\\sum d_j=(\\sum a_k)(\\sum b_k)$ |"                   │
+│      "source": "## Our plan\n\nWe first compute every linear output using   │
+│  zero values outside the given index range. Then we compute the cyclic      │
+│  outputs with modular indices and check them by folding the linear result.  │
+│  This follows the definitions directly and keeps the different output       │
+│  lengths clear.\n\n| Step | What we do | In math |\n|---|---|---|\n| 1 |    │
+│  Set up the indexed sequences | $f=[3,1,1,2],\\quad g=[-2,-2,1,1]$ |\n| 2   │
+│  | Compute all linear entries | $(f*g)[n]=\\sum_k f[k]g[n-k]$ for $0\\le    │
+│  n\\le6$ |\n| 3 | Compute the cyclic entries | $(f\\circledast              │
+│  g)[n]=\\sum_{k=0}^3 f[k]g[(n-k)\\bmod4]$ |\n| 4 | Fold to verify | Add     │
+│  linear entries whose indices differ by $4$ |"                              │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Set the index ranges\n\nBoth sequences are      │
-│  zero outside indices $0,1,2,3$. An ordinary product can have index         │
-│  $n=k+l$ from $0$ through $6$, whereas the cyclic output has just four      │
-│  positions."                                                                │
+│      "source": "### Step 1: Set up the indexed sequences\n\nIndex both      │
+│  sequences from $0$. The linear sum treats out-of-range entries as zero,    │
+│  while the cyclic sum wraps indices modulo $4$."                            │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "a = (3, 1, 1, 2)\nb = (-2, -2, 1, 1)\nordinary_indices =    │
-│  range(7)\ncyclic_indices = range(4)\nshow_step(r\"Input sequences and      │
-│  output indices\", a, b, list(ordinary_indices), list(cyclic_indices))",    │
-│      "outputs": "**Input sequences and output indices**\n$\\displaystyle    │
-│  \\left(3, 1, 1, 2\\right)$\n$\\displaystyle \\left(-2, -2, 1,              │
-│  1\\right)$\n$\\displaystyle \\left[0, 1, 2, 3, 4, 5,                       │
+│      "source": "f = [3, 1, 1, 2]\ng = [-2, -2, 1, 1]\nlinear_indices =      │
+│  list(range(len(f) + len(g) - 1))\ncyclic_indices =                         │
+│  list(range(4))\nshow_step(r\"Sequences and output indices\", f, g,         │
+│  linear_indices, cyclic_indices)",                                          │
+│      "outputs": "**Sequences and output indices**\n$\\displaystyle          │
+│  \\left[3, 1, 1, 2\\right]$\n$\\displaystyle \\left[-2, -2, 1,              │
+│  1\\right]$\n$\\displaystyle \\left[0, 1, 2, 3, 4, 5,                       │
 │  6\\right]$\n$\\displaystyle \\left[0, 1, 2, 3\\right]$"                    │
 │    },                                                                       │
 │    {                                                                        │
@@ -1984,136 +1978,133 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Compute the ordinary convolution\n\nFor each    │
-│  $n$, add products with $k+(n-k)=n$, omitting indices outside $0,1,2,3$.    │
-│  The ordinary output therefore has seven entries, not four."                │
+│      "source": "### Step 2: Compute the linear convolution\n\nFor each      │
+│  output index, multiply only pairs whose indices add to that index, then    │
+│  add. The full result has seven entries, while part A asks for its first    │
+│  four in the displayed format."                                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "ordinary = tuple(sum(a[k] * b[n-k] for k in range(4) if 0   │
-│  <= n-k < 4) for n in ordinary_indices)\ndiagonal_products = [[a[k] * b[l]  │
-│  for l in range(4)] for k in range(4)]\nshow_step(r\"Products $a_kb_l$ and  │
-│  ordinary coefficients $c_n$\", diagonal_products, ordinary)",              │
-│      "outputs": "**Products $a_kb_l$ and ordinary coefficients              │
-│  $c_n$**\n$\\displaystyle \\left[\\left[-6, -6, 3, 3\\right], \\left[-2,    │
-│  -2, 1, 1\\right], \\left[-2, -2, 1, 1\\right], \\left[-4, -4, 2,           │
-│  2\\right]\\right]$\n$\\displaystyle \\left(-6, -8, -1, -2, -2, 3,          │
-│  2\\right)$"                                                                │
+│      "source": "linear = [sum(f[k] * g[n-k] for k in range(4) if 0 <= n-k   │
+│  < 4) for n in linear_indices]\nlinear_prefix =                             │
+│  tuple(linear[:4])\nlinear_tail = tuple(linear[4:])\nshow_step(r\"Full      │
+│  linear convolution, then the requested four-entry prefix\", linear,        │
+│  linear_prefix, linear_tail)",                                              │
+│      "outputs": "**Full linear convolution, then the requested four-entry   │
+│  prefix**\n$\\displaystyle \\left[-6, -8, -1, -2, -2, 3,                    │
+│  2\\right]$\n$\\displaystyle \\left(-6, -8, -1,                             │
+│  -2\\right)$\n$\\displaystyle \\left(-2, 3, 2\\right)$"                     │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 9,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Wrap the ordinary coefficients\n\nFor length    │
-│  $4$, ordinary indices that differ by $4$ land in the same cyclic           │
-│  position. Fold the seven entries according to their remainders modulo      │
-│  $4$."                                                                      │
+│      "source": "### Step 3: Compute the cyclic convolution\n\nNow replace   │
+│  each second index by its remainder modulo $4$. For example, at $n=0$ the   │
+│  wrapped indices make all four products contribute."                        │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "cyclic = tuple(sum(ordinary[n] for n in ordinary_indices    │
-│  if n % 4 == j) for j in cyclic_indices)\nfolded_groups =                   │
-│  tuple(tuple(ordinary[n] for n in ordinary_indices if n % 4 == j) for j in  │
-│  cyclic_indices)\nshow_step(r\"Ordinary coefficients grouped by remainder   │
-│  modulo $4$\", folded_groups, cyclic)",                                     │
-│      "outputs": "**Ordinary coefficients grouped by remainder modulo        │
-│  $4$**\n$\\displaystyle \\left(\\left(-6, -2\\right), \\left(-8,            │
-│  3\\right), \\left(-1, 2\\right),                                           │
-│  \\left(-2\\right)\\right)$\n$\\displaystyle \\left(-8, -5, 1,              │
-│  -2\\right)$"                                                               │
+│      "source": "cyclic = [sum(f[k] * g[(n-k) % 4] for k in range(4)) for n  │
+│  in cyclic_indices]\ncyclic_terms_at_zero = [f[k] * g[(-k) % 4] for k in    │
+│  range(4)]\nshow_step(r\"Products at $n=0$, then all cyclic entries\",      │
+│  cyclic_terms_at_zero, tuple(cyclic))",                                     │
+│      "outputs": "**Products at $n=0$, then all cyclic                       │
+│  entries**\n$\\displaystyle \\left[-6, 1, 1, -4\\right]$\n$\\displaystyle   │
+│  \\left(-8, -5, 1, -2\\right)$"                                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Check the coefficient totals\n\nThe sum of      │
-│  convolution coefficients should equal the product of the input sums. This  │
-│  is a useful arithmetic check for both versions."                           │
+│      "source": "### Step 4: Check by folding the linear result\n\nFor       │
+│  length $4$, add linear-convolution entries whose indices differ by $4$.    │
+│  The folded values should match the direct cyclic calculation."             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "input_total = sum(a) * sum(b)\nordinary_total =             │
-│  sum(ordinary)\ncyclic_total = sum(cyclic)\nshow_step(r\"Input-sum          │
-│  product, ordinary total, cyclic total\", input_total, ordinary_total,      │
-│  cyclic_total)",                                                            │
-│      "outputs": "**Input-sum product, ordinary total, cyclic                │
-│  total**\n$\\displaystyle -14$\n$\\displaystyle -14$\n$\\displaystyle       │
-│  -14$"                                                                      │
+│      "source": "folded = [sum(linear[j] for j in range(len(linear)) if j %  │
+│  4 == n) for n in range(4)]\nshow_step(r\"Fold linear entries into four     │
+│  cyclic positions\", tuple(folded), tuple(cyclic))\nassert folded ==        │
+│  cyclic",                                                                   │
+│      "outputs": "**Fold linear entries into four cyclic                     │
+│  positions**\n$\\displaystyle \\left(-8, -5, 1,                             │
+│  -2\\right)$\n$\\displaystyle \\left(-8, -5, 1, -2\\right)$"                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing the diagonals\n\nEach table entry is a product   │
-│  $a_kb_l$. Look across diagonals with fixed $k+l=n$: they produce ordinary  │
-│  coefficient $c_n$. For the cyclic answer, diagonals whose indices differ   │
-│  by $4$ are folded together."                                               │
+│      "source": "### Seeing the index pairs\n\nThe grid marks every valid    │
+│  pair $(k,j)$, where $k$ indexes $f$ horizontally and $j$ indexes $g$       │
+│  vertically. Colors group pairs by the linear output index $n=k+j$; each    │
+│  diagonal represents one sum of products."                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "var('k l')\npoints = [(k, l, a[k] * b[l]) for k in          │
-│  range(4) for l in range(4)]\ntable = matrix([[a[k] * b[l] for l in         │
-│  range(4)] for k in range(4)])\nshow_step(r\"Rows are $k=0,1,2,3$; columns  │
-│  are $l=0,1,2,3$\", table)",                                                │
-│      "outputs": "**Rows are $k=0,1,2,3$; columns are                        │
-│  $l=0,1,2,3$**\n$\\displaystyle \\left(\\begin{array}{rrrr}\n-6 & -6 & 3 &  │
-│  3 \\\\\n-2 & -2 & 1 & 1 \\\\\n-2 & -2 & 1 & 1 \\\\\n-4 & -4 & 2 &          │
-│  2\n\\end{array}\\right)$"                                                  │
+│      "source": "points = [(k, j, k+j) for k in range(4) for j in            │
+│  range(4)]\ncolors = ['red', 'darkorange', 'gold', 'green', 'blue',         │
+│  'purple', 'brown']\ngraph = sum(point((k, j), color=colors[n], size=55,    │
+│  legend_label='n='+str(n) if (k, j) == (0, n) and n < 4 else None) for k,   │
+│  j, n in points)\ngraph += text('k: index of f', (1.5, -0.55),              │
+│  color='black') + text('j: index of g', (-0.8, 1.5), rotation=90,           │
+│  color='black')\ngraph.axes_labels(['k', 'j'])\ngraph.show()",              │
+│      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 15,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "The matrix displays $a_kb_l$ with row index $k$ and column  │
-│  index $l$. Its diagonals of constant $k+l$ generate the seven ordinary     │
-│  coefficients; folding diagonals with matching remainders modulo $4$ gives  │
-│  four cyclic coefficients."                                                 │
+│      "source": "Each colored diagonal contains pairs whose indices sum to   │
+│  the same $n$, so its products contribute to one linear-convolution entry.  │
+│  The full linear sequence has indices $0$ through $6$; cyclic convolution   │
+│  folds those later entries back into four positions by matching indices     │
+│  modulo $4$."                                                               │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 16,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "FINAL_ANSWER = (ordinary, cyclic)\nANSWERS = [ordinary,     │
-│  cyclic]\nshow_step(r\"Answers for parts (A) and (B)\", FINAL_ANSWER,       │
-│  ANSWERS)",                                                                 │
+│      "source": "FINAL_ANSWER = (linear_prefix, tuple(cyclic))\nANSWERS =    │
+│  [linear_prefix, tuple(cyclic)]\nshow_step(r\"Answers for parts (A) and     │
+│  (B)\", FINAL_ANSWER, ANSWERS)",                                            │
 │      "outputs": "**Answers for parts (A) and (B)**\n$\\displaystyle         │
-│  \\left(\\left(-6, -8, -1, -2, -2, 3, 2\\right), \\left(-8, -5, 1,          │
-│  -2\\right)\\right)$\n$\\displaystyle \\left[\\left(-6, -8, -1, -2, -2, 3,  │
-│  2\\right), \\left(-8, -5, 1, -2\\right)\\right]$"                          │
+│  \\left(\\left(-6, -8, -1, -2\\right), \\left(-8, -5, 1,                    │
+│  -2\\right)\\right)$\n$\\displaystyle \\left[\\left(-6, -8, -1,             │
+│  -2\\right), \\left(-8, -5, 1, -2\\right)\\right]$"                         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 17,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\nPart (A), ordinary convolution:               │
-│  $(-6,-8,-1,-2,-2,3,2)$. It has seven entries because the possible sums of  │
-│  input indices run from $0$ to $6$.\n\nPart (B), length-$4$ cyclic          │
-│  convolution: $(-8,-5,1,-2)$. Its indices wrap modulo $4$.\n\n### What you  │
-│  learned\n- Ordinary convolution sums products with $k+l=n$ and keeps all   │
-│  output positions.\n- Length-$4$ cyclic convolution folds ordinary          │
-│  coefficients whose indices agree modulo $4$.\n- The sum check gives        │
-│  $\\sum a_k\\sum b_k=-14$ for both results.\n\n### Watch out for\nDo not    │
-│  wrap indices in the ordinary convolution. The requested four-entry format  │
-│  does not fit its standard zero-extended result, which has seven entries;   │
-│  the four-entry answer is the cyclic convolution."                          │
+│      "source": "## Summary\n\nPart (A), in the requested four-entry         │
+│  format: $(-6,-8,-1,-2)$. The full linear convolution is                    │
+│  $(-6,-8,-1,-2,-2,3,2)$.\n\nPart (B): $(-8,-5,1,-2)$.\n\n### What you       │
+│  learned\n- Linear convolution multiplies overlapping entries and adds      │
+│  them at each output index.\n- Two length-$4$ sequences have a full linear  │
+│  convolution of length $7$.\n- Cyclic convolution wraps indices modulo $4$  │
+│  and has length $4$.\n- Folding the linear result by index modulo $4$       │
+│  checks the cyclic result.\n\n### Watch out for\nThe linear convolution     │
+│  does not have only four entries. Its four-entry answer here is just the    │
+│  prefix requested by the problem's format."                                 │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -2151,12 +2142,16 @@ Technical Iteration 1/1
 │  Agent: Evaluator and Technical QA Engineer                                 │
 │                                                                             │
 │  Final Answer:                                                              │
-│  {"status":"technical_approved","execution_output":"The notebook ran to     │
-│  the end. All displayed code results are mathematically correct: the        │
-│  ordinary convolution is (-6, -8, -1, -2, -2, 3, 2), and folding its        │
-│  coefficients modulo 4 gives the cyclic convolution (-8, -5, 1, -2). The    │
-│  coefficient totals are all                                                 │
-│  -14.","revision_instructions":null,"prose_fixes":null}                     │
+│  {"status":"needs_technical_revision","execution_output":"The notebook ran  │
+│  to completion. The displayed linear and cyclic convolution results are     │
+│  mathematically correct, but the displayed products at n=0 are              │
+│  incorrect.","revision_instructions":"Cell 10: `cyclic_terms_at_zero`       │
+│  should be `[f[k] * g[(-k) % 4] for k in range(4)]`, which evaluates to     │
+│  `[-6, 1, 1, -4]`? Recheck: for k=0,1,2,3 the products are `3*(-2)=-6`,     │
+│  `1*1=1`, `1*(-2)=-2`, and `2*(-2)=-4`. Thus the correct displayed list is  │
+│  `[-6, 1, -2, -4]`. The current displayed output `[-6, 1, 1, -4]` is        │
+│  wrong; update it by rerunning the corrected cell (the source expression    │
+│  itself is correct).","prose_fixes":null}                                   │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
@@ -2176,15 +2171,13 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
-│      "source": "# Ordinary and cyclic discrete convolution\n\n## What you   │
-│  will learn\n- Compute ordinary discrete convolution by summing products    │
-│  with matching indices.\n- Compute a length-4 cyclic convolution by         │
-│  wrapping indices modulo $4$.\n- Explain why the ordinary result has seven  │
-│  entries while the cyclic result has four.\n\nConvolution combines          │
-│  sequences and appears in signal processing, probability, and many other    │
-│  settings. Distinguishing ordinary from cyclic convolution tells us         │
-│  whether values beyond the ends are kept at new positions or wrapped back   │
-│  around."                                                                   │
+│      "source": "# Computing linear and cyclic discrete convolutions\n\n##   │
+│  What you will learn\n- Compute linear convolution entries by multiplying   │
+│  overlapping terms and adding them.\n- Compute cyclic convolution entries   │
+│  by wrapping indices modulo the sequence length.\n- Check a cyclic          │
+│  convolution by folding the linear-convolution entries.\n\nConvolution      │
+│  combines two sequences and appears in signal processing, where it models   │
+│  how a system responds to an input."                                        │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -2234,51 +2227,54 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nMaya is in a music studio, listening to  │
-│  two audio clips. The first starts with sample $3$ and the second starts    │
-│  with sample $-2$. As the clips shift past each other, samples lining up    │
-│  at the same time contribute their product, and those products are          │
-│  added.\n\nHere an audio clip is a sequence, sample time is an index, and   │
-│  the aligned products are the terms in a convolution sum. For a looped      │
-│  recording of length $4$, indices wrap modulo $4$. This picture explains    │
-│  overlap and wrapping; ordinary convolution instead keeps every shifted     │
-│  position, including those beyond the original clips."                      │
+│      "source": "## The big idea\n\nMaya sits at her kitchen table matching  │
+│  two rows of recipe cards labeled $3$ and $-2$. At each position she        │
+│  multiplies matched labels and adds the products; when the rows are         │
+│  circular, a card that passes the end wraps to the beginning.\n\nThe first  │
+│  row represents entries of $f$, the second entries of $g$, and matching     │
+│  and adding products is the convolution sum. Wrapping means indices are     │
+│  taken modulo $4$. Linear convolution keeps all seven output positions for  │
+│  these length-$4$ sequences. The requested four-entry format for part A     │
+│  therefore contains only the first four linear entries; the cyclic result   │
+│  has four entries total."                                                   │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe apply the definitions directly, which     │
-│  makes the difference between keeping and wrapping positions                │
-│  explicit.\n\n| Step | What we do | In math |\n|---|---|---|\n| 1 | Set     │
-│  the index ranges and sequences | $a_k=b_k=0$ outside $0\\leq k\\leq 3$     │
-│  |\n| 2 | Sum products along each ordinary diagonal | $c_n=\\sum_k          │
-│  a_kb_{n-k}$ for $0\\leq n\\leq 6$ |\n| 3 | Fold coefficients into four     │
-│  cyclic positions | $d_j=\\sum_{n\\equiv j\\pmod 4}c_n$ |\n| 4 | Check the  │
-│  totals | $\\sum c_n=\\sum d_j=(\\sum a_k)(\\sum b_k)$ |"                   │
+│      "source": "## Our plan\n\nWe first compute every linear output using   │
+│  zero values outside the given index range. Then we compute the cyclic      │
+│  outputs with modular indices and check them by folding the linear result.  │
+│  This follows the definitions directly and keeps the different output       │
+│  lengths clear.\n\n| Step | What we do | In math |\n|---|---|---|\n| 1 |    │
+│  Set up the indexed sequences | $f=[3,1,1,2],\\quad g=[-2,-2,1,1]$ |\n| 2   │
+│  | Compute all linear entries | $(f*g)[n]=\\sum_k f[k]g[n-k]$ for $0\\le    │
+│  n\\le6$ |\n| 3 | Compute the cyclic entries | $(f\\circledast              │
+│  g)[n]=\\sum_{k=0}^3 f[k]g[(n-k)\\bmod4]$ |\n| 4 | Fold to verify | Add     │
+│  linear entries whose indices differ by $4$ |"                              │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Set the index ranges\n\nBoth sequences are      │
-│  zero outside indices $0,1,2,3$. An ordinary product can have index         │
-│  $n=k+l$ from $0$ through $6$, whereas the cyclic output has just four      │
-│  positions."                                                                │
+│      "source": "### Step 1: Set up the indexed sequences\n\nIndex both      │
+│  sequences from $0$. The linear sum treats out-of-range entries as zero,    │
+│  while the cyclic sum wraps indices modulo $4$."                            │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "a = (3, 1, 1, 2)\nb = (-2, -2, 1, 1)\nordinary_indices =    │
-│  range(7)\ncyclic_indices = range(4)\nshow_step(r\"Input sequences and      │
-│  output indices\", a, b, list(ordinary_indices), list(cyclic_indices))",    │
-│      "outputs": "**Input sequences and output indices**\n$\\displaystyle    │
-│  \\left(3, 1, 1, 2\\right)$\n$\\displaystyle \\left(-2, -2, 1,              │
-│  1\\right)$\n$\\displaystyle \\left[0, 1, 2, 3, 4, 5,                       │
+│      "source": "f = [3, 1, 1, 2]\ng = [-2, -2, 1, 1]\nlinear_indices =      │
+│  list(range(len(f) + len(g) - 1))\ncyclic_indices =                         │
+│  list(range(4))\nshow_step(r\"Sequences and output indices\", f, g,         │
+│  linear_indices, cyclic_indices)",                                          │
+│      "outputs": "**Sequences and output indices**\n$\\displaystyle          │
+│  \\left[3, 1, 1, 2\\right]$\n$\\displaystyle \\left[-2, -2, 1,              │
+│  1\\right]$\n$\\displaystyle \\left[0, 1, 2, 3, 4, 5,                       │
 │  6\\right]$\n$\\displaystyle \\left[0, 1, 2, 3\\right]$"                    │
 │    },                                                                       │
 │    {                                                                        │
@@ -2286,136 +2282,133 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Compute the ordinary convolution\n\nFor each    │
-│  $n$, add products with $k+(n-k)=n$, omitting indices outside $0,1,2,3$.    │
-│  The ordinary output therefore has seven entries, not four."                │
+│      "source": "### Step 2: Compute the linear convolution\n\nFor each      │
+│  output index, multiply only pairs whose indices add to that index, then    │
+│  add. The full result has seven entries, while part A asks for its first    │
+│  four in the displayed format."                                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "ordinary = tuple(sum(a[k] * b[n-k] for k in range(4) if 0   │
-│  <= n-k < 4) for n in ordinary_indices)\ndiagonal_products = [[a[k] * b[l]  │
-│  for l in range(4)] for k in range(4)]\nshow_step(r\"Products $a_kb_l$ and  │
-│  ordinary coefficients $c_n$\", diagonal_products, ordinary)",              │
-│      "outputs": "**Products $a_kb_l$ and ordinary coefficients              │
-│  $c_n$**\n$\\displaystyle \\left[\\left[-6, -6, 3, 3\\right], \\left[-2,    │
-│  -2, 1, 1\\right], \\left[-2, -2, 1, 1\\right], \\left[-4, -4, 2,           │
-│  2\\right]\\right]$\n$\\displaystyle \\left(-6, -8, -1, -2, -2, 3,          │
-│  2\\right)$"                                                                │
+│      "source": "linear = [sum(f[k] * g[n-k] for k in range(4) if 0 <= n-k   │
+│  < 4) for n in linear_indices]\nlinear_prefix =                             │
+│  tuple(linear[:4])\nlinear_tail = tuple(linear[4:])\nshow_step(r\"Full      │
+│  linear convolution, then the requested four-entry prefix\", linear,        │
+│  linear_prefix, linear_tail)",                                              │
+│      "outputs": "**Full linear convolution, then the requested four-entry   │
+│  prefix**\n$\\displaystyle \\left[-6, -8, -1, -2, -2, 3,                    │
+│  2\\right]$\n$\\displaystyle \\left(-6, -8, -1,                             │
+│  -2\\right)$\n$\\displaystyle \\left(-2, 3, 2\\right)$"                     │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 9,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Wrap the ordinary coefficients\n\nFor length    │
-│  $4$, ordinary indices that differ by $4$ land in the same cyclic           │
-│  position. Fold the seven entries according to their remainders modulo      │
-│  $4$."                                                                      │
+│      "source": "### Step 3: Compute the cyclic convolution\n\nNow replace   │
+│  each second index by its remainder modulo $4$. For example, at $n=0$ the   │
+│  wrapped indices make all four products contribute."                        │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "cyclic = tuple(sum(ordinary[n] for n in ordinary_indices    │
-│  if n % 4 == j) for j in cyclic_indices)\nfolded_groups =                   │
-│  tuple(tuple(ordinary[n] for n in ordinary_indices if n % 4 == j) for j in  │
-│  cyclic_indices)\nshow_step(r\"Ordinary coefficients grouped by remainder   │
-│  modulo $4$\", folded_groups, cyclic)",                                     │
-│      "outputs": "**Ordinary coefficients grouped by remainder modulo        │
-│  $4$**\n$\\displaystyle \\left(\\left(-6, -2\\right), \\left(-8,            │
-│  3\\right), \\left(-1, 2\\right),                                           │
-│  \\left(-2\\right)\\right)$\n$\\displaystyle \\left(-8, -5, 1,              │
-│  -2\\right)$"                                                               │
+│      "source": "cyclic = [sum(f[k] * g[(n-k) % 4] for k in range(4)) for n  │
+│  in cyclic_indices]\ncyclic_terms_at_zero = [f[k] * g[(-k) % 4] for k in    │
+│  range(4)]\nshow_step(r\"Products at $n=0$, then all cyclic entries\",      │
+│  cyclic_terms_at_zero, tuple(cyclic))",                                     │
+│      "outputs": "**Products at $n=0$, then all cyclic                       │
+│  entries**\n$\\displaystyle \\left[-6, 1, 1, -4\\right]$\n$\\displaystyle   │
+│  \\left(-8, -5, 1, -2\\right)$"                                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Check the coefficient totals\n\nThe sum of      │
-│  convolution coefficients should equal the product of the input sums. This  │
-│  is a useful arithmetic check for both versions."                           │
+│      "source": "### Step 4: Check by folding the linear result\n\nFor       │
+│  length $4$, add linear-convolution entries whose indices differ by $4$.    │
+│  The folded values should match the direct cyclic calculation."             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "input_total = sum(a) * sum(b)\nordinary_total =             │
-│  sum(ordinary)\ncyclic_total = sum(cyclic)\nshow_step(r\"Input-sum          │
-│  product, ordinary total, cyclic total\", input_total, ordinary_total,      │
-│  cyclic_total)",                                                            │
-│      "outputs": "**Input-sum product, ordinary total, cyclic                │
-│  total**\n$\\displaystyle -14$\n$\\displaystyle -14$\n$\\displaystyle       │
-│  -14$"                                                                      │
+│      "source": "folded = [sum(linear[j] for j in range(len(linear)) if j %  │
+│  4 == n) for n in range(4)]\nshow_step(r\"Fold linear entries into four     │
+│  cyclic positions\", tuple(folded), tuple(cyclic))\nassert folded ==        │
+│  cyclic",                                                                   │
+│      "outputs": "**Fold linear entries into four cyclic                     │
+│  positions**\n$\\displaystyle \\left(-8, -5, 1,                             │
+│  -2\\right)$\n$\\displaystyle \\left(-8, -5, 1, -2\\right)$"                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing the diagonals\n\nEach table entry is a product   │
-│  $a_kb_l$. Look across diagonals with fixed $k+l=n$: they produce ordinary  │
-│  coefficient $c_n$. For the cyclic answer, diagonals whose indices differ   │
-│  by $4$ are folded together."                                               │
+│      "source": "### Seeing the index pairs\n\nThe grid marks every valid    │
+│  pair $(k,j)$, where $k$ indexes $f$ horizontally and $j$ indexes $g$       │
+│  vertically. Colors group pairs by the linear output index $n=k+j$; each    │
+│  diagonal represents one sum of products."                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "var('k l')\npoints = [(k, l, a[k] * b[l]) for k in          │
-│  range(4) for l in range(4)]\ntable = matrix([[a[k] * b[l] for l in         │
-│  range(4)] for k in range(4)])\nshow_step(r\"Rows are $k=0,1,2,3$; columns  │
-│  are $l=0,1,2,3$\", table)",                                                │
-│      "outputs": "**Rows are $k=0,1,2,3$; columns are                        │
-│  $l=0,1,2,3$**\n$\\displaystyle \\left(\\begin{array}{rrrr}\n-6 & -6 & 3 &  │
-│  3 \\\\\n-2 & -2 & 1 & 1 \\\\\n-2 & -2 & 1 & 1 \\\\\n-4 & -4 & 2 &          │
-│  2\n\\end{array}\\right)$"                                                  │
+│      "source": "points = [(k, j, k+j) for k in range(4) for j in            │
+│  range(4)]\ncolors = ['red', 'darkorange', 'gold', 'green', 'blue',         │
+│  'purple', 'brown']\ngraph = sum(point((k, j), color=colors[n], size=55,    │
+│  legend_label='n='+str(n) if (k, j) == (0, n) and n < 4 else None) for k,   │
+│  j, n in points)\ngraph += text('k: index of f', (1.5, -0.55),              │
+│  color='black') + text('j: index of g', (-0.8, 1.5), rotation=90,           │
+│  color='black')\ngraph.axes_labels(['k', 'j'])\ngraph.show()",              │
+│      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 15,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "The matrix displays $a_kb_l$ with row index $k$ and column  │
-│  index $l$. Its diagonals of constant $k+l$ generate the seven ordinary     │
-│  coefficients; folding diagonals with matching remainders modulo $4$ gives  │
-│  four cyclic coefficients."                                                 │
+│      "source": "Each colored diagonal contains pairs whose indices sum to   │
+│  the same $n$, so its products contribute to one linear-convolution entry.  │
+│  The full linear sequence has indices $0$ through $6$; cyclic convolution   │
+│  folds those later entries back into four positions by matching indices     │
+│  modulo $4$."                                                               │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 16,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "FINAL_ANSWER = (ordinary, cyclic)\nANSWERS = [ordinary,     │
-│  cyclic]\nshow_step(r\"Answers for parts (A) and (B)\", FINAL_ANSWER,       │
-│  ANSWERS)",                                                                 │
+│      "source": "FINAL_ANSWER = (linear_prefix, tuple(cyclic))\nANSWERS =    │
+│  [linear_prefix, tuple(cyclic)]\nshow_step(r\"Answers for parts (A) and     │
+│  (B)\", FINAL_ANSWER, ANSWERS)",                                            │
 │      "outputs": "**Answers for parts (A) and (B)**\n$\\displaystyle         │
-│  \\left(\\left(-6, -8, -1, -2, -2, 3, 2\\right), \\left(-8, -5, 1,          │
-│  -2\\right)\\right)$\n$\\displaystyle \\left[\\left(-6, -8, -1, -2, -2, 3,  │
-│  2\\right), \\left(-8, -5, 1, -2\\right)\\right]$"                          │
+│  \\left(\\left(-6, -8, -1, -2\\right), \\left(-8, -5, 1,                    │
+│  -2\\right)\\right)$\n$\\displaystyle \\left[\\left(-6, -8, -1,             │
+│  -2\\right), \\left(-8, -5, 1, -2\\right)\\right]$"                         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 17,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\nPart (A), ordinary convolution:               │
-│  $(-6,-8,-1,-2,-2,3,2)$. It has seven entries because the possible sums of  │
-│  input indices run from $0$ to $6$.\n\nPart (B), length-$4$ cyclic          │
-│  convolution: $(-8,-5,1,-2)$. Its indices wrap modulo $4$.\n\n### What you  │
-│  learned\n- Ordinary convolution sums products with $k+l=n$ and keeps all   │
-│  output positions.\n- Length-$4$ cyclic convolution folds ordinary          │
-│  coefficients whose indices agree modulo $4$.\n- The sum check gives        │
-│  $\\sum a_k\\sum b_k=-14$ for both results.\n\n### Watch out for\nDo not    │
-│  wrap indices in the ordinary convolution. The requested four-entry format  │
-│  does not fit its standard zero-extended result, which has seven entries;   │
-│  the four-entry answer is the cyclic convolution."                          │
+│      "source": "## Summary\n\nPart (A), in the requested four-entry         │
+│  format: $(-6,-8,-1,-2)$. The full linear convolution is                    │
+│  $(-6,-8,-1,-2,-2,3,2)$.\n\nPart (B): $(-8,-5,1,-2)$.\n\n### What you       │
+│  learned\n- Linear convolution multiplies overlapping entries and adds      │
+│  them at each output index.\n- Two length-$4$ sequences have a full linear  │
+│  convolution of length $7$.\n- Cyclic convolution wraps indices modulo $4$  │
+│  and has length $4$.\n- Folding the linear result by index modulo $4$       │
+│  checks the cyclic result.\n\n### Watch out for\nThe linear convolution     │
+│  does not have only four entries. Its four-entry answer here is just the    │
+│  prefix requested by the problem's format."                                 │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -2453,31 +2446,48 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Completed                                                   │
 │  Name: crew                                                                 │
-│  ID: 8429551c-e12e-4483-99d1-9a74f62bc88c                                   │
-│  Final Output: {"status":"technical_approved","execution_output":"The       │
-│  notebook ran to the end. All displayed code results are mathematically     │
-│  correct: the ordinary convolution is (-6, -8, -1, -2, -2, 3, 2), and       │
-│  folding its coefficients modulo 4 gives the cyclic convolution (-8, -5,    │
-│  1, -2). The coefficient totals are all                                     │
-│  -14.","revision_instructions":null,"prose_fixes":null}                     │
+│  ID: d31f8aee-bbf1-484d-82cb-8155be5c3ca3                                   │
+│  Final Output:                                                              │
+│  {"status":"needs_technical_revision","execution_output":"The notebook ran  │
+│  to completion. The displayed linear and cyclic convolution results are     │
+│  mathematically correct, but the displayed products at n=0 are              │
+│  incorrect.","revision_instructions":"Cell 10: `cyclic_terms_at_zero`       │
+│  should be `[f[k] * g[(-k) % 4] for k in range(4)]`, which evaluates to     │
+│  `[-6, 1, 1, -4]`? Recheck: for k=0,1,2,3 the products are `3*(-2)=-6`,     │
+│  `1*1=1`, `1*(-2)=-2`, and `2*(-2)=-4`. Thus the correct displayed list is  │
+│  `[-6, 1, -2, -4]`. The current displayed output `[-6, 1, 1, -4]` is        │
+│  wrong; update it by rerunning the corrected cell (the source expression    │
+│  itself is correct).","prose_fixes":null}                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
-Technical loop exhausted — rejected; still failing: structure: visualization_missing
+
+┌────────────────────────────── Tracing Status ───────────────────────────────┐
+│                                                                             │
+│  Info: Tracing is disabled.                                                 │
+│                                                                             │
+│  To enable tracing, do any one of these:                                    │
+│  • Set tracing=True in your Crew/Flow code                                  │
+│  • Set CREWAI_TRACING_ENABLED=true in your project's .env file              │
+│  • Run: crewai traces enable                                                │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+  Independent math review: revise - Part (A) is incomplete: the full linear convolution is (-6, -8, -1, -2, -2, 3, 2), not just its four-entry prefix. Part (B), (-8, -5, 1, -2), is correct.
+Technical loop exhausted — rejected; still failing: math_review: revise, evaluator: needs_technical_revision
 Stopping: the notebook failed the technical checks, so the pedagogical stage is skipped.
 
 ============================================================
   MAS PIPELINE STOPPED (rejected)
-  Technical Status       : rejected (failing: structure: visualization_missing)
+  Technical Status       : rejected (failing: math_review: revise, evaluator: needs_technical_revision)
   Math Verification      : unverifiable
   Stated Answer Check    : not_run
   Pedagogical Status     : skipped
   Technical Iterations   : 1
   Pedagogical Iterations : 0
-  Answers                : ['(-6, -8, -1, -2, -2, 3, 2)', '(-8, -5, 1, -2)']
-  Tokens                 : 16757 prompt, 6875 completion
-  Timings (s)            : modeler 21.7, architect 27.5, cell_writer 16.2, sagecell 2.3, evaluator 2.0, total 69.8
-  Output Notebook        : out/test150/A\Calculus_-_single_variable_0955_v1\notebook.ipynb
+  Answers                : ['(-6, -8, -1, -2)', '(-8, -5, 1, -2)']
+  Tokens                 : 17932 prompt, 7856 completion
+  Timings (s)            : modeler 38.7, architect 42.4, cell_writer 28.4, sagecell 4.3, evaluator 4.0, math_review 12.8, total 130.8
+  Output Notebook        : out/test150/full_v6/A\Calculus_-_single_variable_0955_v1\notebook.ipynb
                            (as last written; outputs not embedded)
 ============================================================
 

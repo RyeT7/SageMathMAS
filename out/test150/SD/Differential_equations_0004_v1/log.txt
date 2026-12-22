@@ -1,117 +1,108 @@
-# Checking Candidate Solutions to a System of Differential Equations
+# Checking Candidate Solutions to a Differential System
 
 ## What you will learn
 
-- You will be able to represent a coupled system using a matrix.
-- You will be able to test proposed function pairs by differentiating them.
-- You will be able to use SageMath to identify which pairs satisfy both equations.
+- You will be able to check whether a pair of functions satisfies a system of differential equations.
+- You will be able to use SageMath to compare derivatives with the system’s required right-hand sides.
+- You will be able to read the valid choices from a table of residuals.
 
-This skill is useful whenever several changing quantities depend on one another: checking both rates carefully prevents a pair that fits only part of a system from being mistaken for a solution.
+This skill is useful whenever you are given several possible solutions and want to test them systematically rather than guess.
 
 ## The big idea
 
-Think of two water tanks whose levels change as water flows between them. Each tank’s flow rate depends on both current levels. If the levels are $5$ and $2$, the first tank’s rule gives $1$ unit per minute, while the second gives $7$.
+Imagine two friends walking while a coach tells each how quickly to move. If the coach asks for $3$ steps per minute from one friend and $4$ from the other, both instructions are met only if they move at those speeds. If either friend moves at a different speed, the two friends do not meet the instructions together.
 
-Tank 1’s changing level = $y_1'$; tank 2’s changing level = $y_2'$.
-
-The prescribed rate rules = $y_1-2y_2$ and $3y_1-4y_2$.
-
-This scene does not explain how to find every possible solution; it helps us check the function pairs listed here.
+- Each friend’s position = one of the functions $y_1$ and $y_2$.
+- The coach’s speed instructions = $y_1-2y_2$ and $3y_1-4y_2$.
+- The story does not explain how to find every possible solution; here, we use it to test the listed candidates.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Write the two rate rules together. | $\begin{bmatrix} y_1' \\ y_2' \end{bmatrix}=\begin{bmatrix} 1 & -2 \\ 3 & -4 \end{bmatrix}\begin{bmatrix} y_1 \\ y_2 \end{bmatrix}$ |
-| 2 | Differentiate each proposed pair. | Compute $y_1'$ and $y_2'$ for each choice. |
-| 3 | Do both tank rules match? | Check whether both residuals are $0$. |
-| 4 | Read off the matching choices and compare their curves. | Keep each pair whose two residuals vanish. |
+| 1 | Organize the system and candidate pairs. | $\begin{pmatrix}y_1'\\y_2'\end{pmatrix}=\begin{pmatrix}1&-2\\3&-4\end{pmatrix}\begin{pmatrix}y_1\\y_2\end{pmatrix}$ |
+| 2 | Plot the system’s motion and the candidate paths for options $\mathrm{D}$ and $\mathrm{G}$. | $\begin{pmatrix}y_1'\\y_2'\end{pmatrix}=\begin{pmatrix}y_1-2y_2\\3y_1-4y_2\end{pmatrix}$ |
+| 3 | Both walking instructions at once: compare each derivative with its required expression. | $\begin{pmatrix}y_1'-(y_1-2y_2)\\y_2'-(3y_1-4y_2)\end{pmatrix}=\begin{pmatrix}0\\0\end{pmatrix}$ |
+| 4 | Select the candidates whose two differences are both zero. | $\text{both residuals}=0$ |
 
-## 1. Write the system as a matrix equation
+## Step 1 — Organize the system and candidates
 
-The matrix records how the two function values determine the two required rates. We will use it to calculate both right-hand sides consistently.
+We store the system in a matrix and enter each listed pair as two functions. The candidate order below is $\mathrm{A}$ through $\mathrm{G}$.
 
 ```sage
-var('x')
-y_1 = function('y_1')
-y_2 = function('y_2')
+var('x u v t')
 M = matrix([[1, -2], [3, -4]])
-lhs = vector([diff(y_1(x), x), diff(y_2(x), x)])
-rhs = M * vector([y_1(x), y_2(x)])
-show_step(r"System: left side, then right side", lhs, rhs)
+options = [("A", (sin(x), cos(x))), ("B", (exp(x), exp(x))), ("C", (cos(x), -sin(x))), ("D", (2*exp(-2*x), 3*exp(-2*x))), ("E", (sin(x)+cos(x), cos(x)-sin(x))), ("F", (exp(4*x), exp(4*x))), ("G", (exp(-x), exp(-x)))]
+show_step(r"System matrix", M)
 ```
 
-## 2. Enter the proposed function pairs
+## Step 2 — Visualize the system and candidate paths
 
-We enter the choices in the same order as the problem: $A$ through $G$. This order will let us match each residual pair to its choice.
+Before the figure, look for the two labeled paths in the field of arrows. The arrows represent the system’s required motion at each location in the $(y_1,y_2)$ plane.
 
 ```sage
-candidates = [(sin(x), cos(x)), (exp(x), exp(x)), (cos(x), -sin(x)),
-              (2*exp(-2*x), 3*exp(-2*x)),
-              (sin(x) + cos(x), cos(x) - sin(x)),
-              (exp(4*x), exp(4*x)), (exp(-x), exp(-x))]
-show_step(r"Candidate pairs $A$ through $G$, in order", candidates)
+field = M*vector([u, v])
+g = plot_vector_field((field[0], field[1]), (u, 0, 2.5), (v, 0, 3.5), plot_points=8)
+pathD = parametric_plot(tuple(f.subs(x=t) for f in options[3][1]), (t, 0, 1), color="red", legend_label=r"$\mathrm{D}$")
+pathG = parametric_plot(tuple(f.subs(x=t) for f in options[6][1]), (t, 0, 1), color="blue", legend_label=r"$\mathrm{G}$")
+g += pathD + pathG
+g.axes_labels([r"$y_1$", r"$y_2$"])
+g.show()
 ```
 
-## 3. Differentiate and check both equations
+The labeled curves are the candidate paths for $\mathrm{D}$ and $\mathrm{G}$. Their alignment with the arrows is a useful visual check, but the exact test is to compare derivatives with the right-hand sides.
 
-For each choice, SageMath subtracts the required rate from the actual derivative. A pair satisfies the system only when **both** resulting expressions are zero.
+## Step 3 — Compute both residuals for every candidate
+
+For a candidate pair $(f,g)$, subtract the system’s required expressions from its derivatives. A candidate works precisely when both entries of its residual vector are zero.
 
 ```sage
-residuals = [tuple((vector([diff(a, x), diff(b, x)]) - M*vector([a, b]))[i].simplify_full()
-                   for i in range(2)) for a, b in candidates]
-show_step(r"Residual pairs for $A$ through $G$, in order", residuals)
+residuals = [vector([z.simplify_full() for z in vector([diff(f, x) for f in pair]) - M*vector(pair)]) for name, pair in options]
+R = matrix([list(r) for r in residuals])
+show_step(r"Residual rows in option order $\mathrm{A}$ through $\mathrm{G}$; columns are the first and second equations", R)
 ```
 
-A nonzero entry means that the corresponding rate rule fails. Keep only choices whose residual pair is $(0,0)$.
+Read each row as the residual for that option: the first column checks the first equation, and the second column checks the second equation. A row of two zeros means that candidate satisfies both equations.
+
+## Step 4 — Read and verify the valid options
+
+Sage selects the rows whose two entries are zero. We then display the derivatives and the system’s right-hand sides for those candidates as a direct check.
 
 ```sage
-candidate_names = ["A", "B", "C", "D", "E", "F", "G"]
-valid = [i for i, pair in enumerate(residuals) if all(value == 0 for value in pair)]
-valid_pairs = [candidates[i] for i in valid]
-show_step(r"Function pairs with both residuals zero", valid_pairs)
+valid = [name for (name, pair), r in zip(options, residuals) if all(z == 0 for z in r)]
+show_step(r"Options with two zero residuals", [SR.var(name) for name in valid])
 ```
 
-## 4. Compare the two sides of the system for the matching choices
-
-Look for the left- and right-hand sides of each equation to lie on top of each other. The solid and dashed curves are the two sides; the colors distinguish choices $D$ and $G$.
+In the next output, the values appear in this order: option $\mathrm{D}$’s derivative, option $\mathrm{D}$’s right-hand side, option $\mathrm{G}$’s derivative, and option $\mathrm{G}$’s right-hand side.
 
 ```sage
-d1, d2 = candidates[3]
-g1, g2 = candidates[6]
-p1 = plot(diff(d1, x), (x, -2, 2), color="blue", legend_label=r"$D:\ y_1'$")
-p1 += plot(d1 - 2*d2, (x, -2, 2), color="blue", linestyle="--", legend_label=r"$D:\ y_1-2y_2$")
-p1 += plot(diff(g1, x), (x, -2, 2), color="orange", legend_label=r"$G:\ y_1'$")
-p1 += plot(g1 - 2*g2, (x, -2, 2), color="orange", linestyle="--", legend_label=r"$G:\ y_1-2y_2$")
-p2 = plot(diff(d2, x), (x, -2, 2), color="blue", legend_label=r"$D:\ y_2'$")
-p2 += plot(3*d1 - 4*d2, (x, -2, 2), color="blue", linestyle="--", legend_label=r"$D:\ 3y_1-4y_2$")
-p2 += plot(diff(g2, x), (x, -2, 2), color="orange", legend_label=r"$G:\ y_2'$")
-p2 += plot(3*g1 - 4*g2, (x, -2, 2), color="orange", linestyle="--", legend_label=r"$G:\ 3y_1-4y_2$")
-p1.axes_labels([r"$x$", r"$y_1'$ and $y_1-2y_2$"])
-p2.axes_labels([r"$x$", r"$y_2'$ and $3y_1-4y_2$"])
-graphics_array([p1, p2]).show(figsize=[12, 4])
+dD = vector([diff(f, x) for f in options[3][1]])
+rD = M*vector(options[3][1])
+dG = vector([diff(f, x) for f in options[6][1]])
+rG = M*vector(options[6][1])
+show_step(r"Compare derivatives and system outputs for the selected options", dD, rD, dG, rG)
 ```
 
-In each panel, the matching solid and dashed curves overlap for both colors. That visual check agrees with the zero residuals.
+The matching vectors confirm that both equations hold for each selected option.
+
+```sage
+ANSWERS = [", ".join(valid)]
+show_step(r"Answer choices", [SR.var(name) for name in valid])
+```
 
 ## Summary
 
-The function pairs that satisfy both differential equations are **choices $D$ and $G$**.
+The valid choices are $\mathrm{D}$ and $\mathrm{G}$.
 
 ### What you learned
 
-- You represented the two rate rules together using a matrix.
-- You differentiated each proposed function pair.
-- You checked both equations by calculating residuals.
-- You used a plot to compare the two sides of each equation for the matching choices.
+- A candidate pair must satisfy both differential equations.
+- You can test a pair by subtracting the required right-hand sides from its derivatives.
+- A zero residual vector means the candidate satisfies the system.
+- A plot can help visualize a system, while the residual calculation gives an exact check.
 
 ### Watch out for
 
-A pair must satisfy **both** equations. Checking only one derivative can incorrectly suggest that a pair is a solution.
-
-```sage
-ANSWERS = [", ".join(candidate_names[i] for i in valid)]
-show_step(r"Answer for the blank", ANSWERS[0])
-```
+Checking only one equation is not enough: a valid pair must make both residuals zero.
 
 repair: accepted, verifier unverifiable, answers ['D, G'], error None

@@ -1,4 +1,4 @@
-Initializing 5-Agent Step-by-Step SageMath Tutorial Pipeline (v4)...
+Initializing SageMath Tutorial Pipeline (v4)...
 
 Stage 1: Modeler — Formalizing mathematical structure...
 ┌───────────────────────────── 🤖 Agent Started ──────────────────────────────┐
@@ -15,6 +15,17 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │  produce and sell to make a profit? [ANS]'                                  │
 │  The problem has 3 answer blank(s), shown as [ANS] and numbered (1) to (3)  │
 │  in the problem statement cell. Every blank must be answered.               │
+│  Include "blank_schema" in the JSON as a list of exactly 3 objects in       │
+│  [ANS] order. Infer only the requested format from the question. Never      │
+│  include solutions. Each object has "type": "scalar" (numeric),             │
+│  "expression" (may contain variables), "equation", "interval", "vector"     │
+│  (ordered components), "choice", "multiple_choice" (select all that         │
+│  apply), or "unordered_list" (any order). Use expression for symbolic       │
+│  combinations of named vectors, vector for coordinates. For both choice     │
+│  types include "choices" with all allowed string labels, e.g. ["T","F"].    │
+│  Use choice for categorical answers. Use optional "quantity" and "units"    │
+│  strings to identify the target. For vector and unordered_list include      │
+│  integer "length" only if known. Use no other fields.                       │
 │                                                                             │
 │  Identify the variables, equations or inequalities, domain constraints,     │
 │  the exact question, and                                                    │
@@ -110,40 +121,61 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │                                                                             │
 │  Final Answer:                                                              │
 │  {                                                                          │
+│    "problem_statement": "A company that makes thing-a-ma-bobs has a start   │
+│  up cost of $40108. It costs the company $2.75 to make each                 │
+│  thing-a-ma-bob. The company charges $4.86 for each thing-a-ma-bob. Let     │
+│  $x$ denote the number of thing-a-ma-bobs produced.\nWrite the cost         │
+│  function for this company. $C(x)$=[ANS]\nWrite the revenue function for    │
+│  this company. $R(x)$=[ANS]\nWhat is the minumum number of thing-a-ma-bobs  │
+│  that the company must produce and sell to make a profit? [ANS]",           │
 │    "entities": {                                                            │
 │      "x": "nonnegative integer number of thing-a-ma-bobs produced and       │
 │  sold",                                                                     │
-│      "C(x)": "company cost in dollars for producing x thing-a-ma-bobs",     │
-│      "R(x)": "company revenue in dollars from selling x thing-a-ma-bobs",   │
-│      "P(x)": "company profit in dollars from producing and selling x        │
-│  thing-a-ma-bobs"                                                           │
+│      "C(x)": "cost in dollars of producing x thing-a-ma-bobs",              │
+│      "R(x)": "revenue in dollars from selling x thing-a-ma-bobs",           │
+│      "F": "fixed start-up cost, in dollars",                                │
+│      "c": "production cost per thing-a-ma-bob, in dollars",                 │
+│      "p": "selling price per thing-a-ma-bob, in dollars"                    │
 │    },                                                                       │
-│    "problem_exactly_as_given": "A company that makes thing-a-ma-bobs has a  │
-│  start up cost of $40108. It costs the company $2.75 to make each           │
-│  thing-a-ma-bob. The company charges $4.86 for each thing-a-ma-bob. Let $x  │
-│  denote the number of thing-a-ma-bobs produced.\nWrite the cost function    │
-│  for this company. $C(x)$=[ANS]\nWrite the revenue function for this        │
-│  company. $R(x)$=[ANS]\nWhat is the minumum number of thing-a-ma-bobs that  │
-│  the company must produce and sell to make a profit? [ANS]",                │
 │    "formal_model": [                                                        │
-│      "x is a nonnegative integer.",                                         │
-│      "C(x) = 40108 + 2.75*x",                                               │
-│      "R(x) = 4.86*x",                                                       │
-│      "P(x) = R(x) - C(x)",                                                  │
-│      "Making a profit requires P(x) > 0, equivalently R(x) > C(x)."         │
+│      "F = 40108 dollars",                                                   │
+│      "c = 2.75 dollars per thing-a-ma-bob",                                 │
+│      "p = 4.86 dollars per thing-a-ma-bob",                                 │
+│      "Cost model: C(x) = F + c*x",                                          │
+│      "Revenue model: R(x) = p*x",                                           │
+│      "Profit condition: R(x) > C(x)",                                       │
+│      "Domain constraint: x is a nonnegative integer"                        │
 │    ],                                                                       │
-│    "implicit_question": "Give the cost and revenue functions, then find     │
-│  the minimum nonnegative integer x for which revenue exceeds cost.",        │
+│    "implicit_question": "Write the cost function and revenue function from  │
+│  the given fixed cost, unit production cost, and unit selling price;        │
+│  determine the minimum nonnegative integer number of thing-a-ma-bobs that   │
+│  must be produced and sold for revenue to exceed cost.",                    │
+│    "blank_schema": [                                                        │
+│      {                                                                      │
+│        "type": "expression",                                                │
+│        "quantity": "cost function C(x)",                                    │
+│        "units": "dollars"                                                   │
+│      },                                                                     │
+│      {                                                                      │
+│        "type": "expression",                                                │
+│        "quantity": "revenue function R(x)",                                 │
+│        "units": "dollars"                                                   │
+│      },                                                                     │
+│      {                                                                      │
+│        "type": "scalar",                                                    │
+│        "quantity": "minimum number of thing-a-ma-bobs to produce and sell   │
+│  for a profit",                                                             │
+│        "units": "thing-a-ma-bobs"                                           │
+│      }                                                                      │
+│    ],                                                                       │
 │    "approach_candidates": [                                                 │
-│      "Model the total cost as startup cost plus per-item production cost,   │
-│  and model revenue as price per item times the number sold. For the final   │
-│  blank, impose x as a nonnegative integer, require R(x) > C(x), and find    │
-│  the least feasible x.",                                                    │
-│      "Form the profit function by subtracting the cost function from the    │
-│  revenue function; solve the strict profit inequality and apply the         │
-│  nonnegative-integer domain.",                                              │
-│      "Compare the cost and revenue graphs and identify the first integer    │
-│  production quantity at which revenue is greater than cost."                │
+│      "Use the fixed-cost-plus-variable-cost model for cost and the          │
+│  unit-price-times-quantity model for revenue; then find the least           │
+│  nonnegative integer x satisfying the strict profit inequality.",           │
+│      "Form the profit function as revenue minus cost and determine the      │
+│  smallest nonnegative integer quantity for which it is positive.",          │
+│      "Compare the cost and revenue functions and identify the first         │
+│  nonnegative integer quantity at which revenue is greater than cost."       │
 │    ],                                                                       │
 │    "formal_claim": {                                                        │
 │      "kind": "optimum",                                                     │
@@ -157,7 +189,7 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │        "sense": "min",                                                      │
 │        "constraints": [                                                     │
 │          "x >= 0",                                                          │
-│          "4.86*x > 40108 + 2.75*x"                                          │
+│          "(243/50)*x > 40108 + (11/4)*x"                                    │
 │        ]                                                                    │
 │      }                                                                      │
 │    }                                                                        │
@@ -165,7 +197,8 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-FormalClaim locked: optimum (sha256 1036fa234616)
+Specification review: approved — 
+FormalClaim locked: optimum (sha256 8f2069c7d51f)
 Stage 1 complete — Mathematical specification locked.
 
 Stage 2: Architect — Building step-by-step pedagogical scaffold...
@@ -184,7 +217,7 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: 93e06f5d-2b87-4fa5-a96b-c07ff91a7ee5                                   │
+│  ID: 21c9e4a1-c485-496d-a386-f9c2661d0e6c                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -192,31 +225,38 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 ┌────────────────────────────── 📋 Task Started ──────────────────────────────┐
 │                                                                             │
 │  Task Started                                                               │
-│  Name: Mathematical specification: {"entities": {"x": "nonnegative integer  │
-│  number of thing-a-ma-bobs produced and sold", "C(x)": "company cost in     │
-│  dollars for producing x thing-a-ma-bobs", "R(x)": "company revenue in      │
-│  dollars from selling x thing-a-ma-bobs", "P(x)": "company profit in        │
-│  dollars from producing and selling x thing-a-ma-bobs"},                    │
-│  "problem_exactly_as_given": "A company that makes thing-a-ma-bobs has a    │
-│  start up cost of $40108. It costs the company $2.75 to make each           │
-│  thing-a-ma-bob. The company charges $4.86 for each thing-a-ma-bob. Let $x  │
-│  denote the number of thing-a-ma-bobs produced.\nWrite the cost function    │
-│  for this company. $C(x)$=[ANS]\nWrite the revenue function for this        │
-│  company. $R(x)$=[ANS]\nWhat is the minumum number of thing-a-ma-bobs that  │
-│  the company must produce and sell to make a profit? [ANS]",                │
-│  "formal_model": ["x is a nonnegative integer.", "C(x) = 40108 + 2.75*x",   │
-│  "R(x) = 4.86*x", "P(x) = R(x) - C(x)", "Making a profit requires P(x) >    │
-│  0, equivalently R(x) > C(x)."], "implicit_question": "Give the cost and    │
-│  revenue functions, then find the minimum nonnegative integer x for which   │
-│  revenue exceeds cost.", "approach_candidates": ["Model the total cost as   │
-│  startup cost plus per-item production cost, and model revenue as price     │
-│  per item times the number sold. For the final blank, impose x as a         │
-│  nonnegative integer, require R(x) > C(x), and find the least feasible      │
-│  x.", "Form the profit function by subtracting the cost function from the   │
-│  revenue function; solve the strict profit inequality and apply the         │
-│  nonnegative-integer domain.", "Compare the cost and revenue graphs and     │
-│  identify the first integer production quantity at which revenue is         │
-│  greater than cost."]}                                                      │
+│  Name: Mathematical specification: {"problem_statement": "A company that    │
+│  makes thing-a-ma-bobs has a start up cost of $40108. It costs the company  │
+│  $2.75 to make each thing-a-ma-bob. The company charges $4.86 for each      │
+│  thing-a-ma-bob. Let $x$ denote the number of thing-a-ma-bobs               │
+│  produced.\nWrite the cost function for this company. $C(x)$=[ANS]\nWrite   │
+│  the revenue function for this company. $R(x)$=[ANS]\nWhat is the minumum   │
+│  number of thing-a-ma-bobs that the company must produce and sell to make   │
+│  a profit? [ANS]", "entities": {"x": "nonnegative integer number of         │
+│  thing-a-ma-bobs produced and sold", "C(x)": "cost in dollars of producing  │
+│  x thing-a-ma-bobs", "R(x)": "revenue in dollars from selling x             │
+│  thing-a-ma-bobs", "F": "fixed start-up cost, in dollars", "c":             │
+│  "production cost per thing-a-ma-bob, in dollars", "p": "selling price per  │
+│  thing-a-ma-bob, in dollars"}, "formal_model": ["F = 40108 dollars", "c =   │
+│  2.75 dollars per thing-a-ma-bob", "p = 4.86 dollars per thing-a-ma-bob",   │
+│  "Cost model: C(x) = F + c*x", "Revenue model: R(x) = p*x", "Profit         │
+│  condition: R(x) > C(x)", "Domain constraint: x is a nonnegative            │
+│  integer"], "implicit_question": "Write the cost function and revenue       │
+│  function from the given fixed cost, unit production cost, and unit         │
+│  selling price; determine the minimum nonnegative integer number of         │
+│  thing-a-ma-bobs that must be produced and sold for revenue to exceed       │
+│  cost.", "blank_schema": [{"type": "expression", "quantity": "cost          │
+│  function C(x)", "units": "dollars"}, {"type": "expression", "quantity":    │
+│  "revenue function R(x)", "units": "dollars"}, {"type": "scalar",           │
+│  "quantity": "minimum number of thing-a-ma-bobs to produce and sell for a   │
+│  profit", "units": "thing-a-ma-bobs"}], "approach_candidates": ["Use the    │
+│  fixed-cost-plus-variable-cost model for cost and the                       │
+│  unit-price-times-quantity model for revenue; then find the least           │
+│  nonnegative integer x satisfying the strict profit inequality.", "Form     │
+│  the profit function as revenue minus cost and determine the smallest       │
+│  nonnegative integer quantity for which it is positive.", "Compare the      │
+│  cost and revenue functions and identify the first nonnegative integer      │
+│  quantity at which revenue is greater than cost."]}                         │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'A company that makes thing-a-ma-bobs has a start up cost of      │
@@ -283,7 +323,7 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │    "steps_outline": [{"step_id": 1, "step_title": "Split into two cases",   │
 │  "math_operation": "A >= 0 and A < 0"}]                                     │
 │  }                                                                          │
-│  ID: 13a7172d-cf48-4d99-a88e-443518b64b70                                   │
+│  ID: 42d1d78d-7422-4b7a-be85-0a7b7c0880d3                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -292,31 +332,38 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Agent: Pedagogical Architect                                               │
 │                                                                             │
-│  Task: Mathematical specification: {"entities": {"x": "nonnegative integer  │
-│  number of thing-a-ma-bobs produced and sold", "C(x)": "company cost in     │
-│  dollars for producing x thing-a-ma-bobs", "R(x)": "company revenue in      │
-│  dollars from selling x thing-a-ma-bobs", "P(x)": "company profit in        │
-│  dollars from producing and selling x thing-a-ma-bobs"},                    │
-│  "problem_exactly_as_given": "A company that makes thing-a-ma-bobs has a    │
-│  start up cost of $40108. It costs the company $2.75 to make each           │
-│  thing-a-ma-bob. The company charges $4.86 for each thing-a-ma-bob. Let $x  │
-│  denote the number of thing-a-ma-bobs produced.\nWrite the cost function    │
-│  for this company. $C(x)$=[ANS]\nWrite the revenue function for this        │
-│  company. $R(x)$=[ANS]\nWhat is the minumum number of thing-a-ma-bobs that  │
-│  the company must produce and sell to make a profit? [ANS]",                │
-│  "formal_model": ["x is a nonnegative integer.", "C(x) = 40108 + 2.75*x",   │
-│  "R(x) = 4.86*x", "P(x) = R(x) - C(x)", "Making a profit requires P(x) >    │
-│  0, equivalently R(x) > C(x)."], "implicit_question": "Give the cost and    │
-│  revenue functions, then find the minimum nonnegative integer x for which   │
-│  revenue exceeds cost.", "approach_candidates": ["Model the total cost as   │
-│  startup cost plus per-item production cost, and model revenue as price     │
-│  per item times the number sold. For the final blank, impose x as a         │
-│  nonnegative integer, require R(x) > C(x), and find the least feasible      │
-│  x.", "Form the profit function by subtracting the cost function from the   │
-│  revenue function; solve the strict profit inequality and apply the         │
-│  nonnegative-integer domain.", "Compare the cost and revenue graphs and     │
-│  identify the first integer production quantity at which revenue is         │
-│  greater than cost."]}                                                      │
+│  Task: Mathematical specification: {"problem_statement": "A company that    │
+│  makes thing-a-ma-bobs has a start up cost of $40108. It costs the company  │
+│  $2.75 to make each thing-a-ma-bob. The company charges $4.86 for each      │
+│  thing-a-ma-bob. Let $x$ denote the number of thing-a-ma-bobs               │
+│  produced.\nWrite the cost function for this company. $C(x)$=[ANS]\nWrite   │
+│  the revenue function for this company. $R(x)$=[ANS]\nWhat is the minumum   │
+│  number of thing-a-ma-bobs that the company must produce and sell to make   │
+│  a profit? [ANS]", "entities": {"x": "nonnegative integer number of         │
+│  thing-a-ma-bobs produced and sold", "C(x)": "cost in dollars of producing  │
+│  x thing-a-ma-bobs", "R(x)": "revenue in dollars from selling x             │
+│  thing-a-ma-bobs", "F": "fixed start-up cost, in dollars", "c":             │
+│  "production cost per thing-a-ma-bob, in dollars", "p": "selling price per  │
+│  thing-a-ma-bob, in dollars"}, "formal_model": ["F = 40108 dollars", "c =   │
+│  2.75 dollars per thing-a-ma-bob", "p = 4.86 dollars per thing-a-ma-bob",   │
+│  "Cost model: C(x) = F + c*x", "Revenue model: R(x) = p*x", "Profit         │
+│  condition: R(x) > C(x)", "Domain constraint: x is a nonnegative            │
+│  integer"], "implicit_question": "Write the cost function and revenue       │
+│  function from the given fixed cost, unit production cost, and unit         │
+│  selling price; determine the minimum nonnegative integer number of         │
+│  thing-a-ma-bobs that must be produced and sold for revenue to exceed       │
+│  cost.", "blank_schema": [{"type": "expression", "quantity": "cost          │
+│  function C(x)", "units": "dollars"}, {"type": "expression", "quantity":    │
+│  "revenue function R(x)", "units": "dollars"}, {"type": "scalar",           │
+│  "quantity": "minimum number of thing-a-ma-bobs to produce and sell for a   │
+│  profit", "units": "thing-a-ma-bobs"}], "approach_candidates": ["Use the    │
+│  fixed-cost-plus-variable-cost model for cost and the                       │
+│  unit-price-times-quantity model for revenue; then find the least           │
+│  nonnegative integer x satisfying the strict profit inequality.", "Form     │
+│  the profit function as revenue minus cost and determine the smallest       │
+│  nonnegative integer quantity for which it is positive.", "Compare the      │
+│  cost and revenue functions and identify the first nonnegative integer      │
+│  quantity at which revenue is greater than cost."]}                         │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'A company that makes thing-a-ma-bobs has a start up cost of      │
@@ -393,107 +440,91 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Final Answer:                                                              │
 │  {                                                                          │
-│    "lesson_title": "Building cost and revenue functions, then finding the   │
-│  first profitable quantity",                                                │
+│    "lesson_title": "Building cost and revenue functions, then finding when  │
+│  profit begins",                                                            │
 │    "learning_objectives": [                                                 │
-│      "You will be able to write a cost function using a startup cost and a  │
+│      "You will be able to write a cost function using a fixed cost and a    │
 │  per-item cost.",                                                           │
-│      "You will be able to write a revenue function from a selling price     │
-│  per item.",                                                                │
-│      "You will be able to find the smallest whole-number quantity for       │
-│  which revenue exceeds cost."                                               │
+│      "You will be able to write a revenue function using a selling price    │
+│  and the number of items sold.",                                            │
+│      "You will be able to find and check the smallest whole-number          │
+│  quantity that makes revenue greater than cost."                            │
 │    ],                                                                       │
-│    "why_it_matters": "These models help a business estimate how many items  │
-│  it must sell before it earns more than it spends.",                        │
+│    "why_it_matters": "These functions help a business estimate how many     │
+│  items it must sell before it earns more than it spends.",                  │
 │    "intuition": {                                                           │
-│      "scene": "Maya is at a campus print shop; each booklet costs $2.75 to  │
-│  make and sells for $4.86.",                                                │
-│      "analogy": "Maya gets $4.86 for each booklet she sells, after          │
-│  spending $2.75 to make it. The $2.11 left from each sale helps pay back    │
-│  the money she spent to get started.",                                      │
-│      "mapping": "Maya's booklets = thing-a-ma-bobs; the starting expense =  │
-│  $40,108; cost to make one = $2.75; money received for one sale = $4.86;    │
-│  number made and sold = $x$.",                                              │
-│      "limits": "The model assumes every item produced is sold and that the  │
-│  startup cost, per-item cost, and selling price stay the same. Since items  │
-│  are counted, $x$ must be a nonnegative integer."                           │
+│      "scene": "Maya is at a campus booth selling notebooks; opening the     │
+│  booth costs $40,108, and making each notebook costs $2.75.",               │
+│      "analogy": "Maya pays once to open the booth. After that, each         │
+│  notebook she makes adds another $2.75 to her costs. Sales must cover both  │
+│  the opening cost and the costs of the notebooks before she has a           │
+│  profit.",                                                                  │
+│      "mapping": "The booth's opening cost = the fixed cost $40,108; each    │
+│  notebook's making cost = $2.75 per item; the number of items = x; total    │
+│  cost = C(x); sales money = R(x).",                                         │
+│      "limits": "Assume every item produced is sold, and count x in          │
+│  nonnegative whole items. All costs and revenue are in dollars."            │
 │    },                                                                       │
 │    "visualization": {                                                       │
-│      "what": "A 2D graph with quantity $x$ on the horizontal axis and       │
-│  dollars on the vertical axis. Draw the cost line $C(x)=40108+2.75x$ and    │
-│  the revenue line $R(x)=4.86x$; mark their crossing near                    │
-│  $x=19008.53$.\n\n```text\nDollars\n  ^                 Revenue R(x)\n  |   │
-│  /\n  |               /\n  |              /  Cost C(x)\n  |             /   │
-│  /\n  |            /  /\n  |-----------/--/----------------> Quantity x\n   │
-│  crossing\n```",                                                            │
-│      "notice": "Before the lines cross, cost is greater than revenue.       │
-│  After they cross, revenue is greater than cost. Because only whole-number  │
-│  quantities are allowed, the first profitable quantity is the first         │
-│  integer to the right of the crossing."                                     │
+│      "what": "A 2D graph with number of items x on the horizontal axis and  │
+│  dollars on the vertical axis. Draw C(x) = 40,108 + 2.75x and R(x) =        │
+│  4.86x.",                                                                   │
+│      "notice": "The revenue line starts at zero, while the cost line        │
+│  starts at $40,108. They cross at about x = 19,008.53. Profit occurs to     │
+│  the right of the crossing, so the first whole-number quantity with profit  │
+│  is 19,009."                                                                │
 │    },                                                                       │
-│    "primary_approach": "Model cost as startup cost plus per-item            │
-│  production cost, model revenue as price per item times the number sold,    │
-│  then require revenue to be greater than cost and choose the least          │
-│  feasible integer.",                                                        │
+│    "primary_approach": "Use the fixed-cost-plus-variable-cost model for     │
+│  cost and the unit-price-times-quantity model for revenue; then find the    │
+│  least nonnegative integer x satisfying the strict profit inequality.",     │
 │    "steps_outline": [                                                       │
 │      {                                                                      │
 │        "step_id": 1,                                                        │
-│        "step_title": "Write the cost function",                             │
-│        "math_operation": "Total cost = fixed startup cost + (cost per       │
-│  item) × (number of items)",                                                │
-│        "markdown_cell": "The company pays $40,108 even before making any    │
-│  items. Each of the $x$ items adds $2.75 to the cost. Therefore, the        │
-│  answer to blank (1) is $\\boxed{C(x)=40108+2.75x}$.",                      │
-│        "code_cell": "def C(x):\n    return 40108 + 2.75 * x"                │
+│        "step_title": "Build the cost function",                             │
+│        "markdown_cell": "Cost has a fixed part and a part that depends on   │
+│  how many items are made. Use C(x) = fixed cost + (cost per item) × x.      │
+│  Here, C(x) = 40,108 + 2.75x dollars.",                                     │
+│        "code_cell": "F = 40108\nc = 2.75\nC = lambda x: F + c * x"          │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 2,                                                        │
-│        "step_title": "Write the revenue function",                          │
-│        "math_operation": "Total revenue = (selling price per item) ×        │
-│  (number of items sold)",                                                   │
-│        "markdown_cell": "The company receives $4.86 for each item sold, so  │
-│  for $x$ items the answer to blank (2) is $\\boxed{R(x)=4.86x}$.",          │
-│        "code_cell": "def R(x):\n    return 4.86 * x"                        │
+│        "step_title": "Build the revenue function",                          │
+│        "markdown_cell": "Revenue is the selling price for one item          │
+│  multiplied by the number sold. Thus R(x) = 4.86x dollars.",                │
+│        "code_cell": "p = 4.86\nR = lambda x: p * x"                         │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 3,                                                        │
-│        "step_title": "Find the first whole-number quantity that makes a     │
-│  profit",                                                                   │
-│        "math_operation": "Require revenue > cost, simplify the inequality,  │
-│  and use the nonnegative-integer domain",                                   │
-│        "markdown_cell": "A profit requires revenue to be strictly greater   │
-│  than cost:\n\n$4.86x>40108+2.75x$\n\nSubtract $2.75x$ from both sides:     │
-│  $2.11x>40108$. Divide by $2.11$: $x>\\frac{40108}{2.11}\\approx19008.53$.  │
-│  Since $x$ must be a whole number, the smallest possible value is 19009.    │
-│  The answer to blank (3) is $\\boxed{19009\\text{ thing-a-ma-bobs}}$.",     │
-│        "code_cell": "threshold = 40108 / 2.11\nthreshold\n# The least       │
-│  integer strictly greater than the threshold is 19009."                     │
+│        "step_title": "Find where revenue exceeds cost",                     │
+│        "markdown_cell": "A profit means revenue is strictly greater than    │
+│  cost: R(x) > C(x). Substituting the functions gives 4.86x > 40,108 +       │
+│  2.75x. Subtract 2.75x from both sides: 2.11x > 40,108. Dividing by 2.11    │
+│  gives x > 40,108 / 2.11, or about x > 19,008.53.",                         │
+│        "code_cell": "margin_per_item = 4.86 - 2.75\nthreshold = 40108 /     │
+│  margin_per_item\nprint(threshold)  # about 19008.53"                       │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 4,                                                        │
-│        "step_title": "Check the result at 19009 and the previous integer",  │
-│        "math_operation": "Compare revenue and cost at the proposed minimum  │
-│  and one less",                                                             │
-│        "markdown_cell": "At $x=19009$, revenue is $4.86(19009)=92383.74$    │
-│  dollars and cost is $40108+2.75(19009)=92382.75$ dollars, so profit is     │
-│  $0.99$. At $x=19008$, revenue is $92378.88$ dollars and cost is            │
-│  $92380.00$ dollars, so the company has not made a profit. This confirms    │
-│  that 19009 is the minimum.",                                               │
-│        "code_cell": "R(19009), C(19009), R(19009) - C(19009)\nR(19008),     │
-│  C(19008), R(19008) - C(19008)"                                             │
+│        "step_title": "Choose the smallest whole number and check",          │
+│        "markdown_cell": "Since x must be a whole number and must be         │
+│  greater than 19,008.53, the smallest possible quantity is 19,009. Check    │
+│  the neighboring whole numbers: at 19,008 the profit is -$1.12, while at    │
+│  19,009 it is $0.99. Therefore the minimum number to produce and sell for   │
+│  a profit is 19,009 thing-a-ma-bobs.",                                      │
+│        "code_cell": "profit = lambda x: R(x) - C(x)\nprint(profit(19008))   │
+│  # -1.12\nprint(profit(19009))  # 0.99"                                     │
 │      }                                                                      │
 │    ],                                                                       │
 │    "summary_points": [                                                      │
-│      "Cost includes the startup cost plus the cost of making each item.",   │
-│      "Revenue is the selling price per item multiplied by the number        │
-│  sold.",                                                                    │
-│      "A profit requires revenue to be strictly greater than cost.",         │
-│      "When the answer must be a whole number, choose the smallest integer   │
-│  that satisfies the strict inequality."                                     │
+│      "Cost = fixed cost + per-item production cost × quantity.",            │
+│      "Revenue = selling price per item × quantity.",                        │
+│      "Profit requires revenue to be strictly greater than cost.",           │
+│      "Because the quantity must be a whole number, use the first integer    │
+│  above the threshold and check it."                                         │
 │    ],                                                                       │
-│    "common_mistake": "Rounding the threshold down or treating break-even    │
-│  as profit. The inequality is strict, so the quantity must be greater than  │
-│  about 19008.53, making 19009 the first profitable whole-number quantity."  │
+│    "common_mistake": "Rounding the threshold to 19,008 or using revenue     │
+│  greater than or equal to cost. The condition is strict, and 19,008 items   │
+│  still gives a small loss."                                                 │
 │  }                                                                          │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -501,31 +532,38 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 ┌──────────────────────────── 📋 Task Completion ─────────────────────────────┐
 │                                                                             │
 │  Task Completed                                                             │
-│  Name: Mathematical specification: {"entities": {"x": "nonnegative integer  │
-│  number of thing-a-ma-bobs produced and sold", "C(x)": "company cost in     │
-│  dollars for producing x thing-a-ma-bobs", "R(x)": "company revenue in      │
-│  dollars from selling x thing-a-ma-bobs", "P(x)": "company profit in        │
-│  dollars from producing and selling x thing-a-ma-bobs"},                    │
-│  "problem_exactly_as_given": "A company that makes thing-a-ma-bobs has a    │
-│  start up cost of $40108. It costs the company $2.75 to make each           │
-│  thing-a-ma-bob. The company charges $4.86 for each thing-a-ma-bob. Let $x  │
-│  denote the number of thing-a-ma-bobs produced.\nWrite the cost function    │
-│  for this company. $C(x)$=[ANS]\nWrite the revenue function for this        │
-│  company. $R(x)$=[ANS]\nWhat is the minumum number of thing-a-ma-bobs that  │
-│  the company must produce and sell to make a profit? [ANS]",                │
-│  "formal_model": ["x is a nonnegative integer.", "C(x) = 40108 + 2.75*x",   │
-│  "R(x) = 4.86*x", "P(x) = R(x) - C(x)", "Making a profit requires P(x) >    │
-│  0, equivalently R(x) > C(x)."], "implicit_question": "Give the cost and    │
-│  revenue functions, then find the minimum nonnegative integer x for which   │
-│  revenue exceeds cost.", "approach_candidates": ["Model the total cost as   │
-│  startup cost plus per-item production cost, and model revenue as price     │
-│  per item times the number sold. For the final blank, impose x as a         │
-│  nonnegative integer, require R(x) > C(x), and find the least feasible      │
-│  x.", "Form the profit function by subtracting the cost function from the   │
-│  revenue function; solve the strict profit inequality and apply the         │
-│  nonnegative-integer domain.", "Compare the cost and revenue graphs and     │
-│  identify the first integer production quantity at which revenue is         │
-│  greater than cost."]}                                                      │
+│  Name: Mathematical specification: {"problem_statement": "A company that    │
+│  makes thing-a-ma-bobs has a start up cost of $40108. It costs the company  │
+│  $2.75 to make each thing-a-ma-bob. The company charges $4.86 for each      │
+│  thing-a-ma-bob. Let $x$ denote the number of thing-a-ma-bobs               │
+│  produced.\nWrite the cost function for this company. $C(x)$=[ANS]\nWrite   │
+│  the revenue function for this company. $R(x)$=[ANS]\nWhat is the minumum   │
+│  number of thing-a-ma-bobs that the company must produce and sell to make   │
+│  a profit? [ANS]", "entities": {"x": "nonnegative integer number of         │
+│  thing-a-ma-bobs produced and sold", "C(x)": "cost in dollars of producing  │
+│  x thing-a-ma-bobs", "R(x)": "revenue in dollars from selling x             │
+│  thing-a-ma-bobs", "F": "fixed start-up cost, in dollars", "c":             │
+│  "production cost per thing-a-ma-bob, in dollars", "p": "selling price per  │
+│  thing-a-ma-bob, in dollars"}, "formal_model": ["F = 40108 dollars", "c =   │
+│  2.75 dollars per thing-a-ma-bob", "p = 4.86 dollars per thing-a-ma-bob",   │
+│  "Cost model: C(x) = F + c*x", "Revenue model: R(x) = p*x", "Profit         │
+│  condition: R(x) > C(x)", "Domain constraint: x is a nonnegative            │
+│  integer"], "implicit_question": "Write the cost function and revenue       │
+│  function from the given fixed cost, unit production cost, and unit         │
+│  selling price; determine the minimum nonnegative integer number of         │
+│  thing-a-ma-bobs that must be produced and sold for revenue to exceed       │
+│  cost.", "blank_schema": [{"type": "expression", "quantity": "cost          │
+│  function C(x)", "units": "dollars"}, {"type": "expression", "quantity":    │
+│  "revenue function R(x)", "units": "dollars"}, {"type": "scalar",           │
+│  "quantity": "minimum number of thing-a-ma-bobs to produce and sell for a   │
+│  profit", "units": "thing-a-ma-bobs"}], "approach_candidates": ["Use the    │
+│  fixed-cost-plus-variable-cost model for cost and the                       │
+│  unit-price-times-quantity model for revenue; then find the least           │
+│  nonnegative integer x satisfying the strict profit inequality.", "Form     │
+│  the profit function as revenue minus cost and determine the smallest       │
+│  nonnegative integer quantity for which it is positive.", "Compare the      │
+│  cost and revenue functions and identify the first nonnegative integer      │
+│  quantity at which revenue is greater than cost."]}                         │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'A company that makes thing-a-ma-bobs has a start up cost of      │
@@ -605,109 +643,93 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Completed                                                   │
 │  Name: crew                                                                 │
-│  ID: 93e06f5d-2b87-4fa5-a96b-c07ff91a7ee5                                   │
+│  ID: 21c9e4a1-c485-496d-a386-f9c2661d0e6c                                   │
 │  Final Output: {                                                            │
-│    "lesson_title": "Building cost and revenue functions, then finding the   │
-│  first profitable quantity",                                                │
+│    "lesson_title": "Building cost and revenue functions, then finding when  │
+│  profit begins",                                                            │
 │    "learning_objectives": [                                                 │
-│      "You will be able to write a cost function using a startup cost and a  │
+│      "You will be able to write a cost function using a fixed cost and a    │
 │  per-item cost.",                                                           │
-│      "You will be able to write a revenue function from a selling price     │
-│  per item.",                                                                │
-│      "You will be able to find the smallest whole-number quantity for       │
-│  which revenue exceeds cost."                                               │
+│      "You will be able to write a revenue function using a selling price    │
+│  and the number of items sold.",                                            │
+│      "You will be able to find and check the smallest whole-number          │
+│  quantity that makes revenue greater than cost."                            │
 │    ],                                                                       │
-│    "why_it_matters": "These models help a business estimate how many items  │
-│  it must sell before it earns more than it spends.",                        │
+│    "why_it_matters": "These functions help a business estimate how many     │
+│  items it must sell before it earns more than it spends.",                  │
 │    "intuition": {                                                           │
-│      "scene": "Maya is at a campus print shop; each booklet costs $2.75 to  │
-│  make and sells for $4.86.",                                                │
-│      "analogy": "Maya gets $4.86 for each booklet she sells, after          │
-│  spending $2.75 to make it. The $2.11 left from each sale helps pay back    │
-│  the money she spent to get started.",                                      │
-│      "mapping": "Maya's booklets = thing-a-ma-bobs; the starting expense =  │
-│  $40,108; cost to make one = $2.75; money received for one sale = $4.86;    │
-│  number made and sold = $x$.",                                              │
-│      "limits": "The model assumes every item produced is sold and that the  │
-│  startup cost, per-item cost, and selling price stay the same. Since items  │
-│  are counted, $x$ must be a nonnegative integer."                           │
+│      "scene": "Maya is at a campus booth selling notebooks; opening the     │
+│  booth costs $40,108, and making each notebook costs $2.75.",               │
+│      "analogy": "Maya pays once to open the booth. After that, each         │
+│  notebook she makes adds another $2.75 to her costs. Sales must cover both  │
+│  the opening cost and the costs of the notebooks before she has a           │
+│  profit.",                                                                  │
+│      "mapping": "The booth's opening cost = the fixed cost $40,108; each    │
+│  notebook's making cost = $2.75 per item; the number of items = x; total    │
+│  cost = C(x); sales money = R(x).",                                         │
+│      "limits": "Assume every item produced is sold, and count x in          │
+│  nonnegative whole items. All costs and revenue are in dollars."            │
 │    },                                                                       │
 │    "visualization": {                                                       │
-│      "what": "A 2D graph with quantity $x$ on the horizontal axis and       │
-│  dollars on the vertical axis. Draw the cost line $C(x)=40108+2.75x$ and    │
-│  the revenue line $R(x)=4.86x$; mark their crossing near                    │
-│  $x=19008.53$.\n\n```text\nDollars\n  ^                 Revenue R(x)\n  |   │
-│  /\n  |               /\n  |              /  Cost C(x)\n  |             /   │
-│  /\n  |            /  /\n  |-----------/--/----------------> Quantity x\n   │
-│  crossing\n```",                                                            │
-│      "notice": "Before the lines cross, cost is greater than revenue.       │
-│  After they cross, revenue is greater than cost. Because only whole-number  │
-│  quantities are allowed, the first profitable quantity is the first         │
-│  integer to the right of the crossing."                                     │
+│      "what": "A 2D graph with number of items x on the horizontal axis and  │
+│  dollars on the vertical axis. Draw C(x) = 40,108 + 2.75x and R(x) =        │
+│  4.86x.",                                                                   │
+│      "notice": "The revenue line starts at zero, while the cost line        │
+│  starts at $40,108. They cross at about x = 19,008.53. Profit occurs to     │
+│  the right of the crossing, so the first whole-number quantity with profit  │
+│  is 19,009."                                                                │
 │    },                                                                       │
-│    "primary_approach": "Model cost as startup cost plus per-item            │
-│  production cost, model revenue as price per item times the number sold,    │
-│  then require revenue to be greater than cost and choose the least          │
-│  feasible integer.",                                                        │
+│    "primary_approach": "Use the fixed-cost-plus-variable-cost model for     │
+│  cost and the unit-price-times-quantity model for revenue; then find the    │
+│  least nonnegative integer x satisfying the strict profit inequality.",     │
 │    "steps_outline": [                                                       │
 │      {                                                                      │
 │        "step_id": 1,                                                        │
-│        "step_title": "Write the cost function",                             │
-│        "math_operation": "Total cost = fixed startup cost + (cost per       │
-│  item) × (number of items)",                                                │
-│        "markdown_cell": "The company pays $40,108 even before making any    │
-│  items. Each of the $x$ items adds $2.75 to the cost. Therefore, the        │
-│  answer to blank (1) is $\\boxed{C(x)=40108+2.75x}$.",                      │
-│        "code_cell": "def C(x):\n    return 40108 + 2.75 * x"                │
+│        "step_title": "Build the cost function",                             │
+│        "markdown_cell": "Cost has a fixed part and a part that depends on   │
+│  how many items are made. Use C(x) = fixed cost + (cost per item) × x.      │
+│  Here, C(x) = 40,108 + 2.75x dollars.",                                     │
+│        "code_cell": "F = 40108\nc = 2.75\nC = lambda x: F + c * x"          │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 2,                                                        │
-│        "step_title": "Write the revenue function",                          │
-│        "math_operation": "Total revenue = (selling price per item) ×        │
-│  (number of items sold)",                                                   │
-│        "markdown_cell": "The company receives $4.86 for each item sold, so  │
-│  for $x$ items the answer to blank (2) is $\\boxed{R(x)=4.86x}$.",          │
-│        "code_cell": "def R(x):\n    return 4.86 * x"                        │
+│        "step_title": "Build the revenue function",                          │
+│        "markdown_cell": "Revenue is the selling price for one item          │
+│  multiplied by the number sold. Thus R(x) = 4.86x dollars.",                │
+│        "code_cell": "p = 4.86\nR = lambda x: p * x"                         │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 3,                                                        │
-│        "step_title": "Find the first whole-number quantity that makes a     │
-│  profit",                                                                   │
-│        "math_operation": "Require revenue > cost, simplify the inequality,  │
-│  and use the nonnegative-integer domain",                                   │
-│        "markdown_cell": "A profit requires revenue to be strictly greater   │
-│  than cost:\n\n$4.86x>40108+2.75x$\n\nSubtract $2.75x$ from both sides:     │
-│  $2.11x>40108$. Divide by $2.11$: $x>\\frac{40108}{2.11}\\approx19008.53$.  │
-│  Since $x$ must be a whole number, the smallest possible value is 19009.    │
-│  The answer to blank (3) is $\\boxed{19009\\text{ thing-a-ma-bobs}}$.",     │
-│        "code_cell": "threshold = 40108 / 2.11\nthreshold\n# The least       │
-│  integer strictly greater than the threshold is 19009."                     │
+│        "step_title": "Find where revenue exceeds cost",                     │
+│        "markdown_cell": "A profit means revenue is strictly greater than    │
+│  cost: R(x) > C(x). Substituting the functions gives 4.86x > 40,108 +       │
+│  2.75x. Subtract 2.75x from both sides: 2.11x > 40,108. Dividing by 2.11    │
+│  gives x > 40,108 / 2.11, or about x > 19,008.53.",                         │
+│        "code_cell": "margin_per_item = 4.86 - 2.75\nthreshold = 40108 /     │
+│  margin_per_item\nprint(threshold)  # about 19008.53"                       │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 4,                                                        │
-│        "step_title": "Check the result at 19009 and the previous integer",  │
-│        "math_operation": "Compare revenue and cost at the proposed minimum  │
-│  and one less",                                                             │
-│        "markdown_cell": "At $x=19009$, revenue is $4.86(19009)=92383.74$    │
-│  dollars and cost is $40108+2.75(19009)=92382.75$ dollars, so profit is     │
-│  $0.99$. At $x=19008$, revenue is $92378.88$ dollars and cost is            │
-│  $92380.00$ dollars, so the company has not made a profit. This confirms    │
-│  that 19009 is the minimum.",                                               │
-│        "code_cell": "R(19009), C(19009), R(19009) - C(19009)\nR(19008),     │
-│  C(19008), R(19008) - C(19008)"                                             │
+│        "step_title": "Choose the smallest whole number and check",          │
+│        "markdown_cell": "Since x must be a whole number and must be         │
+│  greater than 19,008.53, the smallest possible quantity is 19,009. Check    │
+│  the neighboring whole numbers: at 19,008 the profit is -$1.12, while at    │
+│  19,009 it is $0.99. Therefore the minimum number to produce and sell for   │
+│  a profit is 19,009 thing-a-ma-bobs.",                                      │
+│        "code_cell": "profit = lambda x: R(x) - C(x)\nprint(profit(19008))   │
+│  # -1.12\nprint(profit(19009))  # 0.99"                                     │
 │      }                                                                      │
 │    ],                                                                       │
 │    "summary_points": [                                                      │
-│      "Cost includes the startup cost plus the cost of making each item.",   │
-│      "Revenue is the selling price per item multiplied by the number        │
-│  sold.",                                                                    │
-│      "A profit requires revenue to be strictly greater than cost.",         │
-│      "When the answer must be a whole number, choose the smallest integer   │
-│  that satisfies the strict inequality."                                     │
+│      "Cost = fixed cost + per-item production cost × quantity.",            │
+│      "Revenue = selling price per item × quantity.",                        │
+│      "Profit requires revenue to be strictly greater than cost.",           │
+│      "Because the quantity must be a whole number, use the first integer    │
+│  above the threshold and check it."                                         │
 │    ],                                                                       │
-│    "common_mistake": "Rounding the threshold down or treating break-even    │
-│  as profit. The inequality is strict, so the quantity must be greater than  │
-│  about 19008.53, making 19009 the first profitable whole-number quantity."  │
+│    "common_mistake": "Rounding the threshold to 19,008 or using revenue     │
+│  greater than or equal to cost. The condition is strict, and 19,008 items   │
+│  still gives a small loss."                                                 │
 │  }                                                                          │
 │                                                                             │
 │                                                                             │
@@ -738,7 +760,7 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: ef39ec10-043e-4f70-9f25-cdf9158f99ac                                   │
+│  ID: 3e8f52d6-1c01-45ae-9063-31b39ac28448                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -747,98 +769,91 @@ Technical Iteration 1/1
 │                                                                             │
 │  Task Started                                                               │
 │  Name: Lesson plan: {"lesson_title": "Building cost and revenue functions,  │
-│  then finding the first profitable quantity", "learning_objectives": ["You  │
-│  will be able to write a cost function using a startup cost and a per-item  │
-│  cost.", "You will be able to write a revenue function from a selling       │
-│  price per item.", "You will be able to find the smallest whole-number      │
-│  quantity for which revenue exceeds cost."], "why_it_matters": "These       │
-│  models help a business estimate how many items it must sell before it      │
-│  earns more than it spends.", "intuition": {"scene": "Maya is at a campus   │
-│  print shop; each booklet costs $2.75 to make and sells for $4.86.",        │
-│  "analogy": "Maya gets $4.86 for each booklet she sells, after spending     │
-│  $2.75 to make it. The $2.11 left from each sale helps pay back the money   │
-│  she spent to get started.", "mapping": "Maya's booklets =                  │
-│  thing-a-ma-bobs; the starting expense = $40,108; cost to make one =        │
-│  $2.75; money received for one sale = $4.86; number made and sold = $x$.",  │
-│  "limits": "The model assumes every item produced is sold and that the      │
-│  startup cost, per-item cost, and selling price stay the same. Since items  │
-│  are counted, $x$ must be a nonnegative integer."}, "visualization":        │
-│  {"what": "A 2D graph with quantity $x$ on the horizontal axis and dollars  │
-│  on the vertical axis. Draw the cost line $C(x)=40108+2.75x$ and the        │
-│  revenue line $R(x)=4.86x$; mark their crossing near                        │
-│  $x=19008.53$.\n\n```text\nDollars\n  ^                 Revenue R(x)\n  |   │
-│  /\n  |               /\n  |              /  Cost C(x)\n  |             /   │
-│  /\n  |            /  /\n  |-----------/--/----------------> Quantity x\n   │
-│  crossing\n```", "notice": "Before the lines cross, cost is greater than    │
-│  revenue. After they cross, revenue is greater than cost. Because only      │
-│  whole-number quantities are allowed, the first profitable quantity is the  │
-│  first integer to the right of the crossing."}, "primary_approach": "Model  │
-│  cost as startup cost plus per-item production cost, model revenue as       │
-│  price per item times the number sold, then require revenue to be greater   │
-│  than cost and choose the least feasible integer.", "steps_outline":        │
-│  [{"step_id": 1, "step_title": "Write the cost function",                   │
-│  "math_operation": "Total cost = fixed startup cost + (cost per item) ×     │
-│  (number of items)", "markdown_cell": "The company pays $40,108 even        │
-│  before making any items. Each of the $x$ items adds $2.75 to the cost.     │
-│  Therefore, the answer to blank (1) is $\\boxed{C(x)=40108+2.75x}$.",       │
-│  "code_cell": "def C(x):\n    return 40108 + 2.75 * x"}, {"step_id": 2,     │
-│  "step_title": "Write the revenue function", "math_operation": "Total       │
-│  revenue = (selling price per item) × (number of items sold)",              │
-│  "markdown_cell": "The company receives $4.86 for each item sold, so for    │
-│  $x$ items the answer to blank (2) is $\\boxed{R(x)=4.86x}$.",              │
-│  "code_cell": "def R(x):\n    return 4.86 * x"}, {"step_id": 3,             │
-│  "step_title": "Find the first whole-number quantity that makes a profit",  │
-│  "math_operation": "Require revenue > cost, simplify the inequality, and    │
-│  use the nonnegative-integer domain", "markdown_cell": "A profit requires   │
-│  revenue to be strictly greater than                                        │
-│  cost:\n\n$4.86x>40108+2.75x$\n\nSubtract $2.75x$ from both sides:          │
-│  $2.11x>40108$. Divide by $2.11$: $x>\\frac{40108}{2.11}\\approx19008.53$.  │
-│  Since $x$ must be a whole number, the smallest possible value is 19009.    │
-│  The answer to blank (3) is $\\boxed{19009\\text{ thing-a-ma-bobs}}$.",     │
-│  "code_cell": "threshold = 40108 / 2.11\nthreshold\n# The least integer     │
-│  strictly greater than the threshold is 19009."}, {"step_id": 4,            │
-│  "step_title": "Check the result at 19009 and the previous integer",        │
-│  "math_operation": "Compare revenue and cost at the proposed minimum and    │
-│  one less", "markdown_cell": "At $x=19009$, revenue is                      │
-│  $4.86(19009)=92383.74$ dollars and cost is $40108+2.75(19009)=92382.75$    │
-│  dollars, so profit is $0.99$. At $x=19008$, revenue is $92378.88$ dollars  │
-│  and cost is $92380.00$ dollars, so the company has not made a profit.      │
-│  This confirms that 19009 is the minimum.", "code_cell": "R(19009),         │
-│  C(19009), R(19009) - C(19009)\nR(19008), C(19008), R(19008) -              │
-│  C(19008)"}], "summary_points": ["Cost includes the startup cost plus the   │
-│  cost of making each item.", "Revenue is the selling price per item         │
-│  multiplied by the number sold.", "A profit requires revenue to be          │
-│  strictly greater than cost.", "When the answer must be a whole number,     │
-│  choose the smallest integer that satisfies the strict inequality."],       │
-│  "common_mistake": "Rounding the threshold down or treating break-even as   │
-│  profit. The inequality is strict, so the quantity must be greater than     │
-│  about 19008.53, making 19009 the first profitable whole-number             │
-│  quantity."}                                                                │
-│  Mathematical specification: {"entities": {"x": "nonnegative integer        │
-│  number of thing-a-ma-bobs produced and sold", "C(x)": "company cost in     │
-│  dollars for producing x thing-a-ma-bobs", "R(x)": "company revenue in      │
-│  dollars from selling x thing-a-ma-bobs", "P(x)": "company profit in        │
-│  dollars from producing and selling x thing-a-ma-bobs"},                    │
-│  "problem_exactly_as_given": "A company that makes thing-a-ma-bobs has a    │
-│  start up cost of $40108. It costs the company $2.75 to make each           │
-│  thing-a-ma-bob. The company charges $4.86 for each thing-a-ma-bob. Let $x  │
-│  denote the number of thing-a-ma-bobs produced.\nWrite the cost function    │
-│  for this company. $C(x)$=[ANS]\nWrite the revenue function for this        │
-│  company. $R(x)$=[ANS]\nWhat is the minumum number of thing-a-ma-bobs that  │
-│  the company must produce and sell to make a profit? [ANS]",                │
-│  "formal_model": ["x is a nonnegative integer.", "C(x) = 40108 + 2.75*x",   │
-│  "R(x) = 4.86*x", "P(x) = R(x) - C(x)", "Making a profit requires P(x) >    │
-│  0, equivalently R(x) > C(x)."], "implicit_question": "Give the cost and    │
-│  revenue functions, then find the minimum nonnegative integer x for which   │
-│  revenue exceeds cost.", "approach_candidates": ["Model the total cost as   │
-│  startup cost plus per-item production cost, and model revenue as price     │
-│  per item times the number sold. For the final blank, impose x as a         │
-│  nonnegative integer, require R(x) > C(x), and find the least feasible      │
-│  x.", "Form the profit function by subtracting the cost function from the   │
-│  revenue function; solve the strict profit inequality and apply the         │
-│  nonnegative-integer domain.", "Compare the cost and revenue graphs and     │
-│  identify the first integer production quantity at which revenue is         │
-│  greater than cost."]}                                                      │
+│  then finding when profit begins", "learning_objectives": ["You will be     │
+│  able to write a cost function using a fixed cost and a per-item cost.",    │
+│  "You will be able to write a revenue function using a selling price and    │
+│  the number of items sold.", "You will be able to find and check the        │
+│  smallest whole-number quantity that makes revenue greater than cost."],    │
+│  "why_it_matters": "These functions help a business estimate how many       │
+│  items it must sell before it earns more than it spends.", "intuition":     │
+│  {"scene": "Maya is at a campus booth selling notebooks; opening the booth  │
+│  costs $40,108, and making each notebook costs $2.75.", "analogy": "Maya    │
+│  pays once to open the booth. After that, each notebook she makes adds      │
+│  another $2.75 to her costs. Sales must cover both the opening cost and     │
+│  the costs of the notebooks before she has a profit.", "mapping": "The      │
+│  booth's opening cost = the fixed cost $40,108; each notebook's making      │
+│  cost = $2.75 per item; the number of items = x; total cost = C(x); sales   │
+│  money = R(x).", "limits": "Assume every item produced is sold, and count   │
+│  x in nonnegative whole items. All costs and revenue are in dollars."},     │
+│  "visualization": {"what": "A 2D graph with number of items x on the        │
+│  horizontal axis and dollars on the vertical axis. Draw C(x) = 40,108 +     │
+│  2.75x and R(x) = 4.86x.", "notice": "The revenue line starts at zero,      │
+│  while the cost line starts at $40,108. They cross at about x = 19,008.53.  │
+│  Profit occurs to the right of the crossing, so the first whole-number      │
+│  quantity with profit is 19,009."}, "primary_approach": "Use the            │
+│  fixed-cost-plus-variable-cost model for cost and the                       │
+│  unit-price-times-quantity model for revenue; then find the least           │
+│  nonnegative integer x satisfying the strict profit inequality.",           │
+│  "steps_outline": [{"step_id": 1, "step_title": "Build the cost function",  │
+│  "markdown_cell": "Cost has a fixed part and a part that depends on how     │
+│  many items are made. Use C(x) = fixed cost + (cost per item) × x. Here,    │
+│  C(x) = 40,108 + 2.75x dollars.", "code_cell": "F = 40108\nc = 2.75\nC =    │
+│  lambda x: F + c * x"}, {"step_id": 2, "step_title": "Build the revenue     │
+│  function", "markdown_cell": "Revenue is the selling price for one item     │
+│  multiplied by the number sold. Thus R(x) = 4.86x dollars.", "code_cell":   │
+│  "p = 4.86\nR = lambda x: p * x"}, {"step_id": 3, "step_title": "Find       │
+│  where revenue exceeds cost", "markdown_cell": "A profit means revenue is   │
+│  strictly greater than cost: R(x) > C(x). Substituting the functions gives  │
+│  4.86x > 40,108 + 2.75x. Subtract 2.75x from both sides: 2.11x > 40,108.    │
+│  Dividing by 2.11 gives x > 40,108 / 2.11, or about x > 19,008.53.",        │
+│  "code_cell": "margin_per_item = 4.86 - 2.75\nthreshold = 40108 /           │
+│  margin_per_item\nprint(threshold)  # about 19008.53"}, {"step_id": 4,      │
+│  "step_title": "Choose the smallest whole number and check",                │
+│  "markdown_cell": "Since x must be a whole number and must be greater than  │
+│  19,008.53, the smallest possible quantity is 19,009. Check the             │
+│  neighboring whole numbers: at 19,008 the profit is -$1.12, while at        │
+│  19,009 it is $0.99. Therefore the minimum number to produce and sell for   │
+│  a profit is 19,009 thing-a-ma-bobs.", "code_cell": "profit = lambda x:     │
+│  R(x) - C(x)\nprint(profit(19008))  # -1.12\nprint(profit(19009))  #        │
+│  0.99"}], "summary_points": ["Cost = fixed cost + per-item production cost  │
+│  × quantity.", "Revenue = selling price per item × quantity.", "Profit      │
+│  requires revenue to be strictly greater than cost.", "Because the          │
+│  quantity must be a whole number, use the first integer above the           │
+│  threshold and check it."], "common_mistake": "Rounding the threshold to    │
+│  19,008 or using revenue greater than or equal to cost. The condition is    │
+│  strict, and 19,008 items still gives a small loss."}                       │
+│  Mathematical specification: {"problem_statement": "A company that makes    │
+│  thing-a-ma-bobs has a start up cost of $40108. It costs the company $2.75  │
+│  to make each thing-a-ma-bob. The company charges $4.86 for each            │
+│  thing-a-ma-bob. Let $x$ denote the number of thing-a-ma-bobs               │
+│  produced.\nWrite the cost function for this company. $C(x)$=[ANS]\nWrite   │
+│  the revenue function for this company. $R(x)$=[ANS]\nWhat is the minumum   │
+│  number of thing-a-ma-bobs that the company must produce and sell to make   │
+│  a profit? [ANS]", "entities": {"x": "nonnegative integer number of         │
+│  thing-a-ma-bobs produced and sold", "C(x)": "cost in dollars of producing  │
+│  x thing-a-ma-bobs", "R(x)": "revenue in dollars from selling x             │
+│  thing-a-ma-bobs", "F": "fixed start-up cost, in dollars", "c":             │
+│  "production cost per thing-a-ma-bob, in dollars", "p": "selling price per  │
+│  thing-a-ma-bob, in dollars"}, "formal_model": ["F = 40108 dollars", "c =   │
+│  2.75 dollars per thing-a-ma-bob", "p = 4.86 dollars per thing-a-ma-bob",   │
+│  "Cost model: C(x) = F + c*x", "Revenue model: R(x) = p*x", "Profit         │
+│  condition: R(x) > C(x)", "Domain constraint: x is a nonnegative            │
+│  integer"], "implicit_question": "Write the cost function and revenue       │
+│  function from the given fixed cost, unit production cost, and unit         │
+│  selling price; determine the minimum nonnegative integer number of         │
+│  thing-a-ma-bobs that must be produced and sold for revenue to exceed       │
+│  cost.", "blank_schema": [{"type": "expression", "quantity": "cost          │
+│  function C(x)", "units": "dollars"}, {"type": "expression", "quantity":    │
+│  "revenue function R(x)", "units": "dollars"}, {"type": "scalar",           │
+│  "quantity": "minimum number of thing-a-ma-bobs to produce and sell for a   │
+│  profit", "units": "thing-a-ma-bobs"}], "approach_candidates": ["Use the    │
+│  fixed-cost-plus-variable-cost model for cost and the                       │
+│  unit-price-times-quantity model for revenue; then find the least           │
+│  nonnegative integer x satisfying the strict profit inequality.", "Form     │
+│  the profit function as revenue minus cost and determine the smallest       │
+│  nonnegative integer quantity for which it is positive.", "Compare the      │
+│  cost and revenue functions and identify the first nonnegative integer      │
+│  quantity at which revenue is greater than cost."]}                         │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'A company that makes thing-a-ma-bobs has a start up cost of      │
@@ -968,7 +983,10 @@ Technical Iteration 1/1
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -994,7 +1012,7 @@ Technical Iteration 1/1
 │    {"cell_type": "markdown", "role": "summary", "source": "##               │
 │  Summary\n\n...\n\n### What you learned\n- ...\n\n### Watch out for\n..."}  │
 │  ]                                                                          │
-│  ID: 00174887-e1b5-4b87-aff5-7f97c18b7b08                                   │
+│  ID: b77925b4-ffa0-4ea0-8958-b0ca612189a8                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1004,98 +1022,91 @@ Technical Iteration 1/1
 │  Agent: Cell Writer and Assembler                                           │
 │                                                                             │
 │  Task: Lesson plan: {"lesson_title": "Building cost and revenue functions,  │
-│  then finding the first profitable quantity", "learning_objectives": ["You  │
-│  will be able to write a cost function using a startup cost and a per-item  │
-│  cost.", "You will be able to write a revenue function from a selling       │
-│  price per item.", "You will be able to find the smallest whole-number      │
-│  quantity for which revenue exceeds cost."], "why_it_matters": "These       │
-│  models help a business estimate how many items it must sell before it      │
-│  earns more than it spends.", "intuition": {"scene": "Maya is at a campus   │
-│  print shop; each booklet costs $2.75 to make and sells for $4.86.",        │
-│  "analogy": "Maya gets $4.86 for each booklet she sells, after spending     │
-│  $2.75 to make it. The $2.11 left from each sale helps pay back the money   │
-│  she spent to get started.", "mapping": "Maya's booklets =                  │
-│  thing-a-ma-bobs; the starting expense = $40,108; cost to make one =        │
-│  $2.75; money received for one sale = $4.86; number made and sold = $x$.",  │
-│  "limits": "The model assumes every item produced is sold and that the      │
-│  startup cost, per-item cost, and selling price stay the same. Since items  │
-│  are counted, $x$ must be a nonnegative integer."}, "visualization":        │
-│  {"what": "A 2D graph with quantity $x$ on the horizontal axis and dollars  │
-│  on the vertical axis. Draw the cost line $C(x)=40108+2.75x$ and the        │
-│  revenue line $R(x)=4.86x$; mark their crossing near                        │
-│  $x=19008.53$.\n\n```text\nDollars\n  ^                 Revenue R(x)\n  |   │
-│  /\n  |               /\n  |              /  Cost C(x)\n  |             /   │
-│  /\n  |            /  /\n  |-----------/--/----------------> Quantity x\n   │
-│  crossing\n```", "notice": "Before the lines cross, cost is greater than    │
-│  revenue. After they cross, revenue is greater than cost. Because only      │
-│  whole-number quantities are allowed, the first profitable quantity is the  │
-│  first integer to the right of the crossing."}, "primary_approach": "Model  │
-│  cost as startup cost plus per-item production cost, model revenue as       │
-│  price per item times the number sold, then require revenue to be greater   │
-│  than cost and choose the least feasible integer.", "steps_outline":        │
-│  [{"step_id": 1, "step_title": "Write the cost function",                   │
-│  "math_operation": "Total cost = fixed startup cost + (cost per item) ×     │
-│  (number of items)", "markdown_cell": "The company pays $40,108 even        │
-│  before making any items. Each of the $x$ items adds $2.75 to the cost.     │
-│  Therefore, the answer to blank (1) is $\\boxed{C(x)=40108+2.75x}$.",       │
-│  "code_cell": "def C(x):\n    return 40108 + 2.75 * x"}, {"step_id": 2,     │
-│  "step_title": "Write the revenue function", "math_operation": "Total       │
-│  revenue = (selling price per item) × (number of items sold)",              │
-│  "markdown_cell": "The company receives $4.86 for each item sold, so for    │
-│  $x$ items the answer to blank (2) is $\\boxed{R(x)=4.86x}$.",              │
-│  "code_cell": "def R(x):\n    return 4.86 * x"}, {"step_id": 3,             │
-│  "step_title": "Find the first whole-number quantity that makes a profit",  │
-│  "math_operation": "Require revenue > cost, simplify the inequality, and    │
-│  use the nonnegative-integer domain", "markdown_cell": "A profit requires   │
-│  revenue to be strictly greater than                                        │
-│  cost:\n\n$4.86x>40108+2.75x$\n\nSubtract $2.75x$ from both sides:          │
-│  $2.11x>40108$. Divide by $2.11$: $x>\\frac{40108}{2.11}\\approx19008.53$.  │
-│  Since $x$ must be a whole number, the smallest possible value is 19009.    │
-│  The answer to blank (3) is $\\boxed{19009\\text{ thing-a-ma-bobs}}$.",     │
-│  "code_cell": "threshold = 40108 / 2.11\nthreshold\n# The least integer     │
-│  strictly greater than the threshold is 19009."}, {"step_id": 4,            │
-│  "step_title": "Check the result at 19009 and the previous integer",        │
-│  "math_operation": "Compare revenue and cost at the proposed minimum and    │
-│  one less", "markdown_cell": "At $x=19009$, revenue is                      │
-│  $4.86(19009)=92383.74$ dollars and cost is $40108+2.75(19009)=92382.75$    │
-│  dollars, so profit is $0.99$. At $x=19008$, revenue is $92378.88$ dollars  │
-│  and cost is $92380.00$ dollars, so the company has not made a profit.      │
-│  This confirms that 19009 is the minimum.", "code_cell": "R(19009),         │
-│  C(19009), R(19009) - C(19009)\nR(19008), C(19008), R(19008) -              │
-│  C(19008)"}], "summary_points": ["Cost includes the startup cost plus the   │
-│  cost of making each item.", "Revenue is the selling price per item         │
-│  multiplied by the number sold.", "A profit requires revenue to be          │
-│  strictly greater than cost.", "When the answer must be a whole number,     │
-│  choose the smallest integer that satisfies the strict inequality."],       │
-│  "common_mistake": "Rounding the threshold down or treating break-even as   │
-│  profit. The inequality is strict, so the quantity must be greater than     │
-│  about 19008.53, making 19009 the first profitable whole-number             │
-│  quantity."}                                                                │
-│  Mathematical specification: {"entities": {"x": "nonnegative integer        │
-│  number of thing-a-ma-bobs produced and sold", "C(x)": "company cost in     │
-│  dollars for producing x thing-a-ma-bobs", "R(x)": "company revenue in      │
-│  dollars from selling x thing-a-ma-bobs", "P(x)": "company profit in        │
-│  dollars from producing and selling x thing-a-ma-bobs"},                    │
-│  "problem_exactly_as_given": "A company that makes thing-a-ma-bobs has a    │
-│  start up cost of $40108. It costs the company $2.75 to make each           │
-│  thing-a-ma-bob. The company charges $4.86 for each thing-a-ma-bob. Let $x  │
-│  denote the number of thing-a-ma-bobs produced.\nWrite the cost function    │
-│  for this company. $C(x)$=[ANS]\nWrite the revenue function for this        │
-│  company. $R(x)$=[ANS]\nWhat is the minumum number of thing-a-ma-bobs that  │
-│  the company must produce and sell to make a profit? [ANS]",                │
-│  "formal_model": ["x is a nonnegative integer.", "C(x) = 40108 + 2.75*x",   │
-│  "R(x) = 4.86*x", "P(x) = R(x) - C(x)", "Making a profit requires P(x) >    │
-│  0, equivalently R(x) > C(x)."], "implicit_question": "Give the cost and    │
-│  revenue functions, then find the minimum nonnegative integer x for which   │
-│  revenue exceeds cost.", "approach_candidates": ["Model the total cost as   │
-│  startup cost plus per-item production cost, and model revenue as price     │
-│  per item times the number sold. For the final blank, impose x as a         │
-│  nonnegative integer, require R(x) > C(x), and find the least feasible      │
-│  x.", "Form the profit function by subtracting the cost function from the   │
-│  revenue function; solve the strict profit inequality and apply the         │
-│  nonnegative-integer domain.", "Compare the cost and revenue graphs and     │
-│  identify the first integer production quantity at which revenue is         │
-│  greater than cost."]}                                                      │
+│  then finding when profit begins", "learning_objectives": ["You will be     │
+│  able to write a cost function using a fixed cost and a per-item cost.",    │
+│  "You will be able to write a revenue function using a selling price and    │
+│  the number of items sold.", "You will be able to find and check the        │
+│  smallest whole-number quantity that makes revenue greater than cost."],    │
+│  "why_it_matters": "These functions help a business estimate how many       │
+│  items it must sell before it earns more than it spends.", "intuition":     │
+│  {"scene": "Maya is at a campus booth selling notebooks; opening the booth  │
+│  costs $40,108, and making each notebook costs $2.75.", "analogy": "Maya    │
+│  pays once to open the booth. After that, each notebook she makes adds      │
+│  another $2.75 to her costs. Sales must cover both the opening cost and     │
+│  the costs of the notebooks before she has a profit.", "mapping": "The      │
+│  booth's opening cost = the fixed cost $40,108; each notebook's making      │
+│  cost = $2.75 per item; the number of items = x; total cost = C(x); sales   │
+│  money = R(x).", "limits": "Assume every item produced is sold, and count   │
+│  x in nonnegative whole items. All costs and revenue are in dollars."},     │
+│  "visualization": {"what": "A 2D graph with number of items x on the        │
+│  horizontal axis and dollars on the vertical axis. Draw C(x) = 40,108 +     │
+│  2.75x and R(x) = 4.86x.", "notice": "The revenue line starts at zero,      │
+│  while the cost line starts at $40,108. They cross at about x = 19,008.53.  │
+│  Profit occurs to the right of the crossing, so the first whole-number      │
+│  quantity with profit is 19,009."}, "primary_approach": "Use the            │
+│  fixed-cost-plus-variable-cost model for cost and the                       │
+│  unit-price-times-quantity model for revenue; then find the least           │
+│  nonnegative integer x satisfying the strict profit inequality.",           │
+│  "steps_outline": [{"step_id": 1, "step_title": "Build the cost function",  │
+│  "markdown_cell": "Cost has a fixed part and a part that depends on how     │
+│  many items are made. Use C(x) = fixed cost + (cost per item) × x. Here,    │
+│  C(x) = 40,108 + 2.75x dollars.", "code_cell": "F = 40108\nc = 2.75\nC =    │
+│  lambda x: F + c * x"}, {"step_id": 2, "step_title": "Build the revenue     │
+│  function", "markdown_cell": "Revenue is the selling price for one item     │
+│  multiplied by the number sold. Thus R(x) = 4.86x dollars.", "code_cell":   │
+│  "p = 4.86\nR = lambda x: p * x"}, {"step_id": 3, "step_title": "Find       │
+│  where revenue exceeds cost", "markdown_cell": "A profit means revenue is   │
+│  strictly greater than cost: R(x) > C(x). Substituting the functions gives  │
+│  4.86x > 40,108 + 2.75x. Subtract 2.75x from both sides: 2.11x > 40,108.    │
+│  Dividing by 2.11 gives x > 40,108 / 2.11, or about x > 19,008.53.",        │
+│  "code_cell": "margin_per_item = 4.86 - 2.75\nthreshold = 40108 /           │
+│  margin_per_item\nprint(threshold)  # about 19008.53"}, {"step_id": 4,      │
+│  "step_title": "Choose the smallest whole number and check",                │
+│  "markdown_cell": "Since x must be a whole number and must be greater than  │
+│  19,008.53, the smallest possible quantity is 19,009. Check the             │
+│  neighboring whole numbers: at 19,008 the profit is -$1.12, while at        │
+│  19,009 it is $0.99. Therefore the minimum number to produce and sell for   │
+│  a profit is 19,009 thing-a-ma-bobs.", "code_cell": "profit = lambda x:     │
+│  R(x) - C(x)\nprint(profit(19008))  # -1.12\nprint(profit(19009))  #        │
+│  0.99"}], "summary_points": ["Cost = fixed cost + per-item production cost  │
+│  × quantity.", "Revenue = selling price per item × quantity.", "Profit      │
+│  requires revenue to be strictly greater than cost.", "Because the          │
+│  quantity must be a whole number, use the first integer above the           │
+│  threshold and check it."], "common_mistake": "Rounding the threshold to    │
+│  19,008 or using revenue greater than or equal to cost. The condition is    │
+│  strict, and 19,008 items still gives a small loss."}                       │
+│  Mathematical specification: {"problem_statement": "A company that makes    │
+│  thing-a-ma-bobs has a start up cost of $40108. It costs the company $2.75  │
+│  to make each thing-a-ma-bob. The company charges $4.86 for each            │
+│  thing-a-ma-bob. Let $x$ denote the number of thing-a-ma-bobs               │
+│  produced.\nWrite the cost function for this company. $C(x)$=[ANS]\nWrite   │
+│  the revenue function for this company. $R(x)$=[ANS]\nWhat is the minumum   │
+│  number of thing-a-ma-bobs that the company must produce and sell to make   │
+│  a profit? [ANS]", "entities": {"x": "nonnegative integer number of         │
+│  thing-a-ma-bobs produced and sold", "C(x)": "cost in dollars of producing  │
+│  x thing-a-ma-bobs", "R(x)": "revenue in dollars from selling x             │
+│  thing-a-ma-bobs", "F": "fixed start-up cost, in dollars", "c":             │
+│  "production cost per thing-a-ma-bob, in dollars", "p": "selling price per  │
+│  thing-a-ma-bob, in dollars"}, "formal_model": ["F = 40108 dollars", "c =   │
+│  2.75 dollars per thing-a-ma-bob", "p = 4.86 dollars per thing-a-ma-bob",   │
+│  "Cost model: C(x) = F + c*x", "Revenue model: R(x) = p*x", "Profit         │
+│  condition: R(x) > C(x)", "Domain constraint: x is a nonnegative            │
+│  integer"], "implicit_question": "Write the cost function and revenue       │
+│  function from the given fixed cost, unit production cost, and unit         │
+│  selling price; determine the minimum nonnegative integer number of         │
+│  thing-a-ma-bobs that must be produced and sold for revenue to exceed       │
+│  cost.", "blank_schema": [{"type": "expression", "quantity": "cost          │
+│  function C(x)", "units": "dollars"}, {"type": "expression", "quantity":    │
+│  "revenue function R(x)", "units": "dollars"}, {"type": "scalar",           │
+│  "quantity": "minimum number of thing-a-ma-bobs to produce and sell for a   │
+│  profit", "units": "thing-a-ma-bobs"}], "approach_candidates": ["Use the    │
+│  fixed-cost-plus-variable-cost model for cost and the                       │
+│  unit-price-times-quantity model for revenue; then find the least           │
+│  nonnegative integer x satisfying the strict profit inequality.", "Form     │
+│  the profit function as revenue minus cost and determine the smallest       │
+│  nonnegative integer quantity for which it is positive.", "Compare the      │
+│  cost and revenue functions and identify the first nonnegative integer      │
+│  quantity at which revenue is greater than cost."]}                         │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'A company that makes thing-a-ma-bobs has a start up cost of      │
@@ -1225,7 +1236,10 @@ Technical Iteration 1/1
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -1254,18 +1268,18 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-┌────────────────────── 🔧 Tool Execution Started (#19) ──────────────────────┐
+┌────────────────────── 🔧 Tool Execution Started (#30) ──────────────────────┐
 │                                                                             │
 │  Tool: notebook_writer_tool                                                 │
 │  Args: {'cells_json_str':                                                   │
 │  '[{"cell_type":"markdown","role":"purpose","source":"# Building cost and   │
-│  revenue functions, then finding the first profitable quantity\\n\\n##      │
-│  What you will learn\\n- You will be ab...                                  │
+│  revenue functions, then finding when profit begins\\n\\n## What you will   │
+│  learn\\n- Write a cost function fro...                                     │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-┌───────────────────── ✅ Tool Execution Completed (#19) ─────────────────────┐
+┌───────────────────── ✅ Tool Execution Completed (#30) ─────────────────────┐
 │                                                                             │
 │  Tool Completed                                                             │
 │  Tool: notebook_writer_tool                                                 │
@@ -1283,7 +1297,8 @@ Technical Iteration 1/1
 │  Agent: Cell Writer and Assembler                                           │
 │                                                                             │
 │  Final Answer:                                                              │
-│  The notebook was saved successfully.                                       │
+│  The notebook was saved successfully. It includes the complete lesson,      │
+│  SageMath calculations, graph, and answers for all three blanks.            │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
@@ -1291,98 +1306,91 @@ Technical Iteration 1/1
 │                                                                             │
 │  Task Completed                                                             │
 │  Name: Lesson plan: {"lesson_title": "Building cost and revenue functions,  │
-│  then finding the first profitable quantity", "learning_objectives": ["You  │
-│  will be able to write a cost function using a startup cost and a per-item  │
-│  cost.", "You will be able to write a revenue function from a selling       │
-│  price per item.", "You will be able to find the smallest whole-number      │
-│  quantity for which revenue exceeds cost."], "why_it_matters": "These       │
-│  models help a business estimate how many items it must sell before it      │
-│  earns more than it spends.", "intuition": {"scene": "Maya is at a campus   │
-│  print shop; each booklet costs $2.75 to make and sells for $4.86.",        │
-│  "analogy": "Maya gets $4.86 for each booklet she sells, after spending     │
-│  $2.75 to make it. The $2.11 left from each sale helps pay back the money   │
-│  she spent to get started.", "mapping": "Maya's booklets =                  │
-│  thing-a-ma-bobs; the starting expense = $40,108; cost to make one =        │
-│  $2.75; money received for one sale = $4.86; number made and sold = $x$.",  │
-│  "limits": "The model assumes every item produced is sold and that the      │
-│  startup cost, per-item cost, and selling price stay the same. Since items  │
-│  are counted, $x$ must be a nonnegative integer."}, "visualization":        │
-│  {"what": "A 2D graph with quantity $x$ on the horizontal axis and dollars  │
-│  on the vertical axis. Draw the cost line $C(x)=40108+2.75x$ and the        │
-│  revenue line $R(x)=4.86x$; mark their crossing near                        │
-│  $x=19008.53$.\n\n```text\nDollars\n  ^                 Revenue R(x)\n  |   │
-│  /\n  |               /\n  |              /  Cost C(x)\n  |             /   │
-│  /\n  |            /  /\n  |-----------/--/----------------> Quantity x\n   │
-│  crossing\n```", "notice": "Before the lines cross, cost is greater than    │
-│  revenue. After they cross, revenue is greater than cost. Because only      │
-│  whole-number quantities are allowed, the first profitable quantity is the  │
-│  first integer to the right of the crossing."}, "primary_approach": "Model  │
-│  cost as startup cost plus per-item production cost, model revenue as       │
-│  price per item times the number sold, then require revenue to be greater   │
-│  than cost and choose the least feasible integer.", "steps_outline":        │
-│  [{"step_id": 1, "step_title": "Write the cost function",                   │
-│  "math_operation": "Total cost = fixed startup cost + (cost per item) ×     │
-│  (number of items)", "markdown_cell": "The company pays $40,108 even        │
-│  before making any items. Each of the $x$ items adds $2.75 to the cost.     │
-│  Therefore, the answer to blank (1) is $\\boxed{C(x)=40108+2.75x}$.",       │
-│  "code_cell": "def C(x):\n    return 40108 + 2.75 * x"}, {"step_id": 2,     │
-│  "step_title": "Write the revenue function", "math_operation": "Total       │
-│  revenue = (selling price per item) × (number of items sold)",              │
-│  "markdown_cell": "The company receives $4.86 for each item sold, so for    │
-│  $x$ items the answer to blank (2) is $\\boxed{R(x)=4.86x}$.",              │
-│  "code_cell": "def R(x):\n    return 4.86 * x"}, {"step_id": 3,             │
-│  "step_title": "Find the first whole-number quantity that makes a profit",  │
-│  "math_operation": "Require revenue > cost, simplify the inequality, and    │
-│  use the nonnegative-integer domain", "markdown_cell": "A profit requires   │
-│  revenue to be strictly greater than                                        │
-│  cost:\n\n$4.86x>40108+2.75x$\n\nSubtract $2.75x$ from both sides:          │
-│  $2.11x>40108$. Divide by $2.11$: $x>\\frac{40108}{2.11}\\approx19008.53$.  │
-│  Since $x$ must be a whole number, the smallest possible value is 19009.    │
-│  The answer to blank (3) is $\\boxed{19009\\text{ thing-a-ma-bobs}}$.",     │
-│  "code_cell": "threshold = 40108 / 2.11\nthreshold\n# The least integer     │
-│  strictly greater than the threshold is 19009."}, {"step_id": 4,            │
-│  "step_title": "Check the result at 19009 and the previous integer",        │
-│  "math_operation": "Compare revenue and cost at the proposed minimum and    │
-│  one less", "markdown_cell": "At $x=19009$, revenue is                      │
-│  $4.86(19009)=92383.74$ dollars and cost is $40108+2.75(19009)=92382.75$    │
-│  dollars, so profit is $0.99$. At $x=19008$, revenue is $92378.88$ dollars  │
-│  and cost is $92380.00$ dollars, so the company has not made a profit.      │
-│  This confirms that 19009 is the minimum.", "code_cell": "R(19009),         │
-│  C(19009), R(19009) - C(19009)\nR(19008), C(19008), R(19008) -              │
-│  C(19008)"}], "summary_points": ["Cost includes the startup cost plus the   │
-│  cost of making each item.", "Revenue is the selling price per item         │
-│  multiplied by the number sold.", "A profit requires revenue to be          │
-│  strictly greater than cost.", "When the answer must be a whole number,     │
-│  choose the smallest integer that satisfies the strict inequality."],       │
-│  "common_mistake": "Rounding the threshold down or treating break-even as   │
-│  profit. The inequality is strict, so the quantity must be greater than     │
-│  about 19008.53, making 19009 the first profitable whole-number             │
-│  quantity."}                                                                │
-│  Mathematical specification: {"entities": {"x": "nonnegative integer        │
-│  number of thing-a-ma-bobs produced and sold", "C(x)": "company cost in     │
-│  dollars for producing x thing-a-ma-bobs", "R(x)": "company revenue in      │
-│  dollars from selling x thing-a-ma-bobs", "P(x)": "company profit in        │
-│  dollars from producing and selling x thing-a-ma-bobs"},                    │
-│  "problem_exactly_as_given": "A company that makes thing-a-ma-bobs has a    │
-│  start up cost of $40108. It costs the company $2.75 to make each           │
-│  thing-a-ma-bob. The company charges $4.86 for each thing-a-ma-bob. Let $x  │
-│  denote the number of thing-a-ma-bobs produced.\nWrite the cost function    │
-│  for this company. $C(x)$=[ANS]\nWrite the revenue function for this        │
-│  company. $R(x)$=[ANS]\nWhat is the minumum number of thing-a-ma-bobs that  │
-│  the company must produce and sell to make a profit? [ANS]",                │
-│  "formal_model": ["x is a nonnegative integer.", "C(x) = 40108 + 2.75*x",   │
-│  "R(x) = 4.86*x", "P(x) = R(x) - C(x)", "Making a profit requires P(x) >    │
-│  0, equivalently R(x) > C(x)."], "implicit_question": "Give the cost and    │
-│  revenue functions, then find the minimum nonnegative integer x for which   │
-│  revenue exceeds cost.", "approach_candidates": ["Model the total cost as   │
-│  startup cost plus per-item production cost, and model revenue as price     │
-│  per item times the number sold. For the final blank, impose x as a         │
-│  nonnegative integer, require R(x) > C(x), and find the least feasible      │
-│  x.", "Form the profit function by subtracting the cost function from the   │
-│  revenue function; solve the strict profit inequality and apply the         │
-│  nonnegative-integer domain.", "Compare the cost and revenue graphs and     │
-│  identify the first integer production quantity at which revenue is         │
-│  greater than cost."]}                                                      │
+│  then finding when profit begins", "learning_objectives": ["You will be     │
+│  able to write a cost function using a fixed cost and a per-item cost.",    │
+│  "You will be able to write a revenue function using a selling price and    │
+│  the number of items sold.", "You will be able to find and check the        │
+│  smallest whole-number quantity that makes revenue greater than cost."],    │
+│  "why_it_matters": "These functions help a business estimate how many       │
+│  items it must sell before it earns more than it spends.", "intuition":     │
+│  {"scene": "Maya is at a campus booth selling notebooks; opening the booth  │
+│  costs $40,108, and making each notebook costs $2.75.", "analogy": "Maya    │
+│  pays once to open the booth. After that, each notebook she makes adds      │
+│  another $2.75 to her costs. Sales must cover both the opening cost and     │
+│  the costs of the notebooks before she has a profit.", "mapping": "The      │
+│  booth's opening cost = the fixed cost $40,108; each notebook's making      │
+│  cost = $2.75 per item; the number of items = x; total cost = C(x); sales   │
+│  money = R(x).", "limits": "Assume every item produced is sold, and count   │
+│  x in nonnegative whole items. All costs and revenue are in dollars."},     │
+│  "visualization": {"what": "A 2D graph with number of items x on the        │
+│  horizontal axis and dollars on the vertical axis. Draw C(x) = 40,108 +     │
+│  2.75x and R(x) = 4.86x.", "notice": "The revenue line starts at zero,      │
+│  while the cost line starts at $40,108. They cross at about x = 19,008.53.  │
+│  Profit occurs to the right of the crossing, so the first whole-number      │
+│  quantity with profit is 19,009."}, "primary_approach": "Use the            │
+│  fixed-cost-plus-variable-cost model for cost and the                       │
+│  unit-price-times-quantity model for revenue; then find the least           │
+│  nonnegative integer x satisfying the strict profit inequality.",           │
+│  "steps_outline": [{"step_id": 1, "step_title": "Build the cost function",  │
+│  "markdown_cell": "Cost has a fixed part and a part that depends on how     │
+│  many items are made. Use C(x) = fixed cost + (cost per item) × x. Here,    │
+│  C(x) = 40,108 + 2.75x dollars.", "code_cell": "F = 40108\nc = 2.75\nC =    │
+│  lambda x: F + c * x"}, {"step_id": 2, "step_title": "Build the revenue     │
+│  function", "markdown_cell": "Revenue is the selling price for one item     │
+│  multiplied by the number sold. Thus R(x) = 4.86x dollars.", "code_cell":   │
+│  "p = 4.86\nR = lambda x: p * x"}, {"step_id": 3, "step_title": "Find       │
+│  where revenue exceeds cost", "markdown_cell": "A profit means revenue is   │
+│  strictly greater than cost: R(x) > C(x). Substituting the functions gives  │
+│  4.86x > 40,108 + 2.75x. Subtract 2.75x from both sides: 2.11x > 40,108.    │
+│  Dividing by 2.11 gives x > 40,108 / 2.11, or about x > 19,008.53.",        │
+│  "code_cell": "margin_per_item = 4.86 - 2.75\nthreshold = 40108 /           │
+│  margin_per_item\nprint(threshold)  # about 19008.53"}, {"step_id": 4,      │
+│  "step_title": "Choose the smallest whole number and check",                │
+│  "markdown_cell": "Since x must be a whole number and must be greater than  │
+│  19,008.53, the smallest possible quantity is 19,009. Check the             │
+│  neighboring whole numbers: at 19,008 the profit is -$1.12, while at        │
+│  19,009 it is $0.99. Therefore the minimum number to produce and sell for   │
+│  a profit is 19,009 thing-a-ma-bobs.", "code_cell": "profit = lambda x:     │
+│  R(x) - C(x)\nprint(profit(19008))  # -1.12\nprint(profit(19009))  #        │
+│  0.99"}], "summary_points": ["Cost = fixed cost + per-item production cost  │
+│  × quantity.", "Revenue = selling price per item × quantity.", "Profit      │
+│  requires revenue to be strictly greater than cost.", "Because the          │
+│  quantity must be a whole number, use the first integer above the           │
+│  threshold and check it."], "common_mistake": "Rounding the threshold to    │
+│  19,008 or using revenue greater than or equal to cost. The condition is    │
+│  strict, and 19,008 items still gives a small loss."}                       │
+│  Mathematical specification: {"problem_statement": "A company that makes    │
+│  thing-a-ma-bobs has a start up cost of $40108. It costs the company $2.75  │
+│  to make each thing-a-ma-bob. The company charges $4.86 for each            │
+│  thing-a-ma-bob. Let $x$ denote the number of thing-a-ma-bobs               │
+│  produced.\nWrite the cost function for this company. $C(x)$=[ANS]\nWrite   │
+│  the revenue function for this company. $R(x)$=[ANS]\nWhat is the minumum   │
+│  number of thing-a-ma-bobs that the company must produce and sell to make   │
+│  a profit? [ANS]", "entities": {"x": "nonnegative integer number of         │
+│  thing-a-ma-bobs produced and sold", "C(x)": "cost in dollars of producing  │
+│  x thing-a-ma-bobs", "R(x)": "revenue in dollars from selling x             │
+│  thing-a-ma-bobs", "F": "fixed start-up cost, in dollars", "c":             │
+│  "production cost per thing-a-ma-bob, in dollars", "p": "selling price per  │
+│  thing-a-ma-bob, in dollars"}, "formal_model": ["F = 40108 dollars", "c =   │
+│  2.75 dollars per thing-a-ma-bob", "p = 4.86 dollars per thing-a-ma-bob",   │
+│  "Cost model: C(x) = F + c*x", "Revenue model: R(x) = p*x", "Profit         │
+│  condition: R(x) > C(x)", "Domain constraint: x is a nonnegative            │
+│  integer"], "implicit_question": "Write the cost function and revenue       │
+│  function from the given fixed cost, unit production cost, and unit         │
+│  selling price; determine the minimum nonnegative integer number of         │
+│  thing-a-ma-bobs that must be produced and sold for revenue to exceed       │
+│  cost.", "blank_schema": [{"type": "expression", "quantity": "cost          │
+│  function C(x)", "units": "dollars"}, {"type": "expression", "quantity":    │
+│  "revenue function R(x)", "units": "dollars"}, {"type": "scalar",           │
+│  "quantity": "minimum number of thing-a-ma-bobs to produce and sell for a   │
+│  profit", "units": "thing-a-ma-bobs"}], "approach_candidates": ["Use the    │
+│  fixed-cost-plus-variable-cost model for cost and the                       │
+│  unit-price-times-quantity model for revenue; then find the least           │
+│  nonnegative integer x satisfying the strict profit inequality.", "Form     │
+│  the profit function as revenue minus cost and determine the smallest       │
+│  nonnegative integer quantity for which it is positive.", "Compare the      │
+│  cost and revenue functions and identify the first nonnegative integer      │
+│  quantity at which revenue is greater than cost."]}                         │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'A company that makes thing-a-ma-bobs has a start up cost of      │
@@ -1512,7 +1520,10 @@ Technical Iteration 1/1
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -1547,8 +1558,10 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Completed                                                   │
 │  Name: crew                                                                 │
-│  ID: ef39ec10-043e-4f70-9f25-cdf9158f99ac                                   │
-│  Final Output: The notebook was saved successfully.                         │
+│  ID: 3e8f52d6-1c01-45ae-9063-31b39ac28448                                   │
+│  Final Output: The notebook was saved successfully. It includes the         │
+│  complete lesson, SageMath calculations, graph, and answers for all three   │
+│  blanks.                                                                    │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1565,7 +1578,7 @@ Technical Iteration 1/1
 └─────────────────────────────────────────────────────────────────────────────┘
   MIDDLEWARE: Notebook clean.
   SUCCESS: Embedded outputs in 6/7 code cells (1 figure(s)).
-  Lesson structure: output_verbatim
+  Lesson structure: complete
   ANSWERS: ['11/4*x + 40108', '243/50*x', '19009']
   Verifying FINAL_ANSWER against the Modeler's FormalClaim...
   Math verification: unverifiable
@@ -1584,7 +1597,7 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: 75545afe-b151-4c9d-afa3-ecdad5eb5dee                                   │
+│  ID: ad2e7b3c-1c16-42bc-9d68-67b0ecedbbd8                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1605,13 +1618,13 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
-│      "source": "# Building cost and revenue functions, then finding the     │
-│  first profitable quantity\n\n## What you will learn\n- You will be able    │
-│  to write a cost function using a startup cost and a per-item cost.\n- You  │
-│  will be able to write a revenue function from a selling price per          │
-│  item.\n- You will be able to find the smallest whole-number quantity for   │
-│  which revenue exceeds cost.\n\nThese models help a business estimate how   │
-│  many items it must sell before it earns more than it spends."              │
+│      "source": "# Building cost and revenue functions, then finding when    │
+│  profit begins\n\n## What you will learn\n- Write a cost function from a    │
+│  fixed cost and a per-item cost.\n- Write a revenue function from a         │
+│  selling price and the number sold.\n- Find and check the smallest          │
+│  whole-number quantity that makes revenue greater than cost.\n\nThese       │
+│  functions help a business estimate how many items it must sell before it   │
+│  earns more than it spends."                                                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -1660,50 +1673,49 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nMaya works at a campus print shop. Each  │
-│  booklet costs $2.75 to make and sells for $4.86, so $2.11 from each sale   │
-│  can help repay the money spent to get started. For our company, the        │
-│  starting expense is $40,108; each thing-a-ma-bob costs $2.75 to make and   │
-│  brings in $4.86 when sold. We use $x$ for the number produced and          │
-│  sold.\n\nThe model assumes every item produced is sold and that the        │
-│  startup cost, production cost per item, and selling price stay constant.   │
-│  Items are counted, so $x$ must be a nonnegative integer."                  │
+│      "source": "## The big idea\n\nMaya runs a campus booth selling         │
+│  notebooks. Opening the booth costs $\\$40{,}108$, and making each          │
+│  notebook costs $\\$2.75$; she sells each for $\\$4.86$. She pays the       │
+│  opening cost once, while each notebook adds another $\\$2.75$ to her       │
+│  costs.\n\nThe opening cost maps to fixed cost $F$, the per-notebook cost   │
+│  to $c$, and the number sold to $x$. Thus $C(x)$ is total cost and $R(x)$   │
+│  is sales revenue. We assume every item made is sold, $x$ is a nonnegative  │
+│  whole number, and all amounts are in dollars."                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe first translate fixed and per-item        │
-│  expenses into cost, then translate the selling price into revenue.         │
-│  Finally, we require revenue to be strictly greater than cost and select    │
-│  the least whole-number quantity that works.\n\n| Step | What we do | In    │
-│  math |\n|---|---|---|\n| 1 | Build cost from startup and per-item          │
-│  expenses | $C(x)=40108+2.75x$ |\n| 2 | Build revenue from price and        │
-│  quantity | $R(x)=4.86x$ |\n| 3 | Solve the strict profit inequality and    │
-│  choose an integer | $R(x)>C(x)$ |\n| 4 | Check the candidate and the       │
-│  previous quantity | Compare $P(x)=R(x)-C(x)$ |"                            │
+│      "source": "## Our plan\n\nWe first translate the two pricing rules     │
+│  into functions. Then we compare revenue and cost using a strict            │
+│  inequality, since a profit means revenue is greater than cost, and select  │
+│  the first whole-number quantity past the crossing.\n\n| Step | What we do  │
+│  | In math |\n|---|---|---|\n| 1 | Build total cost from fixed and          │
+│  per-item costs | $C(x)=F+cx$ |\n| 2 | Build revenue from price per item |  │
+│  $R(x)=px$ |\n| 3 | Find the quantities where revenue exceeds cost |        │
+│  $R(x)>C(x)$ |\n| 4 | Take the smallest allowed integer and verify it |     │
+│  $x\\in\\mathbb{Z}_{\\ge 0}$ and $R(x)-C(x)>0$ |"                           │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Write the cost function\n\nThe company pays     │
-│  $40108$ to start, then adds $2.75$ for each item. Adding these costs       │
-│  gives the total cost function."                                            │
+│      "source": "### Step 1: Build the cost function\n\nCost is the          │
+│  one-time startup cost plus the cost of making $x$ items. We use the        │
+│  fixed-cost-plus-variable-cost model."                                      │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('x')\nstartup = 40108\nunit_cost = QQ(275)/100\nC_expr  │
-│  = startup + unit_cost*x\ndef C(q):\n    return                             │
-│  C_expr.subs(x=q)\nshow_step(r\"Cost: fixed amount plus per-item amount\",  │
-│  startup, unit_cost*x, C_expr)",                                            │
-│      "outputs": "**Cost: fixed amount plus per-item                         │
-│  amount**\n$\\displaystyle 40108$\n$\\displaystyle \\frac{11}{4} \\,        │
+│      "source": "var('x')\nF = 40108\nc = QQ(275)/100\nC_expr = F +          │
+│  c*x\nshow_step(r\"Build cost from fixed and per-item costs\", F, c*x,      │
+│  C_expr)",                                                                  │
+│      "outputs": "**Build cost from fixed and per-item                       │
+│  costs**\n$\\displaystyle 40108$\n$\\displaystyle \\frac{11}{4} \\,         │
 │  x$\n$\\displaystyle \\frac{11}{4} \\, x + 40108$"                          │
 │    },                                                                       │
 │    {                                                                        │
@@ -1711,19 +1723,18 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Write the revenue function\n\nRevenue is the    │
-│  amount received per item times the number sold. Thus the price $4.86$ is   │
-│  multiplied by $x$."                                                        │
+│      "source": "### Step 2: Build the revenue function\n\nRevenue is the    │
+│  selling price per item multiplied by the number sold. This assumes all     │
+│  produced items are sold."                                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "unit_price = QQ(486)/100\nR_expr = unit_price*x\ndef        │
-│  R(q):\n    return R_expr.subs(x=q)\nshow_step(r\"Revenue: price times      │
-│  quantity\", unit_price, x, R_expr)",                                       │
-│      "outputs": "**Revenue: price times quantity**\n$\\displaystyle         │
+│      "source": "p = QQ(486)/100\nR_expr = p*x\nshow_step(r\"Build revenue   │
+│  from price per item\", p, x, R_expr)",                                     │
+│      "outputs": "**Build revenue from price per item**\n$\\displaystyle     │
 │  \\frac{243}{50}$\n$\\displaystyle x$\n$\\displaystyle \\frac{243}{50} \\,  │
 │  x$"                                                                        │
 │    },                                                                       │
@@ -1732,79 +1743,77 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Find the first whole-number quantity that       │
-│  makes a profit\n\nProfit requires revenue to be strictly greater than      │
-│  cost. We isolate $x$ in that inequality, then take the least integer       │
-│  strictly above its bound."                                                 │
+│      "source": "### Step 3: Find when revenue is greater than               │
+│  cost\n\nProfit requires the strict inequality $R(x)>C(x)$. Collect the     │
+│  per-item difference and isolate $x$ to find the threshold."                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "profit_relation = R_expr > C_expr\nlines =                  │
-│  isolate(profit_relation, x)\nshow_step(r\"Require revenue to exceed cost   │
-│  and isolate $x$\", profit_relation, *lines)\nthreshold =                   │
-│  lines[-1].rhs()\nfirst_profitable = floor(threshold) +                     │
-│  1\nshow_step(r\"Choose the least integer above the bound\", threshold,     │
-│  first_profitable)",                                                        │
-│      "outputs": "**Require revenue to exceed cost and isolate               │
-│  $x$**\n$\\displaystyle \\frac{243}{50} \\, x > \\frac{11}{4} \\, x +       │
-│  40108$\n$\\displaystyle \\frac{243}{50} \\, x > \\frac{11}{4} \\, x +      │
+│      "source": "profit_rel = R_expr > C_expr\nmargin = p -                  │
+│  c\ncollected_rel = margin*x > F\nthreshold_lines = isolate(collected_rel,  │
+│  x)\nshow_step(r\"Compare revenue and cost\", profit_rel,                   │
+│  collected_rel)\nshow_step(r\"Find the threshold quantity\",                │
+│  *threshold_lines)",                                                        │
+│      "outputs": "**Compare revenue and cost**\n$\\displaystyle              │
+│  \\frac{243}{50} \\, x > \\frac{11}{4} \\, x + 40108$\n$\\displaystyle      │
+│  \\frac{211}{100} \\, x > 40108$\n**Find the threshold                      │
+│  quantity**\n$\\displaystyle \\frac{211}{100} \\, x >                       │
 │  40108$\n$\\displaystyle \\frac{211}{100} \\, x > 40108$\n$\\displaystyle   │
-│  x > \\left(\\frac{4010800}{211}\\right)$\n**Choose the least integer       │
-│  above the bound**\n$\\displaystyle \\frac{4010800}{211}$\n$\\displaystyle  │
-│  19009$"                                                                    │
+│  x > \\left(\\frac{4010800}{211}\\right)$"                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Check the candidate and the previous            │
-│  quantity\n\nWe compare revenue and cost at the candidate and one item      │
-│  fewer. A positive difference is profit, while a nonpositive difference     │
-│  means the company has not yet made a profit."                              │
+│      "source": "### Step 4: Choose and check the smallest whole             │
+│  number\n\nThe threshold is not itself enough: $x$ must be a whole number   │
+│  strictly above it. Check that integer and the integer immediately before   │
+│  it to confirm the first one gives a profit."                               │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "candidate_profit = R(first_profitable) -                    │
-│  C(first_profitable)\nprevious_profit = R(first_profitable - 1) -           │
-│  C(first_profitable - 1)\nshow_step(r\"Check profit at the candidate and    │
-│  previous quantity\", (R(first_profitable), C(first_profitable),            │
-│  candidate_profit), (R(first_profitable - 1), C(first_profitable - 1),      │
-│  previous_profit))",                                                        │
-│      "outputs": "**Check profit at the candidate and previous               │
-│  quantity**\n$\\displaystyle \\left(\\frac{4619187}{50},                    │
-│  \\frac{369531}{4}, \\frac{99}{100}\\right)$\n$\\displaystyle               │
-│  \\left(\\frac{2309472}{25}, 92380, -\\frac{28}{25}\\right)$"               │
+│      "source": "threshold = threshold_lines[-1].rhs()\nminimum_quantity =   │
+│  floor(threshold) + 1\nprofit_expr = R_expr - C_expr\nprevious_profit =     │
+│  profit_expr.subs(x=minimum_quantity - 1)\nfirst_profit =                   │
+│  profit_expr.subs(x=minimum_quantity)\nshow_step(r\"Threshold and first     │
+│  whole quantity above it\", threshold,                                      │
+│  minimum_quantity)\nshow_step(r\"Check the previous and selected            │
+│  quantities\", previous_profit, first_profit)",                             │
+│      "outputs": "**Threshold and first whole quantity above                 │
+│  it**\n$\\displaystyle \\frac{4010800}{211}$\n$\\displaystyle               │
+│  19009$\n**Check the previous and selected quantities**\n$\\displaystyle    │
+│  -\\frac{28}{25}$\n$\\displaystyle \\frac{99}{100}$"                        │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing the cost and revenue\n\nThe horizontal axis is   │
-│  quantity and the vertical axis is dollars. The graph marks the crossing    │
-│  and the first profitable whole-number quantity; look for where the         │
-│  revenue line passes above the cost line."                                  │
+│      "source": "### Seeing the two functions\n\nThe graph marks the         │
+│  crossing and the first whole-number quantity to its right. The vertical    │
+│  scale is shown in thousands of dollars so both lines and their crossing    │
+│  are easy to see."                                                          │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "crossing = threshold\ng = plot(C_expr, (x, 0,               │
-│  first_profitable + 100), color='red', legend_label='Cost C(x)') +          │
-│  plot(R_expr, (x, 0, first_profitable + 100), color='blue',                 │
-│  legend_label='Revenue R(x)')\ng += point((crossing, C(crossing)),          │
-│  color='black', size=35, legend_label='Break-even')\ng +=                   │
-│  point((first_profitable, R(first_profitable)), color='green', size=45,     │
-│  legend_label='First profitable quantity')\ng.axes_labels(['Quantity x',    │
-│  'Dollars'])\ng.show()",                                                    │
+│      "source": "crossing = threshold\ng = plot(C_expr/1000, (x, 0, 22000),  │
+│  color='red', legend_label='Cost C(x)') + plot(R_expr/1000, (x, 0, 22000),  │
+│  color='blue', legend_label='Revenue R(x)')\ng += point((crossing,          │
+│  C_expr.subs(x=crossing)/1000), color='black', size=35,                     │
+│  legend_label='Crossing')\ng += point((minimum_quantity,                    │
+│  R_expr.subs(x=minimum_quantity)/1000), color='green', size=35,             │
+│  legend_label='First profitable quantity')\ng.axes_labels(['Items sold,     │
+│  x', 'Dollars (thousands)'])\ng.show()",                                    │
 │      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
@@ -1813,39 +1822,39 @@ Technical Iteration 1/1
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
 │      "source": "The red cost line starts above zero because of the startup  │
-│  expense, while the blue revenue line starts at zero. They meet at          │
-│  break-even; to the right of that crossing, the blue revenue line is        │
-│  higher. The green point marks the first whole-number quantity with         │
-│  positive profit."                                                          │
+│  expense, while the blue revenue line starts at zero. They cross at about   │
+│  $x=19{,}008.53$; to the right, revenue is greater. The green marker        │
+│  identifies the first whole-number quantity that gives positive profit."    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 16,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "FINAL_ANSWER = {'value': first_profitable, 'points':        │
-│  [first_profitable]}\nANSWERS = [C_expr, R_expr,                            │
-│  first_profitable]\nshow_step(r\"Answers to the three blanks\", ANSWERS,    │
-│  FINAL_ANSWER)",                                                            │
-│      "outputs": "**Answers to the three blanks**\n$\\displaystyle           │
-│  \\left[\\frac{11}{4} \\, x + 40108, \\frac{243}{50} \\, x,                 │
-│  19009\\right]$\n$\\displaystyle \\left\\{\\text{\\texttt{value}} : 19009,  │
-│  \\text{\\texttt{points}} : \\left[19009\\right]\\right\\}$"                │
+│      "source": "FINAL_ANSWER = {'value': minimum_quantity, 'points':        │
+│  [minimum_quantity]}\nANSWERS = [C_expr, R_expr,                            │
+│  minimum_quantity]\nshow_step(r\"Final answers: cost, revenue, and minimum  │
+│  quantity\", ANSWERS)",                                                     │
+│      "outputs": "**Final answers: cost, revenue, and minimum                │
+│  quantity**\n$\\displaystyle \\left[\\frac{11}{4} \\, x + 40108,            │
+│  \\frac{243}{50} \\, x, 19009\\right]$"                                     │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 17,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\n- Blank (1): $C(x)=40108+2.75x$.\n- Blank     │
-│  (2): $R(x)=4.86x$.\n- Blank (3): the minimum quantity is $19009$           │
-│  thing-a-ma-bobs.\n\n### What you learned\n- Cost combines a fixed startup  │
-│  expense and a per-item expense.\n- Revenue is selling price times          │
-│  quantity.\n- Profit means revenue is strictly greater than cost, and the   │
-│  quantity must be a whole number.\n\n### Watch out for\nDo not round the    │
-│  break-even threshold down or count break-even as profit. Since the         │
-│  condition is strict, use the smallest integer greater than the             │
-│  threshold."                                                                │
+│      "source": "## Summary\n\nThe cost function is $C(x)=40{,}108+2.75x$    │
+│  dollars, and the revenue function is $R(x)=4.86x$ dollars. Revenue first   │
+│  exceeds cost when $x=19{,}009$ items, so the minimum number to produce     │
+│  and sell for a profit is $19{,}009$ thing-a-ma-bobs.\n\n### What you       │
+│  learned\n- Cost combines a fixed amount with a per-item amount:            │
+│  $C(x)=F+cx$.\n- Revenue is price per item times quantity: $R(x)=px$.\n-    │
+│  Profit means revenue is strictly greater than cost.\n- For whole-item      │
+│  quantities, choose and check the first integer above the                   │
+│  threshold.\n\n### Watch out for\nDo not round the threshold down or        │
+│  replace $>$ with $\\geq$. At $19{,}008$ items the company still has a      │
+│  small loss; profit begins at $19{,}009$."                                  │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -1874,7 +1883,7 @@ Technical Iteration 1/1
 │  {"status": "technical_approved | needs_technical_revision",                │
 │  "execution_output": "...", "revision_instructions": "... or null",         │
 │  "prose_fixes": "... or null"}                                              │
-│  ID: 5b5a9d5d-91cd-4939-898d-0d2b59ba2d7f                                   │
+│  ID: f008a59f-6d86-4d0d-b7dd-2639fff3c894                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1896,13 +1905,13 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
-│      "source": "# Building cost and revenue functions, then finding the     │
-│  first profitable quantity\n\n## What you will learn\n- You will be able    │
-│  to write a cost function using a startup cost and a per-item cost.\n- You  │
-│  will be able to write a revenue function from a selling price per          │
-│  item.\n- You will be able to find the smallest whole-number quantity for   │
-│  which revenue exceeds cost.\n\nThese models help a business estimate how   │
-│  many items it must sell before it earns more than it spends."              │
+│      "source": "# Building cost and revenue functions, then finding when    │
+│  profit begins\n\n## What you will learn\n- Write a cost function from a    │
+│  fixed cost and a per-item cost.\n- Write a revenue function from a         │
+│  selling price and the number sold.\n- Find and check the smallest          │
+│  whole-number quantity that makes revenue greater than cost.\n\nThese       │
+│  functions help a business estimate how many items it must sell before it   │
+│  earns more than it spends."                                                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -1951,50 +1960,49 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nMaya works at a campus print shop. Each  │
-│  booklet costs $2.75 to make and sells for $4.86, so $2.11 from each sale   │
-│  can help repay the money spent to get started. For our company, the        │
-│  starting expense is $40,108; each thing-a-ma-bob costs $2.75 to make and   │
-│  brings in $4.86 when sold. We use $x$ for the number produced and          │
-│  sold.\n\nThe model assumes every item produced is sold and that the        │
-│  startup cost, production cost per item, and selling price stay constant.   │
-│  Items are counted, so $x$ must be a nonnegative integer."                  │
+│      "source": "## The big idea\n\nMaya runs a campus booth selling         │
+│  notebooks. Opening the booth costs $\\$40{,}108$, and making each          │
+│  notebook costs $\\$2.75$; she sells each for $\\$4.86$. She pays the       │
+│  opening cost once, while each notebook adds another $\\$2.75$ to her       │
+│  costs.\n\nThe opening cost maps to fixed cost $F$, the per-notebook cost   │
+│  to $c$, and the number sold to $x$. Thus $C(x)$ is total cost and $R(x)$   │
+│  is sales revenue. We assume every item made is sold, $x$ is a nonnegative  │
+│  whole number, and all amounts are in dollars."                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe first translate fixed and per-item        │
-│  expenses into cost, then translate the selling price into revenue.         │
-│  Finally, we require revenue to be strictly greater than cost and select    │
-│  the least whole-number quantity that works.\n\n| Step | What we do | In    │
-│  math |\n|---|---|---|\n| 1 | Build cost from startup and per-item          │
-│  expenses | $C(x)=40108+2.75x$ |\n| 2 | Build revenue from price and        │
-│  quantity | $R(x)=4.86x$ |\n| 3 | Solve the strict profit inequality and    │
-│  choose an integer | $R(x)>C(x)$ |\n| 4 | Check the candidate and the       │
-│  previous quantity | Compare $P(x)=R(x)-C(x)$ |"                            │
+│      "source": "## Our plan\n\nWe first translate the two pricing rules     │
+│  into functions. Then we compare revenue and cost using a strict            │
+│  inequality, since a profit means revenue is greater than cost, and select  │
+│  the first whole-number quantity past the crossing.\n\n| Step | What we do  │
+│  | In math |\n|---|---|---|\n| 1 | Build total cost from fixed and          │
+│  per-item costs | $C(x)=F+cx$ |\n| 2 | Build revenue from price per item |  │
+│  $R(x)=px$ |\n| 3 | Find the quantities where revenue exceeds cost |        │
+│  $R(x)>C(x)$ |\n| 4 | Take the smallest allowed integer and verify it |     │
+│  $x\\in\\mathbb{Z}_{\\ge 0}$ and $R(x)-C(x)>0$ |"                           │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Write the cost function\n\nThe company pays     │
-│  $40108$ to start, then adds $2.75$ for each item. Adding these costs       │
-│  gives the total cost function."                                            │
+│      "source": "### Step 1: Build the cost function\n\nCost is the          │
+│  one-time startup cost plus the cost of making $x$ items. We use the        │
+│  fixed-cost-plus-variable-cost model."                                      │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('x')\nstartup = 40108\nunit_cost = QQ(275)/100\nC_expr  │
-│  = startup + unit_cost*x\ndef C(q):\n    return                             │
-│  C_expr.subs(x=q)\nshow_step(r\"Cost: fixed amount plus per-item amount\",  │
-│  startup, unit_cost*x, C_expr)",                                            │
-│      "outputs": "**Cost: fixed amount plus per-item                         │
-│  amount**\n$\\displaystyle 40108$\n$\\displaystyle \\frac{11}{4} \\,        │
+│      "source": "var('x')\nF = 40108\nc = QQ(275)/100\nC_expr = F +          │
+│  c*x\nshow_step(r\"Build cost from fixed and per-item costs\", F, c*x,      │
+│  C_expr)",                                                                  │
+│      "outputs": "**Build cost from fixed and per-item                       │
+│  costs**\n$\\displaystyle 40108$\n$\\displaystyle \\frac{11}{4} \\,         │
 │  x$\n$\\displaystyle \\frac{11}{4} \\, x + 40108$"                          │
 │    },                                                                       │
 │    {                                                                        │
@@ -2002,19 +2010,18 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Write the revenue function\n\nRevenue is the    │
-│  amount received per item times the number sold. Thus the price $4.86$ is   │
-│  multiplied by $x$."                                                        │
+│      "source": "### Step 2: Build the revenue function\n\nRevenue is the    │
+│  selling price per item multiplied by the number sold. This assumes all     │
+│  produced items are sold."                                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "unit_price = QQ(486)/100\nR_expr = unit_price*x\ndef        │
-│  R(q):\n    return R_expr.subs(x=q)\nshow_step(r\"Revenue: price times      │
-│  quantity\", unit_price, x, R_expr)",                                       │
-│      "outputs": "**Revenue: price times quantity**\n$\\displaystyle         │
+│      "source": "p = QQ(486)/100\nR_expr = p*x\nshow_step(r\"Build revenue   │
+│  from price per item\", p, x, R_expr)",                                     │
+│      "outputs": "**Build revenue from price per item**\n$\\displaystyle     │
 │  \\frac{243}{50}$\n$\\displaystyle x$\n$\\displaystyle \\frac{243}{50} \\,  │
 │  x$"                                                                        │
 │    },                                                                       │
@@ -2023,79 +2030,77 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Find the first whole-number quantity that       │
-│  makes a profit\n\nProfit requires revenue to be strictly greater than      │
-│  cost. We isolate $x$ in that inequality, then take the least integer       │
-│  strictly above its bound."                                                 │
+│      "source": "### Step 3: Find when revenue is greater than               │
+│  cost\n\nProfit requires the strict inequality $R(x)>C(x)$. Collect the     │
+│  per-item difference and isolate $x$ to find the threshold."                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "profit_relation = R_expr > C_expr\nlines =                  │
-│  isolate(profit_relation, x)\nshow_step(r\"Require revenue to exceed cost   │
-│  and isolate $x$\", profit_relation, *lines)\nthreshold =                   │
-│  lines[-1].rhs()\nfirst_profitable = floor(threshold) +                     │
-│  1\nshow_step(r\"Choose the least integer above the bound\", threshold,     │
-│  first_profitable)",                                                        │
-│      "outputs": "**Require revenue to exceed cost and isolate               │
-│  $x$**\n$\\displaystyle \\frac{243}{50} \\, x > \\frac{11}{4} \\, x +       │
-│  40108$\n$\\displaystyle \\frac{243}{50} \\, x > \\frac{11}{4} \\, x +      │
+│      "source": "profit_rel = R_expr > C_expr\nmargin = p -                  │
+│  c\ncollected_rel = margin*x > F\nthreshold_lines = isolate(collected_rel,  │
+│  x)\nshow_step(r\"Compare revenue and cost\", profit_rel,                   │
+│  collected_rel)\nshow_step(r\"Find the threshold quantity\",                │
+│  *threshold_lines)",                                                        │
+│      "outputs": "**Compare revenue and cost**\n$\\displaystyle              │
+│  \\frac{243}{50} \\, x > \\frac{11}{4} \\, x + 40108$\n$\\displaystyle      │
+│  \\frac{211}{100} \\, x > 40108$\n**Find the threshold                      │
+│  quantity**\n$\\displaystyle \\frac{211}{100} \\, x >                       │
 │  40108$\n$\\displaystyle \\frac{211}{100} \\, x > 40108$\n$\\displaystyle   │
-│  x > \\left(\\frac{4010800}{211}\\right)$\n**Choose the least integer       │
-│  above the bound**\n$\\displaystyle \\frac{4010800}{211}$\n$\\displaystyle  │
-│  19009$"                                                                    │
+│  x > \\left(\\frac{4010800}{211}\\right)$"                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Check the candidate and the previous            │
-│  quantity\n\nWe compare revenue and cost at the candidate and one item      │
-│  fewer. A positive difference is profit, while a nonpositive difference     │
-│  means the company has not yet made a profit."                              │
+│      "source": "### Step 4: Choose and check the smallest whole             │
+│  number\n\nThe threshold is not itself enough: $x$ must be a whole number   │
+│  strictly above it. Check that integer and the integer immediately before   │
+│  it to confirm the first one gives a profit."                               │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "candidate_profit = R(first_profitable) -                    │
-│  C(first_profitable)\nprevious_profit = R(first_profitable - 1) -           │
-│  C(first_profitable - 1)\nshow_step(r\"Check profit at the candidate and    │
-│  previous quantity\", (R(first_profitable), C(first_profitable),            │
-│  candidate_profit), (R(first_profitable - 1), C(first_profitable - 1),      │
-│  previous_profit))",                                                        │
-│      "outputs": "**Check profit at the candidate and previous               │
-│  quantity**\n$\\displaystyle \\left(\\frac{4619187}{50},                    │
-│  \\frac{369531}{4}, \\frac{99}{100}\\right)$\n$\\displaystyle               │
-│  \\left(\\frac{2309472}{25}, 92380, -\\frac{28}{25}\\right)$"               │
+│      "source": "threshold = threshold_lines[-1].rhs()\nminimum_quantity =   │
+│  floor(threshold) + 1\nprofit_expr = R_expr - C_expr\nprevious_profit =     │
+│  profit_expr.subs(x=minimum_quantity - 1)\nfirst_profit =                   │
+│  profit_expr.subs(x=minimum_quantity)\nshow_step(r\"Threshold and first     │
+│  whole quantity above it\", threshold,                                      │
+│  minimum_quantity)\nshow_step(r\"Check the previous and selected            │
+│  quantities\", previous_profit, first_profit)",                             │
+│      "outputs": "**Threshold and first whole quantity above                 │
+│  it**\n$\\displaystyle \\frac{4010800}{211}$\n$\\displaystyle               │
+│  19009$\n**Check the previous and selected quantities**\n$\\displaystyle    │
+│  -\\frac{28}{25}$\n$\\displaystyle \\frac{99}{100}$"                        │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing the cost and revenue\n\nThe horizontal axis is   │
-│  quantity and the vertical axis is dollars. The graph marks the crossing    │
-│  and the first profitable whole-number quantity; look for where the         │
-│  revenue line passes above the cost line."                                  │
+│      "source": "### Seeing the two functions\n\nThe graph marks the         │
+│  crossing and the first whole-number quantity to its right. The vertical    │
+│  scale is shown in thousands of dollars so both lines and their crossing    │
+│  are easy to see."                                                          │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "crossing = threshold\ng = plot(C_expr, (x, 0,               │
-│  first_profitable + 100), color='red', legend_label='Cost C(x)') +          │
-│  plot(R_expr, (x, 0, first_profitable + 100), color='blue',                 │
-│  legend_label='Revenue R(x)')\ng += point((crossing, C(crossing)),          │
-│  color='black', size=35, legend_label='Break-even')\ng +=                   │
-│  point((first_profitable, R(first_profitable)), color='green', size=45,     │
-│  legend_label='First profitable quantity')\ng.axes_labels(['Quantity x',    │
-│  'Dollars'])\ng.show()",                                                    │
+│      "source": "crossing = threshold\ng = plot(C_expr/1000, (x, 0, 22000),  │
+│  color='red', legend_label='Cost C(x)') + plot(R_expr/1000, (x, 0, 22000),  │
+│  color='blue', legend_label='Revenue R(x)')\ng += point((crossing,          │
+│  C_expr.subs(x=crossing)/1000), color='black', size=35,                     │
+│  legend_label='Crossing')\ng += point((minimum_quantity,                    │
+│  R_expr.subs(x=minimum_quantity)/1000), color='green', size=35,             │
+│  legend_label='First profitable quantity')\ng.axes_labels(['Items sold,     │
+│  x', 'Dollars (thousands)'])\ng.show()",                                    │
 │      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
@@ -2104,39 +2109,39 @@ Technical Iteration 1/1
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
 │      "source": "The red cost line starts above zero because of the startup  │
-│  expense, while the blue revenue line starts at zero. They meet at          │
-│  break-even; to the right of that crossing, the blue revenue line is        │
-│  higher. The green point marks the first whole-number quantity with         │
-│  positive profit."                                                          │
+│  expense, while the blue revenue line starts at zero. They cross at about   │
+│  $x=19{,}008.53$; to the right, revenue is greater. The green marker        │
+│  identifies the first whole-number quantity that gives positive profit."    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 16,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "FINAL_ANSWER = {'value': first_profitable, 'points':        │
-│  [first_profitable]}\nANSWERS = [C_expr, R_expr,                            │
-│  first_profitable]\nshow_step(r\"Answers to the three blanks\", ANSWERS,    │
-│  FINAL_ANSWER)",                                                            │
-│      "outputs": "**Answers to the three blanks**\n$\\displaystyle           │
-│  \\left[\\frac{11}{4} \\, x + 40108, \\frac{243}{50} \\, x,                 │
-│  19009\\right]$\n$\\displaystyle \\left\\{\\text{\\texttt{value}} : 19009,  │
-│  \\text{\\texttt{points}} : \\left[19009\\right]\\right\\}$"                │
+│      "source": "FINAL_ANSWER = {'value': minimum_quantity, 'points':        │
+│  [minimum_quantity]}\nANSWERS = [C_expr, R_expr,                            │
+│  minimum_quantity]\nshow_step(r\"Final answers: cost, revenue, and minimum  │
+│  quantity\", ANSWERS)",                                                     │
+│      "outputs": "**Final answers: cost, revenue, and minimum                │
+│  quantity**\n$\\displaystyle \\left[\\frac{11}{4} \\, x + 40108,            │
+│  \\frac{243}{50} \\, x, 19009\\right]$"                                     │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 17,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\n- Blank (1): $C(x)=40108+2.75x$.\n- Blank     │
-│  (2): $R(x)=4.86x$.\n- Blank (3): the minimum quantity is $19009$           │
-│  thing-a-ma-bobs.\n\n### What you learned\n- Cost combines a fixed startup  │
-│  expense and a per-item expense.\n- Revenue is selling price times          │
-│  quantity.\n- Profit means revenue is strictly greater than cost, and the   │
-│  quantity must be a whole number.\n\n### Watch out for\nDo not round the    │
-│  break-even threshold down or count break-even as profit. Since the         │
-│  condition is strict, use the smallest integer greater than the             │
-│  threshold."                                                                │
+│      "source": "## Summary\n\nThe cost function is $C(x)=40{,}108+2.75x$    │
+│  dollars, and the revenue function is $R(x)=4.86x$ dollars. Revenue first   │
+│  exceeds cost when $x=19{,}009$ items, so the minimum number to produce     │
+│  and sell for a profit is $19{,}009$ thing-a-ma-bobs.\n\n### What you       │
+│  learned\n- Cost combines a fixed amount with a per-item amount:            │
+│  $C(x)=F+cx$.\n- Revenue is price per item times quantity: $R(x)=px$.\n-    │
+│  Profit means revenue is strictly greater than cost.\n- For whole-item      │
+│  quantities, choose and check the first integer above the                   │
+│  threshold.\n\n### Watch out for\nDo not round the threshold down or        │
+│  replace $>$ with $\\geq$. At $19{,}008$ items the company still has a      │
+│  small loss; profit begins at $19{,}009$."                                  │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -2175,11 +2180,12 @@ Technical Iteration 1/1
 │                                                                             │
 │  Final Answer:                                                              │
 │  {"status":"technical_approved","execution_output":"The notebook ran to     │
-│  completion. All displayed code results are mathematically correct: the     │
-│  cost is $C(x)=40108+2.75x$, revenue is $R(x)=4.86x$, the break-even        │
-│  threshold is $4010800/211$, and the smallest integer quantity strictly     │
-│  above it is 19009. The candidate profit is $0.99 and the profit at 19008   │
-│  items is -$1.12.","revision_instructions":null,"prose_fixes":null}         │
+│  the end. All displayed code results are mathematically correct: the cost   │
+│  and revenue functions are correct, the profit inequality gives the         │
+│  threshold x > 4010800/211 ≈ 19008.53, and 19009 is the smallest            │
+│  whole-number quantity with positive profit. The check gives a loss of      │
+│  $1.12 at 19008 items and a profit of $0.99 at                              │
+│  19009.","revision_instructions":null,"prose_fixes":null}                   │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
@@ -2199,13 +2205,13 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
-│      "source": "# Building cost and revenue functions, then finding the     │
-│  first profitable quantity\n\n## What you will learn\n- You will be able    │
-│  to write a cost function using a startup cost and a per-item cost.\n- You  │
-│  will be able to write a revenue function from a selling price per          │
-│  item.\n- You will be able to find the smallest whole-number quantity for   │
-│  which revenue exceeds cost.\n\nThese models help a business estimate how   │
-│  many items it must sell before it earns more than it spends."              │
+│      "source": "# Building cost and revenue functions, then finding when    │
+│  profit begins\n\n## What you will learn\n- Write a cost function from a    │
+│  fixed cost and a per-item cost.\n- Write a revenue function from a         │
+│  selling price and the number sold.\n- Find and check the smallest          │
+│  whole-number quantity that makes revenue greater than cost.\n\nThese       │
+│  functions help a business estimate how many items it must sell before it   │
+│  earns more than it spends."                                                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -2254,50 +2260,49 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nMaya works at a campus print shop. Each  │
-│  booklet costs $2.75 to make and sells for $4.86, so $2.11 from each sale   │
-│  can help repay the money spent to get started. For our company, the        │
-│  starting expense is $40,108; each thing-a-ma-bob costs $2.75 to make and   │
-│  brings in $4.86 when sold. We use $x$ for the number produced and          │
-│  sold.\n\nThe model assumes every item produced is sold and that the        │
-│  startup cost, production cost per item, and selling price stay constant.   │
-│  Items are counted, so $x$ must be a nonnegative integer."                  │
+│      "source": "## The big idea\n\nMaya runs a campus booth selling         │
+│  notebooks. Opening the booth costs $\\$40{,}108$, and making each          │
+│  notebook costs $\\$2.75$; she sells each for $\\$4.86$. She pays the       │
+│  opening cost once, while each notebook adds another $\\$2.75$ to her       │
+│  costs.\n\nThe opening cost maps to fixed cost $F$, the per-notebook cost   │
+│  to $c$, and the number sold to $x$. Thus $C(x)$ is total cost and $R(x)$   │
+│  is sales revenue. We assume every item made is sold, $x$ is a nonnegative  │
+│  whole number, and all amounts are in dollars."                             │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe first translate fixed and per-item        │
-│  expenses into cost, then translate the selling price into revenue.         │
-│  Finally, we require revenue to be strictly greater than cost and select    │
-│  the least whole-number quantity that works.\n\n| Step | What we do | In    │
-│  math |\n|---|---|---|\n| 1 | Build cost from startup and per-item          │
-│  expenses | $C(x)=40108+2.75x$ |\n| 2 | Build revenue from price and        │
-│  quantity | $R(x)=4.86x$ |\n| 3 | Solve the strict profit inequality and    │
-│  choose an integer | $R(x)>C(x)$ |\n| 4 | Check the candidate and the       │
-│  previous quantity | Compare $P(x)=R(x)-C(x)$ |"                            │
+│      "source": "## Our plan\n\nWe first translate the two pricing rules     │
+│  into functions. Then we compare revenue and cost using a strict            │
+│  inequality, since a profit means revenue is greater than cost, and select  │
+│  the first whole-number quantity past the crossing.\n\n| Step | What we do  │
+│  | In math |\n|---|---|---|\n| 1 | Build total cost from fixed and          │
+│  per-item costs | $C(x)=F+cx$ |\n| 2 | Build revenue from price per item |  │
+│  $R(x)=px$ |\n| 3 | Find the quantities where revenue exceeds cost |        │
+│  $R(x)>C(x)$ |\n| 4 | Take the smallest allowed integer and verify it |     │
+│  $x\\in\\mathbb{Z}_{\\ge 0}$ and $R(x)-C(x)>0$ |"                           │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Write the cost function\n\nThe company pays     │
-│  $40108$ to start, then adds $2.75$ for each item. Adding these costs       │
-│  gives the total cost function."                                            │
+│      "source": "### Step 1: Build the cost function\n\nCost is the          │
+│  one-time startup cost plus the cost of making $x$ items. We use the        │
+│  fixed-cost-plus-variable-cost model."                                      │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('x')\nstartup = 40108\nunit_cost = QQ(275)/100\nC_expr  │
-│  = startup + unit_cost*x\ndef C(q):\n    return                             │
-│  C_expr.subs(x=q)\nshow_step(r\"Cost: fixed amount plus per-item amount\",  │
-│  startup, unit_cost*x, C_expr)",                                            │
-│      "outputs": "**Cost: fixed amount plus per-item                         │
-│  amount**\n$\\displaystyle 40108$\n$\\displaystyle \\frac{11}{4} \\,        │
+│      "source": "var('x')\nF = 40108\nc = QQ(275)/100\nC_expr = F +          │
+│  c*x\nshow_step(r\"Build cost from fixed and per-item costs\", F, c*x,      │
+│  C_expr)",                                                                  │
+│      "outputs": "**Build cost from fixed and per-item                       │
+│  costs**\n$\\displaystyle 40108$\n$\\displaystyle \\frac{11}{4} \\,         │
 │  x$\n$\\displaystyle \\frac{11}{4} \\, x + 40108$"                          │
 │    },                                                                       │
 │    {                                                                        │
@@ -2305,19 +2310,18 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Write the revenue function\n\nRevenue is the    │
-│  amount received per item times the number sold. Thus the price $4.86$ is   │
-│  multiplied by $x$."                                                        │
+│      "source": "### Step 2: Build the revenue function\n\nRevenue is the    │
+│  selling price per item multiplied by the number sold. This assumes all     │
+│  produced items are sold."                                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "unit_price = QQ(486)/100\nR_expr = unit_price*x\ndef        │
-│  R(q):\n    return R_expr.subs(x=q)\nshow_step(r\"Revenue: price times      │
-│  quantity\", unit_price, x, R_expr)",                                       │
-│      "outputs": "**Revenue: price times quantity**\n$\\displaystyle         │
+│      "source": "p = QQ(486)/100\nR_expr = p*x\nshow_step(r\"Build revenue   │
+│  from price per item\", p, x, R_expr)",                                     │
+│      "outputs": "**Build revenue from price per item**\n$\\displaystyle     │
 │  \\frac{243}{50}$\n$\\displaystyle x$\n$\\displaystyle \\frac{243}{50} \\,  │
 │  x$"                                                                        │
 │    },                                                                       │
@@ -2326,79 +2330,77 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Find the first whole-number quantity that       │
-│  makes a profit\n\nProfit requires revenue to be strictly greater than      │
-│  cost. We isolate $x$ in that inequality, then take the least integer       │
-│  strictly above its bound."                                                 │
+│      "source": "### Step 3: Find when revenue is greater than               │
+│  cost\n\nProfit requires the strict inequality $R(x)>C(x)$. Collect the     │
+│  per-item difference and isolate $x$ to find the threshold."                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "profit_relation = R_expr > C_expr\nlines =                  │
-│  isolate(profit_relation, x)\nshow_step(r\"Require revenue to exceed cost   │
-│  and isolate $x$\", profit_relation, *lines)\nthreshold =                   │
-│  lines[-1].rhs()\nfirst_profitable = floor(threshold) +                     │
-│  1\nshow_step(r\"Choose the least integer above the bound\", threshold,     │
-│  first_profitable)",                                                        │
-│      "outputs": "**Require revenue to exceed cost and isolate               │
-│  $x$**\n$\\displaystyle \\frac{243}{50} \\, x > \\frac{11}{4} \\, x +       │
-│  40108$\n$\\displaystyle \\frac{243}{50} \\, x > \\frac{11}{4} \\, x +      │
+│      "source": "profit_rel = R_expr > C_expr\nmargin = p -                  │
+│  c\ncollected_rel = margin*x > F\nthreshold_lines = isolate(collected_rel,  │
+│  x)\nshow_step(r\"Compare revenue and cost\", profit_rel,                   │
+│  collected_rel)\nshow_step(r\"Find the threshold quantity\",                │
+│  *threshold_lines)",                                                        │
+│      "outputs": "**Compare revenue and cost**\n$\\displaystyle              │
+│  \\frac{243}{50} \\, x > \\frac{11}{4} \\, x + 40108$\n$\\displaystyle      │
+│  \\frac{211}{100} \\, x > 40108$\n**Find the threshold                      │
+│  quantity**\n$\\displaystyle \\frac{211}{100} \\, x >                       │
 │  40108$\n$\\displaystyle \\frac{211}{100} \\, x > 40108$\n$\\displaystyle   │
-│  x > \\left(\\frac{4010800}{211}\\right)$\n**Choose the least integer       │
-│  above the bound**\n$\\displaystyle \\frac{4010800}{211}$\n$\\displaystyle  │
-│  19009$"                                                                    │
+│  x > \\left(\\frac{4010800}{211}\\right)$"                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Check the candidate and the previous            │
-│  quantity\n\nWe compare revenue and cost at the candidate and one item      │
-│  fewer. A positive difference is profit, while a nonpositive difference     │
-│  means the company has not yet made a profit."                              │
+│      "source": "### Step 4: Choose and check the smallest whole             │
+│  number\n\nThe threshold is not itself enough: $x$ must be a whole number   │
+│  strictly above it. Check that integer and the integer immediately before   │
+│  it to confirm the first one gives a profit."                               │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "candidate_profit = R(first_profitable) -                    │
-│  C(first_profitable)\nprevious_profit = R(first_profitable - 1) -           │
-│  C(first_profitable - 1)\nshow_step(r\"Check profit at the candidate and    │
-│  previous quantity\", (R(first_profitable), C(first_profitable),            │
-│  candidate_profit), (R(first_profitable - 1), C(first_profitable - 1),      │
-│  previous_profit))",                                                        │
-│      "outputs": "**Check profit at the candidate and previous               │
-│  quantity**\n$\\displaystyle \\left(\\frac{4619187}{50},                    │
-│  \\frac{369531}{4}, \\frac{99}{100}\\right)$\n$\\displaystyle               │
-│  \\left(\\frac{2309472}{25}, 92380, -\\frac{28}{25}\\right)$"               │
+│      "source": "threshold = threshold_lines[-1].rhs()\nminimum_quantity =   │
+│  floor(threshold) + 1\nprofit_expr = R_expr - C_expr\nprevious_profit =     │
+│  profit_expr.subs(x=minimum_quantity - 1)\nfirst_profit =                   │
+│  profit_expr.subs(x=minimum_quantity)\nshow_step(r\"Threshold and first     │
+│  whole quantity above it\", threshold,                                      │
+│  minimum_quantity)\nshow_step(r\"Check the previous and selected            │
+│  quantities\", previous_profit, first_profit)",                             │
+│      "outputs": "**Threshold and first whole quantity above                 │
+│  it**\n$\\displaystyle \\frac{4010800}{211}$\n$\\displaystyle               │
+│  19009$\n**Check the previous and selected quantities**\n$\\displaystyle    │
+│  -\\frac{28}{25}$\n$\\displaystyle \\frac{99}{100}$"                        │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing the cost and revenue\n\nThe horizontal axis is   │
-│  quantity and the vertical axis is dollars. The graph marks the crossing    │
-│  and the first profitable whole-number quantity; look for where the         │
-│  revenue line passes above the cost line."                                  │
+│      "source": "### Seeing the two functions\n\nThe graph marks the         │
+│  crossing and the first whole-number quantity to its right. The vertical    │
+│  scale is shown in thousands of dollars so both lines and their crossing    │
+│  are easy to see."                                                          │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
 │      "type": "code",                                                        │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "crossing = threshold\ng = plot(C_expr, (x, 0,               │
-│  first_profitable + 100), color='red', legend_label='Cost C(x)') +          │
-│  plot(R_expr, (x, 0, first_profitable + 100), color='blue',                 │
-│  legend_label='Revenue R(x)')\ng += point((crossing, C(crossing)),          │
-│  color='black', size=35, legend_label='Break-even')\ng +=                   │
-│  point((first_profitable, R(first_profitable)), color='green', size=45,     │
-│  legend_label='First profitable quantity')\ng.axes_labels(['Quantity x',    │
-│  'Dollars'])\ng.show()",                                                    │
+│      "source": "crossing = threshold\ng = plot(C_expr/1000, (x, 0, 22000),  │
+│  color='red', legend_label='Cost C(x)') + plot(R_expr/1000, (x, 0, 22000),  │
+│  color='blue', legend_label='Revenue R(x)')\ng += point((crossing,          │
+│  C_expr.subs(x=crossing)/1000), color='black', size=35,                     │
+│  legend_label='Crossing')\ng += point((minimum_quantity,                    │
+│  R_expr.subs(x=minimum_quantity)/1000), color='green', size=35,             │
+│  legend_label='First profitable quantity')\ng.axes_labels(['Items sold,     │
+│  x', 'Dollars (thousands)'])\ng.show()",                                    │
 │      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
@@ -2407,39 +2409,39 @@ Technical Iteration 1/1
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
 │      "source": "The red cost line starts above zero because of the startup  │
-│  expense, while the blue revenue line starts at zero. They meet at          │
-│  break-even; to the right of that crossing, the blue revenue line is        │
-│  higher. The green point marks the first whole-number quantity with         │
-│  positive profit."                                                          │
+│  expense, while the blue revenue line starts at zero. They cross at about   │
+│  $x=19{,}008.53$; to the right, revenue is greater. The green marker        │
+│  identifies the first whole-number quantity that gives positive profit."    │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 16,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "FINAL_ANSWER = {'value': first_profitable, 'points':        │
-│  [first_profitable]}\nANSWERS = [C_expr, R_expr,                            │
-│  first_profitable]\nshow_step(r\"Answers to the three blanks\", ANSWERS,    │
-│  FINAL_ANSWER)",                                                            │
-│      "outputs": "**Answers to the three blanks**\n$\\displaystyle           │
-│  \\left[\\frac{11}{4} \\, x + 40108, \\frac{243}{50} \\, x,                 │
-│  19009\\right]$\n$\\displaystyle \\left\\{\\text{\\texttt{value}} : 19009,  │
-│  \\text{\\texttt{points}} : \\left[19009\\right]\\right\\}$"                │
+│      "source": "FINAL_ANSWER = {'value': minimum_quantity, 'points':        │
+│  [minimum_quantity]}\nANSWERS = [C_expr, R_expr,                            │
+│  minimum_quantity]\nshow_step(r\"Final answers: cost, revenue, and minimum  │
+│  quantity\", ANSWERS)",                                                     │
+│      "outputs": "**Final answers: cost, revenue, and minimum                │
+│  quantity**\n$\\displaystyle \\left[\\frac{11}{4} \\, x + 40108,            │
+│  \\frac{243}{50} \\, x, 19009\\right]$"                                     │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 17,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\n- Blank (1): $C(x)=40108+2.75x$.\n- Blank     │
-│  (2): $R(x)=4.86x$.\n- Blank (3): the minimum quantity is $19009$           │
-│  thing-a-ma-bobs.\n\n### What you learned\n- Cost combines a fixed startup  │
-│  expense and a per-item expense.\n- Revenue is selling price times          │
-│  quantity.\n- Profit means revenue is strictly greater than cost, and the   │
-│  quantity must be a whole number.\n\n### Watch out for\nDo not round the    │
-│  break-even threshold down or count break-even as profit. Since the         │
-│  condition is strict, use the smallest integer greater than the             │
-│  threshold."                                                                │
+│      "source": "## Summary\n\nThe cost function is $C(x)=40{,}108+2.75x$    │
+│  dollars, and the revenue function is $R(x)=4.86x$ dollars. Revenue first   │
+│  exceeds cost when $x=19{,}009$ items, so the minimum number to produce     │
+│  and sell for a profit is $19{,}009$ thing-a-ma-bobs.\n\n### What you       │
+│  learned\n- Cost combines a fixed amount with a per-item amount:            │
+│  $C(x)=F+cx$.\n- Revenue is price per item times quantity: $R(x)=px$.\n-    │
+│  Profit means revenue is strictly greater than cost.\n- For whole-item      │
+│  quantities, choose and check the first integer above the                   │
+│  threshold.\n\n### Watch out for\nDo not round the threshold down or        │
+│  replace $>$ with $\\geq$. At $19{,}008$ items the company still has a      │
+│  small loss; profit begins at $19{,}009$."                                  │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -2477,33 +2479,43 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Completed                                                   │
 │  Name: crew                                                                 │
-│  ID: 75545afe-b151-4c9d-afa3-ecdad5eb5dee                                   │
+│  ID: ad2e7b3c-1c16-42bc-9d68-67b0ecedbbd8                                   │
 │  Final Output: {"status":"technical_approved","execution_output":"The       │
-│  notebook ran to completion. All displayed code results are mathematically  │
-│  correct: the cost is $C(x)=40108+2.75x$, revenue is $R(x)=4.86x$, the      │
-│  break-even threshold is $4010800/211$, and the smallest integer quantity   │
-│  strictly above it is 19009. The candidate profit is $0.99 and the profit   │
-│  at 19008 items is                                                          │
-│  -$1.12.","revision_instructions":null,"prose_fixes":null}                  │
+│  notebook ran to the end. All displayed code results are mathematically     │
+│  correct: the cost and revenue functions are correct, the profit            │
+│  inequality gives the threshold x > 4010800/211 ≈ 19008.53, and 19009 is    │
+│  the smallest whole-number quantity with positive profit. The check gives   │
+│  a loss of $1.12 at 19008 items and a profit of $0.99 at                    │
+│  19009.","revision_instructions":null,"prose_fixes":null}                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-Technical loop exhausted — rejected; still failing: structure: output_verbatim
-Stopping: the notebook failed the technical checks, so the pedagogical stage is skipped.
+┌────────────────────────────── Tracing Status ───────────────────────────────┐
+│                                                                             │
+│  Info: Tracing is disabled.                                                 │
+│                                                                             │
+│  To enable tracing, do any one of these:                                    │
+│  • Set tracing=True in your Crew/Flow code                                  │
+│  • Set CREWAI_TRACING_ENABLED=true in your project's .env file              │
+│  • Run: crewai traces enable                                                │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+  Independent math review: approved - All three answers are correct. The minimum whole-number quantity is 19009, since profit requires x > 40108/(4.86−2.75) ≈ 19008.53.
+Technical loop cleared — technical_approved (iteration 1)
 
 ============================================================
-  MAS PIPELINE STOPPED (rejected)
-  Technical Status       : rejected (failing: structure: output_verbatim)
+  MAS PIPELINE COMPLETE (v4 Step-by-Step Architecture)
+  Technical Status       : technical_approved
   Math Verification      : unverifiable
   Stated Answer Check    : not_run
   Pedagogical Status     : skipped
   Technical Iterations   : 1
   Pedagogical Iterations : 0
   Answers                : ['11/4*x + 40108', '243/50*x', '19009']
-  Tokens                 : 16091 prompt, 5668 completion
-  Timings (s)            : modeler 10.2, architect 39.6, cell_writer 17.9, sagecell 7.1, evaluator 2.2, total 77.0
-  Output Notebook        : out/test150/A\Calculus_-_single_variable_0267_v1\notebook.ipynb
-                           (as last written; outputs not embedded)
+  Tokens                 : 18631 prompt, 6637 completion
+  Timings (s)            : modeler 20.1, spec_review 8.8, architect 34.1, cell_writer 21.7, sagecell 7.0, evaluator 16.7, math_review 6.1, total 114.7
+  Output Notebook        : out/test150/full_v6/A\Calculus_-_single_variable_0267_v1\notebook.ipynb
+                           (with pre-computed outputs embedded)
 ============================================================
 

@@ -1,245 +1,195 @@
-# Finding the Matrix of a Clockwise Rotation
+# Clockwise Rotations and Their Matrices
 
 ## What you will learn
 
-- You will be able to represent a rotation as a matrix.
-- You will be able to use the images of the standard unit vectors as the matrix columns.
-- You will be able to use SageMath to compute and check an exact matrix.
+- You will be able to represent a clockwise turn using a signed angle.
+- You will be able to build a rotation matrix from that angle.
+- You will be able to check the direction of a rotation using a diagram.
 
-This skill matters because matrices let us apply geometric transformations to vectors using a consistent coordinate calculation.
+This skill matters whenever you need to describe how coordinates change when an object turns.
 
 ## The big idea
 
-Imagine an arrow on a phone map pointing east. As you turn the phone clockwise, the arrow turns too, without changing its length. For example, an arrow pointing east turns to point south after a \(90^\circ\) clockwise turn.
+Imagine an arrow on your phone’s map pointing to the right. Turning the phone clockwise through $120^\circ$ makes the arrow point down and left. A counterclockwise turn would send it in the other direction.
 
-The turned right-pointing unit arrow is \(T\begin{pmatrix}1\\0\end{pmatrix}\), which becomes the first column of \(A\). The turned up-pointing unit arrow is \(T\begin{pmatrix}0\\1\end{pmatrix}\), which becomes the second column of \(A\).
-
-This turning story does not calculate the coordinates of the turned arrows; we will use trigonometry for that.
+- Clockwise through $120^\circ$ = $\theta=-120^\circ=-\frac{2\pi}{3}$.
+- Turning coordinates through $\theta$ = multiplying them by $\begin{pmatrix}\cos\theta&-\sin\theta\\\sin\theta&\cos\theta\end{pmatrix}$.
+- The map story gives the direction of the turn; the coordinate rule gives the matrix entries.
 
 ## Approach
 
-| Step | What we do (plain words) | In math |
+| Step | What we do | In math |
 |---|---|---|
-| 1 | Convert the clockwise turn to a signed angle. | \(\theta=-120^\circ=-\dfrac{2\pi}{3}\) |
-| 2 | Find where the two standard unit vectors go. | \(T\begin{pmatrix}1\\0\end{pmatrix}\), \(T\begin{pmatrix}0\\1\end{pmatrix}\) |
-| 3 | Put those images into the columns of the matrix. | \(A=\begin{bmatrix}T\begin{pmatrix}1\\0\end{pmatrix}&T\begin{pmatrix}0\\1\end{pmatrix}\end{bmatrix}\) |
-| 4 | Check the direction of the images in a plot. | Compare the original unit vectors with their rotated images. |
+| 1 | Decide the signed angle. | $\theta=-120^\circ=-\frac{2\pi}{3}$ |
+| 2 | Write the rotation rule. | $\begin{pmatrix}\cos\theta&-\sin\theta\\\sin\theta&\cos\theta\end{pmatrix}$ |
+| 3 | Substitute the angle and evaluate. | $A=\begin{pmatrix}\cos(-\frac{2\pi}{3})&-\sin(-\frac{2\pi}{3})\\\sin(-\frac{2\pi}{3})&\cos(-\frac{2\pi}{3})\end{pmatrix}$ |
+| 4 | Check the direction on a diagram. | $T(1,0)=A\begin{pmatrix}1\\0\end{pmatrix}$ |
 
-We will use the usual coordinate formula for a rotation: a vector \(\begin{pmatrix}x\\y\end{pmatrix}\) turns to \(\begin{pmatrix}x\cos\theta-y\sin\theta\\x\sin\theta+y\cos\theta\end{pmatrix}\). A clockwise turn is represented by a negative angle in this formula.
+## Step 1: Choose the signed angle
 
-```sage
-var('theta')
-def show_step(label, *values):
-    display(Math(label))
-    for value in values:
-        display(Math(latex(value)))
-show_step(r"\text{SageMath setup}", 1)
-```
-
-### Step 1: Write the clockwise angle as a signed angle
-
-The standard rotation formula uses positive angles for counterclockwise turns. So we represent the clockwise turn by a negative angle, in radians.
+A clockwise turn is negative when measured from the positive horizontal direction. Convert $120^\circ$ to radians so it can be used in the rotation rule.
 
 ```sage
+var('phi')
 theta = -2*pi/3
-show_step(r"\text{Clockwise angle in radians}", theta)
+show_step(r"Clockwise angle", theta, theta*180/pi)
 ```
 
-### Step 2: Find the images of the unit vectors
+## Step 2: Write the rotation matrix rule
 
-Apply the rotation formula to each standard unit vector. Their images tell us the two columns we need.
+For an angle $\phi$, the standard rotation matrix sends an input column of coordinates to its rotated column.
 
 ```sage
-e1 = vector(SR, [1, 0])
-e2 = vector(SR, [0, 1])
-T_e1 = vector([e1[0]*cos(theta) - e1[1]*sin(theta), e1[0]*sin(theta) + e1[1]*cos(theta)])
-T_e2 = vector([e2[0]*cos(theta) - e2[1]*sin(theta), e2[0]*sin(theta) + e2[1]*cos(theta)])
-show_step(r"T\begin{pmatrix}1\\0\end{pmatrix},\quad T\begin{pmatrix}0\\1\end{pmatrix}", T_e1, T_e2)
+R = matrix(SR, [[cos(phi), -sin(phi)], [sin(phi), cos(phi)]])
+show_step(r"Rotation rule", R)
 ```
 
-### Step 3: Assemble the matrix from its columns
+## Step 3: Substitute the angle and evaluate
 
-The first image is the first column, and the second image is the second column. SageMath puts those coordinates into the matrix for us.
+Use the clockwise angle from Step 1. The signs of the sine terms reflect the clockwise direction.
 
 ```sage
-A = matrix(SR, 2, 2, [T_e1[0], T_e2[0], T_e1[1], T_e2[1]])
-show_step(r"\text{Rotation matrix }A", A)
+A = R.apply_map(lambda e: e.subs(phi=theta))
+show_step(r"Evaluate at the signed angle", A)
 ```
 
-### Step 4: Check the direction of the rotation
+## Step 4: Check the direction visually
 
-Look for the gray arrows, which are the original unit vectors, and the blue and red arrows, which are their rotated images. The matrix is marked on the plot; the rotated arrows should point in the clockwise direction.
+Look for the image of the right-pointing unit vector. The marked endpoint shows where it lands after the clockwise turn.
 
 ```sage
-g = arrow((0,0),(1,0), color="gray", linestyle="dashed") + arrow((0,0),(0,1), color="gray", linestyle="dashed") + arrow((0,0),(N(T_e1[0]),N(T_e1[1])), color="blue") + arrow((0,0),(N(T_e2[0]),N(T_e2[1])), color="red")
-g += text(r"$e_1$", (1.05,-0.12)) + text(r"$e_2$", (0.05,1.05))
-g += text(r"$T(e_1)$", (-0.65,0.95)) + text(r"$T(e_2)$", (-1.1,-0.65))
-g += text(r"$A=\begin{pmatrix}-1/2&\sqrt{3}/2\\-\sqrt{3}/2&-1/2\end{pmatrix}$", (-1.8,1.5), fontsize=12)
+e = vector(SR, [1, 0])
+out = vector(RR, A*e)
+tag = r"$T(1,0)=(" + latex(A[0,0]) + r"," + latex(A[1,0]) + r")$"
+g = arrow((0, 0), (1, 0), color='navy') + arrow((0, 0), (out[0], out[1]), color='darkred') + point((out[0], out[1]), color='darkred', size=40) + text(tag, (out[0]-0.15, out[1]-0.25), fontsize=10)
 g.axes_labels([r"$x$", r"$y$"])
-g.show(xmin=-1.9, xmax=1.5, ymin=-1.4, ymax=1.8, aspect_ratio=1)
+g.show(xmin=-1.3, xmax=1.3, ymin=-1.3, ymax=1.3, aspect_ratio=1)
 ```
 
-The plotted images turn clockwise from the original unit vectors, matching the requested direction.
-
-### Record the four matrix entries
-
-The blank entries are read across the first row, then across the second row.
-
-```sage
-ANSWERS = [A[0,0], A[0,1], A[1,0], A[1,1]]
-FINAL_ANSWER = [tuple(ANSWERS)]
-show_step(r"\text{Matrix entries, in blank order}", *ANSWERS)
-show_step(r"\text{Complete matrix}", A)
-```
+The marked endpoint lies down and left of the origin, confirming the clockwise direction. It is the first column of the matrix because it is the image of $\begin{pmatrix}1\\0\end{pmatrix}$.
 
 ## Summary
 
-The four entries, in order, are
-\[
--\frac{1}{2},\quad \frac{\sqrt{3}}{2},\quad -\frac{\sqrt{3}}{2},\quad -\frac{1}{2}.
-\]
-Thus,
-\[
-A=\begin{bmatrix}
--\dfrac{1}{2} & \dfrac{\sqrt{3}}{2}\\[4pt]
--\dfrac{\sqrt{3}}{2} & -\dfrac{1}{2}
-\end{bmatrix}.
-\]
+The matrix of the clockwise rotation is
+$$
+\boxed{A=\begin{pmatrix}
+-\frac12 & \frac{\sqrt{3}}{2}\\
+-\frac{\sqrt{3}}{2} & -\frac12
+\end{pmatrix}.}
+$$
+
+Thus, the four entries in order are $-\frac12$, $\frac{\sqrt{3}}{2}$, $-\frac{\sqrt{3}}{2}$, and $-\frac12$.
 
 ### What you learned
 
-- You can represent a clockwise turn by using a negative angle.
-- You can find a transformation matrix by calculating where the standard unit vectors go.
-- You can place those images as the columns of the matrix.
-- You can use a plot to check that the transformed vectors turn in the intended direction.
+- You will be able to represent a clockwise turn using a negative signed angle.
+- You will be able to construct a rotation matrix from the sine and cosine of its angle.
+- You will be able to check the direction by rotating a coordinate vector.
 
 ### Watch out for
 
-A clockwise turn needs a negative angle in the usual rotation formula. Using a positive angle would give a counterclockwise turn instead.
-# Finding the Matrix of a Clockwise Rotation
-
-## What you will learn
-
-- You will be able to represent a rotation as a matrix.
-- You will be able to find a transformation matrix from the images of the standard unit vectors.
-- You will be able to use SageMath to compute and check an exact matrix.
-
-This skill matters because matrices let us apply geometric transformations to vectors through coordinate calculations.
-
-## The big idea
-
-Imagine an arrow on a phone map pointing east. As you turn the phone clockwise, the arrow turns too, without changing its length. For example, an arrow pointing east turns to point south after a \(90^\circ\) clockwise turn.
-
-The turned right-pointing unit arrow is \(T\begin{pmatrix}1\\0\end{pmatrix}\), which becomes the first column of \(A\). The turned up-pointing unit arrow is \(T\begin{pmatrix}0\\1\end{pmatrix}\), which becomes the second column of \(A\).
-
-This turning story does not calculate the coordinates of the turned arrows; we use the rotation formula for that.
-
-## Approach
-
-| Step | What we do (plain words) | In math |
-|---|---|---|
-| 1 | Convert the clockwise turn to a signed angle. | \(\theta=-120^\circ=-\dfrac{2\pi}{3}\) |
-| 2 | Find where the two standard unit vectors go. | \(T\begin{pmatrix}1\\0\end{pmatrix}\), \(T\begin{pmatrix}0\\1\end{pmatrix}\) |
-| 3 | Put those images into the columns of the matrix. | \(A=\begin{bmatrix}T\begin{pmatrix}1\\0\end{pmatrix}&T\begin{pmatrix}0\\1\end{pmatrix}\end{bmatrix}\) |
-| 4 | Check the direction of the images in a plot. | Compare the original unit vectors with their rotated images. |
-
-We will use the rotation formula
-\[
-\begin{pmatrix}x\\y\end{pmatrix}
-\longmapsto
-\begin{pmatrix}x\cos\theta-y\sin\theta\\x\sin\theta+y\cos\theta\end{pmatrix}.
-\]
-A clockwise turn is represented by a negative angle in this formula.
-
-```sage
-var('theta')
-def show_step(label, *values):
-    display(Math(label))
-    for value in values:
-        display(Math(latex(value)))
-show_step(r"\text{SageMath setup}", theta)
-```
-
-### Step 1: Write the clockwise angle as a signed angle
-
-The rotation formula uses positive angles for counterclockwise turns. So we represent the clockwise turn by a negative angle, in radians.
-
-```sage
-theta = -2*pi/3
-show_step(r"\text{Clockwise angle in radians}", theta)
-```
-
-### Step 2: Find the images of the unit vectors
-
-Apply the rotation formula to each standard unit vector. Their images will become the two columns of the matrix.
-
-```sage
-e1 = vector(SR, [1, 0])
-e2 = vector(SR, [0, 1])
-T_e1 = vector([e1[0]*cos(theta) - e1[1]*sin(theta), e1[0]*sin(theta) + e1[1]*cos(theta)])
-T_e2 = vector([e2[0]*cos(theta) - e2[1]*sin(theta), e2[0]*sin(theta) + e2[1]*cos(theta)])
-show_step(r"T\begin{pmatrix}1\\0\end{pmatrix},\quad T\begin{pmatrix}0\\1\end{pmatrix}", T_e1, T_e2)
-```
-
-### Step 3: Assemble the matrix from its columns
-
-The image of the right-pointing unit vector is the first column, and the image of the up-pointing unit vector is the second column.
-
-```sage
-A = matrix(SR, 2, 2, [T_e1[0], T_e2[0], T_e1[1], T_e2[1]])
-show_step(r"\text{Rotation matrix }A", A)
-```
-
-### Step 4: Check the direction of the rotation
-
-Look for the gray dashed arrows, which are the original unit vectors, and the blue and red arrows, which are their rotated images. The label \(A\) marks the matrix represented by the plotted transformation.
-
-```sage
-g = arrow((0,0),(1,0), color="gray", linestyle="dashed") + arrow((0,0),(0,1), color="gray", linestyle="dashed") + arrow((0,0),(N(T_e1[0]),N(T_e1[1])), color="blue") + arrow((0,0),(N(T_e2[0]),N(T_e2[1])), color="red")
-g += text(r"$e_1$", (1.05,-0.12)) + text(r"$e_2$", (0.05,1.05))
-g += text(r"$T(e_1)$", (-0.65,0.95)) + text(r"$T(e_2)$", (-1.1,-0.65))
-g += text(r"$A$", (-1.55,1.35), fontsize=14)
-g.axes_labels([r"$x$", r"$y$"])
-g.show(xmin=-1.9, xmax=1.5, ymin=-1.4, ymax=1.8, aspect_ratio=1)
-```
-
-The blue and red arrows show the images of the original unit vectors. They turn clockwise, as required.
-
-### Record the four matrix entries
-
-Read the entries across the first row, then across the second row.
+The most common mistake is using a positive angle for a clockwise turn. That produces a counterclockwise rotation instead.
 
 ```sage
 ANSWERS = [A[0,0], A[0,1], A[1,0], A[1,1]]
 FINAL_ANSWER = [A]
-show_step(r"\text{Matrix entries, in blank order}", *ANSWERS)
-show_step(r"\text{Complete matrix}", A)
+show_step(r"Final matrix", A)
 ```
+# Clockwise Rotations and Their Matrices
+
+## What you will learn
+
+- You will be able to represent a clockwise turn using a signed angle.
+- You will be able to build a rotation matrix from that angle.
+- You will be able to check the direction of a rotation with a diagram.
+
+This skill matters whenever you need to describe how coordinates change when an object turns.
+
+## The big idea
+
+Imagine an arrow on your phone’s map pointing to the right. Turning the phone clockwise through $120^\circ$ makes the arrow point down and left. Turning it counterclockwise sends it the other way.
+
+- A clockwise turn through $120^\circ$ corresponds to $\theta=-120^\circ=-\frac{2\pi}{3}$.
+- A turn through $\theta$ corresponds to the matrix $\begin{pmatrix}\cos\theta&-\sin\theta\\\sin\theta&\cos\theta\end{pmatrix}$.
+- The map story explains the direction of the turn, but does not explain how to calculate each matrix entry.
+
+## Approach
+
+| Step | What we do | In math |
+|---|---|---|
+| 1 | Clockwise or counterclockwise? Choose the signed angle. | $\theta=-120^\circ=-\frac{2\pi}{3}$ |
+| 2 | Write the rotation rule. | $\begin{pmatrix}\cos\theta&-\sin\theta\\\sin\theta&\cos\theta\end{pmatrix}$ |
+| 3 | Substitute the angle and evaluate. | $A=\begin{pmatrix}\cos(-\frac{2\pi}{3})&-\sin(-\frac{2\pi}{3})\\\sin(-\frac{2\pi}{3})&\cos(-\frac{2\pi}{3})\end{pmatrix}$ |
+| 4 | Check the direction with a vector. | $T(1,0)=A\begin{pmatrix}1\\0\end{pmatrix}$ |
+
+## Step 1: Choose the signed angle
+
+A clockwise turn is negative when measured from the positive horizontal direction. Convert the angle to radians for the rotation rule.
+
+```sage
+var('phi')
+theta = -2*pi/3
+angle_degrees = (theta*180/pi).simplify_full()
+show_step(r"Clockwise angle", theta, angle_degrees)
+```
+
+## Step 2: Write the rotation matrix rule
+
+The standard rotation matrix sends an input column of coordinates to its rotated column.
+
+```sage
+R = matrix(SR, [[cos(phi), -sin(phi)], [sin(phi), cos(phi)]])
+show_step(r"Rotation rule", R)
+```
+
+## Step 3: Substitute the angle and evaluate
+
+Use the signed angle from Step 1. Its negative sign makes the rotation clockwise.
+
+```sage
+A = R.apply_map(lambda e: e.subs(phi=theta))
+show_step(r"Evaluate at the signed angle", A)
+```
+
+## Step 4: Check the direction visually
+
+Look for where the right-pointing unit vector lands. The marked endpoint is its image under the rotation.
+
+```sage
+e = vector(SR, [1, 0])
+out = vector(RR, A*e)
+tag = r"$T(1,0)=(" + latex(A[0,0]) + r"," + latex(A[1,0]) + r")$"
+g = arrow((0, 0), (1, 0), color='navy') + arrow((0, 0), (out[0], out[1]), color='darkred') + point((out[0], out[1]), color='darkred', size=40) + text(tag, (out[0]-0.15, out[1]-0.25), fontsize=10)
+g.axes_labels([r"$x$", r"$y$"])
+g.show(xmin=-1.3, xmax=1.3, ymin=-1.3, ymax=1.3, aspect_ratio=1)
+```
+
+The marked endpoint is down and left of the origin, confirming the clockwise direction. Its coordinates form the first column of the matrix because it is the image of $\begin{pmatrix}1\\0\end{pmatrix}$.
 
 ## Summary
 
-The four entries, in order, are
-\[
--\frac{1}{2},\quad \frac{\sqrt{3}}{2},\quad -\frac{\sqrt{3}}{2},\quad -\frac{1}{2}.
-\]
-Therefore,
-\[
-A=
-\begin{bmatrix}
--\dfrac{1}{2} & \dfrac{\sqrt{3}}{2}\\[4pt]
--\dfrac{\sqrt{3}}{2} & -\dfrac{1}{2}
-\end{bmatrix}.
-\]
+The four entries, in order, are $-\frac12$, $\frac{\sqrt{3}}{2}$, $-\frac{\sqrt{3}}{2}$, and $-\frac12$. Therefore,
+$$
+\boxed{A=\begin{pmatrix}
+-\frac12 & \frac{\sqrt{3}}{2}\\
+-\frac{\sqrt{3}}{2} & -\frac12
+\end{pmatrix}.}
+$$
 
 ### What you learned
 
-- A clockwise turn can be represented by a negative angle.
-- The images of the standard unit vectors give the columns of a transformation matrix.
-- SageMath can compute and display the matrix entries exactly.
-- A plot can help check that the transformed vectors turn in the intended direction.
+- You will be able to represent a clockwise turn using a negative signed angle.
+- You will be able to construct a rotation matrix from the sine and cosine of its angle.
+- You will be able to check the direction by rotating a coordinate vector.
 
 ### Watch out for
 
-Using a positive angle in the usual rotation formula would give a counterclockwise turn instead.
+The most common mistake is using a positive angle for a clockwise turn. That produces a counterclockwise rotation instead.
 
-repair: accepted, verifier unverifiable, answers ['-1/2', '1/2*sqrt(3)', '-1/2*sqrt(3)', '-1/2'], error None
+```sage
+ANSWERS = [A[0,0], A[0,1], A[1,0], A[1,1]]
+FINAL_ANSWER = [tuple(ANSWERS)]
+show_step(r"Final matrix", A)
+```
+
+repair: accepted, verifier verified, answers ['-1/2', '1/2*sqrt(3)', '-1/2*sqrt(3)', '-1/2'], error None

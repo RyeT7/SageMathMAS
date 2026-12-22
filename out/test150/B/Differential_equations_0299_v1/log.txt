@@ -1,118 +1,133 @@
-# Removing Convection and Solving a Heat Equation with Fourier Transforms
+# Removing Convection and Solving a PDE with the Fourier Transform
 
 ## What you will learn
 
-- You will be able to use a moving coordinate to simplify a PDE.
-- You will be able to apply the Fourier transform to turn a heat equation into an ordinary differential equation.
-- You will be able to transform the solution back to the original coordinates.
+- You will be able to change coordinates to remove a constant convection term.
+- You will be able to use a Fourier transform to turn the heat equation into an ordinary differential equation.
+- You will be able to invert the transform and express the solution in the original coordinates.
 
-These methods matter because a good change of coordinates can remove a term that makes a PDE harder to solve, while the Fourier transform turns spatial derivatives into simpler algebraic factors.
+These techniques are useful for separating the movement of a profile from the way it spreads over time.
 
 ## The big idea
 
-A moving walkway carries people along even when they stand still. A painted mark moves 6 meters to the right each second; after 2 seconds, it has moved 12 meters.  
-The moving pattern’s rightward speed = the coefficient \(6\) in the term \(-6u_x\).  
-Position relative to the moving pattern = \(x-6t\).  
-This walkway story does not cover the spreading caused by the \(u_{xx}\) term.
+At an airport, a moving walkway carries a suitcase to the right while you watch it. If the walkway moves the suitcase $6$ meters each second, a suitcase starting at $0$ is at $6$ meters after one second.  
+The walkway’s motion = the drift represented by $-6u_x$; following that motion uses the coordinate $y=x-6t$.  
+The moving-walkway story covers the drift, but not the spreading described by $u_{xx}$.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Follow the moving pattern to remove convection. | \(y=x-6t,\quad u(x,t)=v(x-6t,t)\) |
-| 2 | Transform the resulting heat equation in space. | \(v_t=v_{yy},\quad \widehat v_t=-k^2\widehat v\) |
-| 3 | Evolve the transformed initial profile, then invert the transform. | \(\widehat v(k,t)=\widehat v(k,0)e^{-k^2t}\) |
-| 4 | Return to the original coordinate and present the solution. | \(u(x,t)=v(x-6t,t)\) |
-
-### Step 1: Move with the pattern
-
-Set \(y=x-6t\) and write \(u(x,t)=v(x-6t,t)\). The chain rule cancels the convection terms, leaving the heat equation for \(v\).
+| 1 | Ride with the drifting profile. | $y=x-6t$ |
+| 2 | Transform the heat equation and its initial profile. | $\widehat{v}_t=-k^2\widehat{v}$; $\widehat{v}(k,0)=\mathcal{F}\{8e^{-y^2/4}\}$ |
+| 3 | Solve the transformed equation and invert the transform. | $\widehat{v}(k,t)=\widehat{v}(k,0)e^{-k^2t}$ |
+| 4 | Return to the original coordinates and inspect the solution. | $u(x,t)=v(x-6t,t)$ |
 
 ```sage
-var('x y k t')
+var('x y t k')
 def show_step(label, *values):
-    display(Markdown(label))
+    display(Math(label))
     for value in values:
         display(Math(latex(value)))
-show_step(r"Variables", x, y, k, t)
+show_step(r"Symbols for the calculation", x, y, t, k)
 ```
+
+## Step 1: Change coordinates to remove the drift
+
+Set $y=x-6t$ and write $u(x,t)=v(x-6t,t)$. The chain rule shows that the drift terms cancel, leaving the heat equation for $v$.
 
 ```sage
 v = function('v')
-U = v(x - 6*t, t)
-ux = diff(U, x)
-ut = diff(U, t)
-uxx = diff(U, x, 2)
-residual = (ut - uxx + 6*ux).simplify_full()
-show_step(r"Apply the coordinate change", ux, ut, uxx, residual)
+u_sub = v(x - 6*t, t)
+lhs = diff(u_sub, t)
+rhs = diff(u_sub, x, 2) - 6*diff(u_sub, x)
+residual = (lhs - rhs).subs(x=y + 6*t).simplify_full()
+show_step(r"Chain rule: original left side, original right side, then their difference", lhs, rhs, residual)
 ```
 
-The last expression is \(v_t-v_{yy}\), so the transformed equation is \(v_t=v_{yy}\). At \(t=0\), the coordinate change leaves the initial profile unchanged: \(v(y,0)=8e^{-y^2/4}\).
+The initial profile is unchanged in the new coordinate because $y=x$ when $t=0$. Now the equation to solve is $v_t=v_{yy}$, with initial profile $v(y,0)=8e^{-y^2/4}$.
 
-### Step 2: Transform the initial profile
+## Step 2: Fourier-transform the heat equation and initial profile
 
-Use the Fourier transform convention
-\[
-\widehat v(k,t)=\int_{-\infty}^{\infty}v(y,t)e^{-iky}\,dy.
-\]
-Under this convention, the heat equation becomes \(\widehat v_t=-k^2\widehat v\). First, Sage computes the transform of the initial profile.
+Use the convention $\widehat{v}(k,t)=\int_{-\infty}^{\infty}v(y,t)e^{-iky}\,dy$. Under this convention, the second derivative in $y$ transforms to multiplication by $-k^2$.
+
+```sage
+assume(k, 'real')
+initial_integral = integral(8*exp(-y^2/4)*exp(-I*k*y), y, -oo, oo, hold=True)
+initial_transform = integral(8*exp(-y^2/4)*exp(-I*k*y), y, -oo, oo).simplify_full()
+show_step(r"Initial Fourier transform: integral, then evaluated result", initial_integral, initial_transform)
+```
+
+Thus the transformed equation is an ordinary differential equation in $t$, with the transformed initial profile shown below.
+
+```sage
+Vhat = function('Vhat')
+transformed_equation = diff(Vhat(k, t), t) == -k^2*Vhat(k, t)
+show_step(r"Fourier-transformed equation", transformed_equation, Vhat(k, 0) == initial_transform)
+```
+
+## Step 3: Solve the transformed equation and invert the transform
+
+The equation $\widehat{v}_t=-k^2\widehat{v}$ says that each Fourier component decays by the factor $e^{-k^2t}$. Multiply the initial transform by that factor, then apply the inverse Fourier transform.
+
+```sage
+transformed_solution = initial_transform*exp(-k^2*t)
+show_step(r"Apply the decay factor to the initial transform", transformed_solution)
+```
+
+For the inverse transform, use $v(y,t)=\frac{1}{2\pi}\int_{-\infty}^{\infty}\widehat{v}(k,t)e^{iky}\,dk$. Since $t>0$, Sage can evaluate the resulting Gaussian integral.
 
 ```sage
 assume(t > 0)
-initial = 8*exp(-y^2/4)
-fhat0 = integral(initial*exp(-I*k*y), y, -oo, oo).simplify_full()
-show_step(r"Fourier transform of the initial profile", fhat0)
+inverse_integrand = (transformed_solution*exp(I*k*y)/(2*pi)).simplify_full()
+v_solution = integral(inverse_integrand, k, -oo, oo).simplify_full()
+show_step(r"Inverse Fourier transform: integrand, then evaluated result", inverse_integrand, v_solution)
 ```
 
-### Step 3: Evolve and invert the transform
+## Step 4: Return to the original coordinates
 
-For each fixed \(k\), the transformed equation gives \(\widehat v(k,t)=\widehat v(k,0)e^{-k^2t}\). Inverting this Gaussian Fourier transform gives the heat-equation solution in the moving coordinate.
+The new coordinate is $y=x-6t$, so substitute it into the solution for $v$. The figure compares the initial profile with the solution at $t=1$ and marks the peak of that solution.
 
 ```sage
-fhat = fhat0*exp(-k^2*t)
-show_step(r"Evolve the transformed profile", fhat0, fhat)
+u_solution = v_solution.subs(y=x - 6*t).simplify_full()
+show_step(r"Return to the original coordinate", u_solution)
 ```
 
-```sage
-vsol = (integral(fhat*exp(I*k*y), k, -oo, oo)/(2*pi)).simplify_full()
-ufinal = vsol.subs(y == x - 6*t).simplify_full()
-show_step(r"Invert the transform and return to the original coordinate", vsol, ufinal)
-```
-
-Before the figure, look for the original profile and the profile after one time unit. The marked point shows the peak of the solution at that time.
+Look for the profile’s peak shifted to the right of its initial position. The figure shows that shift and the broader profile at $t=1$.
 
 ```sage
-peak_x = (6*t).subs(t == 1)
-peak_height = ufinal.subs({t: 1, x: peak_x}).simplify_full()
-show_step(r"Peak of the solution at $t=1$", peak_x, peak_height)
-g = plot(initial.subs(y == x), (x, -10, 22), color='gray', legend_label=r"$t=0$") + plot(ufinal.subs(t == 1), (x, -10, 22), color='blue', legend_label=r"$t=1$") + point((peak_x, peak_height), color='red', size=35) + text(r"$\mathrm{answer}$", (peak_x, peak_height + QQ(1)/2), color='red')
-g.axes_labels([r"$x$", r"$u$"])
+t_sample = QQ(1)
+peak_x = 6*t_sample
+peak_y = u_solution.subs({x: peak_x, t: t_sample})
+g = plot(u_solution.subs(t=t_sample), (x, -4, 10), color="blue", legend_label=r"$u(x,1)$")
+g += plot(u_solution.subs(t=0), (x, -4, 10), color="gray", linestyle="--", legend_label=r"$u(x,0)$")
+g += point((peak_x, peak_y), color="red", size=45)
+g += text(r"$\mathrm{peak}$", (peak_x + QQ(1)/2, peak_y + QQ(1)/2), color="red")
+g.axes_labels([r"$x$", r"$u(x,t)$"])
 g.show()
-```
-
-The gray curve is the initial profile, and the blue curve is the solution after one time unit. The red point marks the peak of the blue curve.
-
-```sage
-ANSWERS = [ufinal]
-show_step(r"Solution", *ANSWERS)
 ```
 
 ## Summary
 
-The solution is
-\[
-\boxed{u(x,t)=\frac{8}{\sqrt{1+t}}\exp\!\left(-\frac{(x-6t)^2}{4(1+t)}\right)}.
-\]
+The coordinate change removes the convection term, and the Fourier transform reduces the remaining heat equation to a simple decay equation. Returning to the original coordinates gives the solution
+$$
+u(x,t)=\frac{8}{\sqrt{1+t}}\exp\!\left(-\frac{(x-6t)^2}{4(1+t)}\right).
+$$
 
 ### What you learned
 
-- A moving coordinate \(y=x-6t\) removes the convection term.
-- The Fourier transform changes the heat equation into \(\widehat v_t=-k^2\widehat v\).
-- The transformed initial Gaussian evolves by multiplication by \(e^{-k^2t}\).
-- Transforming back gives the solution in the original coordinate.
+- You will be able to remove the constant drift using the moving coordinate $y=x-6t$.
+- You will be able to transform the heat equation into $\widehat{v}_t=-k^2\widehat{v}$.
+- You will be able to evolve the transformed initial profile by multiplying it by $e^{-k^2t}$.
+- You will be able to return to the original coordinates to obtain $u(x,t)$.
 
 ### Watch out for
 
-A sign error in the moving coordinate changes the direction of travel. Here the profile moves to the right, so its moving coordinate is \(x-6t\).
+A common mistake is using the wrong sign in the coordinate shift. Here the profile moves right, so the solution uses $x-6t$ inside the Gaussian.
+
+```sage
+ANSWERS = [u_solution]
+show_step(r"Answer", *ANSWERS)
+```
 
 baseline: accepted, verifier unverifiable, answers ['8*e^(-9*t^2/(t + 1) + 3*t*x/(t + 1) - 1/4*x^2/(t + 1))/sqrt(t + 1)'], error None

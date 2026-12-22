@@ -2,99 +2,94 @@
 
 ## What you will learn
 
-- You will be able to describe how the lifting force changes as a chain is hauled up.
-- You will be able to set up work as an integral of force over distance.
-- You will be able to use SageMath to evaluate and display the total work.
+- You will be able to model the force needed to lift a load that changes as it moves.
+- You will be able to express work as an integral of force over distance.
+- You will be able to use SageMath to evaluate and visualize that work.
 
-This skill is useful whenever a load changes as it moves, so the force is not constant throughout the lift.
+This skill is useful whenever a force changes during a lift, such as when designing lifting equipment or estimating the effort needed to move a load.
 
 ## The big idea
 
-Imagine pulling a rope up from a well. As more rope reaches the rim, less of it hangs below, so the pull gets lighter. If a \(10\)-pound bucket rises \(3\) feet, the effort for that lift is \(30\) pound-feet.
+When carrying groceries upstairs, each part of the climb takes effort, and a heavier load or longer climb takes more. A $2$-pound bag carried $3$ feet takes $6$ pound-feet of effort.
 
-- Distance hauled, \(x\), = chain already brought to the surface.
-- The hanging chain’s weight, \(4(40-x)\ \mathrm{lb}\), = the part of the chain still being lifted.
-- The well-rope scene does not include the anchor’s constant weight of \(115\ \mathrm{lb}\).
+- Upward force after hauling $x$ feet = $115+4(40-x)$ pounds.
+- Total effort over the haul = $\int_0^{40}\bigl(115+4(40-x)\bigr)\,dx$.
+- The grocery scene does not explain why the chain's hanging length is $40-x$; that comes from the setup.
 
-## The approach
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | How much is still hanging? Write the lifting force at each pull distance. | \(F(x)=115+4(40-x)\), for \(0\leq x\leq 40\) |
-| 2 | Set up total work over the full haul. | \(W=\displaystyle\int_0^{40}F(x)\,dx\) |
-| 3 | Evaluate the integral and view the work as an area. | \(W=\displaystyle\int_0^{40}F(x)\,dx\) |
-| 4 | Record the result with its units. | \(\mathrm{lb\cdot ft}\) |
+| 1 | Each stretch takes effort; model the force as the chain shortens. | $F(x)=115+4(40-x)$ |
+| 2 | Add the work over the full haul. | $W=\int_0^{40}F(x)\,dx$ |
+| 3 | Interpret the shaded area as the total work. | Area under $F(x)$ from $x=0$ to $x=40$ |
 
-## Step 1: Write the lifting force
+## Step 1: Model the lifting force
 
-Let \(x\) be the number of feet of chain already hauled upward. The anchor contributes \(115\ \mathrm{lb}\), while the hanging chain has length \(40-x\) feet and weighs \(4(40-x)\ \mathrm{lb}\).
+Let $x$ be the distance the anchor has been hauled upward. After that distance, the chain still hanging weighs $4(40-x)$ pounds, so the total lifting force includes both the anchor and the hanging chain.
 
 ```sage
-var('x')
+x, y = var('x y')
+anchor, chain_rate, depth = 115, 4, 40
 def show_step(label, *values):
     display(Markdown(label))
     for value in values:
         display(Math(latex(value)))
-show_step(r"Variable", x)
+show_step(r"Model the lifting force", anchor + chain_rate*(depth-x))
 ```
 
-The force is the anchor’s weight plus the weight of the chain still hanging. SageMath will also expand the expression for us.
+The force starts at its largest value and decreases as less chain hangs in the water.
 
 ```sage
-force_unsimplified = 115 + 4*(40 - x)
-force = force_unsimplified.expand()
-show_step(r"Force at haul distance $x$", force_unsimplified, force)
+force = anchor + chain_rate*(depth-x)
+force_start = force.subs(x=0)
+force_end = force.subs(x=depth)
+show_step(r"Force at the start and end", force_start, force_end)
 ```
 
-## Step 2: Set up the total work
+## Step 2: Accumulate the work
 
-As the chain moves, the force changes with \(x\). Add up the force over every small distance from \(0\) to \(40\) feet by integrating.
+Work adds up the force applied over each small part of the distance. Integrating the changing force over the full haul gives the total work.
 
 ```sage
-work_formula = integral(force, x, 0, 40, hold=True)
-show_step(r"Set up work over the full haul", work_formula)
+work_form = integral(force, x, 0, depth, hold=True)
+work = integral(force, x, 0, depth)
+show_step(r"Set up and evaluate the work", work_form, work)
 ```
 
-## Step 3: Evaluate the work and view the area
+The calculated work is the total effort required to lift both the anchor and the chain.
 
-The graph shows the lifting force during the haul. The shaded area under the force curve represents the total work.
+## Step 3: Visualize the work
+
+Before viewing the figure, look for the decreasing force curve and the shaded area beneath it. That shaded area represents the total work, and its label gives the answer.
 
 ```sage
-work = integral(force, x, 0, 40)
-show_step(r"Evaluate the total work", work)
+g = region_plot([y >= 0, y <= force], (x, 0, depth), (y, 0, force_start), incol="lightblue")
+g += plot(force, (x, 0, depth), color="navy", thickness=3)
+g += text("$W = " + latex(work) + r"\ \mathrm{lb\,ft}$", (depth/2, force_start/3), fontsize=12, color="darkred")
+g.axes_labels([r"Haul distance $x$ (ft)", r"Upward force (lb)"])
+g.show()
 ```
 
-```sage
-graph = plot(force, (x, 0, 40), fill=0, fillcolor="lightblue", thickness=2)
-graph += text(r"$W = " + latex(work) + r"\ \mathrm{lb\cdot ft}$", (20, 185), fontsize=12)
-graph.axes_labels([r"$x\ (\mathrm{ft})$", r"$F(x)\ (\mathrm{lb})$"])
-graph.show(ymin=0, ymax=300, figsize=7)
-```
-
-The shaded region is the work done while hauling the anchor and chain to the surface.
-
-## Step 4: Record the answer
-
-The integral’s value is the total work, measured in pound-feet.
-
-```sage
-FINAL_ANSWER = work
-ANSWERS = [FINAL_ANSWER]
-show_step(r"Total work", FINAL_ANSWER)
-```
+The shaded region shows the work accumulated across the entire haul.
 
 ## Summary
 
-The work done is \(\boxed{7{,}800\ \mathrm{lb\cdot ft}}\).
+The answer for blank (1) is the total work displayed below, measured in $\mathrm{lb\,ft}$.
 
 ### What you learned
 
-- You described the changing force as \(115+4(40-x)\).
-- You set up total work as an integral of force over distance.
-- You used SageMath to evaluate the integral and display its area.
+- You modeled the changing hanging-chain weight using its remaining length.
+- You expressed total work as the integral of force over distance.
+- You used a graph to interpret work as area under a force curve.
 
 ### Watch out for
 
-Do not treat the whole chain as if it were lifted the full \(40\) feet. As the chain rises, less of it remains hanging.
+Do not treat the chain's full initial weight as if it were lifted through the entire distance. The hanging length, and therefore the lifting force, decreases as the chain is hauled up.
 
-baseline: accepted, verifier verified, answers ['7800'], error None
+```sage
+ANSWERS = [work]
+show_step(r"Answer to blank (1)", *ANSWERS)
+```
+
+baseline: accepted, verifier unverifiable, answers ['7800'], error None

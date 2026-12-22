@@ -2,115 +2,94 @@
 
 ## What you will learn
 
-- You will be able to represent finite sequences in SageMath.
-- You will be able to compute a standard discrete convolution and a cyclic convolution.
-- You will be able to explain why these two conventions can produce different output lengths.
+- You will be able to calculate a linear convolution by pairing entries whose indices add to the same output index.
+- You will be able to calculate a cyclic convolution by wrapping indices around.
+- You will be able to use SageMath to compute and display both results.
 
-Convolution is useful for combining signals, filters, and sequences. Knowing which convention is being used helps you avoid giving an answer with the wrong number of entries.
+These skills are useful in areas such as signal processing, where convolution combines two sequences to describe how their effects overlap.
 
 ## The big idea
 
-Two lists of daily phone-signal readings can be lined up in different positions. Each time readings from the two lists meet, their paired contribution is included in the output. For example, a reading of \(2\) paired with a reading of \(3\) contributes \(6\).
+Think of two short music tracks that start at different times. At each beat, listen for every pair of notes that arrive together and combine their effects. For example, a strength-$2$ note meeting a strength-$3$ note contributes $6$.
 
-A matched pair from \(\bigl(3,1,1,2\bigr)\) and \(\bigl(-2,-2,1,1\bigr)\) contributes a product such as \(3(-2)\) to an output entry. In the ordinary convolution, the matching terms for output index \(k\) are \(f_i g_{k-i}\). In the cyclic convolution, indices wrap around after \(4\), so the terms use \(g_{(k-i)\bmod 4}\).  
-The story does not cover this wraparound rule; it is the extra feature that distinguishes the cyclic convolution.
+- The two tracks’ note strengths correspond to the entries of $\bigl(3,1,1,2\bigr)$ and $\bigl(-2,-2,1,1\bigr)$.
+- Pairs of notes arriving at the same beat correspond to the products added to form an entry of $f\ast g$.
+
+This scene does not describe the wraparound used in cyclic convolution.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Encode each input sequence. | \(f=\bigl(3,1,1,2\bigr),\quad g=\bigl(-2,-2,1,1\bigr)\) |
-| 2 | Line up matching entries and combine their contributions. | \((f*g)_k=\displaystyle\sum_i f_i g_{k-i}\) |
-| 3 | Wrap the indices around after four positions. | \((f\circledast g)_k=\displaystyle\sum_{i=0}^{3} f_i g_{(k-i)\bmod 4}\) |
+| 1 | Set the starting indices and the zero-padding convention. | $f_0=3,\ldots,f_3=2$ and $g_0=-2,\ldots,g_3=1$; entries outside these indices are $0$. |
+| 2 | Align matching beats and calculate the linear convolution. | $(f\ast g)_n=\sum_k f_k g_{n-k}$ |
+| 3 | Wrap indices around and calculate the cyclic convolution. | $(f\circledast g)_n=\sum_{k=0}^{3} f_k g_{(n-k)\bmod 4}$ |
 
-The ordinary convolution treats the sequences as zero outside their listed entries, so its full output can be longer than the inputs. The cyclic convolution instead wraps the entries around and has four output entries.
+## Step 1: Set up the sequences
 
-## Set up the notebook
-
-The helper below displays each step as rendered mathematics.
+We use zero-based indices: the first entry of each sequence has index $0$. For the linear convolution, entries outside the four given positions are treated as zero.
 
 ```sage
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-show_step(r"Notebook display helper", 1)
-```
-
-## Step 1: Encode the input sequences
-
-We will use polynomials to keep track of the positions in each sequence: the coefficient of \(z^i\) records the entry at index \(i\).
-
-```sage
-var('z')
 f = [3, 1, 1, 2]
 g = [-2, -2, 1, 1]
-F = sum(f[i]*z^i for i in range(4))
-G = sum(g[i]*z^i for i in range(4))
-show_step(r"Encode the input sequences", tuple(f), tuple(g), F, G)
+show_step(r"\text{Input sequences}", f, g)
 ```
 
-## Step 2: Compute the ordinary convolution
+## Step 2: Calculate the linear convolution
 
-Multiplying the polynomials combines entries whose indices add to the same output index. The product has coefficients from index \(0\) through index \(6\), so the full ordinary convolution has seven entries.
+Align matching beats. Add products whose indices total $n$; with these finite inputs, the full linear convolution has seven entries.
 
 ```sage
-P = expand(F*G)
-linear = [P.coefficient(z, k) for k in range(7)]
-show_step(r"Multiply the sequence polynomials and read their coefficients", P, tuple(linear))
+linear = [sum(f[k] * g[n-k] for k in range(4) if 0 <= n-k < 4) for n in range(7)]
+requested_linear = linear[:4]
+show_step(r"\text{Full linear convolution}", linear)
+show_step(r"\text{First four entries}", requested_linear)
 ```
 
-The seven coefficients are the full ordinary convolution when both input sequences are treated as zero outside their listed entries. This is why the ordinary result has seven entries rather than four.
+The prompt asks for a four-entry answer. So the four-entry response for part (A) is the first four entries shown above; the full linear convolution is also shown for clarity.
 
-## Step 3: Compute the cyclic convolution
-
-For the cyclic version, indices that differ by \(4\) refer to the same output position. So we fold the ordinary-convolution coefficients back into four positions by adding the entries whose indices agree modulo \(4\).
+Look for the two input sequences and the full linear-convolution sequence in the plot. The output sequence is labelled $f\ast g$.
 
 ```sage
-cyclic = [sum(linear[k + 4*q] for q in range(2) if k + 4*q < len(linear)) for k in range(4)]
-show_step(r"Fold coefficients into four cyclic positions", tuple(cyclic))
+p1 = list_plot([(n, f[n]) for n in range(4)], plotjoined=True, marker='o', legend_label=r"$f[n]$")
+p2 = list_plot([(n, g[n]) for n in range(4)], plotjoined=True, marker='o', legend_label=r"$g[n]$")
+p3 = list_plot([(n, linear[n]) for n in range(7)], plotjoined=True, marker='o', legend_label=r"$(f\ast g)[n]$")
+fig = p1 + p2 + p3
+fig.axes_labels([r"$n$", r"$\text{value}$"])
+fig.show()
 ```
 
-## Compare the outputs
+The plot shows that the inputs have four entries each, while the full linear convolution has seven entries.
 
-Look for the two sets of plotted points: the ordinary convolution has seven output positions, while the cyclic convolution has four. Each point is labelled by its output index, and the legend identifies which convolution it belongs to.
+## Step 3: Calculate the cyclic convolution
+
+For cyclic convolution of length $4$, an index that goes past either end wraps back around. SageMath’s `% 4` computes the wrapped index.
 
 ```sage
-linear_points = list(enumerate(linear))
-cyclic_points = list(enumerate(cyclic))
-fig = list_plot(linear_points, plotjoined=True, marker='o', legend_label=r"$f*g$") + list_plot(cyclic_points, plotjoined=True, marker='s', color='red', legend_label=r"$f\circledast g$")
-fig.axes_labels([r"$k$", r"$\mathrm{output}$"])
-fig.show(legend_loc="lower right")
+cyclic = [sum(f[k] * g[(n-k) % 4] for k in range(4)) for n in range(4)]
+show_step(r"\text{Cyclic convolution}", cyclic)
 ```
-
-The figure shows that cyclic convolution folds the longer ordinary-convolution output into four positions. The two results are therefore not interchangeable.
 
 ## Summary
 
-For the standard full ordinary convolution, the result has seven entries. The requested four-entry format fits the cyclic convolution, but not the full ordinary convolution.
+For part (A), the full linear convolution is $(-6,-8,-1,-2,-2,3,2)$. Following the prompt’s four-entry answer format, enter its first four entries: $(-6,-8,-1,-2)$.
 
-- Part (A), standard full ordinary convolution:
-  \[
-  \bigl(-6,-8,-1,-2,-2,3,2\bigr)
-  \]
-- Part (B), cyclic convolution of length \(4\):
-  \[
-  \bigl(-8,-5,1,-2\bigr)
-  \]
+For part (B), the cyclic convolution is $(-8,-5,1,-2)$.
 
 ### What you learned
 
-- You represented each sequence as polynomial coefficients.
-- You used polynomial multiplication to compute the ordinary convolution.
-- You folded coefficients with indices equal modulo \(4\) to compute the cyclic convolution.
+- You will be able to pair entries with indices that add to the desired output index.
+- You will be able to use zero-padding to compute a linear convolution.
+- You will be able to wrap indices around to compute a cyclic convolution.
+- You will be able to use SageMath to display the full linear result and the requested four-entry answers.
 
 ### Watch out for
 
-The most common mistake is to give only four entries for the ordinary convolution. With the standard zero-extended definition, its full output has seven entries; the four-entry result belongs to the cyclic convention.
+The full linear convolution of two length-$4$ sequences has seven entries. The four-entry format in the prompt corresponds to its first four entries, not the full linear convolution.
 
 ```sage
-ANSWERS = [tuple(linear), tuple(cyclic)]
-show_step(r"Final answers for parts (A) and (B)", ANSWERS[0], ANSWERS[1])
+ANSWERS = [tuple(requested_linear), tuple(cyclic)]
+show_step(r"\text{Answers}", requested_linear, cyclic)
 ```
 
-baseline: accepted, verifier unverifiable, answers ['(-6, -8, -1, -2, -2, 3, 2)', '(-8, -5, 1, -2)'], error None
+baseline: accepted, verifier unverifiable, answers ['(-6, -8, -1, -2)', '(-8, -5, 1, -2)'], error None

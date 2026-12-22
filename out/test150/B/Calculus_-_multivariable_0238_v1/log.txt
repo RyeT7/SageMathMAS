@@ -2,113 +2,104 @@
 
 ## What you will learn
 
-- You will be able to use partial derivatives to estimate how measurement uncertainties affect a quantity.
-- You will be able to combine uncertainty contributions to estimate a worst-case error.
-- You will be able to use SageMath to calculate and visualize the estimate.
+- You will be able to encode a formula and its nominal inputs in SageMath.
+- You will be able to use partial derivatives to estimate how input uncertainties affect an output.
+- You will be able to combine the effects to estimate a worst-case error.
 
-This skill is useful in laboratory work, where measured inputs are not perfectly exact but you still need to report how reliable a calculated result is.
+This skill matters whenever measurements are uncertain and you need to know how much that uncertainty can affect a calculated result.
 
 ## The big idea
 
-At checkout, two prices can each be a little too high. If one adds \$3 and another adds \$2, the bill can be \$5 too high. When both changes push the result upward, their effects add.
+Think about using a bicycle pump: moving its setting a little changes how much air goes into the tire. If a setting shifts by $2$ marks and each mark changes the fill by about $3$ milliliters, the fill changes by about $6$ milliliters.
 
-- The pressure uncertainty’s effect = $\left\lvert \frac{\partial \eta}{\partial p}\Delta p \right\rvert$
-- The radius uncertainty’s effect = $\left\lvert \frac{\partial \eta}{\partial r}\Delta r \right\rvert$
-- Worst-case estimated error = the sum of those two effects.
+- Small pressure and radius changes = $\Delta p$ and $\Delta r$.
+- The resulting viscosity change is estimated by $d\eta \approx \frac{\partial\eta}{\partial p}\Delta p+\frac{\partial\eta}{\partial r}\Delta r$.
 
-The checkout story explains adding worst-case contributions, but it does not describe the specific viscosity formula or its sensitivities.
+The pump scene does not explain the tube’s physical formula; it only illustrates how small input changes affect an output.
 
-## Approach
+## The approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Find how viscosity changes with pressure and radius. | $\frac{\partial \eta}{\partial p}$ and $\frac{\partial \eta}{\partial r}$ |
-| 2 | Calculate viscosity at the stated central measurements. | $\eta(p_0,r_0,v_0)$ |
-| 3 | Left or right of the shop? Add the largest contributions from each uncertainty. | $\Delta\eta_{\max}\approx \left\lvert\frac{\partial\eta}{\partial p}\Delta p\right\rvert+\left\lvert\frac{\partial\eta}{\partial r}\Delta r\right\rvert$ |
-| 4 | Show the estimated range and report the maximum error. | $\eta_0\pm\Delta\eta_{\max}$ |
+| 1 | Encode the model and nominal measurements. | $\eta=\frac{\pi}{8}\frac{pr^4}{v}$ |
+| 2 | Small changes, same idea: differentiate with respect to each uncertain input. | $d\eta=\frac{\partial\eta}{\partial p}\Delta p+\frac{\partial\eta}{\partial r}\Delta r$ |
+| 3 | Add the magnitudes of the two effects for a worst-case estimate. | $\lvert d\eta\rvert_{\max}=\left\lvert\frac{\partial\eta}{\partial p}\right\rvert\Delta p+\left\lvert\frac{\partial\eta}{\partial r}\right\rvert\Delta r$ |
+| 4 | Plot the simultaneous upper-end changes and mark the differential estimate. | $\eta$ as the inputs move from nominal values to their upper limits |
 
-## Step 1: Find the sensitivities
+## Step 1: Enter the model and nominal measurements
 
-We differentiate the given formula with respect to the two quantities that have stated uncertainties: pressure and radius. The volume rate is treated as fixed because no uncertainty for it is given.
-
-```sage
-var('p r v dP dR')
-eta = (pi/8) * p * r^4 / v
-eta_p = eta.diff(p)
-eta_r = eta.diff(r)
-d_eta = eta_p*dP + eta_r*dR
-show_step(r"Differentiate with respect to $p$ and $r$", eta, eta_p, eta_r, d_eta)
-```
-
-The partial derivatives tell us how strongly each measurement affects the viscosity. The differential combines those effects for small measurement changes.
-
-## Step 2: Calculate the central viscosity
-
-Use the central values of the measurements. The decimals are entered as exact fractions so SageMath can keep the arithmetic exact.
+We encode the formula and the given measurements in SageMath. The nominal viscosity will be our reference value.
 
 ```sage
-p0 = 4*10^5
-dp = 1750
-r0 = QQ(7)/1000
-dr = QQ(2)/10000
-v0 = QQ(3)/8000000000
-eta0 = eta.subs({p:p0, r:r0, v:v0})
-show_step(r"Central viscosity", eta0, eta0.n(digits=8))
+var('p r v')
+p0, dp0, r0, dr0, v0 = QQ(4)*10^5, QQ(1750), QQ(7)/1000, QQ(2)/10000, QQ(3)/(8*10^9)
+eta_expr = pi*p*r^4/(8*v)
+eta_nom = eta_expr.subs({p:p0, r:r0, v:v0})
+show_step(r"\text{Nominal viscosity }(\mathrm{Pa}\cdot\mathrm{s})", eta_nom, eta_nom.n(digits=7))
 ```
 
-The central estimate is about $1.0057\times 10^6\ \mathrm{Pa\,s}$.
+## Step 2: Differentiate the viscosity formula
+
+The differential estimates the output change caused by small input changes. Notice that the radius contributes through its fourth power.
+
+```sage
+var('Delta_p Delta_r')
+d_eta_p = diff(eta_expr, p)
+d_eta_r = diff(eta_expr, r)
+d_eta = d_eta_p*Delta_p + d_eta_r*Delta_r
+relative_d_eta = (d_eta/eta_expr).simplify_full()
+show_step(r"\text{Formula, partial derivatives, and relative differential}", eta_expr, d_eta_p, d_eta_r, d_eta, relative_d_eta)
+```
 
 ## Step 3: Add the worst-case contributions
 
-Both partial derivatives are positive for positive pressure and radius: increasing either measurement increases the viscosity. So the largest absolute differential error occurs when both measurement changes push the viscosity in the same direction; their magnitudes add.
+For the maximum differential error, take the magnitude of each input’s contribution and add them. This treats the two uncertainties as acting in the direction that increases the error.
 
 ```sage
-pressure_effect = abs(eta_p.subs({p:p0, r:r0, v:v0}))*dp
-radius_effect = abs(eta_r.subs({p:p0, r:r0, v:v0}))*dr
-error_est = pressure_effect + radius_effect
-show_step(r"Pressure contribution", pressure_effect)
-show_step(r"Radius contribution", radius_effect)
-show_step(r"Maximum differential error", error_est, error_est.n(digits=8))
+p_contrib = abs(d_eta_p.subs({p:p0, r:r0, v:v0}))*dp0
+r_contrib = abs(d_eta_r.subs({p:p0, r:r0, v:v0}))*dr0
+max_error = p_contrib + r_contrib
+show_step(r"\text{Pressure contribution }(\mathrm{Pa}\cdot\mathrm{s})", p_contrib.n(digits=7))
+show_step(r"\text{Radius contribution }(\mathrm{Pa}\cdot\mathrm{s})", r_contrib.n(digits=7))
+show_step(r"\text{Maximum differential error }(\mathrm{Pa}\cdot\mathrm{s})", max_error, max_error.n(digits=7))
 ```
-
-The estimated maximum error is about $1.1934\times 10^5\ \mathrm{Pa\,s}$. This is an estimate from differentials, not an exact recalculation at the uncertainty limits.
 
 ## Step 4: Visualize the estimate
 
-The figure follows the first-order estimate as both uncertainties move together from their negative limits to their positive limits. The marked endpoint shows the estimated viscosity when the maximum error is positive.
+Look for the model curve and the straight differential estimate. The marked endpoint is the estimated viscosity when pressure and radius are both moved to their upper limits.
 
 ```sage
 var('t')
-eta_path = eta0 + t*error_est
-g = plot(eta_path, (t, -1, 1), color='navy')
-g += line([(-1, eta0.n()), (1, eta0.n())], color='gray', linestyle='--')
-g += point((1, (eta0 + error_est).n()), color='red', size=45)
-g += text(r"$\eta_0+\Delta\eta_{\max}$", (QQ(3)/5, (eta0 + error_est).n()), color='red')
-g.axes_labels([r"$t$", r"$\eta\;(\mathrm{Pa}\,\mathrm{s})$"])
-g.show()
+eta_path = eta_expr.subs({p:p0+t*dp0, r:r0+t*dr0, v:v0})
+relative_path = eta_path/eta_nom
+tangent_path = 1+t*max_error/eta_nom
+estimated_endpoint = tangent_path.subs(t=1)
+g = plot(relative_path, (t,0,1), color="navy", legend_label=r"$\mathrm{Model}$") + plot(tangent_path, (t,0,1), color="darkorange", linestyle="--", legend_label=r"$\mathrm{Differential\ estimate}$") + point((1,estimated_endpoint), color="red", size=35)
+g += text(r"$\eta_0+\Delta\eta_{\max}$", (QQ(3)/5, estimated_endpoint+QQ(1)/100))
+g.axes_labels([r"$t$", r"$\eta/\eta_0$"])
+g.show(title=r"$\eta=\frac{\pi}{8}\frac{pr^4}{v}$")
 ```
 
-The red point is the positive-error endpoint. The dashed line marks the central viscosity, so their vertical separation represents the estimated maximum error.
+The curve shows the model as both inputs move together from their nominal values to their upper limits. The marked point is the endpoint estimated using the differential, not the exact endpoint of the curved model.
 
 ## Summary
 
-The maximum differential error in the viscosity is approximately $1.1934\times 10^5\ \mathrm{Pa\,s}$.
+For blank (1), use the maximum differential error displayed in the final answer cell, in $\mathrm{Pa}\cdot\mathrm{s}$.
 
 ### What you learned
 
-- You can find sensitivities by differentiating with respect to uncertain inputs.
-- You can estimate each input’s contribution by multiplying its sensitivity by its uncertainty.
-- You can add the absolute contributions to estimate a worst-case error.
-- The central viscosity is approximately $1.0057\times 10^6\ \mathrm{Pa\,s}$.
+- You encoded the formula and nominal measurements in SageMath.
+- You used partial derivatives to estimate the effects of small input changes.
+- You added the magnitudes of the effects to obtain a worst-case error estimate.
+- You used a plot to compare the model’s change with the differential estimate.
 
 ### Watch out for
 
-Do not let contributions with opposite signs cancel when estimating a worst-case error; use the absolute size of each contribution and add them.
+The radius appears to the fourth power, so its relative uncertainty has a fourfold effect in the differential. For a worst-case estimate, add the magnitudes of the contributions rather than allowing them to cancel.
 
 ```sage
-ANSWERS = [error_est]
-FINAL_ANSWER = {'value': error_est, 'points': [(p0 + dp, r0 + dr), (p0 - dp, r0 - dr)]}
-show_step(r"Maximum error for the blank", ANSWERS[0], ANSWERS[0].n(digits=8))
+ANSWERS = [max_error.n(digits=7)]
+show_step(r"\text{Blank (1): maximum error in }\eta\ (\mathrm{Pa}\cdot\mathrm{s})", ANSWERS[0])
 ```
 
-baseline: rejected, verifier incorrect, answers ['151949/4*pi'], error None
+baseline: accepted, verifier unverifiable, answers ['119340.5'], error None

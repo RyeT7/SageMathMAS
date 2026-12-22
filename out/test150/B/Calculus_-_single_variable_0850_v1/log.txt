@@ -1,116 +1,112 @@
-# Taylor Polynomials Near a Point
+# Taylor Polynomials with SageMath
 
 ## What you will learn
 
-- You will be able to find Taylor polynomials from a function’s derivatives at a chosen point.
-- You will be able to build successive polynomial approximations in SageMath.
-- You will be able to graph the function and its Taylor polynomials together.
+- You will be able to use derivatives to build Taylor polynomials about a chosen center.
+- You will be able to calculate and display those polynomials in SageMath.
+- You will be able to graph a function and its Taylor polynomials together to compare their accuracy.
 
-Taylor polynomials are useful when a complicated function needs a simpler approximation near a particular input.
+This skill is useful when you want a simpler expression that closely approximates a function near a particular input.
 
 ## The big idea
 
-A sidewalk bends gently near your front door. Over the first $1$ meter, a straight segment may be a good picture; over $3$ meters, the bend matters more. If it rises $2$ cm over that first meter, the straight picture predicts a $2$ cm rise.
+When you zoom in on a curved road on your phone, a short stretch can look almost straight. If the road bends only $1$ meter over a $10$-meter stretch, a straight sketch can still be useful nearby; over a $100$-meter stretch, the bend matters more.
 
-- The sidewalk’s height near your door = $\ln(x+7)$ near $x=-6$.
-- The nearby straight or bending pictures = $p_0(x), p_1(x), p_2(x), p_3(x)$.
-- The sidewalk picture does not explain how derivatives determine the polynomial coefficients.
+- A nearby position on the road = $x$ near $-6$.
+- The road’s height = $\ln(x+7)$; the local sketches of that height = $p_0(x), p_1(x), p_2(x), p_3(x)$.
+
+The road story does not explain how derivatives determine the sketches’ coefficients; SageMath will help calculate those.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Set up the center and the distance from it. | $h=x-(-6)=x+6$ |
-| 2 | Find the function’s value and its first three derivatives at the center. | $f^{(k)}(-6)$ for $0\leq k\leq 3$ |
-| 3 | Sidewalk nearby: add derivative-based terms one degree at a time. | $p_n(x)=\displaystyle\sum_{k=0}^{n}\frac{f^{(k)}(-6)}{k!}(x+6)^k$ |
-| 4 | Graph the function and all four polynomials together. | $\ln(x+7),p_0(x),p_1(x),p_2(x),p_3(x)$ |
+| 1 | Evaluate the function and its first three derivatives at the center. | $f^{(k)}(-6)$ for $0 \leq k \leq 3$ |
+| 2 | Build the degree-$0$ through degree-$3$ Taylor polynomials. | $p_n(x)=\displaystyle\sum_{k=0}^{n}\frac{f^{(k)}(-6)}{k!}(x+6)^k$ |
+| 3 | Compare the function and polynomials near the center. | $\ln(x+7), p_0(x), p_1(x), p_2(x), p_3(x)$ |
 
-## Set up the function and center
+### Step 1: Evaluate the derivatives at the center
 
-We will use $h=x+6$ to express how far $x$ is from the center. Then each Taylor polynomial can be written using powers of $h$.
+The Taylor coefficients come from the function and its derivatives at $x_0=-6$. SageMath evaluates all four values for us.
 
 ```sage
 var('x')
 f = ln(x + 7)
 x0 = -6
-h = x - x0
-show_step(r"Set the function and centered variable", f, h)
+d0 = f.subs(x=x0)
+d1 = diff(f, x).subs(x=x0)
+d2 = diff(f, x, 2).subs(x=x0)
+d3 = diff(f, x, 3).subs(x=x0)
+show_step(r"Evaluate derivatives at $x_0$", d0, d1, d2, d3)
 ```
 
-## Find the derivatives at the center
+In order, the displayed values are $f(-6), f'(-6), f''(-6), f'''(-6)$. Use them in the Taylor formula, dividing the $k$th derivative by $k!$ for the term of degree $k$.
 
-The Taylor coefficients come from the function’s derivatives evaluated at $x=-6$. We calculate the derivatives first, then evaluate them there.
+### Step 2: Build the four polynomials
+
+Each polynomial adds one more Taylor term. The following cell constructs $p_0(x)$ through $p_3(x)$ from the derivative values calculated above.
 
 ```sage
-f1 = diff(f, x)
-f2 = diff(f1, x)
-f3 = diff(f2, x)
-show_step(r"Differentiate through order three", f1, f2, f3)
+p0 = d0
+p1 = p0 + d1*(x - x0)
+p2 = p1 + d2/factorial(2)*(x - x0)^2
+p3 = p2 + d3/factorial(3)*(x - x0)^3
+show_step(r"Build the Taylor polynomials in degree order", p0, p1, p2, p3)
 ```
+
+The displayed expressions correspond, in order, to $p_0(x), p_1(x), p_2(x), p_3(x)$. The first four Taylor polynomials mean degrees $0$ through $3$.
+
+### Step 3: Graph the function and polynomials
+
+Look for the curves meeting at the marked center and compare how closely each polynomial follows the function nearby. The graph shows the function, all four polynomials, and their shared point at $x_0=-6$.
 
 ```sage
-c0 = f.subs(x=x0)
-c1 = f1.subs(x=x0)
-c2 = f2.subs(x=x0)
-c3 = f3.subs(x=x0)
-show_step(r"Evaluate at the center", c0, c1, c2, c3)
+g = plot(f, (x, -6.8, -5.2), color='black', legend_label=r'$\ln(x+7)$')
+g += plot(p0, (x, -6.8, -5.2), color='blue', legend_label=r'$p_0(x)$')
+g += plot(p1, (x, -6.8, -5.2), color='red', legend_label=r'$p_1(x)$')
+g += plot(p2, (x, -6.8, -5.2), color='green', legend_label=r'$p_2(x)$')
+g += plot(p3, (x, -6.8, -5.2), color='purple', legend_label=r'$p_3(x)$')
+g += point((x0, d0), color='red', size=35, legend_label=r'$(x_0,0)$')
+g += text(r'$x_0=-6$', (-5.92, 0.18), color='red')
+g.axes_labels([r'$x$', r'$y$'])
+g.show(ymin=-1.8, ymax=1.2, legend_loc='lower right')
 ```
 
-These values are the coefficients’ derivative data. For a polynomial of degree $n$, use the values through the $n$th derivative in the Taylor formula.
-
-## Build the four polynomials
-
-Start with the function value, then add one term for each successive derivative. Sage keeps the powers centered at $x=-6$.
-
-```sage
-p0 = c0
-p1 = p0 + c1*h
-p2 = p1 + c2*h^2/factorial(2)
-p3 = p2 + c3*h^3/factorial(3)
-show_step(r"Build $p_0$ through $p_3$", p0, p1, p2, p3)
-```
-
-## Graph the function and polynomials
-
-Look near the marked center $x=-6$ to compare how closely the polynomials follow the function. The graph shows all five curves on the same axes, with the center marked.
-
-```sage
-g = plot(f, (x, -6.9, -5.2), color='black', legend_label=r"$\ln(x+7)$")
-g += plot(p0, (x, -6.9, -5.2), color='gray', linestyle=':')
-g += plot(p1, (x, -6.9, -5.2), color='blue', linestyle='--', legend_label=r"$p_1(x)$")
-g += plot(p2, (x, -6.9, -5.2), color='green', linestyle='-.', legend_label=r"$p_2(x)$")
-g += plot(p3, (x, -6.9, -5.2), color='red', legend_label=r"$p_3(x)$")
-g += point((x0, c0), color='black', size=35, legend_label=r"$x_0=-6$")
-g += text(r"$x_0=-6$", (x0 + 0.08, c0 + 0.18), color='black')
-g.axes_labels([r"$x$", r"$y$"])
-g.show(figsize=8)
-```
-
-Near $x=-6$, the higher-degree polynomials follow the function more closely. Their agreement is local: farther from the center, the approximations can differ more.
+Near $x_0$, the higher-degree polynomials generally follow the function more closely. Farther from the center, the graph also shows why a Taylor polynomial is a local approximation rather than a replacement for the function everywhere.
 
 ## Summary
 
-The four answers are:
+The four requested polynomials are:
 
-- $(1)\quad p_0(x)=0$
-- $(2)\quad p_1(x)=x+6$
-- $(3)\quad p_2(x)=x+6-\dfrac{1}{2}(x+6)^2$
-- $(4)\quad p_3(x)=x+6-\dfrac{1}{2}(x+6)^2+\dfrac{1}{3}(x+6)^3$
+$$
+p_0(x)=0
+$$
+
+$$
+p_1(x)=x+6
+$$
+
+$$
+p_2(x)=x+6-\frac{(x+6)^2}{2}
+$$
+
+$$
+p_3(x)=x+6-\frac{(x+6)^2}{2}+\frac{(x+6)^3}{3}
+$$
 
 ### What you learned
 
-- You can write the input relative to the center using $h=x+6$.
-- You can use derivatives evaluated at the center to get Taylor coefficients.
-- You can construct Taylor polynomials one degree at a time.
-- You can graph the function and its polynomial approximations together.
+- Use the function’s derivatives at the center to obtain Taylor coefficients.
+- Build successive Taylor polynomials by adding one term at a time.
+- Use a graph to compare a function with its local polynomial approximations.
 
 ### Watch out for
 
-Use the derivatives at the chosen center, not at $x=0$. Also, the term of degree $k$ is divided by $k!$.
+The coefficient of the degree-$k$ term uses the $k$th derivative divided by $k!$. Also, “the first four” here means degrees $0$, $1$, $2$, and $3$.
 
 ```sage
 ANSWERS = [p0, p1, p2, p3]
-show_step(r"Answers for blanks $(1)$ through $(4)$", *ANSWERS)
+show_step(r"Answer entries for blanks $(1)$--$(4)$", *ANSWERS)
 ```
 
 baseline: accepted, verifier unverifiable, answers ['0', 'x + 6', '-1/2*(x + 6)^2 + x + 6', '1/3*(x + 6)^3 - 1/2*(x + 6)^2 + x + 6'], error None

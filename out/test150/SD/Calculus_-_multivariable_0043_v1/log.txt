@@ -1,105 +1,110 @@
-# Solving a Vector Initial-Value Problem
+# Recovering a Position from Its Velocity
 
 ## What you will learn
 
-- You will be able to recover a position function from its rate of change.
-- You will be able to use an initial condition to determine the constants of integration.
-- You will be able to check a vector-valued solution in SageMath.
+- You will be able to find a position function from its velocity components.
+- You will be able to use an initial position to determine the constants of integration.
+- You will be able to check a proposed position by differentiating it.
 
-This skill is useful whenever a rate is known but the quantity you want—such as position—must be reconstructed from its starting value.
+This skill matters whenever you know how something moves and want to find where it is at a later time.
 
 ## The big idea
 
-Your phone records how fast you are moving along three streets at each moment. To know where you are later, add up the movement over time. If you walk at 2 meters per second for 3 seconds, you travel 6 meters.
+A delivery robot starts at a marked place, and its tracker records how quickly it moves in three directions. Adding up each direction’s small movements tells us where it is later. For example, if the robot starts $4$ meters from the loading bay and moves $3$ meters farther away, it ends $7$ meters away.
 
-- Rate of movement = $\mathbf{r}'(t)=\langle\sin(8t),\sin(6t),7t\rangle$
-- Starting place = $\mathbf{r}(0)=\langle 7,4,4\rangle$
-- Later position = starting place plus accumulated rate, $\mathbf{r}(t)=\mathbf{r}(0)+\int_0^t\mathbf{r}'(u)\,du$
+- The tracker readings are $\mathbf r'(t)=\langle \sin(8t),\sin(6t),7t\rangle$.
+- The starting place is $\mathbf r(0)=\langle 7,4,4\rangle$, and adding the readings gives $\mathbf r(t)$.
 
-This story explains how a changing rate determines position; it does not explain how to evaluate the particular integrals.
+This story does not explain why the tracker readings have these particular formulas.
 
-## Approach
+## The approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1. Find antiderivatives | Add up each coordinate's movement over time. | Integrate the coordinates of $\mathbf{r}'(t)$. |
-| 2. Apply the starting position | Use the given starting place to fix the constants. | Set $\mathbf{r}(0)=\langle 7,4,4\rangle$. |
-| 3. Check the result | Differentiate and check the starting value. | Verify $\mathbf{r}'(t)$ and $\mathbf{r}(0)$. |
+| 1 | Add up each tracker reading. | Integrate the components of $\mathbf r'(t)$. |
+| 2 | Use the starting position to determine the constants. | Apply $\mathbf r(0)=\langle 7,4,4\rangle$. |
+| 3 | Check the result and assemble the position vector. | Differentiate $\mathbf r(t)$ and evaluate at $t=0$. |
 
-We will use a small helper to display each SageMath result as rendered mathematics.
+## Step 1: Integrate each component
+
+We integrate each velocity component separately. Each antiderivative includes a constant, which we will determine from the initial position.
 
 ```sage
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-var('t u')
-show_step(r"Setup complete")
+var('t')
+v1 = sin(8*t)
+v2 = sin(6*t)
+v3 = 7*t
+F1 = integral(v1, t)
+F2 = integral(v2, t)
+F3 = integral(v3, t)
+show_step(r"Antiderivatives", F1, F2, F3)
 ```
 
-## Step 1: Find antiderivatives
+## Step 2: Use the initial position
 
-Integrate each coordinate of the given rate. These antiderivatives describe the changing position before we determine their constants.
+At $t=0$, the position must be $\langle 7,4,4\rangle$. We use this condition to find the three constants and then form the position components.
 
 ```sage
-rhs = vector([sin(8*t), sin(6*t), 7*t])
-primitive = vector([integral(sin(8*t), t), integral(sin(6*t), t), integral(7*t, t)])
-show_step(r"Integrate each coordinate", rhs, primitive)
+c1 = 7 - F1.subs(t=0)
+c2 = 4 - F2.subs(t=0)
+c3 = 4 - F3.subs(t=0)
+r1 = F1 + c1
+r2 = F2 + c2
+r3 = F3 + c3
+show_step(r"Constants and position components", vector([c1, c2, c3]), vector([r1, r2, r3]))
 ```
 
-## Step 2: Apply the starting position
+## Step 3: Check the result
 
-For each coordinate, adjust its antiderivative so its value at $t=0$ matches the given initial position. The resulting vector is the solution.
+Differentiating the position should recover the given velocity, and evaluating the position at $t=0$ should recover the given starting point.
 
 ```sage
-initial = vector([7, 4, 4])
-r_sol = vector([initial[i] + primitive[i] - primitive[i].subs(t=0) for i in range(3)])
-show_step(r"Use the initial position", initial, r_sol)
+velocity_check = vector([diff(r1, t), diff(r2, t), diff(r3, t)])
+initial_check = vector([r1.subs(t=0), r2.subs(t=0), r3.subs(t=0)])
+show_step(r"Velocity and initial-position checks", velocity_check, initial_check)
 ```
 
-The figure shows the three solution coordinates over a time interval, with the starting values marked. Look for each curve passing through its marked point at $t=0$.
+Before the figure, look for the three position components as functions of time and for the markers showing their starting values.
 
 ```sage
-p1 = plot(r_sol[0], (t, 0, 2*pi), legend_label=r"$r_1(t)$") + point((0, initial[0]), color="red", size=35, legend_label=r"$t=0$")
-p1.axes_labels([r"$t$", r"$r_1(t)$"])
-p2 = plot(r_sol[1], (t, 0, 2*pi), legend_label=r"$r_2(t)$") + point((0, initial[1]), color="red", size=35, legend_label=r"$t=0$")
-p2.axes_labels([r"$t$", r"$r_2(t)$"])
-p3 = plot(r_sol[2], (t, 0, 2*pi), legend_label=r"$r_3(t)$") + point((0, initial[2]), color="red", size=35, legend_label=r"$t=0$")
-p3.axes_labels([r"$t$", r"$r_3(t)$"])
-graphics_array([p1, p2, p3], ncols=1).show(figsize=[6, 8])
+graph = plot(r1, (t, 0, 1), color="blue", legend_label=r"$r_1(t)$")
+graph += plot(r2, (t, 0, 1), color="green", legend_label=r"$r_2(t)$")
+graph += plot(r3, (t, 0, 1), color="red", legend_label=r"$r_3(t)$")
+graph += point((0, r1.subs(t=0)), color="blue", size=35, legend_label=r"$r_1(0)$")
+graph += point((0, r2.subs(t=0)), color="green", size=35, legend_label=r"$r_2(0)$")
+graph += point((0, r3.subs(t=0)), color="red", size=35, legend_label=r"$r_3(0)$")
+graph.axes_labels([r"$t$", r"$r_i(t)$"])
+graph.show()
 ```
 
-The marked points show the initial coordinates. The curves show how each coordinate changes as time passes.
+The figure shows how each position component changes with time. The markers identify the initial component values.
 
-## Step 3: Check the solution
-
-Differentiate the proposed position and evaluate it at $t=0$. The two results should match the given rate and initial position, respectively.
+## Final answers
 
 ```sage
-rate_check = vector([diff(expr, t) for expr in r_sol])
-initial_check = vector([expr.subs(t=0) for expr in r_sol])
-show_step(r"Differentiate and check the initial value", rate_check, initial_check)
-```
-
-The following list gives the three coordinate functions in order, matching the three answer blanks.
-
-```sage
-ANSWERS = [r_sol[0], r_sol[1], r_sol[2]]
-show_step(r"Solution coordinates, in order", vector(ANSWERS))
+ANSWERS = [r1, r2, r3]
+show_step(r"Position components", *ANSWERS)
 ```
 
 ## Summary
 
-The displayed solution coordinates, in order, are the answers to the three blanks.
+The solution is
+$$
+\mathbf r(t)=\left\langle
+\frac{57-\cos(8t)}{8},
+\frac{25-\cos(6t)}{6},
+4+\frac{7t^2}{2}
+\right\rangle.
+$$
 
 ### What you learned
 
-- A position function can be recovered by integrating its rate of change.
-- The initial condition determines the constants of integration.
-- Differentiation and substitution check a vector-valued solution.
+- You can recover position by integrating each velocity component.
+- You can determine the integration constants using the initial position.
+- You can check a position function by differentiating it and evaluating its initial value.
 
 ### Watch out for
 
-Do not forget to use the initial condition: antiderivatives alone leave constants undetermined.
+The constants of integration can differ between components. Apply the initial condition to each component separately.
 
 repair: accepted, verifier unverifiable, answers ['-1/8*cos(8*t) + 57/8', '-1/6*cos(6*t) + 25/6', '7/2*t^2 + 4'], error None

@@ -1,126 +1,95 @@
-# Coordinates Depend on the Ordered Basis
+# Coordinates in Different Ordered Bases
 
 ## What you will learn
 
-- You will be able to explain why the same vector can have different coordinates in different ordered bases.
-- You will be able to build a matrix from the vectors in an ordered basis and use it to find coordinates.
-- You will be able to check a coordinate representation by reconstructing the original vector.
+- You will be able to turn an ordered basis into a matrix.
+- You will be able to find a vector’s coordinates in different ordered bases.
+- You will be able to check coordinates by rebuilding the original vector.
 
-This skill matters whenever you change how a vector is described—for example, when changing coordinate systems in geometry, physics, or computer graphics.
+This skill matters because the same vector can have different coordinate lists when the reference directions or their order change.
 
 ## The big idea
 
-Imagine a delivery app that gives you three route cards, each with a fixed direction. A trip is recorded by how many blocks you travel using card one, then card two, then card three. If two cards switch places, the same trip gets a different three-number record; if a card points backward, its count changes sign. For example, a trip recorded as 4 blocks on card one and 7 on card two is recorded as 7, then 4, when those two cards switch places.
+Imagine giving a friend directions using three named streets, one at a time. Five blocks forward or five blocks backward uses the same street but means traveling in opposite directions. If the street names are listed in a different order, the instruction list must be rearranged too.
 
-- The route-card order corresponds to the ordered bases $\mathcal{B}=\{\vec{i},\vec{j},\vec{k}\}$, $\mathcal{C}=\{\vec{e}_3,\vec{e}_1,\vec{e}_2\}$, and $\mathcal{D}=\{-\vec{e}_2,-\vec{e}_1,\vec{e}_3\}$.
-- The three recorded counts correspond to the coordinate vector $[\langle 4,-4,-3\rangle]_{\mathcal{B}}$, $[\langle 4,-4,-3\rangle]_{\mathcal{C}}$, or $[\langle 4,-4,-3\rangle]_{\mathcal{D}}$.
-- The scene does not show how to calculate the counts; we will use equations built from the basis vectors.
+- Signed travel amounts along the listed streets correspond to the entries of $[\langle 4,-4,-3\rangle]_{\mathcal{B}}$, $[\langle 4,-4,-3\rangle]_{\mathcal{C}}$, or $[\langle 4,-4,-3\rangle]_{\mathcal{D}}$.
+- The order of the streets corresponds to the order of the basis vectors in $\mathcal{B}$, $\mathcal{C}$, or $\mathcal{D}$.
+
+This story explains why the order matters, but not how to calculate the coordinate entries.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Put each basis in its given order and use those vectors as matrix columns. | $M_{\mathcal{B}}\mathbf{c}=\mathbf{v}$, $M_{\mathcal{C}}\mathbf{c}=\mathbf{v}$, and $M_{\mathcal{D}}\mathbf{c}=\mathbf{v}$ |
-| 2 | Find the coordinates in the standard basis. | $\mathbf{c}_{\mathcal{B}}=M_{\mathcal{B}}^{-1}\mathbf{v}$ |
-| 3 | Find the coordinates in the reordered basis. | $\mathbf{c}_{\mathcal{C}}=M_{\mathcal{C}}^{-1}\mathbf{v}$ |
-| 4 | Find the coordinates in the basis with reversed vectors. | $\mathbf{c}_{\mathcal{D}}=M_{\mathcal{D}}^{-1}\mathbf{v}$ |
+| 1 | Put each basis vector into its own matrix column. | $M_{\mathcal{B}}, M_{\mathcal{C}}, M_{\mathcal{D}}$ |
+| 2 | Keep the listed order, then find the coordinates. | $M_{\mathcal{B}}c_{\mathcal{B}}=v$, $M_{\mathcal{C}}c_{\mathcal{C}}=v$, $M_{\mathcal{D}}c_{\mathcal{D}}=v$ |
+| 3 | Rebuild the vector to check the results. | $M_{\mathcal{B}}c_{\mathcal{B}}=M_{\mathcal{C}}c_{\mathcal{C}}=M_{\mathcal{D}}c_{\mathcal{D}}=v$ |
 
 ## Step 1: Build the basis matrices
 
-The columns of each matrix are the basis vectors, in their listed order. If $\mathbf{c}$ is the coordinate vector in a particular basis, multiplying its basis matrix by $\mathbf{c}$ reconstructs the original vector.
+Each column is one basis vector, in the exact order given. We will use these matrices to find the coordinate lists.
 
 ```sage
-var('c_1 c_2 c_3')
 v = vector(QQ, [4, -4, -3])
-M_B = identity_matrix(QQ, 3)
-M_C = matrix(QQ, [[0, 1, 0], [0, 0, 1], [1, 0, 0]])
-M_D = matrix(QQ, [[0, -1, 0], [-1, 0, 0], [0, 0, 1]])
-show_step(r"Input vector and basis matrices", v, M_B, M_C, M_D)
+e1, e2, e3 = vector(QQ, [1, 0, 0]), vector(QQ, [0, 1, 0]), vector(QQ, [0, 0, 1])
+B, C, D = [e1, e2, e3], [e3, e1, e2], [-e2, -e1, e3]
+M_B, M_C, M_D = [matrix(QQ, 3, 3, lambda i, j: basis[j][i]) for basis in (B, C, D)]
+show_step(r"Build the ordered basis matrices", M_B, M_C, M_D)
 ```
 
-Thus, the equations to solve are $M_{\mathcal{B}}\mathbf{c}=\mathbf{v}$, $M_{\mathcal{C}}\mathbf{c}=\mathbf{v}$, and $M_{\mathcal{D}}\mathbf{c}=\mathbf{v}$. The order of the columns matters.
+## Step 2: Find the coordinates in each order
 
-## Step 2: Find the coordinates in $\mathcal{B}$
-
-The standard basis matrix is the identity, so its coordinates match the vector’s components. We can verify this by multiplying the matrix by the coordinate vector.
+The coordinate entries are the coefficients that combine the basis vectors to give the original vector. The order of the entries must match the order of the basis vectors.
 
 ```sage
-coord_B = M_B.inverse() * v
-show_step(r"Basis $\mathcal{B}$: multiply by $M_{\mathcal{B}}^{-1}$", M_B * coord_B, v, coord_B)
+c_B = M_B.solve_right(v)
+c_C = M_C.solve_right(v)
+c_D = M_D.solve_right(v)
+show_step(r"Find the coordinates in each order", c_B, c_C, c_D)
 ```
 
-The first two displayed vectors should match: the basis coordinates reconstruct $\mathbf{v}$.
-
-## Step 3: Find the coordinates in $\mathcal{C}$
-
-The columns of $M_{\mathcal{C}}$ are $\vec{e}_3$, $\vec{e}_1$, and $\vec{e}_2$, in that order. Applying the inverse matrix finds the coefficients for those ordered columns.
+The plot shows each answer as three marked entries, one for each position in its ordered basis. Compare the entries across the three series: changing the basis order or directions changes the coordinate list.
 
 ```sage
-coord_C = M_C.inverse() * v
-show_step(r"Basis $\mathcal{C}$: multiply by $M_{\mathcal{C}}^{-1}$", M_C * coord_C, v, coord_C)
+g = list_plot([(1, c_B[0]), (2, c_B[1]), (3, c_B[2])], plotjoined=True, marker="o", legend_label=r"$\mathcal{B}$")
+g += list_plot([(1, c_C[0]), (2, c_C[1]), (3, c_C[2])], plotjoined=True, marker="o", legend_label=r"$\mathcal{C}$")
+g += list_plot([(1, c_D[0]), (2, c_D[1]), (3, c_D[2])], plotjoined=True, marker="o", legend_label=r"$\mathcal{D}$")
+g.axes_labels(["Basis position", "Coordinate"])
+g.show()
 ```
 
-Again, the first two displayed vectors match. The last displayed vector gives the coordinates in the order specified by $\mathcal{C}$.
+## Step 3: Check and collect the answers
 
-## Step 4: Find the coordinates in $\mathcal{D}$
-
-The first two columns of $M_{\mathcal{D}}$ point in the negative coordinate directions. The inverse matrix accounts for these reversed vectors as well as their order.
+Multiplying each coordinate vector by its basis matrix should rebuild the same original vector. Then we collect the three coordinate vectors in the order requested.
 
 ```sage
-coord_D = M_D.inverse() * v
-show_step(r"Basis $\mathcal{D}$: multiply by $M_{\mathcal{D}}^{-1}$", M_D * coord_D, v, coord_D)
+check_B, check_C, check_D = M_B * c_B, M_C * c_C, M_D * c_D
+show_step(r"Rebuild the vector from each coordinate list", check_B, check_C, check_D)
 ```
 
-The first two displayed vectors match, confirming that these coordinates also represent the original vector.
-
-## Visual check
-
-The figure shows the three answers projected onto their first two coordinate entries. Look for the labeled points: the $\mathcal{B}$ and $\mathcal{D}$ points overlap in this projection, while the third coordinate is not shown.
-
 ```sage
-pts = [(coord_B[0], coord_B[1]), (coord_C[0], coord_C[1]), (coord_D[0], coord_D[1])]
-g = list_plot(pts, size=55, color="navy")
-g += text(r"$\mathcal{B}$", (coord_B[0] + QQ(1)/3, coord_B[1] + QQ(1)/2), color="darkred")
-g += text(r"$\mathcal{D}$", (coord_D[0] - QQ(1), coord_D[1] - QQ(1)), color="darkred")
-g += text(r"$\mathcal{C}$", (coord_C[0] + QQ(1)/3, coord_C[1] + QQ(1)/2), color="darkred")
-g.axes_labels([r"$c_1$", r"$c_2$"])
-g.show(xmin=-5, xmax=6, ymin=-6, ymax=6)
-```
-
-The plot confirms that the first two entries for $\mathcal{B}$ and $\mathcal{D}$ coincide. Their full coordinate vectors are still distinguished by the listed third entries.
-
-```sage
-ANSWERS = [coord_B, coord_C, coord_D]
-FINAL_ANSWER = ANSWERS
-show_step(r"Coordinate vectors in order $\mathcal{B},\mathcal{C},\mathcal{D}$", *ANSWERS)
+A, b = M_D, v
+FINAL_ANSWER = A.solve_right(b)
+ANSWERS = [c_B, c_C, c_D]
+show_step(r"Collect the coordinate vectors", *ANSWERS)
 ```
 
 ## Summary
 
-The requested representations are
-$$
-[\langle 4,-4,-3\rangle]_{\mathcal{B}}
-=
-\begin{bmatrix}4\\-4\\-3\end{bmatrix},
-\qquad
-[\langle 4,-4,-3\rangle]_{\mathcal{C}}
-=
-\begin{bmatrix}-3\\4\\-4\end{bmatrix},
-\qquad
-[\langle 4,-4,-3\rangle]_{\mathcal{D}}
-=
-\begin{bmatrix}4\\-4\\-3\end{bmatrix}.
-$$
+The coordinate representations, in the order requested, are:
+
+- $[\langle 4,-4,-3\rangle]_{\mathcal{B}}=\begin{bmatrix}4\\-4\\-3\end{bmatrix}$
+- $[\langle 4,-4,-3\rangle]_{\mathcal{C}}=\begin{bmatrix}-3\\4\\-4\end{bmatrix}$
+- $[\langle 4,-4,-3\rangle]_{\mathcal{D}}=\begin{bmatrix}4\\-4\\-3\end{bmatrix}$
 
 ### What you learned
 
-- An ordered basis determines the order of the coordinates.
-- Basis vectors placed in matrix columns give the equation $M\mathbf{c}=\mathbf{v}$.
-- Multiplying by the inverse basis matrix finds the coordinate vector.
-- Multiplying the basis matrix by the coordinates checks the representation.
+- You will be able to turn an ordered basis into a matrix by using the basis vectors as columns.
+- You will be able to find coordinates by solving a matrix equation.
+- You will be able to check coordinates by multiplying the basis matrix by the coordinate vector.
 
 ### Watch out for
 
-The most common mistake is treating a basis as an unordered collection: changing the order of its vectors changes the order of the coordinates. Reversed basis vectors also affect the signs of their coefficients.
+The most common mistake is putting the basis vectors in the wrong column order. The coordinate entries must follow the basis order exactly.
 
 baseline: rejected, verifier format_error, answers ['(4, -4, -3)', '(-3, 4, -4)', '(4, -4, -3)'], error None

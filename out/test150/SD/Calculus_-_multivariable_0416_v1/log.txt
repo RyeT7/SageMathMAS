@@ -2,95 +2,101 @@
 
 ## What you will learn
 
-- You will be able to build a Jacobian matrix from coordinate functions.
-- You will be able to compute its determinant and simplify it using a trigonometric identity.
-- You will be able to use SageMath to check and visualize the result.
+- You will be able to build a Jacobian matrix from a two-variable map.
+- You will be able to compute and simplify its determinant in SageMath.
+- You will be able to interpret the determinant as a local area-scaling factor.
 
-Jacobians are useful for understanding how a transformation changes small areas, which matters in topics such as multivariable calculus and change of variables.
+The Jacobian is useful for understanding how a change of coordinates stretches or compresses small regions.
 
 ## The big idea
 
-Imagine laying a small square of sticky paper on a floor, then stretching the floor in two crossing directions. If it stretches twice as much one way and three times the other, the square covers six times as much floor.
+On a phone map, a tiny square patch of pavement can be stretched into a larger patch. If a patch with area $1$ becomes an area of $48$, it has been enlarged $48$ times.
 
-The local floor-area multiplier is $\lvert\mathrm{Jac}(\Phi)\rvert$. For this map, the Jacobian is the determinant of the matrix of partial derivatives. The floor story does not describe the sign of the Jacobian, which can record orientation.
+The stretch factor for tiny areas is $\lvert\mathrm{Jac}(\Phi)\rvert$. For this map, $\mathrm{Jac}(\Phi)$ is the determinant of the matrix of derivatives of $(8r\cos\theta,6r\sin\theta)$.  
+The story captures the size change, but not the sign of the determinant, which records orientation.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | List the coordinate functions and differentiate them with respect to both inputs. | $D\Phi=\begin{pmatrix}\frac{\partial \Phi_1}{\partial r}&\frac{\partial \Phi_1}{\partial\theta}\\\frac{\partial \Phi_2}{\partial r}&\frac{\partial \Phi_2}{\partial\theta}\end{pmatrix}$ |
-| 2 | Take the determinant; this gives the local patch-size factor. | $\lvert\det(D\Phi)\rvert$ |
-| 3 | Simplify the trigonometric expression and state the Jacobian. | $\mathrm{Jac}(\Phi)=\det(D\Phi)$ |
+| 1 | Differentiate each component with respect to each variable. | $D\Phi=\begin{pmatrix}\frac{\partial (8r\cos\theta)}{\partial r}&\frac{\partial (8r\cos\theta)}{\partial\theta}\\[2pt]\frac{\partial (6r\sin\theta)}{\partial r}&\frac{\partial (6r\sin\theta)}{\partial\theta}\end{pmatrix}$ |
+| 2 | Local patch stretch: take the determinant of the derivative matrix. | $\mathrm{Jac}(\Phi)=\det(D\Phi)$ |
+| 3 | Simplify using the trigonometric identity. | $\cos^2\theta+\sin^2\theta=1$ |
 
-First, set up the symbols and a helper for displaying SageMath results as rendered mathematics.
+## Step 1: Build the derivative matrix
+
+First, define the two components of the map. Then differentiate each one with respect to $r$ and $\theta$.
 
 ```sage
-var("r theta t")
 def show_step(label, *values):
     display(Markdown(label))
     for value in values:
         display(Math(latex(value)))
-show_step(r"Symbols", r, theta, t)
+show_step(r"Setup ready")
 ```
 
-## Step 1: Build the derivative matrix
-
-Differentiate each coordinate function with respect to $r$ and $\theta$. The resulting matrix records how each output changes as each input changes.
+```sage
+var('r theta')
+X = 8*r*cos(theta)
+Y = 6*r*sin(theta)
+show_step(r"Map components", vector([X, Y]))
+```
 
 ```sage
-outputs = [8*r*cos(theta), 6*r*sin(theta)]
-D = matrix([[diff(f, r), diff(f, theta)] for f in outputs])
-show_step(r"Coordinate functions", outputs[0], outputs[1])
-show_step(r"Jacobian matrix", D)
+M = matrix([[diff(X, r), diff(X, theta)],
+            [diff(Y, r), diff(Y, theta)]])
+show_step(r"Differentiate each component", M)
 ```
 
 ## Step 2: Take the determinant
 
-The Jacobian is the determinant of the derivative matrix. We expand that determinant, then use a trigonometric identity to simplify it.
+The determinant combines the derivative entries into the signed local area-scaling factor.
 
 ```sage
-det_raw = D[0,0]*D[1,1] - D[0,1]*D[1,0]
-detJ = det_raw.trig_reduce()
-show_step(r"Determinant before and after trigonometric simplification", det_raw, detJ)
+D = M.det()
+show_step(r"Take the determinant", D)
 ```
 
-## Step 3: Visualize the map and check a sample point
+## Step 3: Simplify the result
 
-The curve below is the image of the circle with $r=1$ under $\Phi$. Look for the marked point, which is the image of $(1,0)$, and its Jacobian value. The plot shows this ellipse and gives a visual check at that sample input.
+Use the identity $\cos^2\theta+\sin^2\theta=1$ to simplify the determinant.
 
 ```sage
-image_sample = vector([f.subs({r:1, theta:0}) for f in outputs])
-sample = detJ.subs({r:1, theta:0})
-g = parametric_plot((outputs[0].subs({r:1, theta:t}), outputs[1].subs({r:1, theta:t})), (t, 0, 2*pi), color="navy")
-g += point((image_sample[0], image_sample[1]), size=40, color="darkred")
-g += text(r"$\Phi(1,0)=%s,\ J(1,0)=%s$" % (latex(image_sample), latex(sample)), (3, 1), color="darkred")
-g.axes_labels([r"$x$", r"$y$"])
+J = D.trig_reduce().simplify_full()
+show_step(r"Use the trigonometric identity", D, J)
+```
+
+The figure shows this Jacobian as $r$ varies with $\theta=0$. The marked point is the value at $r=1$; the line shows how the Jacobian changes along this slice.
+
+```sage
+sample_r = QQ(1)
+sample_J = J.subs({r: sample_r, theta: 0})
+g = plot(J.subs({theta: 0}), (r, 0, 2), color="navy")
+g += point((sample_r, sample_J), color="red", size=35)
+g += text(r"$(" + latex(sample_r) + "," + latex(sample_J) + r")$", (sample_r, sample_J + 3), color="red")
+g.axes_labels([r"$r$", r"$\mathrm{Jac}(\Phi)$"])
 g.show()
 ```
 
-The ellipse is the image of the unit circle. The marked sample illustrates the Jacobian at one input; the symbolic determinant above gives the Jacobian for general $r$ and $\theta$.
-
-## Record the answer
-
-For the usual convention that $\mathrm{Jac}(\Phi)$ denotes the determinant of the derivative matrix, save the simplified expression as the answer.
-
-```sage
-ANSWERS = [detJ]
-show_step(r"Answer for the blank", ANSWERS[0])
-```
+Thus, the Jacobian is $\mathrm{Jac}(\Phi)=48r$. Its sign depends on $r$; for the usual polar-coordinate range $r\geq 0$, it is nonnegative.
 
 ## Summary
 
-The answer is $\mathrm{Jac}(\Phi)=48r$.
+The answer to the blank is $\boxed{48r}$.
 
 ### What you learned
 
-- You can form a Jacobian matrix by taking partial derivatives of each coordinate function.
-- The Jacobian determinant is computed from that matrix.
-- A trigonometric identity can simplify the determinant.
+- You can define a map’s components using SageMath symbols.
+- You can build its derivative matrix by differentiating each component.
+- You can compute and simplify the determinant to obtain the Jacobian.
 
 ### Watch out for
 
-Do not stop at the derivative matrix if the question asks for the Jacobian as a scalar: take its determinant.
+- The Jacobian is a **signed** determinant. Its absolute value gives the local area-scaling factor, while its sign also records orientation.
+
+```sage
+ANSWERS = [J]
+show_step(r"Answer for blank $(1)$", *ANSWERS)
+```
 
 repair: accepted, verifier unverifiable, answers ['48*r'], error None

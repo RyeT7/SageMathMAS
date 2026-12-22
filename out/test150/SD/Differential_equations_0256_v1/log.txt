@@ -2,111 +2,112 @@
 
 ## What you will learn
 
-- You will be able to recognize the period of a repeating function from its graph.
-- You will be able to express a periodic function’s Laplace transform using one period.
-- You will be able to evaluate the resulting integral and assemble the transform.
+- You will be able to recognize the repeating-cycle structure of a periodic function.
+- You will be able to use that structure to set up a Laplace transform.
+- You will be able to use SageMath to evaluate the one-period integral and display the function over several periods.
 
-This skill is useful whenever a signal or process repeats: one period can represent the contribution of infinitely many repetitions.
+This skill is useful when modeling signals or other quantities that repeat over time.
 
 ## The big idea
 
-A playlist keeps restarting after its last song. If a 3-minute playlist repeats, the same playlist starts again at minute 3, 6, and 9. For example, a 2-song playlist starts over after 2 songs.
+A bus route runs the same three-hour schedule again and again. If one round starts at 8:00, the next starts at 11:00. Those starts are three hours apart, with the same schedule in between.
 
-The playlist’s repeat length, $3$, corresponds to the period of $f(t)$. One playback corresponds to the rule $f(t)=5-4e^{-3t}$ for $0\leq t<3$.
+The repeated bus schedule corresponds to $f(t+3)=f(t)$. The three-hour round corresponds to the interval $0\leq t<3$.
 
-The playlist story explains the repetition, but not how to evaluate the Laplace-transform integral over one period.
+This story explains the repetition, but not how the formula for $f(t)$ changes during one round.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Identify one period and sketch several repetitions. | $T=3$ |
-| 2 | Left or right of the first playback? Account for every repeated copy using one-period data. | $\displaystyle F(s)=\frac{1}{1-e^{-3s}}\int_0^3 e^{-st}(5-4e^{-3t})\,dt$ |
-| 3 | Evaluate the one-period integral. | $\displaystyle \int_0^3 e^{-st}(5-4e^{-3t})\,dt$ |
-| 4 | Multiply by the repetition factor and report the transform. | $\displaystyle F(s)=\frac{1}{1-e^{-3s}}\int_0^3 e^{-st}(5-4e^{-3t})\,dt$ |
+| 1 | Sketch several repeated periods. | $f(t+3)=f(t)$ |
+| 2 | Use the repeated cycle to set up the transform. | $F(s)=\dfrac{1}{1-e^{-3s}}\displaystyle\int_0^3 e^{-st}f(t)\,dt$ |
+| 3 | Evaluate the integral over one period. | $\displaystyle\int_0^3 e^{-st}\left(5-4e^{-3t}\right)\,dt$ |
+| 4 | Multiply by the repetition factor and simplify. | $F(s)=\dfrac{1}{1-e^{-3s}}\displaystyle\int_0^3 e^{-st}\left(5-4e^{-3t}\right)\,dt$ |
 
-## Step 1: Identify and sketch one period
+## Step 1: Sketch several periods
 
-The function starts at $1$, rises toward $5$ during each period, and then resets to its starting value. Look for the repeated shape and the first period marked along the horizontal axis.
+The formula gives the curve during the first period. The rule $f(t+3)=f(t)$ repeats that curve every three time units. In the graph, look for the repeated rising curves and the marked period starts.
 
 ```sage
-var('s t u')
+var('s t')
 assume(s > 0)
-period = QQ(3)
-show_step(r"Period", period)
-```
-
-```sage
-g = plot(5 - 4*exp(-3*u), (u, 0, period - QQ(1)/1000), color="navy")
-g += plot(5 - 4*exp(-3*(u-period)), (u, period, 2*period - QQ(1)/1000), color="navy")
-g += plot(5 - 4*exp(-3*(u-2*period)), (u, 2*period, 3*period - QQ(1)/1000), color="navy")
-g += line([(0, 0), (period, 0)], color="red", thickness=5)
-g += text(r"$0\leq t<3$", (period/2, -QQ(1)/2), color="red")
+g = plot(5-4*exp(-3*t), (t, 0, 3), color="navy")
+g += plot(5-4*exp(-3*(t-3)), (t, 3, 6), color="navy")
+g += plot(5-4*exp(-3*(t-6)), (t, 6, 9), color="navy")
+g += plot(5-4*exp(-3*(t-9)), (t, 9, 12), color="navy")
+g += point([(0, 1), (3, 1), (6, 1), (9, 1), (12, 1)], color="red", size=30)
+g += text(r"$T=3$", (1.5, 5.35), color="black")
 g.axes_labels([r"$t$", r"$f(t)$"])
-g.show(xmin=0, xmax=3*period, ymin=-1, ymax=QQ(11)/2, figsize=8)
+g.show(xmin=0, xmax=12, ymin=0, ymax=5.6)
 ```
 
-The curve repeats three times in the sketch. The red segment marks one period, from $t=0$ up to (but not including) $t=3$.
+The red points mark the values at the starts of the periods. Each period follows the same curve before the function jumps back to its starting value.
 
-## Step 2: Write the repeating contribution
+## Step 2: Use the repeated-cycle structure
 
-Each later period contributes the same one-period integral, multiplied by another factor of $e^{-3s}$. Adding these factors gives the repetition factor $\frac{1}{1-e^{-3s}}$.
+Split the Laplace integral into intervals of length $3$. Each interval contributes the same one-period integral, multiplied by another factor of $e^{-3s}$. Summing those factors gives a geometric series, which converges for $s>0$.
 
 ```sage
-kernel = exp(-s*t)*(5 - 4*exp(-3*t))
-one_period = integral(kernel, t, 0, period, hold=True)
-repeat_factor = 1/(1 - exp(-s*period))
-show_step(r"One-period integral and repetition factor", one_period, repeat_factor)
+q = exp(-3*s)
+factor = 1/(1-q)
+show_step(r"Geometric factor", q, factor)
 ```
 
-## Step 3: Evaluate the one-period integral
+So the transform is the one-period integral multiplied by the displayed factor.
 
-Now integrate the displayed expression over $0\leq t\leq 3$. This gives the contribution from just one period.
+## Step 3: Evaluate the integral over one period
+
+For one period, multiply the function by the Laplace weight $e^{-st}$ and integrate from $0$ to $3$. SageMath displays the integrand, the unevaluated integral, and its evaluated form.
 
 ```sage
-I = integral(kernel, t, 0, period)
-show_step(r"Evaluate the one-period integral", one_period, I)
+integrand = exp(-s*t)*(5-4*exp(-3*t))
+held_cycle = integral(integrand, t, 0, 3, hold=True)
+raw_cycle = integral(integrand, t, 0, 3)
+cycle = raw_cycle.simplify_full()
+show_step(r"One-period integral", integrand, held_cycle, cycle)
 ```
 
-## Step 4: Assemble the transform
+The limits of this one-period integral give $A=0$ and $B=3$.
 
-Multiply the one-period contribution by the repetition factor. This is the Laplace transform for $s>0$.
+## Step 4: Form the Laplace transform
+
+Multiply the one-period integral by the geometric factor. The result below is valid for $s>0$.
 
 ```sage
-F = (repeat_factor*I).simplify_full()
-show_step(r"Laplace transform", F)
+periodic_form = factor*cycle
+final_F = periodic_form.simplify_full()
+show_step(r"Multiply by the geometric factor", periodic_form, final_F)
 ```
 
-## Answers for the blanks
-
-The first four blanks are the repetition factor, the one-period integrand, and the two integration bounds. The fifth blank is the transform computed above.
+The five entries in `ANSWERS` correspond, in order, to the factor, the integrand, the lower limit, the upper limit, and the final transform.
 
 ```sage
-ANSWERS = [repeat_factor, kernel, QQ(0), period, F]
-show_step(r"Answers in blank order", *ANSWERS)
+ANSWERS = [factor, integrand, ZZ(0), ZZ(3), final_F]
+show_step(r"Answer entries in blank order", ANSWERS)
 ```
 
 ## Summary
 
-### Answers
-
-- Repetition factor: $\displaystyle \frac{1}{1-e^{-3s}}$
-- Integrand: $\displaystyle e^{-st}(5-4e^{-3t})$
-- Lower bound: $\displaystyle A=0$
-- Upper bound: $\displaystyle B=3$
-- Transform: $\displaystyle F(s)=\frac{1}{1-e^{-3s}}\int_0^3 e^{-st}(5-4e^{-3t})\,dt$, equivalently
-  $$F(s)=\frac{5}{s}-\frac{4(1-e^{-3(s+3)})}{(s+3)(1-e^{-3s})},\qquad s>0.$$
-
-The graph shows the same rising curve repeating every $3$ units, with a reset at each period boundary.
+The answers to the five blanks are
+$$
+\begin{aligned}
+(1)\quad &\frac{1}{1-e^{-3s}},\\
+(2)\quad &e^{-st}\left(5-4e^{-3t}\right),\\
+(3)\quad &A=0,\\
+(4)\quad &B=3,\\
+(5)\quad &F(s)=\frac{1}{1-e^{-3s}}\int_0^3 e^{-st}\left(5-4e^{-3t}\right)\,dt.
+\end{aligned}
+$$
 
 ### What you learned
 
-- You can identify a repeating function’s period from its definition and graph.
-- You can use one period to account for all repetitions in a Laplace transform.
-- You can evaluate the one-period integral and combine it with the repetition factor.
+- You can use the period length to identify a single cycle to integrate over.
+- You can account for all repeated cycles with a geometric factor.
+- You can use SageMath to evaluate the integral and sketch several periods.
 
 ### Watch out for
 
-Do not integrate the formula $5-4e^{-3t}$ over all time as though it continues unchanged after $t=3$. The function resets at each period, so the transform must account for its repetitions.
+Do not use only the one-period integral as the full transform: it must also be multiplied by the geometric factor for all the repeated periods.
 
 repair: accepted, verifier unverifiable, answers ['-1/(e^(-3*s) - 1)', '-(4*e^(-3*t) - 5)*e^(-s*t)', '0', '3', '(s*(5*e^9 - e^(3*s + 9) - 4) + 15*e^9 - 15*e^(3*s + 9))/(s^2*(e^9 - e^(3*s + 9)) + 3*s*(e^9 - e^(3*s + 9)))'], error None

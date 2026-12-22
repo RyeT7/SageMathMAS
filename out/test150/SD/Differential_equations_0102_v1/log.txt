@@ -1,216 +1,192 @@
-# Finding an Age from Carbon-14 Decay
+# Carbon-14 Decay and Half-Life
 
 ## What you will learn
 
-- You will be able to connect a half-life to the constant in a decay model.
-- You will be able to use a measured remaining percentage to estimate an age.
-- You will be able to check how the decay model and measurement fit together in a graph.
+- You will be able to connect a half-life to the constant in an exponential decay model.
+- You will be able to use a measured remaining fraction to estimate an object’s age.
+- You will be able to use SageMath to keep exact answers and calculate decimal approximations.
 
-These skills matter whenever a measured amount changes by a steady percentage over time, such as in radioactive dating.
+These skills are useful whenever a quantity decreases by a steady proportion, such as when estimating the age of an archaeological sample.
 
 ## The big idea
 
-A phone battery can lose the same *fraction* of its charge over equal stretches of time. If a battery has 80 units of charge and one such stretch leaves half, 40 units remain.
+At a shop’s sale, a jacket’s price is cut at each markdown. An $80 jacket might cost $40 after one markdown and $20 after the next: each new price is based on what is left.
 
-- One half-life of \(5583\) years means \(\dfrac{C(5583)}{C(0)}=\dfrac{1}{2}\).
-- Having \(91\%\) remaining means \(\dfrac{C(t)}{C(0)}=\dfrac{91}{100}\).
-
-The battery story helps explain halving; it does not tell us how old the Shroud is.
+- Amount remaining after one half-life = $C(5583)=\frac{1}{2}C(0)$.
+- The sale story does not explain the continuous-time decay equation or the Shroud measurement.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Write the exponential model that matches the decay equation. | \(C(t)=C(0)e^{-kt}\) |
-| 2 | Use one half-life to find the decay constant. Left or right of half? | \(\dfrac{C(5583)}{C(0)}=\dfrac{1}{2}\) |
-| 3 | Use the measured remaining amount to find the age. | \(\dfrac{C(t)}{C(0)}=\dfrac{91}{100}\) |
-| 4 | Check the model and the measured amount on a graph. | \(e^{-kt}=\dfrac{91}{100}\) |
+| 1 | Turn the differential equation into an exponential decay model. | $C(t)=C(0)e^{-kt}$ |
+| 2 | Each markdown halves what remains. Use the half-life to find the decay constant. | $C(5583)=\frac{1}{2}C(0)$ |
+| 3 | Use the measured remaining fraction to find the age. | $e^{-kt}=\frac{91}{100}$ |
 
-## Step 1: Write the decay model
+## Step 1: Build the decay model
 
-An exponential model is a natural match for a process where the rate of change is proportional to the amount present. We can check that this model has the derivative required by the differential equation.
+Dividing the differential equation by the amount present gives $\frac{C'}{C}=-k$. Integrating and exponentiating gives the exponential model.
 
 ```sage
 var('t k C0')
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-candidate = C0*exp(-k*t)
-show_step(r"Check the decay model", candidate, diff(candidate, t), diff(candidate, t) == -k*candidate)
+decay = C0*exp(-k*t)
+show_step(r"Separate, integrate, then exponentiate", -k*t, decay)
 ```
 
-## Step 2: Use the half-life to find \(k\)
+## Step 2: Use the half-life to find $k$
 
-At \(t=5583\), half of the original amount remains. Taking the natural logarithm lets us isolate \(k\).
+At the half-life, $5583$ years have passed and half the original amount remains. Substitute this into the model, then take logarithms and isolate $k$.
 
 ```sage
-half_life = 5583
-half_ratio = QQ(1)/2
-half_eq = exp(-k*half_life) == half_ratio
-logged_eq = log(half_eq.lhs()) == log(half_eq.rhs())
-k_value = -log(half_ratio)/half_life
-show_step(r"Use the half-life, take logarithms, and isolate $k$", half_eq, logged_eq, k == k_value)
+half_life = exp(-k*5583) == QQ(1)/2
+k_value = (-log(QQ(1)/2)/5583).simplify_full()
+show_step(r"Use the half-life and isolate $k$", half_life, log(QQ(1)/2) == -k*5583, k == k_value, N(k_value))
 ```
 
-Thus the constant is \(k=\dfrac{\ln(2)}{5583}\) per year.
+## Step 3: Use the measured fraction to find the age
 
-## Step 3: Use the measured amount to find the age
-
-The measured fraction is \(\dfrac{91}{100}\). Substitute it into the model, take logarithms, and isolate the time \(t\).
+The reported amount is $\frac{91}{100}$ of the amount in fresh cloth. Set the decay model equal to this fraction and isolate the time $t$.
 
 ```sage
 remaining = QQ(91)/100
-age_eq = exp(-k_value*t) == remaining
-age_logged = -k_value*t == log(remaining)
-age_value = -log(remaining)/k_value
-show_step(r"Use the measured fraction, take logarithms, and isolate $t$", age_eq, age_logged, t == age_value, age_value.n(digits=8))
+age = (-log(remaining)/k_value).simplify_full()
+age_num = age.n()
+show_step(r"Set the remaining fraction and isolate $t$", exp(-k*t) == remaining, t == age, age, age_num)
 ```
 
-The age is \(t\approx 778.6\) years. This is the model’s estimate for the Shroud’s age in 1988.
-
-## Step 4: View the model and measurement
-
-Look for where the decreasing curve reaches the measured fraction. The marked point shows the model’s estimated age and the corresponding remaining fraction.
+In the figure, look for where the decay curve meets the measured $91\%$ level. The marked intersection shows the age that matches the report.
 
 ```sage
-xmax = age_value*QQ(11)/10
-curve = plot(exp(-k_value*t), (t, 0, xmax), color='navy')
-observed = plot(remaining, (t, 0, xmax), color='orange', linestyle='--')
-marker = point((age_value, remaining), color='red', size=45)
-g = curve + observed + marker + text(r"$t=\mathrm{age}$", (age_value, remaining + QQ(1)/30))
-g.axes_labels([r"$t\ \mathrm{(years)}$", r"$C(t)/C(0)$"])
-g.show()
+curve = plot(exp(-k_value*t), (t, 0, 1000), color='navy', legend_label=r"$C(t)/C(0)$")
+target = plot(remaining, (t, 0, 1000), color='orange', linestyle='--', legend_label=r"$0.91$")
+mark = point((age_num, remaining), color='red', size=45)
+tag = text((age_num + 30, remaining + QQ(1)/50), r"$t_{\rm age}$", color='red')
+fig = curve + target + mark + tag
+fig.axes_labels([r"$t\;(\mathrm{years})$", r"$C(t)/C(0)$"])
+fig.show()
 ```
 
-## Final answer values
-
-```sage
-ANSWERS = [k_value, age_value]
-FINAL_ANSWER = [k_value, age_value]
-show_step(r"Answers for the two blanks", *ANSWERS)
-```
+The marked intersection is where the model reaches the measured fraction. Its horizontal position is the estimated age in years.
 
 ## Summary
 
-The answers are \(k=\dfrac{\ln(2)}{5583}\) per year and an estimated age of \(\dfrac{5583\ln(100/91)}{\ln(2)}\approx 778.6\) years in 1988.
+The answers are:
+
+- (a) The decay constant is $k=\frac{\ln 2}{5583}$ years$^{-1}$.
+- (b) The estimated age is $\frac{5583\ln(100/91)}{\ln 2}$ years.
+
+The final SageMath output below also gives decimal approximations.
 
 ### What you learned
 
-- You will be able to match an exponential model to a decay equation.
-- You will be able to use a half-life to determine a decay constant.
-- You will be able to convert a remaining fraction into an age estimate.
-- You will be able to interpret the estimate on a graph.
+- You will be able to connect a half-life to the constant in an exponential decay model.
+- You will be able to use a measured remaining fraction to estimate an object’s age.
+- You will be able to use SageMath to keep exact answers and calculate decimal approximations.
 
 ### Watch out for
 
-A percentage remaining is a *fraction of the original amount*, not a percentage of the amount that has decayed.
-# Finding an Age from Carbon-14 Decay
+The reported $91\%$ is a fraction of the original amount, so use $\frac{91}{100}$ in the decay model.
+
+```sage
+ANSWERS = [k_value, age]
+FINAL_ANSWER = ANSWERS
+show_step(r"(a) Decay constant $k$", ANSWERS[0], N(ANSWERS[0]))
+show_step(r"(b) Age in years", ANSWERS[1], N(ANSWERS[1]))
+```
+# Carbon-14 Decay and Half-Life
 
 ## What you will learn
 
-- You will be able to connect a half-life to the constant in a decay model.
-- You will be able to use a measured remaining percentage to estimate an age.
-- You will be able to check how the decay model and measurement fit together in a graph.
+- You will be able to connect a half-life to the constant in an exponential decay model.
+- You will be able to use a measured remaining fraction to estimate an object’s age.
+- You will be able to use SageMath to keep exact answers and calculate decimal approximations.
 
-These skills matter whenever a measured amount changes by a steady percentage over time, such as in radioactive dating.
+These skills are useful whenever a quantity decreases by a steady proportion, such as when estimating the age of an archaeological sample.
 
 ## The big idea
 
-A phone battery can lose the same *fraction* of its charge over equal stretches of time. If a battery has 80 units of charge and one such stretch leaves half, 40 units remain.
+At a shop’s sale, a jacket’s price is cut at each markdown. An $80 jacket might cost $40 after one markdown and $20 after the next: each new price is based on what is left.
 
-- One half-life of \(5583\) years means \(\dfrac{C(5583)}{C(0)}=\dfrac{1}{2}\).
-- Having \(91\%\) remaining means \(\dfrac{C(t)}{C(0)}=\dfrac{91}{100}\).
-
-The battery story helps explain halving; it does not tell us how old the Shroud is.
+- Amount remaining after one half-life = $C(5583)=\frac{1}{2}C(0)$.
+- The sale story does not explain the continuous-time decay equation or the Shroud measurement.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Write the exponential model that matches the decay equation. | \(C(t)=C(0)e^{-kt}\) |
-| 2 | Use one half-life to find the decay constant. Left or right of half? | \(\dfrac{C(5583)}{C(0)}=\dfrac{1}{2}\) |
-| 3 | Use the measured remaining amount to find the age. | \(\dfrac{C(t)}{C(0)}=\dfrac{91}{100}\) |
-| 4 | Check the model and the measured amount on a graph. | \(e^{-kt}=\dfrac{91}{100}\) |
+| 1 | Turn the differential equation into an exponential decay model. | $C(t)=C(0)e^{-kt}$ |
+| 2 | Each markdown halves what remains. Use the half-life to find the decay constant. | $C(5583)=\frac{1}{2}C(0)$ |
+| 3 | Use the measured remaining fraction to find the age. | $e^{-kt}=\frac{91}{100}$ |
 
-## Step 1: Write the decay model
+## Step 1: Build the decay model
 
-An exponential model is a natural match for a process where the rate of change is proportional to the amount present. We can check that this model has the derivative required by the differential equation.
+Dividing the differential equation by the amount present gives $\frac{C'}{C}=-k$. Integrating and exponentiating gives the exponential model.
 
 ```sage
 var('t k C0')
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-candidate = C0*exp(-k*t)
-show_step(r"Check the decay model", candidate, diff(candidate, t), diff(candidate, t) == -k*candidate)
+decay = C0*exp(-k*t)
+show_step(r"Separate, integrate, then exponentiate", -k*t, decay)
 ```
 
-## Step 2: Use the half-life to find \(k\)
+## Step 2: Use the half-life to find $k$
 
-At \(t=5583\), half of the original amount remains. Taking the natural logarithm lets us isolate \(k\).
+At the half-life, $5583$ years have passed and half the original amount remains. Substitute this into the model, then take logarithms to isolate $k$.
 
 ```sage
-half_life = 5583
-half_ratio = QQ(1)/2
-half_eq = exp(-k*half_life) == half_ratio
-logged_eq = log(half_eq.lhs()) == log(half_eq.rhs())
-k_value = -log(half_ratio)/half_life
-show_step(r"Use the half-life, take logarithms, and isolate $k$", half_eq, logged_eq, k == k_value)
+half_life = exp(-k*5583) == QQ(1)/2
+k_value = (-log(QQ(1)/2)/5583).simplify_full()
+show_step(r"Use the half-life and isolate $k$", half_life, log(QQ(1)/2) == -k*5583, k == k_value, N(k_value))
 ```
 
-Thus the constant is \(k=\dfrac{\ln(2)}{5583}\) per year.
+## Step 3: Use the measured fraction to find the age
 
-## Step 3: Use the measured amount to find the age
-
-The measured fraction is \(\dfrac{91}{100}\). Substitute it into the model, take logarithms, and isolate the time \(t\).
+The reported amount is $\frac{91}{100}$ of the amount in fresh cloth. Set the decay model equal to this fraction and isolate the time $t$.
 
 ```sage
 remaining = QQ(91)/100
-age_eq = exp(-k_value*t) == remaining
-age_logged = -k_value*t == log(remaining)
-age_value = -log(remaining)/k_value
-show_step(r"Use the measured fraction, take logarithms, and isolate $t$", age_eq, age_logged, t == age_value, age_value.n(digits=8))
+age = (-log(remaining)/k_value).simplify_full()
+age_num = age.n()
+show_step(r"Set the remaining fraction and isolate $t$", exp(-k*t) == remaining, t == age, age, age_num)
 ```
 
-The age is \(t\approx 778.6\) years. This is the model’s estimate for the Shroud’s age in 1988.
-
-## Step 4: View the model and measurement
-
-Look for where the decreasing curve reaches the measured fraction. The marked point shows the model’s estimated age and the corresponding remaining fraction.
+In the figure, look for where the decay curve meets the measured $91\%$ level. The marked intersection shows the age that matches the report.
 
 ```sage
-xmax = age_value*QQ(11)/10
-curve = plot(exp(-k_value*t), (t, 0, xmax), color='navy')
-observed = plot(remaining, (t, 0, xmax), color='orange', linestyle='--')
-marker = point((age_value, remaining), color='red', size=45)
-g = curve + observed + marker + text(r"$t=\mathrm{age}$", (age_value, remaining + QQ(1)/30))
-g.axes_labels([r"$t\ \mathrm{(years)}$", r"$C(t)/C(0)$"])
-g.show()
+curve = plot(exp(-k_value*t), (t, 0, 1000), color='navy', legend_label=r"$C(t)/C(0)$")
+target = plot(remaining, (t, 0, 1000), color='orange', linestyle='--', legend_label=r"$0.91$")
+mark = point((age_num, remaining), color='red', size=45)
+tag = text(r"$t_{\rm age}$", (age_num + 30, remaining + QQ(1)/50), color='red')
+fig = curve + target + mark + tag
+fig.axes_labels([r"$t\;(\mathrm{years})$", r"$C(t)/C(0)$"])
+fig.show()
 ```
 
-## Final answer values
-
-```sage
-ANSWERS = [k_value, age_value]
-FINAL_ANSWER = [(k_value, age_value)]
-show_step(r"Answers for the two blanks", *ANSWERS)
-```
+The marked intersection is where the model reaches the measured fraction. Its horizontal position is the estimated age in years.
 
 ## Summary
 
-The answers are \(k=\dfrac{\ln(2)}{5583}\) per year and an estimated age of \(\dfrac{5583\ln(100/91)}{\ln(2)}\approx 778.6\) years in 1988.
+The answers are:
+
+- (a) The decay constant is $k=\frac{\ln 2}{5583}$ years$^{-1}$.
+- (b) The estimated age is $\frac{5583\ln(100/91)}{\ln 2}$ years.
+
+The final SageMath output below also gives decimal approximations.
 
 ### What you learned
 
-- You will be able to match an exponential model to a decay equation.
-- You will be able to use a half-life to determine a decay constant.
-- You will be able to convert a remaining fraction into an age estimate.
-- You will be able to interpret the estimate on a graph.
+- You will be able to connect a half-life to the constant in an exponential decay model.
+- You will be able to use a measured remaining fraction to estimate an object’s age.
+- You will be able to use SageMath to keep exact answers and calculate decimal approximations.
 
 ### Watch out for
 
-A percentage remaining is a *fraction of the original amount*, not a percentage of the amount that has decayed.
+The reported $91\%$ is a fraction of the original amount, so use $\frac{91}{100}$ in the decay model.
 
-repair: accepted, verifier verified, answers ['-1/5583*log(1/2)', '5583*log(91/100)/log(1/2)'], error None
+```sage
+ANSWERS = [k_value, age]
+FINAL_ANSWER = ANSWERS
+show_step(r"(a) Decay constant $k$", ANSWERS[0], N(ANSWERS[0]))
+show_step(r"(b) Age in years", ANSWERS[1], N(ANSWERS[1]))
+```
+
+repair: accepted, verifier verified, answers ['1/5583*log(2)', '-5583*log(91/100)/log(2)'], error None

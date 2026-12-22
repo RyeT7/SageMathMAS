@@ -1,118 +1,106 @@
-# Eliminate a Parameter and Recognize the Curve
+# Eliminating a Parameter with Substitution
 
 ## What you will learn
 
-- You will be able to use one parametric equation to recover the parameter.
-- You will be able to substitute that expression to obtain an equation involving only \(x\) and \(y\).
-- You will be able to recognize the resulting curve and sketch its image.
+- You will be able to recover a parameter from one of the parametric equations.
+- You will be able to substitute that expression to get an equation in $x$ and $y$.
+- You will be able to use the resulting equation to identify and sketch the curve.
 
-Eliminating a parameter is useful when you want to describe a curve directly in the coordinate plane, without referring to the parameter that generated it.
+This skill is useful when a curve is described through a changing parameter rather than directly by an equation in $x$ and $y$.
 
 ## The big idea
 
-A phone can show two readings based on the same elapsed time. If one reading lets you recover the time, you can use that recovered time in the other reading. For example, if the time is 4 minutes and one display reads 1 minute less than the time, that display lets you recover the 4 minutes.
+A phone trip screen can show a number that is three less than the minutes that have passed. If the screen shows $4$, then $7$ minutes have passed: add $3$ to get back the time.
 
-- The elapsed time = \(t\).
-- The reading \(y=t-3\) reveals \(t=y+3\), which can be used in \(x=t^2+8t\).
-- This story explains how to remove the shared time; it does not explain the curve’s name or opening direction.
+- Screen reading $y$ corresponds to $y=t-3$.
+- Recovering the time corresponds to $t=y+3$.
+
+This story only explains how to recover $t$; it does not explain the shape of the curve.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Can one reading recover the time? | From \(y=t-3\), isolate \(t\). |
-| 2 | Substitute the recovered time and simplify. | Replace \(t\) in \(x=t^2+8t\). |
-| 3 | Rewrite the equation to recognize the curve. | Complete the square in \(y\). |
-| 4 | Sketch and identify the curve. | Plot the parametric curve and mark its vertex. |
+| 1 | Recover the parameter from the second equation. | $y=t-3 \Longrightarrow t=y+3$ |
+| 2 | Substitute that expression into the first equation. | $x=(y+3)^2+8(y+3)$ |
+| 3 | Complete the square to identify the curve and its vertex. | $x+16=(y+7)^2$ |
+| 4 | Sketch the curve and mark its vertex. | Vertex: $(-16,-7)$ |
 
 ## Step 1: Recover the parameter
 
-Since \(y=t-3\) is linear in \(t\), isolate \(t\). This gives an expression we can substitute into the equation for \(x\).
+Use the second equation to write $t$ in terms of $y$. This gives an expression to substitute in the next step.
 
 ```sage
-var('x y t')
-def show_step(label, *values):
+def show_step(label,*values):
     display(Markdown(label))
-    display(*(Math(v if isinstance(v, str) else latex(v)) for v in values))
-def isolate(rel, z):
-    expr = rel.lhs() - rel.rhs()
-    return [rel, z == -expr.subs({z: 0}) / expr.coefficient(z)]
-show_step(r"Notebook tools", r"\text{Ready}")
+    for value in values:
+        display(Math(r"\text{" + value + "}") if isinstance(value,str) else Math(latex(value)))
+var('t x y')
+show_step(r"Symbols", t, x, y)
 ```
 
 ```sage
-lines = isolate(y == t - 3, t)
-show_step(r"Solve for $t$", *lines)
+y_relation = (y == t - 3)
+recover = y_relation + 3
+show_step(r"Recover $t$", y_relation, recover)
 ```
 
-## Step 2: Substitute into the other equation
+## Step 2: Eliminate the parameter
 
-Use the expression for \(t\) in \(x=t^2+8t\). Expanding makes the equation easier to rewrite.
+Substitute the expression for $t$ into the equation for $x$. The resulting equation uses only $x$ and $y$.
 
 ```sage
-given_x = t^2 + 8*t
-t_from_y = lines[-1].rhs()
-x_in_y = given_x.subs(t=t_from_y)
-expanded_x = x_in_y.expand()
-show_step(r"Substitute and expand", x == x_in_y, x == expanded_x)
+x_param = t^2 + 8*t
+x_in_y = x_param.subs(t=recover.lhs())
+equation_y = (x == x_in_y)
+show_step(r"Substitute for $t$", x == x_param, equation_y)
 ```
 
-## Step 3: Recognize the curve
+## Step 3: Complete the square and identify the curve
 
-Complete the square in \(y\). The squared \(y\)-expression equals an expression that increases with \(x\), which identifies a horizontal parabola opening right.
+Add $16$ to both sides and factor the right-hand side. Since the squared expression involves $y$, the parabola opens horizontally; the vertex comes from the shifted equation.
 
 ```sage
-a = expanded_x.coefficient(y, 2)
-b = expanded_x.coefficient(y, 1)
-center_y = -b / (2*a)
-vertex_x = expanded_x.subs(y=center_y)
-completed_x = a*(y - center_y)^2 + vertex_x
-standard_form = a*(y - center_y)^2 == x - vertex_x
-vertex = (vertex_x, center_y)
-show_step(r"Complete the square", x == completed_x, standard_form, vertex)
+shifted = equation_y + 16
+completed = (shifted.lhs() == shifted.rhs().factor())
+expanded_square = completed.rhs().expand()
+vertex = (-completed.lhs().subs(x=0), -expanded_square.coefficient(y,1)/(2*expanded_square.coefficient(y,2)))
+curve_type = "Parabola opening right"
+show_step(r"Completed form, vertex, and classification", completed, vertex, curve_type)
 ```
 
-## Step 4: Sketch and identify the image
+## Step 4: Sketch the image
 
-Look for the vertex and the direction in which the curve extends. The figure plots the original parametric equations and marks the vertex.
+Before the figure, look for the curve described by the equation and the marked vertex. The figure shows the vertex and both branches of the parabola.
 
 ```sage
-g = parametric_plot((given_x, t - 3), (t, -12, 4), color="blue")
-g += point([vertex_x, center_y], color="red", size=45)
-g += text(r"$V$", (vertex_x - 3, center_y + 1), color="red")
+g = implicit_plot(completed.lhs() - completed.rhs(), (x,-18,20), (y,-13,-1), color='navy') + point(vertex, color='red', size=45) + text(r"$\mathrm{vertex}$", (vertex[0]+2, vertex[1]-1), color='red')
 g.axes_labels([r"$x$", r"$y$"])
 g.show()
 ```
 
-The marked point is the vertex. The curve extends to the right from it, so the image is a parabola opening right.
+Because $t$ can be any real number, $y=t-3$ can also be any real number. Thus the image includes both branches, not just one side of the parabola.
+
+```sage
+ANSWERS = [completed, curve_type]
+show_step(r"Answers for blanks $(1)$ and $(2)$", *ANSWERS)
+```
 
 ## Summary
 
-The equation with the parameter eliminated is
-\[
-x=(y+7)^2-16,
-\]
-equivalently,
-\[
-(y+7)^2=x+16.
-\]
-
-The image in the \(xy\)-plane is \(\text{Parabola opening right}\).
+- Equation: $(y+7)^2=x+16$.
+- Image in the $xy$-plane: $\text{Parabola opening right}$.
+- Vertex: $(-16,-7)$.
 
 ### What you learned
 
-- You can isolate the parameter from one parametric equation.
-- You can substitute that expression into the other equation to eliminate the parameter.
-- Completing the square helps identify the curve and its vertex.
-- The squared \(y\)-expression shows that this parabola opens right.
+- Recover a parameter by rearranging one parametric equation.
+- Eliminate a parameter by substitution.
+- Complete the square to reveal a parabola’s orientation and vertex.
+- Sketch the curve and show its vertex.
 
 ### Watch out for
 
-Do not stop after substituting the parameter: simplify or rewrite the equation so the curve’s type and opening direction are clear.
+The squared variable tells you the direction of opening. Here $y$ is squared, so the parabola opens horizontally rather than vertically.
 
-```sage
-ANSWERS = [x == completed_x, "Parabola opening right"]
-show_step(r"Answers", ANSWERS[0], r"\text{Parabola opening right}")
-```
-
-baseline: accepted, verifier unverifiable, answers ['x == (y + 7)^2 - 16', 'Parabola opening right'], error None
+baseline: accepted, verifier unverifiable, answers ['x + 16 == (y + 7)^2', 'Parabola opening right'], error None

@@ -1,389 +1,106 @@
-# Estimating Divergence and Flux with Small Spheres
-
-## What you will learn
-
-- You will be able to estimate divergence from flux through a small sphere.
-- You will be able to use a radius change to estimate how the flux changes.
-- You will be able to check the calculations with SageMath.
-
-These ideas are useful when a local flow is described by its total outflow across a surface.
-
-## The big idea
-
-Imagine air leaking out through every wall of a tiny storage room. The amount leaving compared with how much room there is tells you how strong the leak-out is locally. If $6$ liters leave a $2$-cubic-meter room, that is $3$ liters for each cubic meter.
-
-Air leaving per room-size corresponds to $\operatorname{div}\vec F \approx \dfrac{\text{flux}}{\text{sphere volume}}$. For a small sphere, the given flux is used to estimate the divergence near its center.  
-The story does not represent the vector directions or the sphere's three-dimensional geometry.
-
-## Approach
-
-| Step | What we do (plain words) | In math |
-|---|---|---|
-| 1 | Find the volume of the small sphere. | $V_{\text{small}}=\dfrac{4}{3}\pi(0.005)^3$ |
-| 2 | How much escapes per room-size? Use the small sphere's flux to estimate the divergence. | $\operatorname{div}\vec F(3,4,4)\approx\dfrac{0.01}{V_{\text{small}}}$ |
-| 3 | Find the larger sphere's flux. Its radius is twice as large, so its volume is eight times as large. | $\text{flux}_{\text{large}}\approx 0.01\left(\dfrac{0.01}{0.005}\right)^3$ |
-
-## Step 1: Find the small sphere's volume
-
-The volume of a sphere is $\dfrac{4}{3}\pi r^3$. We use the given small radius to calculate its volume.
-
-```sage
-r_small = QQ(5)/1000
-r_large = 2*r_small
-volume_small = 4*pi*r_small^3/3
-show_step(r"Small-sphere volume", volume_small)
-```
-
-## Step 2: Estimate the divergence
-
-For a sufficiently small sphere, flux divided by volume estimates the divergence near the sphere's center. Sage shows both the exact value and a decimal approximation.
-
-```sage
-flux_small = QQ(1)/100
-div_est = flux_small/volume_small
-show_step(r"Estimated divergence", div_est, div_est.n(digits=7))
-```
-
-## Step 3: Estimate the larger sphere's flux
-
-The larger radius is twice the small radius. Since sphere volume depends on the cube of the radius, the larger sphere has eight times the volume; with approximately the same local divergence, its flux is eight times as large.
-
-```sage
-volume_ratio = (r_large/r_small)^3
-flux_large = flux_small*volume_ratio
-show_step(r"Volume ratio and estimated larger-sphere flux",
-          volume_ratio, flux_large, flux_large.n(digits=5))
-```
-
-## Diagram of the spheres and estimates
-
-The diagram is a schematic cross-section, with distances measured in units of the small radius. Look for the marked center and the two nested circles. The labels show the estimated divergence at the center and the estimated flux for the larger sphere.
-
-```sage
-t = var('t')
-diagram = parametric_plot((cos(t), sin(t)), (t, 0, 2*pi), color="blue")
-diagram += parametric_plot((r_large/r_small*cos(t), r_large/r_small*sin(t)),
-                           (t, 0, 2*pi), color="red")
-diagram += point((0, 0), color="black", size=35)
-diagram += text(r"$r=0.005$", (-0.65, 0.35), color="blue")
-diagram += text(r"$r=0.01$", (0.75, 1.55), color="red")
-diagram += text(r"$(3,4,4)$", (0.12, -0.2), color="black")
-diagram += text(r"$\operatorname{div}\vec F\approx " + latex(div_est.n(digits=5)) + r"$",
-                (2.15, 0.8), color="black")
-diagram += text(r"$\text{flux}\approx " + latex(flux_large.n(digits=4)) + r"$",
-                (2.15, 0.4), color="black")
-diagram.axes_labels([r"$x/(0.005)$", r"$y/(0.005)$"])
-diagram.show()
-```
-
-The diagram shows the smaller sphere inside the larger one. The marked center has estimated divergence $\dfrac{60000}{\pi}$, and the larger sphere's estimated flux is $\dfrac{2}{25}$.
-
-## Summary
-
-The estimated divergence is $\operatorname{div}\vec F(3,4,4)\approx\dfrac{60000}{\pi}\approx 19098.6$. The estimated flux through the sphere of radius $0.01$ is $\dfrac{2}{25}=0.08$.
-
-### What you learned
-
-- Divergence near the center can be estimated by dividing a small sphere's flux by its volume.
-- Sphere volume scales with the cube of the radius.
-- SageMath can display both exact results and decimal approximations.
-
-### Watch out for
-
-Doubling a sphere's radius multiplies its volume by $2^3=8$, not by $2$.
-
-```sage
-ANSWERS = [div_est, flux_large]
-FINAL_ANSWER = vector(ANSWERS)
-show_step(r"Final answers, in order", *ANSWERS)
-```
-# Estimating Divergence and Flux with Small Spheres
+# Estimating Divergence and Flux for Spheres
 
 ## What you will learn
 
 - You will be able to estimate divergence from the flux through a small sphere.
-- You will be able to estimate how the flux changes when the sphere's radius changes.
-- You will be able to use SageMath to calculate exact and approximate values.
+- You will be able to use that estimate to approximate flux through a larger sphere nearby.
+- You will be able to use SageMath to calculate and visualize these estimates.
 
-These skills are useful for understanding how much a field flows outward from a point.
+This skill matters when a measurement is available for one small region, but you need to estimate what happens in a nearby region of a different size.
 
 ## The big idea
 
-Imagine air leaking out of a tiny storage room. Comparing how much air leaves with how much room there is tells you how strong the leak-out is locally. For example, if $6$ liters leave a room that holds $2$ cubic meters, that is $3$ liters for each cubic meter.
+Imagine water escaping from a tiny mesh ball. If 2 cups escape from a ball that holds 8 cups of space, compare the amount escaping with the space inside. For example, 2 cups escaping from 8 cups of space gives a comparison of 2 cups for each 8 cups of space.
 
-Air leaving per room-size corresponds to $\operatorname{div}\vec F \approx \dfrac{\text{flux}}{\text{sphere volume}}$. For a small sphere, this ratio estimates the divergence near its center.  
-The story does not cover the sphere's three-dimensional geometry or the directions of the field.
+The ball’s outward flow per enclosed space corresponds to $\operatorname{div}\vec F \approx \dfrac{\text{outward flux}}{\text{sphere volume}}$.  
+The enclosed space of a sphere of radius $r$ is $V(r)=\dfrac{4}{3}\pi r^3$.  
+This picture does not describe all the details of the vector field; it motivates the local flux-per-volume estimate.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Find the small sphere's volume. | $V_{\text{small}}=\dfrac{4}{3}\pi(0.005)^3$ |
-| 2 | How much escapes per room-size? Divide the small sphere's flux by its volume. | $\operatorname{div}\vec F(3,4,4)\approx\dfrac{0.01}{V_{\text{small}}}$ |
-| 3 | Find the larger sphere's flux using the change in radius. | $\text{flux}_{\text{large}}\approx 0.01\left(\dfrac{0.01}{0.005}\right)^3$ |
-
-## Step 1: Find the small sphere's volume
-
-The volume of a sphere is $\dfrac{4}{3}\pi r^3$. Use the given radius to calculate the small sphere's volume.
+| 1 | Compare escaping water with enclosed space; find the small sphere’s volume. | $V(0.005)=\dfrac{4}{3}\pi(0.005)^3$ |
+| 2 | Estimate the divergence at the center using the measured flux. | $\operatorname{div}\vec F(3,4,4)\approx \dfrac{0.01}{V(0.005)}$ |
+| 3 | Use that estimate to find the larger sphere’s flux. | $\text{flux}\approx \operatorname{div}\vec F(3,4,4)\,V(0.01)$ |
 
 ```sage
-r_small = QQ(5)/1000
-r_large = 2*r_small
-volume_small = 4*pi*r_small^3/3
-show_step(r"Small-sphere volume", volume_small)
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"\text{Display helper initialized}")
 ```
 
-## Step 2: Estimate the divergence
+### Step 1: Find the small sphere’s volume
 
-For a sufficiently small sphere, flux divided by volume estimates the divergence near the sphere's center. Sage displays the exact value and a decimal approximation.
+The volume gives us the amount of space to compare with the measured outward flux. We keep the radii and flux as exact fractions in SageMath.
 
 ```sage
-flux_small = QQ(1)/100
-div_est = flux_small/volume_small
-show_step(r"Estimated divergence", div_est, div_est.n(digits=7))
+r = var('r')
+small_radius, large_radius, given_flux = QQ(5)/1000, QQ(1)/100, QQ(1)/100
+sphere_volume = 4*pi*r^3/3
+small_volume = sphere_volume.subs(r=small_radius)
+show_step(r"\text{Small-sphere volume}", small_volume, small_volume.n(digits=6))
 ```
 
-## Step 3: Estimate the larger sphere's flux
+### Step 2: Estimate the divergence
 
-The larger radius is twice the smaller radius. Since a sphere's volume scales as the cube of its radius, the larger sphere's volume—and estimated flux—is eight times as large.
+Divide the measured flux by the small sphere’s volume. This gives the local flux-per-volume estimate at the sphere’s center.
 
 ```sage
-volume_ratio = (r_large/r_small)^3
-flux_large = flux_small*volume_ratio
-show_step(r"Volume ratio and estimated larger-sphere flux",
-          volume_ratio, flux_large, flux_large.n(digits=5))
+div_est = given_flux/small_volume
+show_step(r"\text{Estimated divergence at }(3,4,4)", div_est, div_est.n(digits=6))
 ```
 
-## Diagram of the spheres and estimates
-
-The diagram is a schematic cross-section of the two spheres. Look for the center, the given flux on the smaller sphere, and the estimated divergence and flux labels. The circles show how doubling the radius gives a sphere with eight times the volume.
+Look for the measured sphere and the larger sphere on the same curve. The larger sphere has twice the radius, and the plotted flux estimate grows with the sphere’s volume.
 
 ```sage
-t = var('t')
-diagram = parametric_plot((cos(t), sin(t)), (t, 0, 2*pi), color="blue")
-diagram += parametric_plot((r_large/r_small*cos(t), r_large/r_small*sin(t)), (t, 0, 2*pi), color="red")
-diagram += point((0, 0), color="black", size=35)
-diagram += text(r"$\text{flux}=0.01$", (-0.8, 0.35), color="blue")
-diagram += text(r"$r=0.01$", (0.75, 1.55), color="red")
-diagram += text(r"$(3,4,4)$", (0.12, -0.2), color="black")
-diagram += text(r"$\mathrm{div}\vec F\approx " + latex(div_est.n(digits=5)) + r"$", (2.15, 0.8), color="black")
-diagram += text(r"$\text{flux}\approx " + latex(flux_large.n(digits=4)) + r"$", (2.15, 0.4), color="black")
-diagram.axes_labels([r"$x/(0.005)$", r"$y/(0.005)$"])
-diagram.show()
+s = var('s')
+flux_model = div_est*sphere_volume.subs(r=s)
+curve = plot(flux_model, (s, 0, QQ(3)/250), color="navy", legend_label=r"$\Phi(r)$")
+known_marker = point((small_radius, given_flux), color="red", size=35)
+target_marker = point((large_radius, flux_model.subs(s=large_radius)), color="green", size=35)
+chart = curve + known_marker + target_marker
+chart += text(r"$\mathrm{given}$", (small_radius, given_flux), color="red")
+chart += text(r"$\mathrm{estimate}$", (large_radius, flux_model.subs(s=large_radius)), color="green")
+chart.axes_labels([r"$r$", r"$\Phi(r)$"])
+chart.show()
 ```
 
-The smaller sphere has the given flux $0.01$. The estimated divergence at the center is $\dfrac{60000}{\pi}$, and the estimated flux through the larger sphere is $0.08$.
+The red marker is the given measurement. The green marker is the flux estimate for the larger sphere, using the same local divergence estimate.
+
+### Step 3: Estimate the flux through the larger sphere
+
+Find the larger sphere’s volume, then multiply it by the estimated divergence. The calculation also shows how much the flux changes compared with the measured value.
+
+```sage
+large_volume = sphere_volume.subs(r=large_radius)
+large_flux = div_est*large_volume
+show_step(r"\text{Larger-sphere volume}", large_volume, large_volume.n(digits=6))
+show_step(r"\text{Estimated larger-sphere flux}", large_flux, large_flux.n(digits=6), large_flux/given_flux)
+```
+
+```sage
+ANSWERS = [div_est, large_flux]
+show_step(r"\text{Answers}", *ANSWERS)
+```
 
 ## Summary
 
-The estimated divergence at $(3,4,4)$ is $\dfrac{60000}{\pi}\approx 19098.6$. The estimated flux through the sphere of radius $0.01$ is $\dfrac{2}{25}=0.08$.
+The estimates are:
+
+- **(a)** $\operatorname{div}\vec F(3,4,4)\approx \dfrac{60000}{\pi}\approx 19098.6$.
+- **(b)** The flux through the sphere of radius $0.01$ is approximately $\dfrac{2}{25}=0.08$.
 
 ### What you learned
 
-- For a small sphere, flux divided by volume estimates the divergence near its center.
-- Sphere volume scales with the cube of the radius.
-- SageMath can show results exactly and as decimal approximations.
+- You will be able to estimate divergence by dividing a small sphere’s flux by its volume.
+- You will be able to estimate a nearby sphere’s flux using the divergence estimate and the sphere’s volume.
+- You will be able to use SageMath to display exact values, decimal approximations, and a plot of the estimate.
 
 ### Watch out for
 
-Doubling a sphere's radius multiplies its volume by $2^3=8$, not by $2$.
+The sphere’s volume depends on the **cube** of its radius, not just the radius. So doubling the radius multiplies the volume—and, under this local estimate, the flux—by $2^3$.
 
-```sage
-ANSWERS = [div_est, flux_large]
-FINAL_ANSWER = div_est
-show_step(r"Final answers, in order", *ANSWERS)
-```
-# Estimating Divergence and Flux with Small Spheres
-
-## What you will learn
-
-- You will be able to estimate divergence from the flux through a small sphere.
-- You will be able to estimate how flux changes when a sphere's radius changes.
-- You will be able to use SageMath to calculate exact values and decimal approximations.
-
-These skills are useful for estimating how strongly a vector field flows outward near a point.
-
-## The big idea
-
-Imagine air leaking out of a tiny storage room. Comparing how much air leaves with how much room there is tells you how strong the leak-out is locally. If $6$ liters leave a room that holds $2$ cubic meters, that is $3$ liters per cubic meter.
-
-Air leaving corresponds to flux, and room size corresponds to the sphere's volume: $\operatorname{div}\vec F(3,4,4)\approx\dfrac{0.01}{\frac{4}{3}\pi(0.005)^3}$.  
-This story does not account for the field's directions or the geometry of a three-dimensional sphere.
-
-## Approach
-
-| Step | What we do (plain words) | In math |
-|---|---|---|
-| 1 | Find the small sphere's volume. | $V_{\text{small}}=\dfrac{4}{3}\pi(0.005)^3$ |
-| 2 | How much escapes per room-size? Divide the small sphere's flux by its volume. | $\operatorname{div}\vec F(3,4,4)\approx\dfrac{0.01}{V_{\text{small}}}$ |
-| 3 | Estimate the larger sphere's flux using its radius. | $\text{flux}_{\text{large}}\approx 0.01\left(\dfrac{0.01}{0.005}\right)^3$ |
-
-## Step 1: Find the small sphere's volume
-
-The volume of a sphere is $\dfrac{4}{3}\pi r^3$. Use the given small radius to calculate its volume.
-
-```sage
-r_small = QQ(5)/1000
-r_large = 2*r_small
-volume_small = 4*pi*r_small^3/3
-show_step(r"Small-sphere volume", volume_small)
-```
-
-## Step 2: Estimate the divergence
-
-For a sufficiently small sphere, flux divided by volume estimates the divergence near its center. Sage displays the exact value and a decimal approximation.
-
-```sage
-flux_small = QQ(1)/100
-div_est = flux_small/volume_small
-show_step(r"Estimated divergence", div_est, div_est.n(digits=7))
-```
-
-## Step 3: Estimate the larger sphere's flux
-
-The larger radius is twice the smaller radius. Since sphere volume scales with the cube of the radius, the larger sphere's estimated flux is eight times the smaller sphere's flux.
-
-```sage
-volume_ratio = (r_large/r_small)^3
-flux_large = flux_small*volume_ratio
-show_step(r"Volume ratio and estimated larger-sphere flux",
-          volume_ratio, flux_large, flux_large.n(digits=5))
-```
-
-## Diagram of the spheres and estimates
-
-The diagram is a schematic cross-section, with distances measured in units of the small radius. Look for the two nested spheres and the marked center. The labels show the given small-sphere flux and the estimates for divergence and the larger-sphere flux.
-
-```sage
-t = var('t')
-diagram = parametric_plot((cos(t), sin(t)), (t, 0, 2*pi), color="blue")
-diagram += parametric_plot((2*cos(t), 2*sin(t)), (t, 0, 2*pi), color="red")
-diagram += point((0, 0), color="black", size=35)
-diagram += text(r"$\text{flux}=0.01$", (-0.8, 0.35), color="blue")
-diagram += text(r"$r=0.01$", (0.75, 1.55), color="red")
-diagram += text(r"$(3,4,4)$", (0.12, -0.2), color="black")
-diagram += text(r"$\mathrm{div}\vec F\approx " + latex(div_est.n(digits=5)) + r"$", (2.15, 0.8), color="black")
-diagram += text(r"$\text{flux}\approx " + latex(flux_large.n(digits=4)) + r"$", (2.15, 0.4), color="black")
-diagram.axes_labels([r"$x/(0.005)$", r"$y/(0.005)$"])
-diagram.show()
-```
-
-The small sphere has the given flux $0.01$. The estimated divergence at the center is $\dfrac{60000}{\pi}$, and the estimated flux through the larger sphere is $0.08$.
-
-## Summary
-
-The estimated divergence at $(3,4,4)$ is $\dfrac{60000}{\pi}\approx 19098.6$. The estimated flux through the sphere of radius $0.01$ is $\dfrac{2}{25}=0.08$.
-
-### What you learned
-
-- For a small sphere, flux divided by volume estimates the divergence near its center.
-- Sphere volume scales with the cube of the radius.
-- SageMath can display exact values and decimal approximations.
-
-### Watch out for
-
-Doubling a sphere's radius multiplies its volume by $2^3=8$, not by $2$.
-
-```sage
-ANSWERS = [div_est, flux_large]
-FINAL_ANSWER = div_est
-show_step(r"Final answers, in order", *ANSWERS)
-```
-# Estimating Divergence and Flux with Small Spheres
-
-## What you will learn
-
-- You will be able to estimate divergence from the flux through a small sphere.
-- You will be able to estimate how flux changes when a sphere's radius changes.
-- You will be able to use SageMath to calculate exact values and decimal approximations.
-
-These skills are useful for estimating how strongly a vector field flows outward near a point.
-
-## The big idea
-
-Imagine air leaking out of a tiny storage room. Comparing how much air leaves with how much room there is tells you how strong the leak-out is locally. If $6$ liters leave a room that holds $2$ cubic meters, that is $3$ liters per cubic meter.
-
-Air leaving corresponds to flux, and room size corresponds to sphere volume: $\operatorname{div}\vec F(3,4,4)\approx\dfrac{0.01}{\frac{4}{3}\pi(0.005)^3}$.  
-This story does not account for the field's directions or the geometry of a three-dimensional sphere.
-
-## Approach
-
-| Step | What we do (plain words) | In math |
-|---|---|---|
-| 1 | Find the small sphere's volume. | $V_{\text{small}}=\dfrac{4}{3}\pi(0.005)^3$ |
-| 2 | How much escapes per room-size? Divide the small sphere's flux by its volume. | $\operatorname{div}\vec F(3,4,4)\approx\dfrac{0.01}{V_{\text{small}}}$ |
-| 3 | Estimate the larger sphere's flux using its radius. | $\text{flux}_{\text{large}}\approx 0.01\left(\dfrac{0.01}{0.005}\right)^3$ |
-
-## Step 1: Find the small sphere's volume
-
-The volume of a sphere is $\dfrac{4}{3}\pi r^3$. Use the given radius to calculate the small sphere's volume.
-
-```sage
-r_small = QQ(5)/1000
-r_large = 2*r_small
-volume_small = 4*pi*r_small^3/3
-show_step(r"Small-sphere volume", volume_small)
-```
-
-## Step 2: Estimate the divergence
-
-For a sufficiently small sphere, flux divided by volume estimates the divergence near its center. Sage displays the exact value and a decimal approximation.
-
-```sage
-flux_small = QQ(1)/100
-div_est = flux_small/volume_small
-show_step(r"Estimated divergence", div_est, div_est.n(digits=7))
-```
-
-## Step 3: Estimate the larger sphere's flux
-
-The larger radius is twice the smaller radius. Since sphere volume scales with the cube of the radius, the larger sphere's estimated flux is eight times the smaller sphere's flux.
-
-```sage
-volume_ratio = (r_large/r_small)^3
-flux_large = flux_small*volume_ratio
-show_step(r"Volume ratio and estimated larger-sphere flux",
-          volume_ratio, flux_large, flux_large.n(digits=5))
-```
-
-## Diagram of the spheres and estimates
-
-The diagram is a schematic cross-section, with distances measured in units of the small radius. Look for the two nested spheres and the marked center. The labels show the given small-sphere flux and the estimates for divergence and the larger-sphere flux.
-
-```sage
-t = var('t')
-diagram = parametric_plot((cos(t), sin(t)), (t, 0, 2*pi), color="blue")
-diagram += parametric_plot((2*cos(t), 2*sin(t)), (t, 0, 2*pi), color="red")
-diagram += point((0, 0), color="black", size=35)
-diagram += text(r"$\text{flux}=0.01$", (-0.8, 0.35), color="blue")
-diagram += text(r"$r=0.01$", (0.75, 1.55), color="red")
-diagram += text(r"$(3,4,4)$", (0.12, -0.2), color="black")
-diagram += text(r"$\mathrm{div}\vec F\approx " + latex(div_est.n(digits=5)) + r"$", (2.15, 0.8), color="black")
-diagram += text(r"$\text{flux}\approx " + latex(flux_large.n(digits=4)) + r"$", (2.15, 0.4), color="black")
-diagram.axes_labels([r"$x/(0.005)$", r"$y/(0.005)$"])
-diagram.show()
-```
-
-The smaller sphere has the given flux $0.01$. The estimated divergence at the center is $\dfrac{60000}{\pi}$, and the estimated flux through the larger sphere is $0.08$.
-
-## Summary
-
-The estimated divergence at $(3,4,4)$ is $\dfrac{60000}{\pi}\approx 19098.6$. The estimated flux through the sphere of radius $0.01$ is $\dfrac{2}{25}=0.08$.
-
-### What you learned
-
-- For a small sphere, flux divided by volume estimates divergence near its center.
-- Sphere volume scales with the cube of the radius.
-- SageMath can show exact values and decimal approximations.
-
-### Watch out for
-
-Doubling a sphere's radius multiplies its volume by $2^3=8$, not by $2$.
-
-```sage
-ANSWERS = [div_est, flux_large]
-FINAL_ANSWER = div_est
-show_step(r"Final answers, in order", *ANSWERS)
-```
-
-repair: rejected, verifier format_error, answers ['60000/pi', '2/25'], error None
+repair: accepted, verifier unverifiable, answers ['60000/pi', '2/25'], error None

@@ -1,100 +1,103 @@
-# Evaluating a Matrix Product to Find Real Values
+# Evaluating a Matrix Expression and Finding Its Zeros
 
 ## What you will learn
 
 - You will be able to evaluate a row–matrix–column product in SageMath.
-- You will be able to turn the product into a polynomial equation.
-- You will be able to use the discriminant to decide whether a quadratic has real solutions.
+- You will be able to turn the resulting scalar expression into an equation and factor it.
+- You will be able to find and check the solutions using SageMath and a graph.
 
-These skills help when a matrix expression looks complicated but ultimately produces a single number.
+This skill is useful whenever a matrix expression depends on an unknown: evaluating the expression can turn a compact matrix problem into an equation you already know how to solve.
 
 ## The big idea
 
-A phone can apply a three-setting filter to a list of readings, then combine the new readings using three weights. If the new readings are $2$, $4$, and $1$, and the weights are $3$, $0$, and $2$, the final reading is $3$ times $2$ plus $0$ times $4$ plus $2$ times $1$, which is $8$.
+At a checkout, money can be added to or taken away from a balance. If $5 comes in and $5 goes out, the balance is $0.
 
-- The filter corresponds to $\begin{bmatrix}1&-2&-1\\-2&2&-1\\-1&-16&-1\end{bmatrix}$, and the incoming readings are $\begin{bmatrix}x\\-1\\2\end{bmatrix}$.
-- The weights correspond to $\begin{bmatrix}x&2&1\end{bmatrix}$, which combines the filtered readings into one number.
-
-The story does not explain why that final number must equal $0$.
+The balance is the expression in the problem: $\begin{bmatrix}x&2&1\end{bmatrix}\begin{bmatrix}1&-2&-1\\-2&2&-1\\-1&-16&-1\end{bmatrix}\begin{bmatrix}x\\-1\\2\end{bmatrix}$.  
+A balanced checkout corresponds to that expression being equal to $0$.  
+This story explains what it means for the total to be zero; it does not explain how to carry out the matrix multiplications.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Apply the matrix, then combine the results. | $\begin{bmatrix}x&2&1\end{bmatrix}\left(\begin{bmatrix}1&-2&-1\\-2&2&-1\\-1&-16&-1\end{bmatrix}\begin{bmatrix}x\\-1\\2\end{bmatrix}\right)$ |
-| 2 | Simplify the resulting equation. | $x^2-x+6=0$ |
-| 3 | Check whether the quadratic has real roots. | $\Delta=b^2-4ac$ |
+| 1 | Evaluate the matrix products. | $\begin{bmatrix}x&2&1\end{bmatrix}M\begin{bmatrix}x\\-1\\2\end{bmatrix}$ |
+| 2 | Set the resulting scalar equal to zero and factor. | $p(x)=0$ |
+| 3 | Find the roots and check them on a graph. | $p(x)=0$ |
 
-## Step 1: Evaluate the matrix product
+## Step 1: Evaluate the matrix products
 
-We multiply the matrix by the column first, then use the row to combine the entries of that result.
-
-```sage
-var('x')
-row = matrix(SR, 1, 3, [x, 2, 1])
-M = matrix(SR, [[1, -2, -1], [-2, 2, -1], [-1, -16, -1]])
-v = matrix(SR, 3, 1, [x, -1, 2])
-filtered = M * v
-product = (row * filtered)[0, 0]
-show_step(r"\text{Matrix action, then weighted sum}", filtered, product)
-```
-
-## Step 2: Simplify the scalar equation
-
-The product is a single expression, so we set that expression equal to $0$ and expand it. This gives a quadratic equation in $x$.
+First multiply the matrix by the column, then multiply by the row. This produces a single expression in $x$.
 
 ```sage
-poly = product.expand()
-equation = (poly == 0)
-show_step(r"\text{Expand the equation's left side}", product, poly, equation)
+x = var('x')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Symbol", x)
 ```
-
-## Step 3: Check for real solutions
-
-For a quadratic $ax^2+bx+c=0$, a negative discriminant means there are no real roots. We will also find the graph’s minimum to see whether the curve reaches the horizontal axis.
 
 ```sage
-a = poly.coefficient(x, 2)
-b = poly.coefficient(x, 1)
-c = poly.coefficient(x, 0)
-disc = b^2 - 4*a*c
-x_min = -b/(2*a)
-y_min = poly.subs(x=x_min)
-show_step(r"\text{Discriminant}", disc)
-show_step(r"\text{Vertex and minimum value}", x_min, y_min)
+row = matrix(SR, [[x, 2, 1]])
+middle = matrix(SR, [[1, -2, -1], [-2, 2, -1], [-1, -16, -1]])
+column = matrix(SR, [[x], [-1], [2]])
+middle_column = middle * column
+scalar = (row * middle_column)[0, 0]
+show_step(r"Matrix--column product and resulting scalar", middle_column, scalar)
 ```
 
-Look for where the curve meets the horizontal axis. The marked minimum is above that axis, so the graph does not meet it.
+## Step 2: Set the scalar equal to zero and factor
+
+The original condition requires the scalar expression to be zero. Factoring will make it easier to identify the values that satisfy it.
 
 ```sage
-g = plot(poly, (x, -3, 4), color="navy", legend_label=latex(poly))
-g += plot(0, (x, -3, 4), color="black", linestyle="--", legend_label=r"$0$")
-g += point((x_min, y_min), color="red", size=45)
-g += text(r"$\mathrm{minimum}>0$", (x_min, y_min + 1), color="red")
-g.axes_labels([r"$x$", r"$y$"])
-g.show(ymin=-1, ymax=10, figsize=6, legend_loc="upper left")
+equation = scalar == 0
+factored = factor(scalar)
+factored_equation = factored == 0
+show_step(r"Set the scalar equal to zero and factor", equation, factored_equation)
 ```
 
-The graph shows that the quadratic stays above $0$. The exact check agrees: its discriminant is negative, so there are no real values of $x$ that satisfy the equation.
+## Step 3: Find and check the roots
+
+Each root of the factored expression makes the original scalar equal to zero. The graph shows where the curve meets the horizontal zero line; look for the marked intersection points.
+
+```sage
+roots = sorted([root for root, multiplicity in scalar.roots(x)])
+show_step(r"Values of $x$", roots)
+```
+
+The red points mark the intersections with the zero line. Their labels give the values of $x$ that make the expression equal to zero.
+
+```sage
+curve_graph = plot(scalar, (x, 0, 5), color="navy")
+zero_graph = plot(0, (x, 0, 5), color="gray", linestyle="--")
+markers = point([(root, 0) for root in roots], color="red", size=45)
+root_labels = sum([text(r"$x=" + latex(root) + r"$", (root, QQ(1)/2), color="red") for root in roots], Graphics())
+result_graph = curve_graph + zero_graph + markers + root_labels
+result_graph.axes_labels([r"$x$", r"$p(x)$"])
+result_graph.show(ymin=-2, ymax=8)
+```
+
+The curve meets the zero line at the marked roots, confirming the values found by factoring.
 
 ## Summary
 
-The real solution set is $\varnothing$: **there are no real values of $x$**.
+The values that satisfy the condition are $x=2$ and $x=3$.
 
 ### What you learned
 
-- You evaluated the matrix–vector product and then combined its entries with a row vector.
-- You simplified the resulting scalar equation to a quadratic.
-- You used the discriminant and graph to check for real solutions.
+- You evaluated a row–matrix–column product to obtain a scalar expression.
+- You turned the condition that the expression equals zero into a factored equation.
+- You found the roots in SageMath and checked them visually with a graph.
 
 ### Watch out for
 
-A row–matrix–column product produces one scalar, not a vector equation. Also, a graph can suggest whether roots exist, but the discriminant gives an exact check.
+Keep the order of matrix multiplication consistent: the row acts on the left, and the column acts on the right.
 
 ```sage
-ANSWERS = ["No real values of x"]
-FINAL_ANSWER = []
-show_step(r"\text{Real solution set}", RealSet())
+ANSWERS = [roots]
+FINAL_ANSWER = roots
+show_step(r"Final values of $x$", FINAL_ANSWER)
 ```
 
-baseline: rejected, verifier incorrect, answers ['No real values of x'], error None
+baseline: accepted, verifier verified, answers ['[2, 3]'], error None

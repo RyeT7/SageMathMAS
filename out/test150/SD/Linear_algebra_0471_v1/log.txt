@@ -2,108 +2,96 @@
 
 ## What you will learn
 
-- You will be able to apply a linear transformation to each basis function.
-- You will be able to read the resulting coordinates as columns of a matrix.
-- You will be able to use SageMath to compute and display the matrix.
+- You will be able to apply a differential transformation to basis functions.
+- You will be able to express each output using an ordered basis.
+- You will be able to assemble those coordinate vectors into a matrix.
 
-This skill matters because a matrix gives a compact way to describe how a linear transformation acts on every vector in a space.
+This skill matters because a matrix gives a compact way to represent a linear transformation and use it in further calculations.
 
 ## The big idea
 
-A phone map can describe a walk using east and north. A walk that goes 3 blocks east and 2 blocks north can be recorded as \((3,2)\). The two direction amounts can be organized as columns in a route card.
+A two-button control panel can produce different mixes of red and blue lights when each button is pressed alone. We record each button’s output separately. If pressing one button lights $3$ red bulbs and $2$ blue bulbs, we record $(3,2)$.
 
-- The coordinates of \(T(\cos(t))\) are the first column of \(A\).
-- The coordinates of \(T(\sin(t))\) are the second column of \(A\).
+Pressing the cosine button = using the input $\cos(t)$.
+Its recorded output = the coordinates of $T(\cos(t))$ in the basis $\{\cos(t),\sin(t)\}$; the sine button works the same way.
+The panel story does not explain how derivatives produce the outputs.
 
-The route story does not explain how the derivatives in \(T\) are computed.
-
-## Approach
+## The approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Differentiate each basis function. | Find the first and second derivatives of \(\cos(t)\) and \(\sin(t)\). |
-| 2 | Apply the transformation to each basis function. | Compute \(T(\cos(t))\) and \(T(\sin(t))\). |
-| 3 | Read each output's coordinates. Route coordinates. | Use the coordinates of \(T(\cos(t))\) and \(T(\sin(t))\) as columns. |
-| 4 | Assemble the matrix and view its columns. | Place the two coordinate columns into \(A\). |
+| 1 | Apply the transformation to each basis function and combine terms. | $T(\cos(t)),\ T(\sin(t))$ |
+| 2 | Read each output’s coefficients in the given basis order. | $[T(\cos(t))]_{\mathcal B},\ [T(\sin(t))]_{\mathcal B}$ |
+| 3 | Put the two coordinate vectors into columns, one button at a time. | $A=\begin{pmatrix}\vert & \vert\\ [T(\cos(t))]_{\mathcal B} & [T(\sin(t))]_{\mathcal B}\\ \vert & \vert\end{pmatrix}$ |
 
-## Step 1: Differentiate the basis functions
+Here, $\mathcal B=\{\cos(t),\sin(t)\}$, so coordinates are always listed in cosine-then-sine order.
 
-We will need the first and second derivatives of both basis functions. The results are displayed in the order \(\cos(t)'\), \(\cos(t)''\), \(\sin(t)'\), and \(\sin(t)''\).
+## Step 1: Apply the transformation to each basis function
+
+Differentiate each basis function as needed, then combine like terms. These two outputs are the columns we will use to build the matrix.
 
 ```sage
 var('t')
-def show_step(label, *values):
-    display(Math(label))
-    for value in values:
-        display(Math(latex(value)))
-show_step(r"\text{Symbol}", t)
-```
-
-```sage
 c = cos(t)
 s = sin(t)
-dc = diff(c, t)
-ddc = diff(c, t, 2)
-ds = diff(s, t)
-dds = diff(s, t, 2)
-show_step(r"\text{Differentiate the basis functions}", dc, ddc, ds, dds)
+Tc = diff(c, t, 2) + 8*diff(c, t) + 6*c
+Ts = diff(s, t, 2) + 8*diff(s, t) + 6*s
+show_step(r"Apply $T$ to the basis functions", Tc.simplify_trig(), Ts.simplify_trig())
 ```
 
-## Step 2: Apply the transformation
+## Step 2: Find the coordinate vectors
 
-Substitute the derivatives into \(T(f(t))=f''(t)+8f'(t)+6f(t)\). Simplifying each result writes it in terms of the original basis functions.
+For an output of the form $a\cos(t)+b\sin(t)$, the ordered coordinates are $(a,b)$. Evaluating at $t=0$ gives $a$, and evaluating at $t=\frac{\pi}{2}$ gives $b$.
 
 ```sage
-Tc = (ddc + 8*dc + 6*c).simplify_trig()
-Ts = (dds + 8*ds + 6*s).simplify_trig()
-show_step(r"\text{Apply }T\text{ to each basis function}", Tc, Ts)
+col_cos = vector([Tc.subs(t=0).simplify_trig(), Tc.subs(t=pi/2).simplify_trig()])
+col_sin = vector([Ts.subs(t=0).simplify_trig(), Ts.subs(t=pi/2).simplify_trig()])
+show_step(r"Record coordinates in the order $\{\cos(t),\sin(t)\}$", col_cos, col_sin)
 ```
 
-## Step 3: Read the coordinates
+## Step 3: Assemble the matrix by columns
 
-The coefficient of \(\cos(t)\) is the first coordinate, and the coefficient of \(\sin(t)\) is the second. We collect those coordinates separately for each output.
+The first column is the coordinate vector of $T(\cos(t))$. The second column is the coordinate vector of $T(\sin(t))$.
 
 ```sage
-col_c = vector([Tc.coefficient(c, 1), Tc.coefficient(s, 1)])
-col_s = vector([Ts.coefficient(c, 1), Ts.coefficient(s, 1)])
-show_step(r"\text{Coordinates of the two outputs}", col_c, col_s)
+A = matrix([col_cos, col_sin]).transpose()
+show_step(r"Place the coordinate vectors into the columns of $A$", A)
 ```
 
-## Step 4: Assemble the matrix
-
-The coordinate vector for \(T(\cos(t))\) becomes the first column, and the coordinate vector for \(T(\sin(t))\) becomes the second column.
-
-```sage
-A = matrix([[col_c[0], col_s[0]], [col_c[1], col_s[1]]])
-show_step(r"\text{Assemble the columns into }A", A)
-```
-
-Before the figure, look for the two original basis directions in gray and their transformed images. The marked endpoints show the two coordinate columns of \(A\).
+Before looking at the figure, note that the gray arrows show the two basis inputs, and the colored arrows show their outputs in basis coordinates.
 
 ```sage
 g = arrow((0, 0), (1, 0), color="gray") + arrow((0, 0), (0, 1), color="gray")
-g += arrow((0, 0), (A[0, 0], A[1, 0]), color="red", width=2)
-g += arrow((0, 0), (A[0, 1], A[1, 1]), color="blue", width=2)
-g += point((A[0, 0], A[1, 0]), color="red", size=45)
-g += point((A[0, 1], A[1, 1]), color="blue", size=45)
-g += text(r"$T(\cos(t))$", (A[0, 0] + QQ(1)/4, A[1, 0]), color="red")
-g += text(r"$T(\sin(t))$", (A[0, 1] + QQ(1)/4, A[1, 1]), color="blue")
-g.set_axes_range(xmin=-1, xmax=9, ymin=-9, ymax=2)
-g.axes_labels([r"$\cos(t)\ \mathrm{coefficient}$", r"$\sin(t)\ \mathrm{coefficient}$"])
-g.show(aspect_ratio=1)
+g += arrow((0, 0), tuple(col_cos), color="blue")
+g += arrow((0, 0), tuple(col_sin), color="red")
+g += text(r"$\cos(t)$", (1, 0))
+g += text(r"$\sin(t)$", (0, 1))
+g += text(r"$T(\cos(t))$", (col_cos[0] + 1, col_cos[1]))
+g += text(r"$T(\sin(t))$", (col_sin[0], col_sin[1] + 1))
+g.axes_labels([r"$\cos(t)$ coefficient", r"$\sin(t)$ coefficient"])
+g.show(xmin=-9, xmax=9, ymin=-9, ymax=9, aspect_ratio=1)
 ```
 
-The red endpoint is the coordinate vector of \(T(\cos(t))\), and the blue endpoint is the coordinate vector of \(T(\sin(t))\). Their coordinates form the first and second columns of the matrix.
+The colored arrow endpoints match the columns of the matrix: each output is plotted using its cosine coefficient horizontally and its sine coefficient vertically.
+
+## Final answer
+
+The matrix, with columns in the order $\cos(t),\sin(t)$, is
+$$
+A=\begin{pmatrix}
+5 & 8\\
+-8 & 5
+\end{pmatrix}.
+$$
 
 ```sage
 ANSWERS = [A[0, 0], A[0, 1], A[1, 0], A[1, 1]]
-show_step(r"\text{Final matrix }A", A)
+show_step(r"Entries for blanks (1) through (4)", *ANSWERS)
 ```
 
 ## Summary
 
-The matrix, with rows and columns in the order of the basis \(\left\lbrace \cos(t),\sin(t) \right\rbrace\), is
-
+The four entries are $\boxed{(1)=5,\ (2)=8,\ (3)=-8,\ (4)=5}$, giving
 $$
 A=\begin{pmatrix}
 5 & 8\\
@@ -113,12 +101,12 @@ $$
 
 ### What you learned
 
-- You differentiated each basis function to prepare for applying the transformation.
-- You applied the transformation separately to each basis function.
-- You used each output's coordinates as a column of the matrix.
+- Apply the transformation to each basis function.
+- Express each output using coordinates in the given basis order.
+- Use those coordinate vectors as the columns of the matrix.
 
 ### Watch out for
 
-The coordinate vectors are the **columns**, not the rows: the first column comes from \(T(\cos(t))\), and the second comes from \(T(\sin(t))\).
+The images of the basis functions go in the **columns**, not the rows.
 
 repair: accepted, verifier unverifiable, answers ['5', '8', '-8', '5'], error None

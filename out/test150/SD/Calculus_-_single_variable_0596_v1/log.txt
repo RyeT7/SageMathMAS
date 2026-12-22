@@ -1,95 +1,106 @@
-# Normalizing a Gaussian Curve
+# Normalizing a Gaussian Curve with SageMath
 
 ## What you will learn
 
-- You will be able to interpret an integral as a total accumulated amount.
-- You will be able to use SageMath to evaluate a Gaussian integral and find a normalizing coefficient.
-- You will be able to check the result with a graph and round it to three decimal places.
+- You will be able to evaluate a Gaussian integral with SageMath.
+- You will be able to use the integral to find a normalizing coefficient.
+- You will be able to round the result and visualize the curve.
 
-Choosing a coefficient so a curve has a prescribed total area is useful when turning curves into probability density functions.
+This skill is useful whenever a coefficient must be chosen so a curve has a specified total area.
 
 ## The big idea
 
-When you pour juice into a bottle, a steady stream adds up over time. For example, a stream that pours $2$ cups each minute for $3$ minutes adds $6$ cups. The story does not explain how to evaluate the particular infinite integral in this problem.
+A phone charger adds a little charge each minute. If it adds $0.2$ units each minute for $5$ minutes, it adds $1$ unit altogether.
 
-- Total amount poured = $\int_{-\infty}^{\infty} a e^{-x^2/6}\,dx$
-- Adjustable stream strength = $a$
+- Total amount added = $\int_{-\infty}^{\infty} a e^{-x^2/6}\,dx$
+- One whole unit = $1$
 
-## The approach
+The charging story illustrates accumulation, but it does not explain the particular curve shape $e^{-x^2/6}$.
+
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Identify the total amount that must be one. | $\int_{-\infty}^{\infty} a e^{-x^2/6}\,dx=1$ |
-| 2 | Evaluate the Gaussian integral without its coefficient. | $\int_{-\infty}^{\infty} e^{-x^2/6}\,dx$ |
-| 3 | Isolate the coefficient and round it. | $a=\dfrac{1}{\int_{-\infty}^{\infty} e^{-x^2/6}\,dx}$ |
-| 4 | Check the normalized curve and its total area. | $y=a e^{-x^2/6}$ |
+| 1 | Find the total accumulated amount without the coefficient. | $\int_{-\infty}^{\infty} e^{-x^2/6}\,dx$ |
+| 2 | Choose the coefficient that makes the total equal to one. | $a\int_{-\infty}^{\infty} e^{-x^2/6}\,dx=1$ |
+| 3 | Round the coefficient to three decimal places. | $a$ to three decimal places |
+| 4 | Plot the resulting curve and mark its peak. | $y=a e^{-x^2/6}$ |
 
-## Step 1: Evaluate the Gaussian integral
+### Setup
 
-First, declare the symbols. Then ask SageMath to evaluate the integral without the coefficient $a$.
+We declare the symbols and define a helper to display each step as rendered mathematics.
 
 ```sage
 var('x a')
-G = integral(exp(-x^2/6), x, -oo, oo)
-show_step(r"Evaluate the Gaussian integral", G)
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Declared symbols", x, a)
 ```
 
-The result is the total area contributed by the exponential part of the curve.
+## Step 1: Evaluate the Gaussian integral
 
-## Step 2: Set up the equation for the coefficient
-
-The coefficient $a$ multiplies the entire integral. Set that total equal to $1$.
+First, find the area under the curve without the coefficient $a$. SageMath evaluates this standard Gaussian integral exactly.
 
 ```sage
-eq = a*G == 1
-show_step(r"Set the total area equal to $1$", eq)
+base_integral = integral(exp(-x^2/6), x, -oo, oo)
+show_step(r"Evaluate the Gaussian integral", integral(exp(-x^2/6), x, -oo, oo, hold=True), base_integral)
 ```
 
-## Step 3: Isolate $a$ and round
+## Step 2: Choose the coefficient
 
-Divide both sides by the integral value using the relation-scaling helper. Then display the exact coefficient and its three-decimal approximation.
+The coefficient multiplies the whole integral. Set the total equal to $1$, then isolate $a$.
 
 ```sage
-eq_a = scale(eq, 1/G)
-a_exact = eq_a.rhs().simplify_full()
-show_step(r"Isolate $a$", eq, eq_a)
-show_step(r"Exact value and three-decimal approximation", a_exact, Math(r"a\approx " + format(float(a_exact), ".3f")))
+equation = a*base_integral == 1
+lines = isolate(equation, a)
+show_step(r"Set the total equal to $1$ and isolate $a$", equation, *lines)
 ```
 
-So the coefficient is $a=\dfrac{1}{\sqrt{6\pi}}$, which rounds to $0.230$.
+## Step 3: Round the coefficient
 
-## Step 4: Check the curve visually
-
-Look for the shaded area under the curve and the coefficient shown in the legend. The graph displays the curve over a wide finite interval; the Gaussian tails outside that interval are negligible at this scale.
+Use the exact value from the isolated equation, then round its numerical approximation to three decimal places.
 
 ```sage
-a_label = "$a = " + latex(a_exact) + r" \approx " + format(float(a_exact), ".3f") + "$"
-graph = plot(a_exact*exp(-x^2/6), (x, -8, 8), fill='axis', fillcolor='lightblue', legend_label=a_label)
-graph += text(r"$\int_{-\infty}^{\infty} a e^{-x^2/6}\,dx=1$", (0, 0.26), fontsize=10)
+answer_a = lines[-1].rhs()
+rounded_a = round(answer_a.n(), 3)
+show_step(r"Coefficient and three-decimal approximation", answer_a, rounded_a)
+```
+
+## Step 4: Visualize the normalized curve
+
+Look for the bell-shaped curve and the highlighted peak. The peak’s height is the coefficient $a$; the displayed equation recalls that the curve’s total area is set to $1$.
+
+```sage
+curve = plot(answer_a*exp(-x^2/6), (x, -8, 8), color="navy", thickness=2)
+peak = point((0, answer_a), color="red", size=45)
+tag = text(r"$a \approx " + format(float(answer_a), ".3f") + "$", (0.6, float(answer_a)*1.05), color="red")
+eq_tag = text(r"$\int_{-\infty}^{\infty} a e^{-x^2/6}\,\mathrm{d}x=1$", (-7, float(answer_a)*0.8), fontsize=9)
+graph = curve + peak + tag + eq_tag
 graph.axes_labels([r"$x$", r"$a e^{-x^2/6}$"])
-graph.show(legend_loc="upper right")
+graph.show()
 ```
 
-The shaded area represents the integral, and its total is $1$ when the coefficient is $a\approx 0.230$.
+The graph shows the integrand over a finite viewing window, with its peak marked. The integral calculation, rather than the finite plot window, ensures the total area over the full real line is $1$.
+
+```sage
+ANSWERS = [rounded_a]
+show_step(r"Answer to three decimal places", ANSWERS[0])
+```
 
 ## Summary
 
-The value for the answer blank is $\boxed{a=0.230}$ to three decimal places. Its exact value is $\dfrac{1}{\sqrt{6\pi}}$.
+The value that makes the integral equal to $1$ is $a\approx 0.230$.
 
 ### What you learned
 
-- An integral can represent a total accumulated amount.
-- The Gaussian integral without the coefficient is $\sqrt{6\pi}$.
-- Setting the total area equal to $1$ gives $a=\dfrac{1}{\sqrt{6\pi}}$.
-- The coefficient rounds to $0.230$, and the graph provides a visual check.
+- You evaluated the Gaussian integral without its coefficient.
+- You set the scaled integral equal to $1$ and isolated $a$.
+- You rounded the exact coefficient and plotted the resulting curve.
 
 ### Watch out for
 
-Do not round the integral before using it to find $a$. Keep the exact value through the algebra, then round the coefficient at the end.
+Do not set the Gaussian integral without $a$ equal to $1$. The coefficient scales the entire integral, so it must be included when imposing the total-area condition.
 
-```sage
-ANSWERS = [format(float(a_exact), ".3f")]
-show_step(r"Answer for the blank", Math(r"a=" + ANSWERS[0]))
-```
-
-repair: accepted, verifier unverifiable, answers ['0.230'], error None
+repair: accepted, verifier unverifiable, answers ['0.23'], error None

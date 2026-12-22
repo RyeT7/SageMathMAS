@@ -2,105 +2,107 @@
 
 ## What you will learn
 
-- You will be able to divide an interval into equal slices and find their midpoints.
-- You will be able to use midpoint values to estimate an integral.
-- You will be able to visualize how the midpoint rectangles represent the estimate.
+- You will be able to divide an interval into equal subintervals and find their midpoints.
+- You will be able to use midpoint values to approximate a definite integral.
+- You will be able to visualize the rectangles used by the Midpoint Rule.
 
-This skill is useful when a quantity changes continuously but you want to estimate its total accumulation using a manageable number of samples.
+This skill is useful when an integral is difficult to evaluate exactly or when you want a numerical estimate of accumulated change.
 
 ## The big idea
 
-A fitness app estimates a walk by checking your speed at the middle of each hour. It treats that reading as the speed for the whole hour. If the reading is $5$ kilometers per hour, the estimated distance for that hour is $5$ kilometers.
+When a phone tracks how quickly your balance changes, you may not check it at every instant. Instead, split the day into equal chunks and check halfway through each one. If a chunk lasts $2$ hours, the halfway check comes $1$ hour after it starts.
 
-- The speed reading at a slice’s midpoint = the function value $m_i^3$.
-- One hour in this problem = a slice of width $\Delta x=1$.
-- The estimated total accumulation = $\sum_{i=1}^{7} m_i^3\Delta x$, which approximates $\int_{-1.5}^{5.5}x^3\,dx$.
-
-The story does not explain why the changing quantity in this problem is given by $x^3$.
+- A halfway check in each chunk = the sample value $m_i^3$ for the integrand $x^3$.
+- Combining those checks with the chunk widths = $M_7=\Delta x\sum_{i=0}^{6}m_i^3$ for $\int_{-1.5}^{5.5}x^3\,dx$.
+- The story does not cover why contributions below the horizontal axis count as negative.
 
 ## The approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Find the slice width and the midpoint of each slice. Use the middle of each slice. | $\Delta x=\frac{5.5-(-1.5)}{7}$ and $m_i=-1.5+\left(i-\frac{1}{2}\right)\Delta x$ |
-| 2 | Evaluate the function at each midpoint, then multiply the sum by the slice width. | $\sum_{i=1}^{7}m_i^3\Delta x$ |
-| 3 | Read the resulting value as the midpoint estimate of the integral. | $\int_{-1.5}^{5.5}x^3\,dx\approx\sum_{i=1}^{7}m_i^3\Delta x$ |
+| 1 | Divide the interval into seven equal pieces and find each midpoint. | $\Delta x=\dfrac{5.5-(-1.5)}{7}$; $m_i=-1.5+\left(i+\dfrac{1}{2}\right)\Delta x$ |
+| 2 | Halfway checks: evaluate the integrand at each midpoint. | $f(m_i)=m_i^3$ |
+| 3 | Multiply each sample by the width and add the contributions. | $M_7=\Delta x\displaystyle\sum_{i=0}^{6}m_i^3$ |
+| 4 | Plot the curve and midpoint rectangles to see the estimate. | The rectangles represent $M_7$. |
 
-First, define a small helper that displays each result as rendered mathematics.
+## Step 1: Divide the interval and find the midpoints
+
+The width of each subinterval is the full interval length divided by $7$. The midpoint of each subinterval is halfway between its endpoints.
 
 ```sage
 def show_step(label, *values):
-    display(Markdown("**" + label + "**"))
+    display(Markdown(label))
     for value in values:
         display(Math(latex(value)))
+show_step(r"\text{Notebook display helper ready}", 1)
 ```
 
-## Step 1: Find the width and midpoints
-
-The interval is divided into $7$ equal slices. Sage computes the width and the center of every slice.
-
 ```sage
-x = var('x')
-f = x^3
+var('x')
 a = -QQ(3)/2
 b = QQ(11)/2
 n = 7
-h = (b - a)/n
-midpoints = [a + (i + QQ(1)/2)*h for i in range(n)]
-show_step(r"Slice width and midpoints", h, midpoints)
+dx = (b-a)/n
+midpoints = [a+(j+QQ(1)/2)*dx for j in range(n)]
+show_step(r"Divide into equal pieces and find the midpoints", dx, midpoints)
 ```
 
-## Step 2: Evaluate the function at the midpoints
+## Step 2: Evaluate the integrand at each midpoint
 
-At each midpoint, evaluate $x^3$. Then multiply the sum of those function values by the slice width.
+For each midpoint, calculate the corresponding value of $x^3$. These are the heights of the midpoint-rule rectangles.
 
 ```sage
-heights = [f.subs(x=m) for m in midpoints]
-approximation = h*sum(heights)
-show_step(r"Function values at the midpoints", heights)
-show_step(r"Midpoint estimate", approximation)
+samples = [m^3 for m in midpoints]
+show_step(r"Evaluate $x^3$ at each midpoint", samples)
 ```
 
-Look for the seven midpoint samples and the rectangles built from them. Rectangles below the horizontal axis contribute negatively, just as they should for a signed integral.
+## Step 3: Weight and add the samples
+
+Multiply each sample value by the subinterval width, then add the contributions. Since the width is positive, samples below the horizontal axis contribute negatively.
 
 ```sage
-g = plot(f, (x, a, b), color="navy", legend_label=r"$y=x^3$")
-for m in midpoints:
-    y = f.subs(x=m)
-    left = m - h/2
-    right = m + h/2
-    g += line([(left, 0), (left, y), (right, y), (right, 0)], color="darkorange")
-g += list_plot([(m, f.subs(x=m)) for m in midpoints], color="red", size=30)
-g += text(r"$\int_{-1.5}^{5.5}x^3\,dx\approx M_7=%s$" % latex(approximation), (QQ(1), QQ(150)), color="darkgreen")
+contributions = [dx*y for y in samples]
+approx = sum(contributions)
+show_step(r"Multiply by the width and add", contributions, approx, approx.n(digits=8))
+```
+
+## Step 4: Visualize the approximation
+
+Look for the curve over the given interval and the seven rectangles whose heights come from the midpoint samples. The displayed label gives the estimated integral.
+
+```sage
+curve = plot(x^3, (x, a, b), color="navy")
+rectangles = Graphics()
+for m, y in zip(midpoints, samples):
+    left, right = m-dx/2, m+dx/2
+    rectangles += line([(left, 0), (left, y), (right, y), (right, 0)], color="orange")
+g = curve + rectangles + point((midpoints[-1], samples[-1]), color="red", size=30)
+g += text(r"$y=x^3,\ -1.5\leq x\leq 5.5$", (QQ(0), 170), color="navy")
+g += text(r"$M_7 = " + latex(approx) + r"$", (QQ(1), 140), color="red")
 g.axes_labels([r"$x$", r"$y$"])
 g.show()
 ```
 
-The orange rectangles use the function value at the midpoint of each slice. Their signed areas combine to give the estimate displayed on the graph.
-
-## Step 3: Record the estimate
-
-The midpoint rule gives an approximation to the integral; it does not claim that the rectangles reproduce the curve exactly.
+The orange rectangles show the midpoint samples across the interval. The rectangle below the horizontal axis contributes negatively, just as the integral does.
 
 ```sage
-ANSWERS = [approximation]
-FINAL_ANSWER = approximation
-show_step(r"Final midpoint-rule approximation", FINAL_ANSWER)
+ANSWERS = [approx]
+show_step(r"Midpoint-rule approximation", ANSWERS[0])
 ```
 
 ## Summary
 
-The answer to the problem is the midpoint-rule approximation displayed in the final Sage output.
+The Midpoint Rule estimate for the integral is $\boxed{224}$.
 
 ### What you learned
 
-- Divide the interval into equal slices and compute their midpoints.
-- Evaluate the function at each midpoint.
-- Multiply the sum of the midpoint values by the slice width.
-- Interpret the midpoint rectangles as an estimate of the integral.
+- You can divide an interval into equal subintervals and locate each midpoint.
+- You can evaluate the integrand at the midpoints.
+- You can multiply each sample by the width and add the contributions.
+- You can use midpoint rectangles to visualize a numerical integral estimate.
 
 ### Watch out for
 
-Do not use the endpoints instead of the midpoints, and do not forget to multiply the sum of the function values by the slice width.
+Do not use the subinterval endpoints as the sample locations. The Midpoint Rule uses the midpoint of each subinterval.
 
-repair: accepted, verifier verified, answers ['224'], error None
+repair: accepted, verifier unverifiable, answers ['224'], error None

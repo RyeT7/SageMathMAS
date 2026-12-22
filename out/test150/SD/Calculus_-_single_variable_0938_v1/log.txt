@@ -1,122 +1,145 @@
-# Geometric Series, Definite Integrals, and an Estimate of $\pi$
+# Geometric Power Series, Definite Integrals, and an Estimate for $\pi$
 
 ## What you will learn
 
-- You will be able to evaluate a definite integral using an antiderivative.
-- You will be able to expand a function as a power series and integrate its terms.
-- You will be able to use an alternating series to estimate a value and bound the error.
+- You will be able to evaluate a definite integral using an inverse tangent.
+- You will be able to expand a rational function as a geometric power series and integrate its terms.
+- You will be able to use an alternating series to estimate a value and bound its error.
 
-These skills are useful when an integral is difficult to evaluate directly but has a series whose terms are easier to calculate.
+These skills connect exact calculus results with practical numerical approximations.
 
 ## The big idea
 
-Imagine walking toward a bench by taking a step forward, then a smaller step back, then a still smaller step forward. You get closer by making corrections in alternating directions. For example, walk $10$ steps forward, $2$ back, then $1$ forward: each new correction is shorter.
+Imagine walking toward a mark: you take a step forward, then a smaller step backward, then a smaller step forward. If your steps are $1$, $-\frac12$, and $\frac14$, their total is $1-\frac12+\frac14$.
 
-- Forward and backward directions correspond to the alternating signs in $\frac{20(-1)^n}{2n+1}$.
-- The shrinking step lengths correspond to the decreasing magnitudes $\frac{20}{2n+1}$; for the estimate of $\pi$, the next omitted term bounds the error.
-- The walking story does not explain how the integral becomes a series or why its value is related to $\pi$.
+That shrinking, alternating pattern is the key idea behind a geometric series.  
+Story step $1,-\frac12,\frac14,\ldots$ corresponds to the alternating powers in $\frac{40}{x^2+4}=10\left(1-\frac{x^2}{4}+\frac{x^4}{4^2}-\cdots\right)$, for $\lvert x\rvert<2$.  
+The story describes the pattern of terms, not the area represented by the integral.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Evaluate the definite integral using an antiderivative. | $\displaystyle \int_0^2 \frac{40}{x^2+4}\,dx$ |
-| 2 | Expand the function using a geometric series. | $\displaystyle \frac{40}{x^2+4}=10\sum_{n=0}^{\infty}(-1)^n\frac{x^{2n}}{4^n}$ for $\lvert x\rvert<2$ |
-| 3 | Integrate the series terms and find the first five coefficients. | $\displaystyle a_n=\frac{20(-1)^n}{2n+1}$ |
-| 4 | Use the first five terms to estimate $\pi$; use the next term to bound the error after ten terms. | $\displaystyle \pi\approx \frac{S}{k}$ |
+| 1 | Find an antiderivative and evaluate the integral. | $\int_0^2 \frac{40}{x^2+4}\,dx$ |
+| 2 | Left or right of the mark? Rewrite the function as a geometric series. | $\frac{40}{x^2+4}=10\sum_{n=0}^{\infty}\frac{(-1)^n x^{2n}}{4^n}$ |
+| 3 | Integrate the series terms and identify the requested coefficients. | $a_n=\frac{20(-1)^n}{2n+1}$ |
+| 4 | Divide by the value of $k$ and bound the omitted terms. | $\pi=4\sum_{n=0}^{\infty}\frac{(-1)^n}{2n+1}$ |
 
 ## Step 1: Evaluate the integral
 
-The antiderivative is $20\arctan(x/2)$. The figure marks the region whose area is the definite integral.
+We use the antiderivative of $\frac{1}{x^2+4}$, then substitute the two endpoints. The code also isolates $k$ from the equation between the integral and $k\pi$.
 
 ```sage
-var('x n')
-f = 40/(x^2 + 4)
-g = plot(f, (x, 0, 2), fill=0, fillcolor="lightblue", fillalpha=0.4, color="navy")
-g += text(r"$\int_0^2 \frac{40}{x^2+4}\,\mathrm{d}x$", (1, 3.5), fontsize=12)
-g.axes_labels([r"$x$", r"$40/(x^2+4)$"])
-g.show()
+var("x n k")
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values: display(Math(latex(value)))
+def isolate(rel, sym):
+    expr = rel.lhs() - rel.rhs(); coef = expr.coefficient(sym); rest = expr.subs({sym: 0})
+    return [sym == -rest/coef]
+show_step(r"Notebook tools are ready", x)
 ```
-
-Now evaluate the antiderivative at the endpoints. The coefficient of $\pi$ is the value needed for the first blank.
 
 ```sage
-antiderivative = 20*arctan(x/2)
-area = (antiderivative.subs(x=2) - antiderivative.subs(x=0)).simplify_full()
-k = (area/pi).simplify_full()
-show_step(r"Definite integral value", area)
-show_step(r"Coefficient of $\pi$", k)
+fexpr = 40/(x^2 + 4)
+F = integral(fexpr, x)
+integral_value = (F.subs(x=2) - F.subs(x=0)).simplify_full()
+show_step(r"Antiderivative and definite integral", F, integral_value)
 ```
+
+```sage
+lines = isolate(k*pi == integral_value, k)
+k_value = lines[-1].rhs()
+show_step(r"Isolate $k$", *lines)
+```
+
+The integral is represented by the shaded region below. Look for the interval from $0$ to $2$, and the label marking the region’s area.
+
+```sage
+g = plot(fexpr, (x, 0, 2), fill=0, color="navy") + text(r"$\int_0^2 \frac{40}{x^2+4}\,\mathrm{d}x=5\pi$", (1, 3))
+g.axes_labels([r"$x$", r"$f(x)$"])
+g.show(ymin=0, ymax=11)
+```
+
+The shaded region is the integral, and its label shows the value found above: $5\pi$. In particular, the requested integer is $k=5$.
 
 ## Step 2: Expand the function as a power series
 
-Rewrite the function so that the geometric-series pattern is visible:
-$\frac{40}{x^2+4}=\frac{10}{1+x^2/4}$.
-The geometric series applies when $\lvert x\rvert<2$.
+Use the geometric-series identity $\frac{1}{1+r}=\sum_{n=0}^{\infty}(-r)^n$ for $\lvert r\rvert<1$, with $r=\frac{x^2}{4}$. This gives
+$$
+\frac{40}{x^2+4}
+=10\sum_{n=0}^{\infty}\frac{(-1)^n x^{2n}}{4^n},
+\qquad \lvert x\rvert<2.
+$$
+
+The code displays the general term and the first six terms of the function’s series.
 
 ```sage
-show_step(r"Power series about $x=0$", f.series(x == 0, 10))
+power_term = 10*(-1)^n*x^(2*n)/4^n
+f_poly = sum(10*(-1)^j*x^(2*j)/4^j for j in range(6))
+show_step(r"General term and first six terms of the function series", power_term, f_poly)
 ```
 
-## Step 3: Integrate the series
+## Step 3: Integrate the series term by term
 
-Integrating the general term from $0$ to $2$ gives
-$\displaystyle a_n=\int_0^2 10(-1)^n\frac{x^{2n}}{4^n}\,dx
-=\frac{20(-1)^n}{2n+1}$.
-At the endpoint $x=2$, the original geometric series does not converge. The integrated series does converge: one can integrate first up to a point less than $2$, then take the limit as that point approaches $2$.
+Integrating the $n$th term from $0$ to $2$ gives
+$$
+a_n=\int_0^2 \frac{10(-1)^n x^{2n}}{4^n}\,dx
+=\frac{20(-1)^n}{2n+1}.
+$$
 
-Use Sage to form the general term and calculate the first five terms.
+Although the function’s geometric series does not converge at the single endpoint $x=2$, its partial sums are bounded on $[0,2]$ and converge at every point with $x<2$. Their integrals therefore converge to the integral on this interval. The code evaluates the general expression for the first five coefficients.
 
 ```sage
-term = 20*(-1)^n/(2*n + 1)
-terms = [QQ(20)*(-1)^j/(2*j + 1) for j in range(5)]
-show_step(r"General term of $S$", term)
-show_step(r"First five coefficients, in order $a_0,\ldots,a_4$", *terms)
+integrated_general = (10*(-1)^n/4^n)*(2^(2*n+1)/(2*n+1))
+integrated_general = integrated_general.simplify_full()
+a_values = [integrated_general.subs(n=j).simplify_full() for j in range(5)]
+show_step(r"Coefficients $a_0$ through $a_4$, in order", *a_values)
 ```
 
-The resulting series is alternating, with terms that decrease in magnitude. That means the first omitted term gives an upper bound for the error in a partial sum.
+Thus the integrated series begins with the displayed coefficients, and in general
+$$
+S=\sum_{n=0}^{\infty}\frac{20(-1)^n}{2n+1}.
+$$
+Its sum is the integral from Step 1.
 
 ## Step 4: Estimate $\pi$ and bound the error
 
-The integral equals $k\pi$, while its series sum is $S$, so $\pi=S/k$. Use the first five terms for the estimate. For the error after ten terms, use the magnitude of the eleventh term of the $\pi$ series.
+Since the integral equals $5\pi$, dividing the series for the integral by $5$ gives
+$$
+\pi=4\sum_{n=0}^{\infty}\frac{(-1)^n}{2n+1}.
+$$
+The first five terms give an approximation. For the error after ten terms, the alternating series estimation says the error is no larger than the first omitted term.
 
 ```sage
-estimate = sum(terms)/k
-show_step(r"Five-term estimate for $\pi$", estimate)
-show_step(r"Decimal form of the estimate", estimate.n(digits=10))
+pi_est = sum(a_values)/k_value
+show_step(r"Five-term estimate for $\pi$", pi_est, pi_est.n(digits=12))
+```
+
+The terms in the series for $\pi$ decrease in magnitude toward zero. The first omitted term after ten terms has index $n=10$.
+
+```sage
+next_error = abs(integrated_general.subs(n=10)/k_value).simplify_full()
+show_step(r"Upper bound for the error after ten terms", next_error, next_error.n(digits=12))
 ```
 
 ```sage
-error_bound = abs(20*(-1)^10/(2*10 + 1)/k)
-show_step(r"Error bound after ten terms", error_bound)
-```
-
-## Final answer values
-
-The entries below are listed in the same order as the blanks: the coefficient $k$, the five terms $a_0$ through $a_4$, the five-term estimate of $\pi$, and the ten-term error bound.
-
-```sage
-ANSWERS = [k] + terms + [estimate, error_bound]
-FINAL_ANSWER = area
-show_step(r"Exact integral value", FINAL_ANSWER)
+ANSWERS = [k_value] + a_values + [pi_est.n(digits=12), next_error]
+show_step(r"Answers in blank order", *ANSWERS)
 ```
 
 ## Summary
 
-- **(a)** The coefficient is $\boxed{k=5}$.
-- **(b)** The first five terms are $\boxed{a_0=20,\ a_1=-\frac{20}{3},\ a_2=4,\ a_3=-\frac{20}{7},\ a_4=\frac{20}{9}}$.
-- **(c)** The five-term estimate is $\boxed{\pi\approx\frac{1052}{315}\approx 3.339682540}$.
-- **(d)** The error after ten terms is at most $\boxed{\frac{4}{21}}$.
+The integral is $5\pi$, so $k=5$. Its integrated power series begins with $20,-\frac{20}{3},4,-\frac{20}{7},\frac{20}{9}$; dividing the first five terms by $5$ gives the displayed estimate for $\pi$. After ten terms, the error is at most $\frac{4}{21}$.
 
 ### What you learned
 
-- You will be able to evaluate the integral using an antiderivative.
-- You will be able to expand the integrand as a geometric power series.
-- You will be able to integrate the terms and identify the first coefficients.
+- You will be able to evaluate a definite integral using an inverse tangent.
+- You will be able to expand a rational function as a geometric power series and integrate its terms.
 - You will be able to use an alternating series to estimate a value and bound its error.
 
 ### Watch out for
 
-The geometric power series for the integrand does not converge at $x=2$. Do not assume it converges at the endpoint just because it works for $0\leq x<2$; take the endpoint as a limit when forming the integrated series.
+The function’s geometric series is valid for $\lvert x\rvert<2$, not at $x=2$. When integrating up to that endpoint, justify the result using the convergence of the integrals of the partial sums.
 
-repair: accepted, verifier verified, answers ['5', '20', '-20/3', '4', '-20/7', '20/9', '1052/315', '4/21'], error None
+repair: accepted, verifier unverifiable, answers ['5', '20', '-20/3', '4', '-20/7', '20/9', '3.33968253968', '4/21'], error None

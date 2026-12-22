@@ -1,101 +1,100 @@
-# Testing Whether Matrix Columns Are Independent
+# Detecting Linear Dependence by Row Reduction
 
 ## What you will learn
 
-- You will be able to choose a row operation that eliminates an entry.
-- You will be able to use row reduction to check whether matrix columns are linearly independent.
-- You will be able to verify a dependence relation directly.
+- You will be able to choose a row operation that creates a zero row.
+- You will be able to use the reduced matrix to identify linearly dependent columns.
+- You will be able to confirm dependence by checking whether one column is a multiple of another.
 
-This skill matters because row reduction can reveal when one column repeats information already contained in another.
+This skill helps you decide whether columns provide genuinely different directions or whether one can be built from the others.
 
 ## The big idea
 
-On a campus map, one walk goes 3 blocks east and 2 blocks south. Repeating that walk twice takes you 6 blocks east and 4 blocks south. The repeated walk follows the same route direction.
+On a familiar walk, you can travel along the same route once or repeat it four times. Repeating the route takes you four times as far along the same path. For example, a three-block route repeated four times is a twelve-block trip in the same direction.
 
-One route’s displacement = $\begin{bmatrix}4\\-2\end{bmatrix}$, the first column of $A$.
+- One trip along the route $= \mathbf{a}_1=\begin{bmatrix}4\\-2\end{bmatrix}$.
+- Four trips along the route $= \mathbf{a}_2=\begin{bmatrix}16\\-8\end{bmatrix}=4\mathbf{a}_1$.
 
-Four repetitions of that route = $\begin{bmatrix}16\\-8\end{bmatrix}=4\begin{bmatrix}4\\-2\end{bmatrix}$, the second column of $A$.
+This story captures the relationship between the columns, but it does not explain how row operations reveal that relationship.
 
-The walk story does not explain how to choose the row operation.
-
-## The approach
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Find the multiple of row one that cancels the first entry of row two. | $-2+4c=0$ |
-| 2 | Apply that row operation and row-reduce the matrix. | $R_2\leftarrow R_2+cR_1$ |
-| 3 | Check whether one column is a multiple of the other. | $\begin{bmatrix}16\\-8\end{bmatrix}=4\begin{bmatrix}4\\-2\end{bmatrix}$ |
+| 1 | Record the columns and compare their directions. | $\mathbf{a}_1=\begin{bmatrix}4\\-2\end{bmatrix}$, $\mathbf{a}_2=\begin{bmatrix}16\\-8\end{bmatrix}$ |
+| 2 | Choose a row addition that makes the second row zero. | $R_2\leftarrow R_2+kR_1$ |
+| 3 | Same path or different path? Use the result to decide whether the columns are dependent. | $\mathbf{a}_2=c\mathbf{a}_1$ for some nonzero $c$ |
 
-### Step 1: Find the row-operation multiplier
-
-We choose $c$ so the first entry of the new second row is zero. Then we use the same $c$ on the entire row.
+First, look for whether the two column arrows point along the same path. The red dot marks the endpoint of the second column.
 
 ```sage
-var('c')
-A = matrix(ZZ, [[4, 16], [-2, -8]])
-lines = isolate(4*c - 2 == 0, c)
-show_step(r"Given matrix", A)
-show_step(r"Find $c$", *lines)
+A = matrix(QQ, [[4, 16], [-2, -8]])
+c1 = A.column(0)
+c2 = A.column(1)
+show_step(r"Matrix and its columns", A, c1, c2)
 ```
 
-The calculation gives the multiplier for adding a multiple of the first row to the second.
-
-### Step 2: Apply the row operation
-
-Use the value of $c$ to update the second row. We keep the first row unchanged.
-
 ```sage
-c_value = lines[-1].rhs()
-B = matrix(QQ, [A.row(0), A.row(1) + c_value*A.row(0)])
-show_step(r"Apply $R_2\leftarrow R_2+cR_1$", A, B)
+g = arrow((0, 0), tuple(c1), color="blue") + arrow((0, 0), tuple(c2), color="red")
+g += point(tuple(c2), color="red", size=55)
+g += text(r"$\mathbf{a}_1$", (c1[0] + 1, c1[1]), color="blue")
+g += text(r"$\mathbf{a}_2$", (c2[0] + 1, c2[1]), color="red")
+g.axes_labels([r"$\mathrm{component}\ 1$", r"$\mathrm{component}\ 2$"])
+g.set_aspect_ratio(1)
+g.show(xmin=-2, xmax=20, ymin=-11, ymax=3, figsize=6)
 ```
 
-### Step 3: Read the row-reduced matrix
+The arrows point along the same path, and the marked endpoint is farther along that path. Next, we use a row operation to check this relationship exactly.
 
-A zero row indicates that the rows do not provide two independent pieces of information. Now check the columns directly to determine whether one is a multiple of the other.
+## Step 1: Choose the row-addition multiplier
+
+To make the first entry of the second row zero, choose a multiplier that cancels the second row’s first entry.
 
 ```sage
-R = B.echelon_form()
-show_step(r"Row-reduce", R)
-u = A.column(0)
-v = A.column(1)
-show_step(r"Compare the columns", u, v, v - 4*u)
+multiplier = -A[1, 0] / A[0, 0]
+show_step(r"Choose the row-addition multiplier", multiplier)
 ```
 
-The column calculation shows that the second column is four times the first. Equivalently, the nonzero combination $-4\begin{bmatrix}4\\-2\end{bmatrix}+\begin{bmatrix}16\\-8\end{bmatrix}=\begin{bmatrix}0\\0\end{bmatrix}$ shows that the columns are dependent.
+## Step 2: Apply the row operation
 
-Look for the two column arrows pointing in the same direction, and for the marked origin that represents the zero combination. The label at the origin displays the dependence relation.
+Add this multiple of the first row to the second row. The resulting zero row shows that the rows do not provide two independent directions.
 
 ```sage
-g = arrow((0, 0), (u[0], u[1]), color="blue", width=2)
-g += arrow((0, 0), (v[0], v[1]), color="orange", width=2)
-g += point((0, 0), color="red", size=35)
-g += text(r"$\mathbf{c}_1$", (u[0], u[1]), color="blue")
-g += text(r"$\mathbf{c}_2$", (v[0], v[1]), color="orange")
-g += text(r"$-4\mathbf{c}_1+\mathbf{c}_2=\mathbf{0}$", (1, 1), color="red")
-g.axes_labels(["East displacement", "North displacement"])
-g.show()
+E = identity_matrix(QQ, 2)
+E[1, 0] = multiplier
+R = E * A
+show_step(r"Apply the row addition", R)
 ```
 
-The arrows lie along the same direction, and the origin is reached by a combination with nonzero coefficients. This confirms that the columns are linearly dependent.
+## Step 3: Check the column relationship
+
+Now compare the columns directly. If their difference after scaling is the zero vector, one column is a multiple of the other.
 
 ```sage
-ANSWERS = [c_value, "B"]
-show_step(r"Answer entries", *ANSWERS)
+factor = c2[0] / c1[0]
+relation_check = c2 - factor * c1
+show_step(r"Check the column relationship", factor, relation_check)
+```
+
+The check gives $\mathbf{a}_2=4\mathbf{a}_1$, with $\mathbf{a}_1\ne\mathbf{0}$. Therefore, the columns are linearly dependent, so the correct choice is $\mathrm{B}$.
+
+```sage
+ANSWERS = [multiplier, "B"]
+show_step(r"Answers for the blanks", *ANSWERS)
 ```
 
 ## Summary
 
-The row-operation multiplier is $\frac{1}{2}$, and the correct conclusion is **B**: the columns of $A$ are linearly dependent.
+The row-addition multiplier is $\frac{1}{2}$, and the columns are linearly dependent. Thus the answers are $\frac{1}{2}$ and $\mathrm{B}$.
 
 ### What you learned
 
-- You can choose a row-operation multiplier by setting an entry to zero.
-- You can row-reduce a matrix and interpret the resulting rows.
-- You can verify dependence by finding a nonzero combination of columns that equals the zero vector.
+- You can choose a row operation to create a zero row.
+- You can use the reduced matrix as evidence about the columns.
+- You can confirm dependence by finding a nonzero multiple relating the columns.
 
 ### Watch out for
 
-A zero row is evidence to investigate, but the key test for column dependence is a nonzero combination of the columns that equals the zero vector.
+A zero row after row reduction does not mean the original matrix has no columns; it signals that its rows do not all provide independent information. Check the column relationship before deciding whether the columns are dependent.
 
 baseline: accepted, verifier unverifiable, answers ['1/2', 'B'], error None

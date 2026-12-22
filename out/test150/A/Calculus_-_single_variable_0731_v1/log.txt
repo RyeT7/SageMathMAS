@@ -1,4 +1,4 @@
-Initializing 5-Agent Step-by-Step SageMath Tutorial Pipeline (v4)...
+Initializing SageMath Tutorial Pipeline (v4)...
 
 Stage 1: Modeler — Formalizing mathematical structure...
 ┌───────────────────────────── 🤖 Agent Started ──────────────────────────────┐
@@ -10,6 +10,17 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │  meters, from $t=0$ to $t=10$ seconds. distance=[ANS] m'                    │
 │  The problem has 1 answer blank(s), shown as [ANS] and numbered (1) to (1)  │
 │  in the problem statement cell. Every blank must be answered.               │
+│  Include "blank_schema" in the JSON as a list of exactly 1 objects in       │
+│  [ANS] order. Infer only the requested format from the question. Never      │
+│  include solutions. Each object has "type": "scalar" (numeric),             │
+│  "expression" (may contain variables), "equation", "interval", "vector"     │
+│  (ordered components), "choice", "multiple_choice" (select all that         │
+│  apply), or "unordered_list" (any order). Use expression for symbolic       │
+│  combinations of named vectors, vector for coordinates. For both choice     │
+│  types include "choices" with all allowed string labels, e.g. ["T","F"].    │
+│  Use choice for categorical answers. Use optional "quantity" and "units"    │
+│  strings to identify the target. For vector and unordered_list include      │
+│  integer "length" only if known. Use no other fields.                       │
 │                                                                             │
 │  Identify the variables, equations or inequalities, domain constraints,     │
 │  the exact question, and                                                    │
@@ -105,35 +116,46 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │                                                                             │
 │  Final Answer:                                                              │
 │  {                                                                          │
+│    "problem_statement": "The velocity of a car is $f(t)=12 t$               │
+│  meters/second. Use a graph of $f(t)$ to find the exact distance traveled   │
+│  by the car, in meters, from $t=0$ to $t=10$ seconds. distance=[ANS] m",    │
 │    "entities": {                                                            │
-│      "t": "time in seconds, with 0 <= t <= 10",                             │
-│      "f(t)": "car velocity in meters per second, defined by f(t) = 12*t",   │
-│      "distance": "distance traveled in meters from t = 0 to t = 10"         │
+│      "t": "time in seconds",                                                │
+│      "f(t)": "car velocity in meters per second",                           │
+│      "distance": "distance traveled from t=0 to t=10, in meters"            │
 │    },                                                                       │
 │    "formal_model": [                                                        │
-│      "The velocity of a car is f(t)=12 t meters/second. Use a graph of      │
-│  f(t) to find the exact distance traveled by the car, in meters, from t=0   │
-│  to t=10 seconds. distance=[ANS] m",                                        │
-│      "Distance traveled is the area under the graph of the speed |f(t)| on  │
-│  0 <= t <= 10."                                                             │
+│      "f(t) = 12*t",                                                         │
+│      "0 <= t <= 10",                                                        │
+│      "distance = integral from t=0 to t=10 of f(t) dt",                     │
+│      "Since f(t) >= 0 on [0, 10], the distance is the area under the graph  │
+│  of f(t) on that interval."                                                 │
 │    ],                                                                       │
 │    "implicit_question": "Find the exact distance traveled, in meters, from  │
-│  t = 0 to t = 10 seconds.",                                                 │
+│  t=0 to t=10 seconds, using the graph of f(t).",                            │
+│    "blank_schema": [                                                        │
+│      {                                                                      │
+│        "type": "scalar",                                                    │
+│        "quantity": "distance",                                              │
+│        "units": "meters"                                                    │
+│      }                                                                      │
+│    ],                                                                       │
 │    "approach_candidates": [                                                 │
-│      "Use the graph of f(t)=12*t: identify the region between the graph     │
-│  and the time axis on [0,10], then compute its area as a triangle using     │
-│  base and height.",                                                         │
-│      "Express distance as the definite integral of |f(t)| over [0,10],      │
-│  then evaluate the integral."                                               │
+│      "Graph the line f(t)=12*t over 0 <= t <= 10, identify the region       │
+│  under the graph, and determine its area without evaluating it here.",      │
+│      "Set up the definite integral of the nonnegative velocity over the     │
+│  time interval [0, 10], then evaluate it without giving the result here."   │
 │    ],                                                                       │
 │    "formal_claim": {                                                        │
 │      "kind": "equality",                                                    │
 │      "domain": "real",                                                      │
-│      "vars": ["t"],                                                         │
+│      "vars": [                                                              │
+│        "t"                                                                  │
+│      ],                                                                     │
 │      "assumptions": [],                                                     │
 │      "objects": {                                                           │
 │        "lhs_op": "definite_integral",                                       │
-│        "expr": "abs(12*t)",                                                 │
+│        "expr": "12*t",                                                      │
 │        "var": "t",                                                          │
 │        "lower": "0",                                                        │
 │        "upper": "10"                                                        │
@@ -143,7 +165,9 @@ Stage 1: Modeler — Formalizing mathematical structure...
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-FormalClaim locked: equality (sha256 7785117ec3af)
+Specification review: revise — The question specifically requires using a graph, but the second approach candidate uses definite integration without requiring a graphical/geometric solution. Replace it with a graph-based area approach (for example, finding the area under the line on [0, 10]). Also remove the answer-format allowance for an antiderivative: the blank asks for the exact distance, not an antiderivative.
+Specification not approved. Continuing without a deterministic claim.
+No deterministic claim. Independent mathematical review required.
 Stage 1 complete — Mathematical specification locked.
 
 Stage 2: Architect — Building step-by-step pedagogical scaffold...
@@ -162,7 +186,7 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: a2f6bec6-2238-442e-a00e-a93afcb35330                                   │
+│  ID: 8ef52e66-767d-4549-b739-35a0e742d7fe                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -170,19 +194,22 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 ┌────────────────────────────── 📋 Task Started ──────────────────────────────┐
 │                                                                             │
 │  Task Started                                                               │
-│  Name: Mathematical specification: {"entities": {"t": "time in seconds,     │
-│  with 0 <= t <= 10", "f(t)": "car velocity in meters per second, defined    │
-│  by f(t) = 12*t", "distance": "distance traveled in meters from t = 0 to t  │
-│  = 10"}, "formal_model": ["The velocity of a car is f(t)=12 t               │
-│  meters/second. Use a graph of f(t) to find the exact distance traveled by  │
-│  the car, in meters, from t=0 to t=10 seconds. distance=[ANS] m",           │
-│  "Distance traveled is the area under the graph of the speed |f(t)| on 0    │
-│  <= t <= 10."], "implicit_question": "Find the exact distance traveled, in  │
-│  meters, from t = 0 to t = 10 seconds.", "approach_candidates": ["Use the   │
-│  graph of f(t)=12*t: identify the region between the graph and the time     │
-│  axis on [0,10], then compute its area as a triangle using base and         │
-│  height.", "Express distance as the definite integral of |f(t)| over        │
-│  [0,10], then evaluate the integral."]}                                     │
+│  Name: Mathematical specification: {"problem_statement": "The velocity of   │
+│  a car is $f(t)=12 t$ meters/second. Use a graph of $f(t)$ to find the      │
+│  exact distance traveled by the car, in meters, from $t=0$ to $t=10$        │
+│  seconds. distance=[ANS] m", "entities": {"t": "time in seconds", "f(t)":   │
+│  "car velocity in meters per second", "distance": "distance traveled from   │
+│  t=0 to t=10, in meters"}, "formal_model": ["f(t) = 12*t", "0 <= t <= 10",  │
+│  "distance = integral from t=0 to t=10 of f(t) dt", "Since f(t) >= 0 on     │
+│  [0, 10], the distance is the area under the graph of f(t) on that          │
+│  interval."], "implicit_question": "Find the exact distance traveled, in    │
+│  meters, from t=0 to t=10 seconds, using the graph of f(t).",               │
+│  "blank_schema": [{"type": "scalar", "quantity": "distance", "units":       │
+│  "meters"}], "approach_candidates": ["Graph the line f(t)=12*t over 0 <= t  │
+│  <= 10, identify the region under the graph, and determine its area         │
+│  without evaluating it here.", "Set up the definite integral of the         │
+│  nonnegative velocity over the time interval [0, 10], then evaluate it      │
+│  without giving the result here."]}                                         │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'The velocity of a car is $f(t)=12 t$ meters/second. Use a graph  │
@@ -244,7 +271,7 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │    "steps_outline": [{"step_id": 1, "step_title": "Split into two cases",   │
 │  "math_operation": "A >= 0 and A < 0"}]                                     │
 │  }                                                                          │
-│  ID: 0d9070f9-8dbb-4217-a3fc-162669700e44                                   │
+│  ID: 05e04bf4-17b6-4bea-a2ba-f4cbb5df593b                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -253,19 +280,22 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │                                                                             │
 │  Agent: Pedagogical Architect                                               │
 │                                                                             │
-│  Task: Mathematical specification: {"entities": {"t": "time in seconds,     │
-│  with 0 <= t <= 10", "f(t)": "car velocity in meters per second, defined    │
-│  by f(t) = 12*t", "distance": "distance traveled in meters from t = 0 to t  │
-│  = 10"}, "formal_model": ["The velocity of a car is f(t)=12 t               │
-│  meters/second. Use a graph of f(t) to find the exact distance traveled by  │
-│  the car, in meters, from t=0 to t=10 seconds. distance=[ANS] m",           │
-│  "Distance traveled is the area under the graph of the speed |f(t)| on 0    │
-│  <= t <= 10."], "implicit_question": "Find the exact distance traveled, in  │
-│  meters, from t = 0 to t = 10 seconds.", "approach_candidates": ["Use the   │
-│  graph of f(t)=12*t: identify the region between the graph and the time     │
-│  axis on [0,10], then compute its area as a triangle using base and         │
-│  height.", "Express distance as the definite integral of |f(t)| over        │
-│  [0,10], then evaluate the integral."]}                                     │
+│  Task: Mathematical specification: {"problem_statement": "The velocity of   │
+│  a car is $f(t)=12 t$ meters/second. Use a graph of $f(t)$ to find the      │
+│  exact distance traveled by the car, in meters, from $t=0$ to $t=10$        │
+│  seconds. distance=[ANS] m", "entities": {"t": "time in seconds", "f(t)":   │
+│  "car velocity in meters per second", "distance": "distance traveled from   │
+│  t=0 to t=10, in meters"}, "formal_model": ["f(t) = 12*t", "0 <= t <= 10",  │
+│  "distance = integral from t=0 to t=10 of f(t) dt", "Since f(t) >= 0 on     │
+│  [0, 10], the distance is the area under the graph of f(t) on that          │
+│  interval."], "implicit_question": "Find the exact distance traveled, in    │
+│  meters, from t=0 to t=10 seconds, using the graph of f(t).",               │
+│  "blank_schema": [{"type": "scalar", "quantity": "distance", "units":       │
+│  "meters"}], "approach_candidates": ["Graph the line f(t)=12*t over 0 <= t  │
+│  <= 10, identify the region under the graph, and determine its area         │
+│  without evaluating it here.", "Set up the definite integral of the         │
+│  nonnegative velocity over the time interval [0, 10], then evaluate it      │
+│  without giving the result here."]}                                         │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'The velocity of a car is $f(t)=12 t$ meters/second. Use a graph  │
@@ -339,87 +369,92 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 │  {                                                                          │
 │    "lesson_title": "Finding distance from a velocity graph",                │
 │    "learning_objectives": [                                                 │
-│      "You will be able to graph the velocity function over a given time     │
-│  interval.",                                                                │
-│      "You will be able to identify the area under a velocity graph as       │
-│  distance traveled.",                                                       │
-│      "You will be able to find the area of a triangle and check the         │
-│  result."                                                                   │
+│      "You will be able to graph a linear velocity function using its        │
+│  endpoint values.",                                                         │
+│      "You will be able to interpret distance traveled as area under a       │
+│  nonnegative velocity graph.",                                              │
+│      "You will be able to find the area of a triangle and check the result  │
+│  with a definite integral."                                                 │
 │    ],                                                                       │
-│    "why_it_matters": "A velocity graph shows how quickly something moves;   │
-│  its area over time tells you how far it travels.",                         │
+│    "why_it_matters": "A velocity graph turns motion into a geometric area:  │
+│  the area accumulated over time gives the distance traveled.",              │
 │    "intuition": {                                                           │
-│      "scene": "Leo watches a car from the sidewalk beside a road; the       │
-│  dashboard clock shows 0 seconds and 10 seconds.",                          │
-│      "analogy": "The car starts moving as Leo watches. As the seconds       │
-│  pass, it goes faster. The space under a graph of its speed adds up how     │
-│  far the car has gone.",                                                    │
-│      "mapping": "The clock readings = time $t$; the car's velocity = graph  │
-│  height $f(t)$; the area under the graph = distance traveled.",             │
-│      "limits": "We use the graph only from $t=0$ to $t=10$. Since           │
-│  $f(t)=12t$ is nonnegative on this interval, the area under the velocity    │
-│  graph is the distance."                                                    │
+│      "scene": "On a road, Maya watches a speedometer as the car's speed     │
+│  rises from 0 m/s to 120 m/s.",                                             │
+│      "analogy": "Maya sees the speedometer climb steadily as the car        │
+│  moves. Each bit of time adds some distance. On a speed-versus-time graph,  │
+│  those contributions make up the area beneath the line.",                   │
+│      "mapping": "Maya's car = the car in the problem; speedometer reading   │
+│  = velocity $f(t)$; elapsed time = $t$; area beneath the velocity graph =   │
+│  distance traveled.",                                                       │
+│      "limits": "We look only from $t=0$ to $t=10$ seconds. Since            │
+│  $f(t)=12t$ is nonnegative on this interval, the area beneath its graph     │
+│  equals the distance."                                                      │
 │    },                                                                       │
 │    "visualization": {                                                       │
-│      "what": "Draw time $t$ on the horizontal axis and velocity $f(t)$ on   │
-│  the vertical axis. Plot the line from $(0,0)$ to $(10,120)$ and shade the  │
-│  triangular region between the line and the time axis.",                    │
-│      "notice": "The shaded triangle has a 10-second base and a height of    │
-│  120 meters per second. Its area gives the distance traveled."              │
+│      "what": "A 2D graph with $t$ (seconds) on the horizontal axis and      │
+│  $f(t)$ (m/s) on the vertical axis. Draw the line from $(0,0)$ to           │
+│  $(10,120)$ and shade the triangular region between the line and the time   │
+│  axis.",                                                                    │
+│      "notice": "The shaded region is a right triangle with base 10 seconds  │
+│  and height 120 m/s. Its area has units of meters."                         │
 │    },                                                                       │
-│    "primary_approach": "Graph the velocity function and find the area of    │
-│  the triangular region beneath it.",                                        │
+│    "primary_approach": "Graph $f(t)=12t$ on $0\\le t\\le10$, then find the  │
+│  area of the region under the line.",                                       │
 │    "steps_outline": [                                                       │
 │      {                                                                      │
 │        "step_id": 1,                                                        │
-│        "step_title": "Graph the velocity",                                  │
-│        "markdown_cell": "The rule $f(t)=12t$ is a straight line. At the     │
-│  start, $f(0)=0$; at $t=10$, $f(10)=120$. Plot $(0,0)$ and $(10,120)$ and   │
-│  connect them.",                                                            │
-│        "code_cell": "import matplotlib.pyplot as plt\n\nplt.plot([0, 10],   │
-│  [0, 120], marker='o')\nplt.xlim(0, 10)\nplt.ylim(0,                        │
-│  130)\nplt.xlabel('Time t (seconds)')\nplt.ylabel('Velocity f(t)            │
-│  (meters/second)')\nplt.grid(True)\nplt.show()"                             │
+│        "step_title": "Plot the velocity line",                              │
+│        "markdown_cell": "Find the endpoint values: $f(0)=0$ and             │
+│  $f(10)=120$. Plot $(0,0)$ and $(10,120)$, connect them with a straight     │
+│  line, and shade the region below the line and above the time axis.",       │
+│        "code_cell": "import matplotlib.pyplot as plt\n\nt = [0, 10]\nf =    │
+│  [0, 120]\nplt.plot(t, f, color=\"blue\", label=\"f(t) =                    │
+│  12t\")\nplt.fill_between(t, f, color=\"skyblue\",                          │
+│  alpha=0.5)\nplt.scatter(t, f, color=\"blue\")\nplt.xlabel(\"Time, t        │
+│  (seconds)\")\nplt.ylabel(\"Velocity, f(t) (m/s)\")\nplt.xlim(0,            │
+│  10)\nplt.ylim(0, 130)\nplt.grid(True)\nplt.legend()\nplt.show()"           │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 2,                                                        │
-│        "step_title": "Identify the region and its dimensions",              │
-│        "markdown_cell": "On $0\\le t\\le10$, the line stays on or above     │
-│  the time axis, so distance is the area beneath it. The shaded region is a  │
-│  triangle: its base is 10 seconds and its height is the ending velocity,    │
-│  $12(10)=120$ meters per second.",                                          │
-│        "code_cell": "base = 10\nheight = 12 * 10\nprint(base, height)"      │
+│        "step_title": "Read the shaded region as a triangle",                │
+│        "markdown_cell": "The shaded region is a right triangle. Its         │
+│  horizontal base is the time interval, 10 seconds, and its vertical height  │
+│  is the ending velocity, 120 m/s.",                                         │
+│        "code_cell": "base_seconds = 10\nheight_m_per_s = 120"               │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 3,                                                        │
 │        "step_title": "Calculate the triangle's area",                       │
-│        "markdown_cell": "Use the triangle area rule,                        │
-│  $A=\\frac{1}{2}(\\text{base})(\\text{height})$. Thus                       │
-│  $A=\\frac{1}{2}(10)(120)=600$. The exact distance is **distance = 600      │
-│  m**.",                                                                     │
-│        "code_cell": "distance = 0.5 * base * height\nprint(distance, 'm')"  │
+│        "markdown_cell": "Use the triangle area formula: $A=\\frac12 bh$.    │
+│  Thus $A=\\frac12(10)(120)=600$. Because velocity is nonnegative on this    │
+│  interval, this area is the distance traveled. Therefore, the answer blank  │
+│  is $\\boxed{600}$ meters.",                                                │
+│        "code_cell": "distance_m = 0.5 * base_seconds *                      │
+│  height_m_per_s\nprint(distance_m)  # 600.0 meters"                         │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 4,                                                        │
 │        "step_title": "Check the result",                                    │
-│        "markdown_cell": "As a check, add the velocity over the time         │
-│  interval using $\\int_0^{10}12t\\,dt=[6t^2]_0^{10}=600$. This matches the  │
-│  triangle area. The units also check: seconds times meters per second       │
-│  gives meters.",                                                            │
-│        "code_cell": "check = 6 * 10**2 - 6 * 0**2\nprint(check, 'm')"       │
+│        "markdown_cell": "Check by integrating the velocity:                 │
+│  $\\int_0^{10}12t\\,dt=[6t^2]_0^{10}=600$. The integral agrees with the     │
+│  graph's area, and $(\\text{m/s})(\\text{s})=\\text{m}$, so the units are   │
+│  correct.",                                                                 │
+│        "code_cell": "integral_check = 6 * 10**2 - 6 * 0**2\nassert          │
+│  integral_check == distance_m\nprint(integral_check, \"meters\")"           │
 │      }                                                                      │
 │    ],                                                                       │
 │    "summary_points": [                                                      │
-│      "The graph of $f(t)=12t$ is a straight line through $(0,0)$ and        │
-│  $(10,120)$.",                                                              │
-│      "Distance over this interval is the area under the velocity graph      │
-│  because velocity is nonnegative.",                                         │
-│      "The region is a triangle, so use $A=\\frac{1}{2}bh$.",                │
-│      "The exact distance is $600$ meters."                                  │
+│      "The graph of $f(t)=12t$ on the interval is a straight line from       │
+│  $(0,0)$ to $(10,120)$.",                                                   │
+│      "Distance is the area under the velocity graph when velocity is        │
+│  nonnegative.",                                                             │
+│      "The shaded area is a triangle, so use $A=\\frac12 bh$.",              │
+│      "The exact distance traveled is $600$ meters."                         │
 │    ],                                                                       │
-│    "common_mistake": "Using the rectangle area $10\\times120$ instead of    │
-│  half that amount; the region under the line is a triangle, not a           │
-│  rectangle."                                                                │
+│    "common_mistake": "Using the triangle area formula but forgetting the    │
+│  factor of $\\frac12$, or reporting the area with units of m/s instead of   │
+│  meters."                                                                   │
 │  }                                                                          │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -427,19 +462,22 @@ Stage 2: Architect — Building step-by-step pedagogical scaffold...
 ┌──────────────────────────── 📋 Task Completion ─────────────────────────────┐
 │                                                                             │
 │  Task Completed                                                             │
-│  Name: Mathematical specification: {"entities": {"t": "time in seconds,     │
-│  with 0 <= t <= 10", "f(t)": "car velocity in meters per second, defined    │
-│  by f(t) = 12*t", "distance": "distance traveled in meters from t = 0 to t  │
-│  = 10"}, "formal_model": ["The velocity of a car is f(t)=12 t               │
-│  meters/second. Use a graph of f(t) to find the exact distance traveled by  │
-│  the car, in meters, from t=0 to t=10 seconds. distance=[ANS] m",           │
-│  "Distance traveled is the area under the graph of the speed |f(t)| on 0    │
-│  <= t <= 10."], "implicit_question": "Find the exact distance traveled, in  │
-│  meters, from t = 0 to t = 10 seconds.", "approach_candidates": ["Use the   │
-│  graph of f(t)=12*t: identify the region between the graph and the time     │
-│  axis on [0,10], then compute its area as a triangle using base and         │
-│  height.", "Express distance as the definite integral of |f(t)| over        │
-│  [0,10], then evaluate the integral."]}                                     │
+│  Name: Mathematical specification: {"problem_statement": "The velocity of   │
+│  a car is $f(t)=12 t$ meters/second. Use a graph of $f(t)$ to find the      │
+│  exact distance traveled by the car, in meters, from $t=0$ to $t=10$        │
+│  seconds. distance=[ANS] m", "entities": {"t": "time in seconds", "f(t)":   │
+│  "car velocity in meters per second", "distance": "distance traveled from   │
+│  t=0 to t=10, in meters"}, "formal_model": ["f(t) = 12*t", "0 <= t <= 10",  │
+│  "distance = integral from t=0 to t=10 of f(t) dt", "Since f(t) >= 0 on     │
+│  [0, 10], the distance is the area under the graph of f(t) on that          │
+│  interval."], "implicit_question": "Find the exact distance traveled, in    │
+│  meters, from t=0 to t=10 seconds, using the graph of f(t).",               │
+│  "blank_schema": [{"type": "scalar", "quantity": "distance", "units":       │
+│  "meters"}], "approach_candidates": ["Graph the line f(t)=12*t over 0 <= t  │
+│  <= 10, identify the region under the graph, and determine its area         │
+│  without evaluating it here.", "Set up the definite integral of the         │
+│  nonnegative velocity over the time interval [0, 10], then evaluate it      │
+│  without giving the result here."]}                                         │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'The velocity of a car is $f(t)=12 t$ meters/second. Use a graph  │
@@ -514,91 +552,96 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Completed                                                   │
 │  Name: crew                                                                 │
-│  ID: a2f6bec6-2238-442e-a00e-a93afcb35330                                   │
+│  ID: 8ef52e66-767d-4549-b739-35a0e742d7fe                                   │
 │  Final Output: {                                                            │
 │    "lesson_title": "Finding distance from a velocity graph",                │
 │    "learning_objectives": [                                                 │
-│      "You will be able to graph the velocity function over a given time     │
-│  interval.",                                                                │
-│      "You will be able to identify the area under a velocity graph as       │
-│  distance traveled.",                                                       │
-│      "You will be able to find the area of a triangle and check the         │
-│  result."                                                                   │
+│      "You will be able to graph a linear velocity function using its        │
+│  endpoint values.",                                                         │
+│      "You will be able to interpret distance traveled as area under a       │
+│  nonnegative velocity graph.",                                              │
+│      "You will be able to find the area of a triangle and check the result  │
+│  with a definite integral."                                                 │
 │    ],                                                                       │
-│    "why_it_matters": "A velocity graph shows how quickly something moves;   │
-│  its area over time tells you how far it travels.",                         │
+│    "why_it_matters": "A velocity graph turns motion into a geometric area:  │
+│  the area accumulated over time gives the distance traveled.",              │
 │    "intuition": {                                                           │
-│      "scene": "Leo watches a car from the sidewalk beside a road; the       │
-│  dashboard clock shows 0 seconds and 10 seconds.",                          │
-│      "analogy": "The car starts moving as Leo watches. As the seconds       │
-│  pass, it goes faster. The space under a graph of its speed adds up how     │
-│  far the car has gone.",                                                    │
-│      "mapping": "The clock readings = time $t$; the car's velocity = graph  │
-│  height $f(t)$; the area under the graph = distance traveled.",             │
-│      "limits": "We use the graph only from $t=0$ to $t=10$. Since           │
-│  $f(t)=12t$ is nonnegative on this interval, the area under the velocity    │
-│  graph is the distance."                                                    │
+│      "scene": "On a road, Maya watches a speedometer as the car's speed     │
+│  rises from 0 m/s to 120 m/s.",                                             │
+│      "analogy": "Maya sees the speedometer climb steadily as the car        │
+│  moves. Each bit of time adds some distance. On a speed-versus-time graph,  │
+│  those contributions make up the area beneath the line.",                   │
+│      "mapping": "Maya's car = the car in the problem; speedometer reading   │
+│  = velocity $f(t)$; elapsed time = $t$; area beneath the velocity graph =   │
+│  distance traveled.",                                                       │
+│      "limits": "We look only from $t=0$ to $t=10$ seconds. Since            │
+│  $f(t)=12t$ is nonnegative on this interval, the area beneath its graph     │
+│  equals the distance."                                                      │
 │    },                                                                       │
 │    "visualization": {                                                       │
-│      "what": "Draw time $t$ on the horizontal axis and velocity $f(t)$ on   │
-│  the vertical axis. Plot the line from $(0,0)$ to $(10,120)$ and shade the  │
-│  triangular region between the line and the time axis.",                    │
-│      "notice": "The shaded triangle has a 10-second base and a height of    │
-│  120 meters per second. Its area gives the distance traveled."              │
+│      "what": "A 2D graph with $t$ (seconds) on the horizontal axis and      │
+│  $f(t)$ (m/s) on the vertical axis. Draw the line from $(0,0)$ to           │
+│  $(10,120)$ and shade the triangular region between the line and the time   │
+│  axis.",                                                                    │
+│      "notice": "The shaded region is a right triangle with base 10 seconds  │
+│  and height 120 m/s. Its area has units of meters."                         │
 │    },                                                                       │
-│    "primary_approach": "Graph the velocity function and find the area of    │
-│  the triangular region beneath it.",                                        │
+│    "primary_approach": "Graph $f(t)=12t$ on $0\\le t\\le10$, then find the  │
+│  area of the region under the line.",                                       │
 │    "steps_outline": [                                                       │
 │      {                                                                      │
 │        "step_id": 1,                                                        │
-│        "step_title": "Graph the velocity",                                  │
-│        "markdown_cell": "The rule $f(t)=12t$ is a straight line. At the     │
-│  start, $f(0)=0$; at $t=10$, $f(10)=120$. Plot $(0,0)$ and $(10,120)$ and   │
-│  connect them.",                                                            │
-│        "code_cell": "import matplotlib.pyplot as plt\n\nplt.plot([0, 10],   │
-│  [0, 120], marker='o')\nplt.xlim(0, 10)\nplt.ylim(0,                        │
-│  130)\nplt.xlabel('Time t (seconds)')\nplt.ylabel('Velocity f(t)            │
-│  (meters/second)')\nplt.grid(True)\nplt.show()"                             │
+│        "step_title": "Plot the velocity line",                              │
+│        "markdown_cell": "Find the endpoint values: $f(0)=0$ and             │
+│  $f(10)=120$. Plot $(0,0)$ and $(10,120)$, connect them with a straight     │
+│  line, and shade the region below the line and above the time axis.",       │
+│        "code_cell": "import matplotlib.pyplot as plt\n\nt = [0, 10]\nf =    │
+│  [0, 120]\nplt.plot(t, f, color=\"blue\", label=\"f(t) =                    │
+│  12t\")\nplt.fill_between(t, f, color=\"skyblue\",                          │
+│  alpha=0.5)\nplt.scatter(t, f, color=\"blue\")\nplt.xlabel(\"Time, t        │
+│  (seconds)\")\nplt.ylabel(\"Velocity, f(t) (m/s)\")\nplt.xlim(0,            │
+│  10)\nplt.ylim(0, 130)\nplt.grid(True)\nplt.legend()\nplt.show()"           │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 2,                                                        │
-│        "step_title": "Identify the region and its dimensions",              │
-│        "markdown_cell": "On $0\\le t\\le10$, the line stays on or above     │
-│  the time axis, so distance is the area beneath it. The shaded region is a  │
-│  triangle: its base is 10 seconds and its height is the ending velocity,    │
-│  $12(10)=120$ meters per second.",                                          │
-│        "code_cell": "base = 10\nheight = 12 * 10\nprint(base, height)"      │
+│        "step_title": "Read the shaded region as a triangle",                │
+│        "markdown_cell": "The shaded region is a right triangle. Its         │
+│  horizontal base is the time interval, 10 seconds, and its vertical height  │
+│  is the ending velocity, 120 m/s.",                                         │
+│        "code_cell": "base_seconds = 10\nheight_m_per_s = 120"               │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 3,                                                        │
 │        "step_title": "Calculate the triangle's area",                       │
-│        "markdown_cell": "Use the triangle area rule,                        │
-│  $A=\\frac{1}{2}(\\text{base})(\\text{height})$. Thus                       │
-│  $A=\\frac{1}{2}(10)(120)=600$. The exact distance is **distance = 600      │
-│  m**.",                                                                     │
-│        "code_cell": "distance = 0.5 * base * height\nprint(distance, 'm')"  │
+│        "markdown_cell": "Use the triangle area formula: $A=\\frac12 bh$.    │
+│  Thus $A=\\frac12(10)(120)=600$. Because velocity is nonnegative on this    │
+│  interval, this area is the distance traveled. Therefore, the answer blank  │
+│  is $\\boxed{600}$ meters.",                                                │
+│        "code_cell": "distance_m = 0.5 * base_seconds *                      │
+│  height_m_per_s\nprint(distance_m)  # 600.0 meters"                         │
 │      },                                                                     │
 │      {                                                                      │
 │        "step_id": 4,                                                        │
 │        "step_title": "Check the result",                                    │
-│        "markdown_cell": "As a check, add the velocity over the time         │
-│  interval using $\\int_0^{10}12t\\,dt=[6t^2]_0^{10}=600$. This matches the  │
-│  triangle area. The units also check: seconds times meters per second       │
-│  gives meters.",                                                            │
-│        "code_cell": "check = 6 * 10**2 - 6 * 0**2\nprint(check, 'm')"       │
+│        "markdown_cell": "Check by integrating the velocity:                 │
+│  $\\int_0^{10}12t\\,dt=[6t^2]_0^{10}=600$. The integral agrees with the     │
+│  graph's area, and $(\\text{m/s})(\\text{s})=\\text{m}$, so the units are   │
+│  correct.",                                                                 │
+│        "code_cell": "integral_check = 6 * 10**2 - 6 * 0**2\nassert          │
+│  integral_check == distance_m\nprint(integral_check, \"meters\")"           │
 │      }                                                                      │
 │    ],                                                                       │
 │    "summary_points": [                                                      │
-│      "The graph of $f(t)=12t$ is a straight line through $(0,0)$ and        │
-│  $(10,120)$.",                                                              │
-│      "Distance over this interval is the area under the velocity graph      │
-│  because velocity is nonnegative.",                                         │
-│      "The region is a triangle, so use $A=\\frac{1}{2}bh$.",                │
-│      "The exact distance is $600$ meters."                                  │
+│      "The graph of $f(t)=12t$ on the interval is a straight line from       │
+│  $(0,0)$ to $(10,120)$.",                                                   │
+│      "Distance is the area under the velocity graph when velocity is        │
+│  nonnegative.",                                                             │
+│      "The shaded area is a triangle, so use $A=\\frac12 bh$.",              │
+│      "The exact distance traveled is $600$ meters."                         │
 │    ],                                                                       │
-│    "common_mistake": "Using the rectangle area $10\\times120$ instead of    │
-│  half that amount; the region under the line is a triangle, not a           │
-│  rectangle."                                                                │
+│    "common_mistake": "Using the triangle area formula but forgetting the    │
+│  factor of $\\frac12$, or reporting the area with units of m/s instead of   │
+│  meters."                                                                   │
 │  }                                                                          │
 │                                                                             │
 │                                                                             │
@@ -629,7 +672,7 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: d459bb59-ba87-4318-9405-718d50b4fa37                                   │
+│  ID: 9e9fe60e-f5a7-4c11-961e-b5ada6acec72                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -638,68 +681,77 @@ Technical Iteration 1/1
 │                                                                             │
 │  Task Started                                                               │
 │  Name: Lesson plan: {"lesson_title": "Finding distance from a velocity      │
-│  graph", "learning_objectives": ["You will be able to graph the velocity    │
-│  function over a given time interval.", "You will be able to identify the   │
-│  area under a velocity graph as distance traveled.", "You will be able to   │
-│  find the area of a triangle and check the result."], "why_it_matters": "A  │
-│  velocity graph shows how quickly something moves; its area over time       │
-│  tells you how far it travels.", "intuition": {"scene": "Leo watches a car  │
-│  from the sidewalk beside a road; the dashboard clock shows 0 seconds and   │
-│  10 seconds.", "analogy": "The car starts moving as Leo watches. As the     │
-│  seconds pass, it goes faster. The space under a graph of its speed adds    │
-│  up how far the car has gone.", "mapping": "The clock readings = time $t$;  │
-│  the car's velocity = graph height $f(t)$; the area under the graph =       │
-│  distance traveled.", "limits": "We use the graph only from $t=0$ to        │
-│  $t=10$. Since $f(t)=12t$ is nonnegative on this interval, the area under   │
-│  the velocity graph is the distance."}, "visualization": {"what": "Draw     │
-│  time $t$ on the horizontal axis and velocity $f(t)$ on the vertical axis.  │
-│  Plot the line from $(0,0)$ to $(10,120)$ and shade the triangular region   │
-│  between the line and the time axis.", "notice": "The shaded triangle has   │
-│  a 10-second base and a height of 120 meters per second. Its area gives     │
-│  the distance traveled."}, "primary_approach": "Graph the velocity          │
-│  function and find the area of the triangular region beneath it.",          │
-│  "steps_outline": [{"step_id": 1, "step_title": "Graph the velocity",       │
-│  "markdown_cell": "The rule $f(t)=12t$ is a straight line. At the start,    │
-│  $f(0)=0$; at $t=10$, $f(10)=120$. Plot $(0,0)$ and $(10,120)$ and connect  │
-│  them.", "code_cell": "import matplotlib.pyplot as plt\n\nplt.plot([0,      │
-│  10], [0, 120], marker='o')\nplt.xlim(0, 10)\nplt.ylim(0,                   │
-│  130)\nplt.xlabel('Time t (seconds)')\nplt.ylabel('Velocity f(t)            │
-│  (meters/second)')\nplt.grid(True)\nplt.show()"}, {"step_id": 2,            │
-│  "step_title": "Identify the region and its dimensions", "markdown_cell":   │
-│  "On $0\\le t\\le10$, the line stays on or above the time axis, so          │
-│  distance is the area beneath it. The shaded region is a triangle: its      │
-│  base is 10 seconds and its height is the ending velocity, $12(10)=120$     │
-│  meters per second.", "code_cell": "base = 10\nheight = 12 *                │
-│  10\nprint(base, height)"}, {"step_id": 3, "step_title": "Calculate the     │
-│  triangle's area", "markdown_cell": "Use the triangle area rule,            │
-│  $A=\\frac{1}{2}(\\text{base})(\\text{height})$. Thus                       │
-│  $A=\\frac{1}{2}(10)(120)=600$. The exact distance is **distance = 600      │
-│  m**.", "code_cell": "distance = 0.5 * base * height\nprint(distance,       │
-│  'm')"}, {"step_id": 4, "step_title": "Check the result", "markdown_cell":  │
-│  "As a check, add the velocity over the time interval using                 │
-│  $\\int_0^{10}12t\\,dt=[6t^2]_0^{10}=600$. This matches the triangle area.  │
-│  The units also check: seconds times meters per second gives meters.",      │
-│  "code_cell": "check = 6 * 10**2 - 6 * 0**2\nprint(check, 'm')"}],          │
-│  "summary_points": ["The graph of $f(t)=12t$ is a straight line through     │
-│  $(0,0)$ and $(10,120)$.", "Distance over this interval is the area under   │
-│  the velocity graph because velocity is nonnegative.", "The region is a     │
-│  triangle, so use $A=\\frac{1}{2}bh$.", "The exact distance is $600$        │
-│  meters."], "common_mistake": "Using the rectangle area $10\\times120$      │
-│  instead of half that amount; the region under the line is a triangle, not  │
-│  a rectangle."}                                                             │
-│  Mathematical specification: {"entities": {"t": "time in seconds, with 0    │
-│  <= t <= 10", "f(t)": "car velocity in meters per second, defined by f(t)   │
-│  = 12*t", "distance": "distance traveled in meters from t = 0 to t = 10"},  │
-│  "formal_model": ["The velocity of a car is f(t)=12 t meters/second. Use a  │
-│  graph of f(t) to find the exact distance traveled by the car, in meters,   │
-│  from t=0 to t=10 seconds. distance=[ANS] m", "Distance traveled is the     │
-│  area under the graph of the speed |f(t)| on 0 <= t <= 10."],               │
-│  "implicit_question": "Find the exact distance traveled, in meters, from t  │
-│  = 0 to t = 10 seconds.", "approach_candidates": ["Use the graph of         │
-│  f(t)=12*t: identify the region between the graph and the time axis on      │
-│  [0,10], then compute its area as a triangle using base and height.",       │
-│  "Express distance as the definite integral of |f(t)| over [0,10], then     │
-│  evaluate the integral."]}                                                  │
+│  graph", "learning_objectives": ["You will be able to graph a linear        │
+│  velocity function using its endpoint values.", "You will be able to        │
+│  interpret distance traveled as area under a nonnegative velocity graph.",  │
+│  "You will be able to find the area of a triangle and check the result      │
+│  with a definite integral."], "why_it_matters": "A velocity graph turns     │
+│  motion into a geometric area: the area accumulated over time gives the     │
+│  distance traveled.", "intuition": {"scene": "On a road, Maya watches a     │
+│  speedometer as the car's speed rises from 0 m/s to 120 m/s.", "analogy":   │
+│  "Maya sees the speedometer climb steadily as the car moves. Each bit of    │
+│  time adds some distance. On a speed-versus-time graph, those               │
+│  contributions make up the area beneath the line.", "mapping": "Maya's car  │
+│  = the car in the problem; speedometer reading = velocity $f(t)$; elapsed   │
+│  time = $t$; area beneath the velocity graph = distance traveled.",         │
+│  "limits": "We look only from $t=0$ to $t=10$ seconds. Since $f(t)=12t$ is  │
+│  nonnegative on this interval, the area beneath its graph equals the        │
+│  distance."}, "visualization": {"what": "A 2D graph with $t$ (seconds) on   │
+│  the horizontal axis and $f(t)$ (m/s) on the vertical axis. Draw the line   │
+│  from $(0,0)$ to $(10,120)$ and shade the triangular region between the     │
+│  line and the time axis.", "notice": "The shaded region is a right          │
+│  triangle with base 10 seconds and height 120 m/s. Its area has units of    │
+│  meters."}, "primary_approach": "Graph $f(t)=12t$ on $0\\le t\\le10$, then  │
+│  find the area of the region under the line.", "steps_outline":             │
+│  [{"step_id": 1, "step_title": "Plot the velocity line", "markdown_cell":   │
+│  "Find the endpoint values: $f(0)=0$ and $f(10)=120$. Plot $(0,0)$ and      │
+│  $(10,120)$, connect them with a straight line, and shade the region below  │
+│  the line and above the time axis.", "code_cell": "import                   │
+│  matplotlib.pyplot as plt\n\nt = [0, 10]\nf = [0, 120]\nplt.plot(t, f,      │
+│  color=\"blue\", label=\"f(t) = 12t\")\nplt.fill_between(t, f,              │
+│  color=\"skyblue\", alpha=0.5)\nplt.scatter(t, f,                           │
+│  color=\"blue\")\nplt.xlabel(\"Time, t                                      │
+│  (seconds)\")\nplt.ylabel(\"Velocity, f(t) (m/s)\")\nplt.xlim(0,            │
+│  10)\nplt.ylim(0, 130)\nplt.grid(True)\nplt.legend()\nplt.show()"},         │
+│  {"step_id": 2, "step_title": "Read the shaded region as a triangle",       │
+│  "markdown_cell": "The shaded region is a right triangle. Its horizontal    │
+│  base is the time interval, 10 seconds, and its vertical height is the      │
+│  ending velocity, 120 m/s.", "code_cell": "base_seconds =                   │
+│  10\nheight_m_per_s = 120"}, {"step_id": 3, "step_title": "Calculate the    │
+│  triangle's area", "markdown_cell": "Use the triangle area formula:         │
+│  $A=\\frac12 bh$. Thus $A=\\frac12(10)(120)=600$. Because velocity is       │
+│  nonnegative on this interval, this area is the distance traveled.          │
+│  Therefore, the answer blank is $\\boxed{600}$ meters.", "code_cell":       │
+│  "distance_m = 0.5 * base_seconds * height_m_per_s\nprint(distance_m)  #    │
+│  600.0 meters"}, {"step_id": 4, "step_title": "Check the result",           │
+│  "markdown_cell": "Check by integrating the velocity:                       │
+│  $\\int_0^{10}12t\\,dt=[6t^2]_0^{10}=600$. The integral agrees with the     │
+│  graph's area, and $(\\text{m/s})(\\text{s})=\\text{m}$, so the units are   │
+│  correct.", "code_cell": "integral_check = 6 * 10**2 - 6 * 0**2\nassert     │
+│  integral_check == distance_m\nprint(integral_check, \"meters\")"}],        │
+│  "summary_points": ["The graph of $f(t)=12t$ on the interval is a straight  │
+│  line from $(0,0)$ to $(10,120)$.", "Distance is the area under the         │
+│  velocity graph when velocity is nonnegative.", "The shaded area is a       │
+│  triangle, so use $A=\\frac12 bh$.", "The exact distance traveled is $600$  │
+│  meters."], "common_mistake": "Using the triangle area formula but          │
+│  forgetting the factor of $\\frac12$, or reporting the area with units of   │
+│  m/s instead of meters."}                                                   │
+│  Mathematical specification: {"problem_statement": "The velocity of a car   │
+│  is $f(t)=12 t$ meters/second. Use a graph of $f(t)$ to find the exact      │
+│  distance traveled by the car, in meters, from $t=0$ to $t=10$ seconds.     │
+│  distance=[ANS] m", "entities": {"t": "time in seconds", "f(t)": "car       │
+│  velocity in meters per second", "distance": "distance traveled from t=0    │
+│  to t=10, in meters"}, "formal_model": ["f(t) = 12*t", "0 <= t <= 10",      │
+│  "distance = integral from t=0 to t=10 of f(t) dt", "Since f(t) >= 0 on     │
+│  [0, 10], the distance is the area under the graph of f(t) on that          │
+│  interval."], "implicit_question": "Find the exact distance traveled, in    │
+│  meters, from t=0 to t=10 seconds, using the graph of f(t).",               │
+│  "blank_schema": [{"type": "scalar", "quantity": "distance", "units":       │
+│  "meters"}], "approach_candidates": ["Graph the line f(t)=12*t over 0 <= t  │
+│  <= 10, identify the region under the graph, and determine its area         │
+│  without evaluating it here.", "Set up the definite integral of the         │
+│  nonnegative velocity over the time interval [0, 10], then evaluate it      │
+│  without giving the result here."]}                                         │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'The velocity of a car is $f(t)=12 t$ meters/second. Use a graph  │
@@ -815,13 +867,15 @@ Technical Iteration 1/1
 │  every part, "### What you learned"                                         │
 │     and "### Watch out for".                                                │
 │  FINAL_ANSWER is built from values computed in earlier cells, never typed   │
-│  in. It must be a single Sage expression for the result (not a list,        │
-│  string or relation); for an antiderivative any constant is accepted.       │
+│  in.                                                                        │
 │  ANSWERS is a list of exactly 1 entries, one per blank in order: computed   │
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -847,7 +901,7 @@ Technical Iteration 1/1
 │    {"cell_type": "markdown", "role": "summary", "source": "##               │
 │  Summary\n\n...\n\n### What you learned\n- ...\n\n### Watch out for\n..."}  │
 │  ]                                                                          │
-│  ID: d0477e05-a90a-4950-a463-03e7acc60209                                   │
+│  ID: 9a2073e4-7fdb-432e-a6c5-04412a3c03c4                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -857,68 +911,77 @@ Technical Iteration 1/1
 │  Agent: Cell Writer and Assembler                                           │
 │                                                                             │
 │  Task: Lesson plan: {"lesson_title": "Finding distance from a velocity      │
-│  graph", "learning_objectives": ["You will be able to graph the velocity    │
-│  function over a given time interval.", "You will be able to identify the   │
-│  area under a velocity graph as distance traveled.", "You will be able to   │
-│  find the area of a triangle and check the result."], "why_it_matters": "A  │
-│  velocity graph shows how quickly something moves; its area over time       │
-│  tells you how far it travels.", "intuition": {"scene": "Leo watches a car  │
-│  from the sidewalk beside a road; the dashboard clock shows 0 seconds and   │
-│  10 seconds.", "analogy": "The car starts moving as Leo watches. As the     │
-│  seconds pass, it goes faster. The space under a graph of its speed adds    │
-│  up how far the car has gone.", "mapping": "The clock readings = time $t$;  │
-│  the car's velocity = graph height $f(t)$; the area under the graph =       │
-│  distance traveled.", "limits": "We use the graph only from $t=0$ to        │
-│  $t=10$. Since $f(t)=12t$ is nonnegative on this interval, the area under   │
-│  the velocity graph is the distance."}, "visualization": {"what": "Draw     │
-│  time $t$ on the horizontal axis and velocity $f(t)$ on the vertical axis.  │
-│  Plot the line from $(0,0)$ to $(10,120)$ and shade the triangular region   │
-│  between the line and the time axis.", "notice": "The shaded triangle has   │
-│  a 10-second base and a height of 120 meters per second. Its area gives     │
-│  the distance traveled."}, "primary_approach": "Graph the velocity          │
-│  function and find the area of the triangular region beneath it.",          │
-│  "steps_outline": [{"step_id": 1, "step_title": "Graph the velocity",       │
-│  "markdown_cell": "The rule $f(t)=12t$ is a straight line. At the start,    │
-│  $f(0)=0$; at $t=10$, $f(10)=120$. Plot $(0,0)$ and $(10,120)$ and connect  │
-│  them.", "code_cell": "import matplotlib.pyplot as plt\n\nplt.plot([0,      │
-│  10], [0, 120], marker='o')\nplt.xlim(0, 10)\nplt.ylim(0,                   │
-│  130)\nplt.xlabel('Time t (seconds)')\nplt.ylabel('Velocity f(t)            │
-│  (meters/second)')\nplt.grid(True)\nplt.show()"}, {"step_id": 2,            │
-│  "step_title": "Identify the region and its dimensions", "markdown_cell":   │
-│  "On $0\\le t\\le10$, the line stays on or above the time axis, so          │
-│  distance is the area beneath it. The shaded region is a triangle: its      │
-│  base is 10 seconds and its height is the ending velocity, $12(10)=120$     │
-│  meters per second.", "code_cell": "base = 10\nheight = 12 *                │
-│  10\nprint(base, height)"}, {"step_id": 3, "step_title": "Calculate the     │
-│  triangle's area", "markdown_cell": "Use the triangle area rule,            │
-│  $A=\\frac{1}{2}(\\text{base})(\\text{height})$. Thus                       │
-│  $A=\\frac{1}{2}(10)(120)=600$. The exact distance is **distance = 600      │
-│  m**.", "code_cell": "distance = 0.5 * base * height\nprint(distance,       │
-│  'm')"}, {"step_id": 4, "step_title": "Check the result", "markdown_cell":  │
-│  "As a check, add the velocity over the time interval using                 │
-│  $\\int_0^{10}12t\\,dt=[6t^2]_0^{10}=600$. This matches the triangle area.  │
-│  The units also check: seconds times meters per second gives meters.",      │
-│  "code_cell": "check = 6 * 10**2 - 6 * 0**2\nprint(check, 'm')"}],          │
-│  "summary_points": ["The graph of $f(t)=12t$ is a straight line through     │
-│  $(0,0)$ and $(10,120)$.", "Distance over this interval is the area under   │
-│  the velocity graph because velocity is nonnegative.", "The region is a     │
-│  triangle, so use $A=\\frac{1}{2}bh$.", "The exact distance is $600$        │
-│  meters."], "common_mistake": "Using the rectangle area $10\\times120$      │
-│  instead of half that amount; the region under the line is a triangle, not  │
-│  a rectangle."}                                                             │
-│  Mathematical specification: {"entities": {"t": "time in seconds, with 0    │
-│  <= t <= 10", "f(t)": "car velocity in meters per second, defined by f(t)   │
-│  = 12*t", "distance": "distance traveled in meters from t = 0 to t = 10"},  │
-│  "formal_model": ["The velocity of a car is f(t)=12 t meters/second. Use a  │
-│  graph of f(t) to find the exact distance traveled by the car, in meters,   │
-│  from t=0 to t=10 seconds. distance=[ANS] m", "Distance traveled is the     │
-│  area under the graph of the speed |f(t)| on 0 <= t <= 10."],               │
-│  "implicit_question": "Find the exact distance traveled, in meters, from t  │
-│  = 0 to t = 10 seconds.", "approach_candidates": ["Use the graph of         │
-│  f(t)=12*t: identify the region between the graph and the time axis on      │
-│  [0,10], then compute its area as a triangle using base and height.",       │
-│  "Express distance as the definite integral of |f(t)| over [0,10], then     │
-│  evaluate the integral."]}                                                  │
+│  graph", "learning_objectives": ["You will be able to graph a linear        │
+│  velocity function using its endpoint values.", "You will be able to        │
+│  interpret distance traveled as area under a nonnegative velocity graph.",  │
+│  "You will be able to find the area of a triangle and check the result      │
+│  with a definite integral."], "why_it_matters": "A velocity graph turns     │
+│  motion into a geometric area: the area accumulated over time gives the     │
+│  distance traveled.", "intuition": {"scene": "On a road, Maya watches a     │
+│  speedometer as the car's speed rises from 0 m/s to 120 m/s.", "analogy":   │
+│  "Maya sees the speedometer climb steadily as the car moves. Each bit of    │
+│  time adds some distance. On a speed-versus-time graph, those               │
+│  contributions make up the area beneath the line.", "mapping": "Maya's car  │
+│  = the car in the problem; speedometer reading = velocity $f(t)$; elapsed   │
+│  time = $t$; area beneath the velocity graph = distance traveled.",         │
+│  "limits": "We look only from $t=0$ to $t=10$ seconds. Since $f(t)=12t$ is  │
+│  nonnegative on this interval, the area beneath its graph equals the        │
+│  distance."}, "visualization": {"what": "A 2D graph with $t$ (seconds) on   │
+│  the horizontal axis and $f(t)$ (m/s) on the vertical axis. Draw the line   │
+│  from $(0,0)$ to $(10,120)$ and shade the triangular region between the     │
+│  line and the time axis.", "notice": "The shaded region is a right          │
+│  triangle with base 10 seconds and height 120 m/s. Its area has units of    │
+│  meters."}, "primary_approach": "Graph $f(t)=12t$ on $0\\le t\\le10$, then  │
+│  find the area of the region under the line.", "steps_outline":             │
+│  [{"step_id": 1, "step_title": "Plot the velocity line", "markdown_cell":   │
+│  "Find the endpoint values: $f(0)=0$ and $f(10)=120$. Plot $(0,0)$ and      │
+│  $(10,120)$, connect them with a straight line, and shade the region below  │
+│  the line and above the time axis.", "code_cell": "import                   │
+│  matplotlib.pyplot as plt\n\nt = [0, 10]\nf = [0, 120]\nplt.plot(t, f,      │
+│  color=\"blue\", label=\"f(t) = 12t\")\nplt.fill_between(t, f,              │
+│  color=\"skyblue\", alpha=0.5)\nplt.scatter(t, f,                           │
+│  color=\"blue\")\nplt.xlabel(\"Time, t                                      │
+│  (seconds)\")\nplt.ylabel(\"Velocity, f(t) (m/s)\")\nplt.xlim(0,            │
+│  10)\nplt.ylim(0, 130)\nplt.grid(True)\nplt.legend()\nplt.show()"},         │
+│  {"step_id": 2, "step_title": "Read the shaded region as a triangle",       │
+│  "markdown_cell": "The shaded region is a right triangle. Its horizontal    │
+│  base is the time interval, 10 seconds, and its vertical height is the      │
+│  ending velocity, 120 m/s.", "code_cell": "base_seconds =                   │
+│  10\nheight_m_per_s = 120"}, {"step_id": 3, "step_title": "Calculate the    │
+│  triangle's area", "markdown_cell": "Use the triangle area formula:         │
+│  $A=\\frac12 bh$. Thus $A=\\frac12(10)(120)=600$. Because velocity is       │
+│  nonnegative on this interval, this area is the distance traveled.          │
+│  Therefore, the answer blank is $\\boxed{600}$ meters.", "code_cell":       │
+│  "distance_m = 0.5 * base_seconds * height_m_per_s\nprint(distance_m)  #    │
+│  600.0 meters"}, {"step_id": 4, "step_title": "Check the result",           │
+│  "markdown_cell": "Check by integrating the velocity:                       │
+│  $\\int_0^{10}12t\\,dt=[6t^2]_0^{10}=600$. The integral agrees with the     │
+│  graph's area, and $(\\text{m/s})(\\text{s})=\\text{m}$, so the units are   │
+│  correct.", "code_cell": "integral_check = 6 * 10**2 - 6 * 0**2\nassert     │
+│  integral_check == distance_m\nprint(integral_check, \"meters\")"}],        │
+│  "summary_points": ["The graph of $f(t)=12t$ on the interval is a straight  │
+│  line from $(0,0)$ to $(10,120)$.", "Distance is the area under the         │
+│  velocity graph when velocity is nonnegative.", "The shaded area is a       │
+│  triangle, so use $A=\\frac12 bh$.", "The exact distance traveled is $600$  │
+│  meters."], "common_mistake": "Using the triangle area formula but          │
+│  forgetting the factor of $\\frac12$, or reporting the area with units of   │
+│  m/s instead of meters."}                                                   │
+│  Mathematical specification: {"problem_statement": "The velocity of a car   │
+│  is $f(t)=12 t$ meters/second. Use a graph of $f(t)$ to find the exact      │
+│  distance traveled by the car, in meters, from $t=0$ to $t=10$ seconds.     │
+│  distance=[ANS] m", "entities": {"t": "time in seconds", "f(t)": "car       │
+│  velocity in meters per second", "distance": "distance traveled from t=0    │
+│  to t=10, in meters"}, "formal_model": ["f(t) = 12*t", "0 <= t <= 10",      │
+│  "distance = integral from t=0 to t=10 of f(t) dt", "Since f(t) >= 0 on     │
+│  [0, 10], the distance is the area under the graph of f(t) on that          │
+│  interval."], "implicit_question": "Find the exact distance traveled, in    │
+│  meters, from t=0 to t=10 seconds, using the graph of f(t).",               │
+│  "blank_schema": [{"type": "scalar", "quantity": "distance", "units":       │
+│  "meters"}], "approach_candidates": ["Graph the line f(t)=12*t over 0 <= t  │
+│  <= 10, identify the region under the graph, and determine its area         │
+│  without evaluating it here.", "Set up the definite integral of the         │
+│  nonnegative velocity over the time interval [0, 10], then evaluate it      │
+│  without giving the result here."]}                                         │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'The velocity of a car is $f(t)=12 t$ meters/second. Use a graph  │
@@ -1034,13 +1097,15 @@ Technical Iteration 1/1
 │  every part, "### What you learned"                                         │
 │     and "### Watch out for".                                                │
 │  FINAL_ANSWER is built from values computed in earlier cells, never typed   │
-│  in. It must be a single Sage expression for the result (not a list,        │
-│  string or relation); for an antiderivative any constant is accepted.       │
+│  in.                                                                        │
 │  ANSWERS is a list of exactly 1 entries, one per blank in order: computed   │
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -1069,18 +1134,18 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-┌────────────────────── 🔧 Tool Execution Started (#29) ──────────────────────┐
+┌────────────────────── 🔧 Tool Execution Started (#42) ──────────────────────┐
 │                                                                             │
 │  Tool: notebook_writer_tool                                                 │
 │  Args: {'cells_json_str':                                                   │
 │  '[{"cell_type":"markdown","role":"purpose","source":"# Finding distance    │
 │  from a velocity graph\\n\\n## What you will learn\\n- You will be able to  │
-│  graph the velocity function over a ...                                     │
+│  graph a linear velocity function us...                                     │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-┌───────────────────── ✅ Tool Execution Completed (#29) ─────────────────────┐
+┌───────────────────── ✅ Tool Execution Completed (#42) ─────────────────────┐
 │                                                                             │
 │  Tool Completed                                                             │
 │  Tool: notebook_writer_tool                                                 │
@@ -1098,150 +1163,8 @@ Technical Iteration 1/1
 │  Agent: Cell Writer and Assembler                                           │
 │                                                                             │
 │  Final Answer:                                                              │
-│  The notebook was saved successfully.                                       │
-│                                                                             │
-│  ```json                                                                    │
-│  [                                                                          │
-│    {                                                                        │
-│      "cell_type": "markdown",                                               │
-│      "role": "purpose",                                                     │
-│      "source": "# Finding distance from a velocity graph\n\n## What you     │
-│  will learn\n- You will be able to graph the velocity function over a       │
-│  given time interval.\n- You will be able to identify the area under a      │
-│  velocity graph as distance traveled.\n- You will be able to find the area  │
-│  of a triangle and check the result.\n\nA velocity graph shows how quickly  │
-│  something moves; its area over time tells us how far it travels."          │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "markdown",                                               │
-│      "role": "intuition",                                                   │
-│      "source": "## The big idea\n\nLeo watches a car from the sidewalk as   │
-│  the dashboard clock goes from $0$ seconds to $10$ seconds. The car starts  │
-│  at rest and speeds up, with velocity $f(t)=12t$ meters per second.\n\nThe  │
-│  clock reading is the time $t$, the graph height $f(t)$ is the car's        │
-│  velocity, and the area under the graph represents distance traveled. We    │
-│  only use the graph on $0\\le t\\le10$; because $f(t)$ is nonnegative       │
-│  there, this area is also the distance."                                    │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "markdown",                                               │
-│      "role": "approach",                                                    │
-│      "source": "## Our plan\n\nWe will plot the velocity, recognize the     │
-│  region under the line as a triangle, calculate its area, and check it      │
-│  with a definite integral. This fits because the velocity increases         │
-│  linearly from zero, making the region a simple triangle.\n\n| Step | What  │
-│  we do | In math |\n|---|---|---|\n| 1 | Find the two endpoint velocities   │
-│  and graph the line | $(0,f(0))$ to $(10,f(10))$ |\n| 2 | Identify the      │
-│  triangular region and its dimensions | $b=10$, $h=f(10)$ |\n| 3 | Use the  │
-│  triangle area formula for distance | $A=\\frac12 bh$ |\n| 4 | Check by     │
-│  integrating velocity | $\\int_0^{10}12t\\,dt$ |"                           │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "markdown",                                               │
-│      "role": "step",                                                        │
-│      "source": "### Step 1: Graph the velocity\n\nEvaluate the velocity at  │
-│  both ends of the interval; these points determine the straight-line        │
-│  graph."                                                                    │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "code",                                                   │
-│      "role": "step",                                                        │
-│      "source": "var('t')\nf = 12*t\nv_start = f.subs(t=0)\nv_end =          │
-│  f.subs(t=10)\nshow_step(r\"Endpoint velocities $f(0)$ and $f(10)$\",       │
-│  v_start, v_end)"                                                           │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "markdown",                                               │
-│      "role": "step",                                                        │
-│      "source": "### Step 2: Identify the region and its dimensions\n\nThe   │
-│  line stays on or above the time axis, so the area beneath it is distance.  │
-│  The region is a triangle with base $10$ seconds and height equal to the    │
-│  ending velocity."                                                          │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "code",                                                   │
-│      "role": "step",                                                        │
-│      "source": "base = 10\nheight = v_end\nshow_step(r\"Triangle base $b$   │
-│  and height $h$\", base, height)"                                           │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "markdown",                                               │
-│      "role": "step",                                                        │
-│      "source": "### Step 3: Calculate the triangle's area\n\nUse            │
-│  $A=\\frac12 bh$. Since the velocity is nonnegative, this area is the       │
-│  distance traveled."                                                        │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "code",                                                   │
-│      "role": "step",                                                        │
-│      "source": "area = (QQ(1)/2) * base * height\nshow_step(r\"Triangle     │
-│  area $A=\\frac12 bh$ (distance in meters)\", area)"                        │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "markdown",                                               │
-│      "role": "step",                                                        │
-│      "source": "### Step 4: Check with an integral\n\nThe definite          │
-│  integral of velocity adds its values over the time interval; it should     │
-│  agree with the triangle area. The units are seconds times meters per       │
-│  second, giving meters."                                                    │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "code",                                                   │
-│      "role": "step",                                                        │
-│      "source": "distance_integral = integral(f, t, 0,                       │
-│  10)\ncheck_difference = distance_integral - area\nshow_step(r\"Integral    │
-│  check and difference from triangle area\", distance_integral,              │
-│  check_difference)"                                                         │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "markdown",                                               │
-│      "role": "visualization",                                               │
-│      "source": "### Seeing it\n\nLook for the blue velocity line from       │
-│  $(0,0)$ to $(10,120)$ and the shaded triangular region down to the time    │
-│  axis. The marked endpoint shows the triangle's height; the shaded area     │
-│  represents the distance."                                                  │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "code",                                                   │
-│      "role": "visualization",                                               │
-│      "source": "g = plot(f, (t, 0, 10), color='blue',                       │
-│  legend_label='Velocity f(t)=12t')\ng += polygon([(0, 0), (10, 0), (10,     │
-│  v_end)], color='orange', alpha=0.35, legend_label='Area = distance')\ng    │
-│  += point((10, v_end), color='red', size=35, legend_label='Endpoint         │
-│  (10,120)')\ng.axes_labels(['Time t (seconds)', 'Velocity                   │
-│  (meters/second)'])\ng.set_xlim(0, 10)\ng.set_ylim(0, 130)\ng.show()"       │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "markdown",                                               │
-│      "role": "visualization",                                               │
-│      "source": "The blue line rises from zero velocity to $120$ meters per  │
-│  second at $10$ seconds. The orange triangular region has base $10$ and     │
-│  height $120$, and its area is $600$ square units of                        │
-│  seconds-times-velocity, which is $600$ meters."                            │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "code",                                                   │
-│      "role": "step",                                                        │
-│      "source": "FINAL_ANSWER = area\nANSWERS =                              │
-│  [FINAL_ANSWER]\nshow_step(r\"Distance traveled (meters)\", FINAL_ANSWER)"  │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "markdown",                                               │
-│      "role": "summary",                                                     │
-│      "source": "## Summary\n\nThe exact distance traveled is **$600$        │
-│  meters**. Thus, in the problem statement,                                  │
-│  $\\text{distance}=[\\mathrm{ANS}]\\,\\mathrm{m}$ has                       │
-│  $[\\mathrm{ANS}]=600$.\n\n### What you learned\n- The graph of $f(t)=12t$  │
-│  is the line through $(0,0)$ and $(10,120)$.\n- Since velocity is           │
-│  nonnegative on this interval, distance is the area under the velocity      │
-│  graph.\n- The region is a triangle, so its area is                         │
-│  $\\frac12(10)(120)=600$ meters.\n- Integrating the velocity gives the      │
-│  same result.\n\n### Watch out for\nDo not use the rectangle area           │
-│  $10\\cdot120$. The region beneath the rising line is a triangle, so its    │
-│  area is half the rectangle's area."                                        │
-│    }                                                                        │
-│  ]                                                                          │
-│  ```                                                                        │
+│  The notebook was saved successfully. It includes the lesson explanations,  │
+│  SageMath calculations, graph, and the answer of \(600\) meters.            │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
@@ -1249,68 +1172,77 @@ Technical Iteration 1/1
 │                                                                             │
 │  Task Completed                                                             │
 │  Name: Lesson plan: {"lesson_title": "Finding distance from a velocity      │
-│  graph", "learning_objectives": ["You will be able to graph the velocity    │
-│  function over a given time interval.", "You will be able to identify the   │
-│  area under a velocity graph as distance traveled.", "You will be able to   │
-│  find the area of a triangle and check the result."], "why_it_matters": "A  │
-│  velocity graph shows how quickly something moves; its area over time       │
-│  tells you how far it travels.", "intuition": {"scene": "Leo watches a car  │
-│  from the sidewalk beside a road; the dashboard clock shows 0 seconds and   │
-│  10 seconds.", "analogy": "The car starts moving as Leo watches. As the     │
-│  seconds pass, it goes faster. The space under a graph of its speed adds    │
-│  up how far the car has gone.", "mapping": "The clock readings = time $t$;  │
-│  the car's velocity = graph height $f(t)$; the area under the graph =       │
-│  distance traveled.", "limits": "We use the graph only from $t=0$ to        │
-│  $t=10$. Since $f(t)=12t$ is nonnegative on this interval, the area under   │
-│  the velocity graph is the distance."}, "visualization": {"what": "Draw     │
-│  time $t$ on the horizontal axis and velocity $f(t)$ on the vertical axis.  │
-│  Plot the line from $(0,0)$ to $(10,120)$ and shade the triangular region   │
-│  between the line and the time axis.", "notice": "The shaded triangle has   │
-│  a 10-second base and a height of 120 meters per second. Its area gives     │
-│  the distance traveled."}, "primary_approach": "Graph the velocity          │
-│  function and find the area of the triangular region beneath it.",          │
-│  "steps_outline": [{"step_id": 1, "step_title": "Graph the velocity",       │
-│  "markdown_cell": "The rule $f(t)=12t$ is a straight line. At the start,    │
-│  $f(0)=0$; at $t=10$, $f(10)=120$. Plot $(0,0)$ and $(10,120)$ and connect  │
-│  them.", "code_cell": "import matplotlib.pyplot as plt\n\nplt.plot([0,      │
-│  10], [0, 120], marker='o')\nplt.xlim(0, 10)\nplt.ylim(0,                   │
-│  130)\nplt.xlabel('Time t (seconds)')\nplt.ylabel('Velocity f(t)            │
-│  (meters/second)')\nplt.grid(True)\nplt.show()"}, {"step_id": 2,            │
-│  "step_title": "Identify the region and its dimensions", "markdown_cell":   │
-│  "On $0\\le t\\le10$, the line stays on or above the time axis, so          │
-│  distance is the area beneath it. The shaded region is a triangle: its      │
-│  base is 10 seconds and its height is the ending velocity, $12(10)=120$     │
-│  meters per second.", "code_cell": "base = 10\nheight = 12 *                │
-│  10\nprint(base, height)"}, {"step_id": 3, "step_title": "Calculate the     │
-│  triangle's area", "markdown_cell": "Use the triangle area rule,            │
-│  $A=\\frac{1}{2}(\\text{base})(\\text{height})$. Thus                       │
-│  $A=\\frac{1}{2}(10)(120)=600$. The exact distance is **distance = 600      │
-│  m**.", "code_cell": "distance = 0.5 * base * height\nprint(distance,       │
-│  'm')"}, {"step_id": 4, "step_title": "Check the result", "markdown_cell":  │
-│  "As a check, add the velocity over the time interval using                 │
-│  $\\int_0^{10}12t\\,dt=[6t^2]_0^{10}=600$. This matches the triangle area.  │
-│  The units also check: seconds times meters per second gives meters.",      │
-│  "code_cell": "check = 6 * 10**2 - 6 * 0**2\nprint(check, 'm')"}],          │
-│  "summary_points": ["The graph of $f(t)=12t$ is a straight line through     │
-│  $(0,0)$ and $(10,120)$.", "Distance over this interval is the area under   │
-│  the velocity graph because velocity is nonnegative.", "The region is a     │
-│  triangle, so use $A=\\frac{1}{2}bh$.", "The exact distance is $600$        │
-│  meters."], "common_mistake": "Using the rectangle area $10\\times120$      │
-│  instead of half that amount; the region under the line is a triangle, not  │
-│  a rectangle."}                                                             │
-│  Mathematical specification: {"entities": {"t": "time in seconds, with 0    │
-│  <= t <= 10", "f(t)": "car velocity in meters per second, defined by f(t)   │
-│  = 12*t", "distance": "distance traveled in meters from t = 0 to t = 10"},  │
-│  "formal_model": ["The velocity of a car is f(t)=12 t meters/second. Use a  │
-│  graph of f(t) to find the exact distance traveled by the car, in meters,   │
-│  from t=0 to t=10 seconds. distance=[ANS] m", "Distance traveled is the     │
-│  area under the graph of the speed |f(t)| on 0 <= t <= 10."],               │
-│  "implicit_question": "Find the exact distance traveled, in meters, from t  │
-│  = 0 to t = 10 seconds.", "approach_candidates": ["Use the graph of         │
-│  f(t)=12*t: identify the region between the graph and the time axis on      │
-│  [0,10], then compute its area as a triangle using base and height.",       │
-│  "Express distance as the definite integral of |f(t)| over [0,10], then     │
-│  evaluate the integral."]}                                                  │
+│  graph", "learning_objectives": ["You will be able to graph a linear        │
+│  velocity function using its endpoint values.", "You will be able to        │
+│  interpret distance traveled as area under a nonnegative velocity graph.",  │
+│  "You will be able to find the area of a triangle and check the result      │
+│  with a definite integral."], "why_it_matters": "A velocity graph turns     │
+│  motion into a geometric area: the area accumulated over time gives the     │
+│  distance traveled.", "intuition": {"scene": "On a road, Maya watches a     │
+│  speedometer as the car's speed rises from 0 m/s to 120 m/s.", "analogy":   │
+│  "Maya sees the speedometer climb steadily as the car moves. Each bit of    │
+│  time adds some distance. On a speed-versus-time graph, those               │
+│  contributions make up the area beneath the line.", "mapping": "Maya's car  │
+│  = the car in the problem; speedometer reading = velocity $f(t)$; elapsed   │
+│  time = $t$; area beneath the velocity graph = distance traveled.",         │
+│  "limits": "We look only from $t=0$ to $t=10$ seconds. Since $f(t)=12t$ is  │
+│  nonnegative on this interval, the area beneath its graph equals the        │
+│  distance."}, "visualization": {"what": "A 2D graph with $t$ (seconds) on   │
+│  the horizontal axis and $f(t)$ (m/s) on the vertical axis. Draw the line   │
+│  from $(0,0)$ to $(10,120)$ and shade the triangular region between the     │
+│  line and the time axis.", "notice": "The shaded region is a right          │
+│  triangle with base 10 seconds and height 120 m/s. Its area has units of    │
+│  meters."}, "primary_approach": "Graph $f(t)=12t$ on $0\\le t\\le10$, then  │
+│  find the area of the region under the line.", "steps_outline":             │
+│  [{"step_id": 1, "step_title": "Plot the velocity line", "markdown_cell":   │
+│  "Find the endpoint values: $f(0)=0$ and $f(10)=120$. Plot $(0,0)$ and      │
+│  $(10,120)$, connect them with a straight line, and shade the region below  │
+│  the line and above the time axis.", "code_cell": "import                   │
+│  matplotlib.pyplot as plt\n\nt = [0, 10]\nf = [0, 120]\nplt.plot(t, f,      │
+│  color=\"blue\", label=\"f(t) = 12t\")\nplt.fill_between(t, f,              │
+│  color=\"skyblue\", alpha=0.5)\nplt.scatter(t, f,                           │
+│  color=\"blue\")\nplt.xlabel(\"Time, t                                      │
+│  (seconds)\")\nplt.ylabel(\"Velocity, f(t) (m/s)\")\nplt.xlim(0,            │
+│  10)\nplt.ylim(0, 130)\nplt.grid(True)\nplt.legend()\nplt.show()"},         │
+│  {"step_id": 2, "step_title": "Read the shaded region as a triangle",       │
+│  "markdown_cell": "The shaded region is a right triangle. Its horizontal    │
+│  base is the time interval, 10 seconds, and its vertical height is the      │
+│  ending velocity, 120 m/s.", "code_cell": "base_seconds =                   │
+│  10\nheight_m_per_s = 120"}, {"step_id": 3, "step_title": "Calculate the    │
+│  triangle's area", "markdown_cell": "Use the triangle area formula:         │
+│  $A=\\frac12 bh$. Thus $A=\\frac12(10)(120)=600$. Because velocity is       │
+│  nonnegative on this interval, this area is the distance traveled.          │
+│  Therefore, the answer blank is $\\boxed{600}$ meters.", "code_cell":       │
+│  "distance_m = 0.5 * base_seconds * height_m_per_s\nprint(distance_m)  #    │
+│  600.0 meters"}, {"step_id": 4, "step_title": "Check the result",           │
+│  "markdown_cell": "Check by integrating the velocity:                       │
+│  $\\int_0^{10}12t\\,dt=[6t^2]_0^{10}=600$. The integral agrees with the     │
+│  graph's area, and $(\\text{m/s})(\\text{s})=\\text{m}$, so the units are   │
+│  correct.", "code_cell": "integral_check = 6 * 10**2 - 6 * 0**2\nassert     │
+│  integral_check == distance_m\nprint(integral_check, \"meters\")"}],        │
+│  "summary_points": ["The graph of $f(t)=12t$ on the interval is a straight  │
+│  line from $(0,0)$ to $(10,120)$.", "Distance is the area under the         │
+│  velocity graph when velocity is nonnegative.", "The shaded area is a       │
+│  triangle, so use $A=\\frac12 bh$.", "The exact distance traveled is $600$  │
+│  meters."], "common_mistake": "Using the triangle area formula but          │
+│  forgetting the factor of $\\frac12$, or reporting the area with units of   │
+│  m/s instead of meters."}                                                   │
+│  Mathematical specification: {"problem_statement": "The velocity of a car   │
+│  is $f(t)=12 t$ meters/second. Use a graph of $f(t)$ to find the exact      │
+│  distance traveled by the car, in meters, from $t=0$ to $t=10$ seconds.     │
+│  distance=[ANS] m", "entities": {"t": "time in seconds", "f(t)": "car       │
+│  velocity in meters per second", "distance": "distance traveled from t=0    │
+│  to t=10, in meters"}, "formal_model": ["f(t) = 12*t", "0 <= t <= 10",      │
+│  "distance = integral from t=0 to t=10 of f(t) dt", "Since f(t) >= 0 on     │
+│  [0, 10], the distance is the area under the graph of f(t) on that          │
+│  interval."], "implicit_question": "Find the exact distance traveled, in    │
+│  meters, from t=0 to t=10 seconds, using the graph of f(t).",               │
+│  "blank_schema": [{"type": "scalar", "quantity": "distance", "units":       │
+│  "meters"}], "approach_candidates": ["Graph the line f(t)=12*t over 0 <= t  │
+│  <= 10, identify the region under the graph, and determine its area         │
+│  without evaluating it here.", "Set up the definite integral of the         │
+│  nonnegative velocity over the time interval [0, 10], then evaluate it      │
+│  without giving the result here."]}                                         │
 │  Student: a university student; explanations must be easy to understand;    │
 │  written in English                                                         │
 │  Problem: 'The velocity of a car is $f(t)=12 t$ meters/second. Use a graph  │
@@ -1426,13 +1358,15 @@ Technical Iteration 1/1
 │  every part, "### What you learned"                                         │
 │     and "### Watch out for".                                                │
 │  FINAL_ANSWER is built from values computed in earlier cells, never typed   │
-│  in. It must be a single Sage expression for the result (not a list,        │
-│  string or relation); for an antiderivative any constant is accepted.       │
+│  in.                                                                        │
 │  ANSWERS is a list of exactly 1 entries, one per blank in order: computed   │
 │  values, or strings such as 'A', 'T' or 'NONE' for multiple-choice,         │
 │  true/false or 'none' blanks. A blank that asks to classify (which kind,    │
 │  how many solutions, increasing or decreasing) takes the category word,     │
-│  not the computed result.                                                   │
+│  not the computed result. Follow blank_schema exactly, including labels,    │
+│  ordering and lengths. A symbolic combination of named vectors is an        │
+│  expression, not a coordinate tuple. Keep FINAL_ANSWER separate when its    │
+│  verifier format differs.                                                   │
 │  Save the notebook by calling NotebookWriterTool with the JSON array.       │
 │                                                                             │
 │  Format (sources shortened):                                                │
@@ -1467,151 +1401,10 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Completed                                                   │
 │  Name: crew                                                                 │
-│  ID: d459bb59-ba87-4318-9405-718d50b4fa37                                   │
-│  Final Output: The notebook was saved successfully.                         │
-│                                                                             │
-│  ```json                                                                    │
-│  [                                                                          │
-│    {                                                                        │
-│      "cell_type": "markdown",                                               │
-│      "role": "purpose",                                                     │
-│      "source": "# Finding distance from a velocity graph\n\n## What you     │
-│  will learn\n- You will be able to graph the velocity function over a       │
-│  given time interval.\n- You will be able to identify the area under a      │
-│  velocity graph as distance traveled.\n- You will be able to find the area  │
-│  of a triangle and check the result.\n\nA velocity graph shows how quickly  │
-│  something moves; its area over time tells us how far it travels."          │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "markdown",                                               │
-│      "role": "intuition",                                                   │
-│      "source": "## The big idea\n\nLeo watches a car from the sidewalk as   │
-│  the dashboard clock goes from $0$ seconds to $10$ seconds. The car starts  │
-│  at rest and speeds up, with velocity $f(t)=12t$ meters per second.\n\nThe  │
-│  clock reading is the time $t$, the graph height $f(t)$ is the car's        │
-│  velocity, and the area under the graph represents distance traveled. We    │
-│  only use the graph on $0\\le t\\le10$; because $f(t)$ is nonnegative       │
-│  there, this area is also the distance."                                    │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "markdown",                                               │
-│      "role": "approach",                                                    │
-│      "source": "## Our plan\n\nWe will plot the velocity, recognize the     │
-│  region under the line as a triangle, calculate its area, and check it      │
-│  with a definite integral. This fits because the velocity increases         │
-│  linearly from zero, making the region a simple triangle.\n\n| Step | What  │
-│  we do | In math |\n|---|---|---|\n| 1 | Find the two endpoint velocities   │
-│  and graph the line | $(0,f(0))$ to $(10,f(10))$ |\n| 2 | Identify the      │
-│  triangular region and its dimensions | $b=10$, $h=f(10)$ |\n| 3 | Use the  │
-│  triangle area formula for distance | $A=\\frac12 bh$ |\n| 4 | Check by     │
-│  integrating velocity | $\\int_0^{10}12t\\,dt$ |"                           │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "markdown",                                               │
-│      "role": "step",                                                        │
-│      "source": "### Step 1: Graph the velocity\n\nEvaluate the velocity at  │
-│  both ends of the interval; these points determine the straight-line        │
-│  graph."                                                                    │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "code",                                                   │
-│      "role": "step",                                                        │
-│      "source": "var('t')\nf = 12*t\nv_start = f.subs(t=0)\nv_end =          │
-│  f.subs(t=10)\nshow_step(r\"Endpoint velocities $f(0)$ and $f(10)$\",       │
-│  v_start, v_end)"                                                           │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "markdown",                                               │
-│      "role": "step",                                                        │
-│      "source": "### Step 2: Identify the region and its dimensions\n\nThe   │
-│  line stays on or above the time axis, so the area beneath it is distance.  │
-│  The region is a triangle with base $10$ seconds and height equal to the    │
-│  ending velocity."                                                          │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "code",                                                   │
-│      "role": "step",                                                        │
-│      "source": "base = 10\nheight = v_end\nshow_step(r\"Triangle base $b$   │
-│  and height $h$\", base, height)"                                           │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "markdown",                                               │
-│      "role": "step",                                                        │
-│      "source": "### Step 3: Calculate the triangle's area\n\nUse            │
-│  $A=\\frac12 bh$. Since the velocity is nonnegative, this area is the       │
-│  distance traveled."                                                        │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "code",                                                   │
-│      "role": "step",                                                        │
-│      "source": "area = (QQ(1)/2) * base * height\nshow_step(r\"Triangle     │
-│  area $A=\\frac12 bh$ (distance in meters)\", area)"                        │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "markdown",                                               │
-│      "role": "step",                                                        │
-│      "source": "### Step 4: Check with an integral\n\nThe definite          │
-│  integral of velocity adds its values over the time interval; it should     │
-│  agree with the triangle area. The units are seconds times meters per       │
-│  second, giving meters."                                                    │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "code",                                                   │
-│      "role": "step",                                                        │
-│      "source": "distance_integral = integral(f, t, 0,                       │
-│  10)\ncheck_difference = distance_integral - area\nshow_step(r\"Integral    │
-│  check and difference from triangle area\", distance_integral,              │
-│  check_difference)"                                                         │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "markdown",                                               │
-│      "role": "visualization",                                               │
-│      "source": "### Seeing it\n\nLook for the blue velocity line from       │
-│  $(0,0)$ to $(10,120)$ and the shaded triangular region down to the time    │
-│  axis. The marked endpoint shows the triangle's height; the shaded area     │
-│  represents the distance."                                                  │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "code",                                                   │
-│      "role": "visualization",                                               │
-│      "source": "g = plot(f, (t, 0, 10), color='blue',                       │
-│  legend_label='Velocity f(t)=12t')\ng += polygon([(0, 0), (10, 0), (10,     │
-│  v_end)], color='orange', alpha=0.35, legend_label='Area = distance')\ng    │
-│  += point((10, v_end), color='red', size=35, legend_label='Endpoint         │
-│  (10,120)')\ng.axes_labels(['Time t (seconds)', 'Velocity                   │
-│  (meters/second)'])\ng.set_xlim(0, 10)\ng.set_ylim(0, 130)\ng.show()"       │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "markdown",                                               │
-│      "role": "visualization",                                               │
-│      "source": "The blue line rises from zero velocity to $120$ meters per  │
-│  second at $10$ seconds. The orange triangular region has base $10$ and     │
-│  height $120$, and its area is $600$ square units of                        │
-│  seconds-times-velocity, which is $600$ meters."                            │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "code",                                                   │
-│      "role": "step",                                                        │
-│      "source": "FINAL_ANSWER = area\nANSWERS =                              │
-│  [FINAL_ANSWER]\nshow_step(r\"Distance traveled (meters)\", FINAL_ANSWER)"  │
-│    },                                                                       │
-│    {                                                                        │
-│      "cell_type": "markdown",                                               │
-│      "role": "summary",                                                     │
-│      "source": "## Summary\n\nThe exact distance traveled is **$600$        │
-│  meters**. Thus, in the problem statement,                                  │
-│  $\\text{distance}=[\\mathrm{ANS}]\\,\\mathrm{m}$ has                       │
-│  $[\\mathrm{ANS}]=600$.\n\n### What you learned\n- The graph of $f(t)=12t$  │
-│  is the line through $(0,0)$ and $(10,120)$.\n- Since velocity is           │
-│  nonnegative on this interval, distance is the area under the velocity      │
-│  graph.\n- The region is a triangle, so its area is                         │
-│  $\\frac12(10)(120)=600$ meters.\n- Integrating the velocity gives the      │
-│  same result.\n\n### Watch out for\nDo not use the rectangle area           │
-│  $10\\cdot120$. The region beneath the rising line is a triangle, so its    │
-│  area is half the rectangle's area."                                        │
-│    }                                                                        │
-│  ]                                                                          │
-│  ```                                                                        │
+│  ID: 9e9fe60e-f5a7-4c11-961e-b5ada6acec72                                   │
+│  Final Output: The notebook was saved successfully. It includes the lesson  │
+│  explanations, SageMath calculations, graph, and the answer of \(600\)      │
+│  meters.                                                                    │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1627,11 +1420,9 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
   MIDDLEWARE: Notebook clean.
-  FAILED: Embedded outputs in 5/7 code cells (0 figure(s)); the notebook raised an error:
-  Lesson structure: notebook_did_not_run
-  ANSWERS: None — the notebook did not run to the end: AttributeError: 'Graphics' object has no attribute 'set_xlim'
-  Verifying FINAL_ANSWER against the Modeler's FormalClaim...
-  Math verification: execution_error
+  SUCCESS: Embedded outputs in 6/7 code cells (1 figure(s)).
+  Lesson structure: complete
+  ANSWERS: ['600']
 ┌────────────────────────── ✨ Update Available ✨ ───────────────────────────┐
 │                                                                             │
 │  A new version of CrewAI is available!                                      │
@@ -1647,7 +1438,7 @@ Technical Iteration 1/1
 │                                                                             │
 │  Crew Execution Started                                                     │
 │  Name: crew                                                                 │
-│  ID: 28eabf2f-a599-4698-96ee-58808a120583                                   │
+│  ID: 093651d0-0da3-4ef0-ade1-51ab6b9bfba6                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1657,8 +1448,7 @@ Technical Iteration 1/1
 │  Task Started                                                               │
 │  Name: Technical review of the SageMath notebook: its code and displayed    │
 │  outputs.                                                                   │
-│  The pipeline already ran it: the notebook did not run to the end:          │
-│  AttributeError: 'Graphics' object has no attribute 'set_xlim'.             │
+│  The pipeline already ran it: the notebook ran to the end.                  │
 │  Banned calls found by the pipeline: none.                                  │
 │                                                                             │
 │  The notebook as JSON cells (code cells carry their displayed outputs,      │
@@ -1670,11 +1460,12 @@ Technical Iteration 1/1
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
 │      "source": "# Finding distance from a velocity graph\n\n## What you     │
-│  will learn\n- You will be able to graph the velocity function over a       │
-│  given time interval.\n- You will be able to identify the area under a      │
-│  velocity graph as distance traveled.\n- You will be able to find the area  │
-│  of a triangle and check the result.\n\nA velocity graph shows how quickly  │
-│  something moves; its area over time tells us how far it travels."          │
+│  will learn\n- You will be able to graph a linear velocity function using   │
+│  its endpoint values.\n- You will be able to interpret distance traveled    │
+│  as area under a nonnegative velocity graph.\n- You will be able to find    │
+│  the area of a triangle and check the result with a definite                │
+│  integral.\n\nA velocity graph turns motion into geometry: the area         │
+│  accumulated over time gives the distance traveled."                        │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -1719,67 +1510,67 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nLeo watches a car from the sidewalk as   │
-│  the dashboard clock goes from $0$ seconds to $10$ seconds. The car starts  │
-│  at rest and speeds up, with velocity $f(t)=12t$ meters per second.\n\nThe  │
-│  clock reading is the time $t$, the graph height $f(t)$ is the car's        │
-│  velocity, and the area under the graph represents distance traveled. We    │
-│  only use the graph on $0\\le t\\le10$; because $f(t)$ is nonnegative       │
-│  there, this area is also the distance."                                    │
+│      "source": "## The big idea\n\nImagine Maya watching a car's            │
+│  speedometer as its speed rises steadily from $0$ to $120$ meters per       │
+│  second over $10$ seconds. Each little slice of time adds some distance,    │
+│  and all those contributions appear as the area below the                   │
+│  speed-versus-time line.\n\nHere the car is the moving object, the          │
+│  speedometer reading is $f(t)=12t$, and elapsed time is $t$. We focus only  │
+│  on $0\\le t\\le10$ seconds; because $f(t)$ is nonnegative there, area      │
+│  beneath the graph equals distance."                                        │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe will plot the velocity, recognize the     │
-│  region under the line as a triangle, calculate its area, and check it      │
-│  with a definite integral. This fits because the velocity increases         │
-│  linearly from zero, making the region a simple triangle.\n\n| Step | What  │
-│  we do | In math |\n|---|---|---|\n| 1 | Find the two endpoint velocities   │
-│  and graph the line | $(0,f(0))$ to $(10,f(10))$ |\n| 2 | Identify the      │
-│  triangular region and its dimensions | $b=10$, $h=f(10)$ |\n| 3 | Use the  │
-│  triangle area formula for distance | $A=\\frac12 bh$ |\n| 4 | Check by     │
-│  integrating velocity | $\\int_0^{10}12t\\,dt$ |"                           │
+│      "source": "## Our plan\n\nWe graph the velocity using its endpoint     │
+│  values, identify the shaded region as a triangle, compute its area, and    │
+│  verify it by integration. This geometric approach fits because velocity    │
+│  is nonnegative throughout the interval.\n\n| Step | What we do | In math   │
+│  |\n|---|---|---|\n| 1 | Find and plot the endpoint values | $f(0)$ and     │
+│  $f(10)$ |\n| 2 | Identify the shaded shape and its dimensions | $b=10$,    │
+│  $h=120$ |\n| 3 | Find its area as distance | $A=\\frac12 bh$ |\n| 4 |      │
+│  Check using a definite integral | $\\int_0^{10}12t\\,dt$ |"                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Graph the velocity\n\nEvaluate the velocity at  │
-│  both ends of the interval; these points determine the straight-line        │
-│  graph."                                                                    │
+│      "source": "### Step 1: Plot the velocity line\n\nEvaluate the          │
+│  velocity at the two ends of the interval; these points determine the       │
+│  straight line and the region beneath it."                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('t')\nf = 12*t\nv_start = f.subs(t=0)\nv_end =          │
-│  f.subs(t=10)\nshow_step(r\"Endpoint velocities $f(0)$ and $f(10)$\",       │
-│  v_start, v_end)",                                                          │
-│      "outputs": "**Endpoint velocities $f(0)$ and                           │
-│  $f(10)$**\n$\\displaystyle 0$\n$\\displaystyle 120$"                       │
+│      "source": "var('t')\nf = 12*t\nf_start = f.subs(t=0)\nf_end =          │
+│  f.subs(t=10)\nshow_step(r\"Endpoint values $f(0)$ and $f(10)$\", f_start,  │
+│  f_end)",                                                                   │
+│      "outputs": "**Endpoint values $f(0)$ and $f(10)$**\n$\\displaystyle    │
+│  0$\n$\\displaystyle 120$"                                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 7,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Identify the region and its dimensions\n\nThe   │
-│  line stays on or above the time axis, so the area beneath it is distance.  │
-│  The region is a triangle with base $10$ seconds and height equal to the    │
-│  ending velocity."                                                          │
+│      "source": "### Step 2: Read the shaded region\n\nThe region under the  │
+│  line and above the time axis is a right triangle. Its base is the elapsed  │
+│  time, and its height is the ending velocity."                              │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "base = 10\nheight = v_end\nshow_step(r\"Triangle base $b$   │
-│  and height $h$\", base, height)",                                          │
-│      "outputs": "**Triangle base $b$ and height $h$**\n$\\displaystyle      │
+│      "source": "base_seconds = 10\nheight_m_per_s =                         │
+│  f_end\nshow_step(r\"Triangle base and height\", base_seconds,              │
+│  height_m_per_s)",                                                          │
+│      "outputs": "**Triangle base and height**\n$\\displaystyle              │
 │  10$\n$\\displaystyle 120$"                                                 │
 │    },                                                                       │
 │    {                                                                        │
@@ -1787,51 +1578,47 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Calculate the triangle's area\n\nUse            │
-│  $A=\\frac12 bh$. Since the velocity is nonnegative, this area is the       │
-│  distance traveled."                                                        │
+│      "source": "### Step 3: Calculate the triangle's area\n\nUse half the   │
+│  product of the base and height. Since velocity stays nonnegative, this     │
+│  area is the distance traveled."                                            │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "area = (QQ(1)/2) * base * height\nshow_step(r\"Triangle     │
-│  area $A=\\frac12 bh$ (distance in meters)\", area)",                       │
-│      "outputs": "**Triangle area $A=\\frac12 bh$ (distance in               │
-│  meters)**\n$\\displaystyle 600$"                                           │
+│      "source": "distance_m = QQ(1)/2 * base_seconds *                       │
+│  height_m_per_s\nshow_step(r\"Triangle area, hence distance in meters\",    │
+│  distance_m)",                                                              │
+│      "outputs": "**Triangle area, hence distance in                         │
+│  meters**\n$\\displaystyle 600$"                                            │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Check with an integral\n\nThe definite          │
-│  integral of velocity adds its values over the time interval; it should     │
-│  agree with the triangle area. The units are seconds times meters per       │
-│  second, giving meters."                                                    │
+│      "source": "### Step 4: Check with an integral\n\nIntegrating velocity  │
+│  over time gives the same accumulated distance; the units                   │
+│  $(\\mathrm{m}/\\mathrm{s})\\mathrm{s}$ simplify to meters."                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "distance_integral = integral(f, t, 0,                       │
-│  10)\ncheck_difference = distance_integral - area\nshow_step(r\"Integral    │
-│  check and difference from triangle area\", distance_integral,              │
-│  check_difference)",                                                        │
-│      "outputs": "**Integral check and difference from triangle              │
-│  area**\n$\\displaystyle 600$\n$\\displaystyle 0$"                          │
+│      "source": "integral_check = integral(f, t, 0,                          │
+│  10)\nshow_step(r\"Definite-integral check\", integral_check)",             │
+│      "outputs": "**Definite-integral check**\n$\\displaystyle 600$"         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing it\n\nLook for the blue velocity line from       │
-│  $(0,0)$ to $(10,120)$ and the shaded triangular region down to the time    │
-│  axis. The marked endpoint shows the triangle's height; the shaded area     │
-│  represents the distance."                                                  │
+│      "source": "### Seeing the area\n\nLook for the blue velocity line      │
+│  from $(0,0)$ to $(10,120)$ and the light-blue shaded triangle between      │
+│  that line and the time axis. The triangle's area is the distance."         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
@@ -1839,50 +1626,46 @@ Technical Iteration 1/1
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
 │      "source": "g = plot(f, (t, 0, 10), color='blue',                       │
-│  legend_label='Velocity f(t)=12t')\ng += polygon([(0, 0), (10, 0), (10,     │
-│  v_end)], color='orange', alpha=0.35, legend_label='Area = distance')\ng    │
-│  += point((10, v_end), color='red', size=35, legend_label='Endpoint         │
-│  (10,120)')\ng.axes_labels(['Time t (seconds)', 'Velocity                   │
-│  (meters/second)'])\ng.set_xlim(0, 10)\ng.set_ylim(0, 130)\ng.show()",      │
-│      "outputs": "AttributeError: 'Graphics' object has no attribute         │
-│  'set_xlim'"                                                                │
+│  legend_label='$f(t)=12t$')\ng += plot(0, (t, 0, 10), color='black')\ng +=  │
+│  polygon([(0, 0), (10, 0), (10, 120)], color='skyblue', alpha=0.5,          │
+│  legend_label='area = distance')\ng += point((10, 120), color='blue',       │
+│  size=35)\ng.axes_labels(['Time, t (seconds)', 'Velocity, f(t)              │
+│  (m/s)'])\ng.set_axes_range(xmin=0, xmax=10, ymin=0, ymax=130)\ng.show()",  │
+│      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 15,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "The blue line rises from zero velocity to $120$ meters per  │
-│  second at $10$ seconds. The orange triangular region has base $10$ and     │
-│  height $120$, and its area is $600$ square units of                        │
-│  seconds-times-velocity, which is $600$ meters."                            │
+│      "source": "The graph shows a right triangle with base $10$ seconds     │
+│  and height $120$ meters per second. The shaded area has units              │
+│  $\\mathrm{m}$, matching distance."                                         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 16,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "FINAL_ANSWER = area\nANSWERS =                              │
-│  [FINAL_ANSWER]\nshow_step(r\"Distance traveled (meters)\",                 │
-│  FINAL_ANSWER)",                                                            │
-│      "outputs": ""                                                          │
+│      "source": "FINAL_ANSWER = distance_m\nANSWERS =                        │
+│  [distance_m]\nshow_step(r\"Distance traveled in meters\", FINAL_ANSWER)",  │
+│      "outputs": "**Distance traveled in meters**\n$\\displaystyle 600$"     │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 17,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\nThe exact distance traveled is **$600$        │
-│  meters**. Thus, in the problem statement,                                  │
-│  $\\text{distance}=[\\mathrm{ANS}]\\,\\mathrm{m}$ has                       │
-│  $[\\mathrm{ANS}]=600$.\n\n### What you learned\n- The graph of $f(t)=12t$  │
-│  is the line through $(0,0)$ and $(10,120)$.\n- Since velocity is           │
-│  nonnegative on this interval, distance is the area under the velocity      │
-│  graph.\n- The region is a triangle, so its area is                         │
-│  $\\frac12(10)(120)=600$ meters.\n- Integrating the velocity gives the      │
-│  same result.\n\n### Watch out for\nDo not use the rectangle area           │
-│  $10\\cdot120$. The region beneath the rising line is a triangle, so its    │
-│  area is half the rectangle's area."                                        │
+│      "source": "## Summary\n\nThe line runs from $(0,0)$ to $(10,120)$.     │
+│  Its shaded triangular area is $\\frac12(10)(120)=600$, so the answer       │
+│  blank is **$600$ meters**. The definite integral agrees.\n\n### What you   │
+│  learned\n- A nonnegative velocity graph accumulates distance as area       │
+│  beneath its curve.\n- A linear velocity graph with zero starting speed     │
+│  makes a triangular region whose area is $\\frac12 bh$.\n- Integrating      │
+│  velocity provides a useful check, and velocity-time area has units of      │
+│  distance.\n\n### Watch out for\nDo not forget the factor of $\\frac12$ in  │
+│  the triangle formula, and report the result in meters rather than meters   │
+│  per second."                                                               │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -1911,7 +1694,7 @@ Technical Iteration 1/1
 │  {"status": "technical_approved | needs_technical_revision",                │
 │  "execution_output": "...", "revision_instructions": "... or null",         │
 │  "prose_fixes": "... or null"}                                              │
-│  ID: 782a70bc-0a23-47cb-85da-1fe6b41a24bc                                   │
+│  ID: 78ce149a-f990-4816-8fe3-7fca72aec179                                   │
 │                                                                             │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -1922,8 +1705,7 @@ Technical Iteration 1/1
 │                                                                             │
 │  Task: Technical review of the SageMath notebook: its code and displayed    │
 │  outputs.                                                                   │
-│  The pipeline already ran it: the notebook did not run to the end:          │
-│  AttributeError: 'Graphics' object has no attribute 'set_xlim'.             │
+│  The pipeline already ran it: the notebook ran to the end.                  │
 │  Banned calls found by the pipeline: none.                                  │
 │                                                                             │
 │  The notebook as JSON cells (code cells carry their displayed outputs,      │
@@ -1935,11 +1717,12 @@ Technical Iteration 1/1
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
 │      "source": "# Finding distance from a velocity graph\n\n## What you     │
-│  will learn\n- You will be able to graph the velocity function over a       │
-│  given time interval.\n- You will be able to identify the area under a      │
-│  velocity graph as distance traveled.\n- You will be able to find the area  │
-│  of a triangle and check the result.\n\nA velocity graph shows how quickly  │
-│  something moves; its area over time tells us how far it travels."          │
+│  will learn\n- You will be able to graph a linear velocity function using   │
+│  its endpoint values.\n- You will be able to interpret distance traveled    │
+│  as area under a nonnegative velocity graph.\n- You will be able to find    │
+│  the area of a triangle and check the result with a definite                │
+│  integral.\n\nA velocity graph turns motion into geometry: the area         │
+│  accumulated over time gives the distance traveled."                        │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -1984,67 +1767,67 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nLeo watches a car from the sidewalk as   │
-│  the dashboard clock goes from $0$ seconds to $10$ seconds. The car starts  │
-│  at rest and speeds up, with velocity $f(t)=12t$ meters per second.\n\nThe  │
-│  clock reading is the time $t$, the graph height $f(t)$ is the car's        │
-│  velocity, and the area under the graph represents distance traveled. We    │
-│  only use the graph on $0\\le t\\le10$; because $f(t)$ is nonnegative       │
-│  there, this area is also the distance."                                    │
+│      "source": "## The big idea\n\nImagine Maya watching a car's            │
+│  speedometer as its speed rises steadily from $0$ to $120$ meters per       │
+│  second over $10$ seconds. Each little slice of time adds some distance,    │
+│  and all those contributions appear as the area below the                   │
+│  speed-versus-time line.\n\nHere the car is the moving object, the          │
+│  speedometer reading is $f(t)=12t$, and elapsed time is $t$. We focus only  │
+│  on $0\\le t\\le10$ seconds; because $f(t)$ is nonnegative there, area      │
+│  beneath the graph equals distance."                                        │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe will plot the velocity, recognize the     │
-│  region under the line as a triangle, calculate its area, and check it      │
-│  with a definite integral. This fits because the velocity increases         │
-│  linearly from zero, making the region a simple triangle.\n\n| Step | What  │
-│  we do | In math |\n|---|---|---|\n| 1 | Find the two endpoint velocities   │
-│  and graph the line | $(0,f(0))$ to $(10,f(10))$ |\n| 2 | Identify the      │
-│  triangular region and its dimensions | $b=10$, $h=f(10)$ |\n| 3 | Use the  │
-│  triangle area formula for distance | $A=\\frac12 bh$ |\n| 4 | Check by     │
-│  integrating velocity | $\\int_0^{10}12t\\,dt$ |"                           │
+│      "source": "## Our plan\n\nWe graph the velocity using its endpoint     │
+│  values, identify the shaded region as a triangle, compute its area, and    │
+│  verify it by integration. This geometric approach fits because velocity    │
+│  is nonnegative throughout the interval.\n\n| Step | What we do | In math   │
+│  |\n|---|---|---|\n| 1 | Find and plot the endpoint values | $f(0)$ and     │
+│  $f(10)$ |\n| 2 | Identify the shaded shape and its dimensions | $b=10$,    │
+│  $h=120$ |\n| 3 | Find its area as distance | $A=\\frac12 bh$ |\n| 4 |      │
+│  Check using a definite integral | $\\int_0^{10}12t\\,dt$ |"                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Graph the velocity\n\nEvaluate the velocity at  │
-│  both ends of the interval; these points determine the straight-line        │
-│  graph."                                                                    │
+│      "source": "### Step 1: Plot the velocity line\n\nEvaluate the          │
+│  velocity at the two ends of the interval; these points determine the       │
+│  straight line and the region beneath it."                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('t')\nf = 12*t\nv_start = f.subs(t=0)\nv_end =          │
-│  f.subs(t=10)\nshow_step(r\"Endpoint velocities $f(0)$ and $f(10)$\",       │
-│  v_start, v_end)",                                                          │
-│      "outputs": "**Endpoint velocities $f(0)$ and                           │
-│  $f(10)$**\n$\\displaystyle 0$\n$\\displaystyle 120$"                       │
+│      "source": "var('t')\nf = 12*t\nf_start = f.subs(t=0)\nf_end =          │
+│  f.subs(t=10)\nshow_step(r\"Endpoint values $f(0)$ and $f(10)$\", f_start,  │
+│  f_end)",                                                                   │
+│      "outputs": "**Endpoint values $f(0)$ and $f(10)$**\n$\\displaystyle    │
+│  0$\n$\\displaystyle 120$"                                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 7,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Identify the region and its dimensions\n\nThe   │
-│  line stays on or above the time axis, so the area beneath it is distance.  │
-│  The region is a triangle with base $10$ seconds and height equal to the    │
-│  ending velocity."                                                          │
+│      "source": "### Step 2: Read the shaded region\n\nThe region under the  │
+│  line and above the time axis is a right triangle. Its base is the elapsed  │
+│  time, and its height is the ending velocity."                              │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "base = 10\nheight = v_end\nshow_step(r\"Triangle base $b$   │
-│  and height $h$\", base, height)",                                          │
-│      "outputs": "**Triangle base $b$ and height $h$**\n$\\displaystyle      │
+│      "source": "base_seconds = 10\nheight_m_per_s =                         │
+│  f_end\nshow_step(r\"Triangle base and height\", base_seconds,              │
+│  height_m_per_s)",                                                          │
+│      "outputs": "**Triangle base and height**\n$\\displaystyle              │
 │  10$\n$\\displaystyle 120$"                                                 │
 │    },                                                                       │
 │    {                                                                        │
@@ -2052,51 +1835,47 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Calculate the triangle's area\n\nUse            │
-│  $A=\\frac12 bh$. Since the velocity is nonnegative, this area is the       │
-│  distance traveled."                                                        │
+│      "source": "### Step 3: Calculate the triangle's area\n\nUse half the   │
+│  product of the base and height. Since velocity stays nonnegative, this     │
+│  area is the distance traveled."                                            │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "area = (QQ(1)/2) * base * height\nshow_step(r\"Triangle     │
-│  area $A=\\frac12 bh$ (distance in meters)\", area)",                       │
-│      "outputs": "**Triangle area $A=\\frac12 bh$ (distance in               │
-│  meters)**\n$\\displaystyle 600$"                                           │
+│      "source": "distance_m = QQ(1)/2 * base_seconds *                       │
+│  height_m_per_s\nshow_step(r\"Triangle area, hence distance in meters\",    │
+│  distance_m)",                                                              │
+│      "outputs": "**Triangle area, hence distance in                         │
+│  meters**\n$\\displaystyle 600$"                                            │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Check with an integral\n\nThe definite          │
-│  integral of velocity adds its values over the time interval; it should     │
-│  agree with the triangle area. The units are seconds times meters per       │
-│  second, giving meters."                                                    │
+│      "source": "### Step 4: Check with an integral\n\nIntegrating velocity  │
+│  over time gives the same accumulated distance; the units                   │
+│  $(\\mathrm{m}/\\mathrm{s})\\mathrm{s}$ simplify to meters."                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "distance_integral = integral(f, t, 0,                       │
-│  10)\ncheck_difference = distance_integral - area\nshow_step(r\"Integral    │
-│  check and difference from triangle area\", distance_integral,              │
-│  check_difference)",                                                        │
-│      "outputs": "**Integral check and difference from triangle              │
-│  area**\n$\\displaystyle 600$\n$\\displaystyle 0$"                          │
+│      "source": "integral_check = integral(f, t, 0,                          │
+│  10)\nshow_step(r\"Definite-integral check\", integral_check)",             │
+│      "outputs": "**Definite-integral check**\n$\\displaystyle 600$"         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing it\n\nLook for the blue velocity line from       │
-│  $(0,0)$ to $(10,120)$ and the shaded triangular region down to the time    │
-│  axis. The marked endpoint shows the triangle's height; the shaded area     │
-│  represents the distance."                                                  │
+│      "source": "### Seeing the area\n\nLook for the blue velocity line      │
+│  from $(0,0)$ to $(10,120)$ and the light-blue shaded triangle between      │
+│  that line and the time axis. The triangle's area is the distance."         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
@@ -2104,50 +1883,46 @@ Technical Iteration 1/1
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
 │      "source": "g = plot(f, (t, 0, 10), color='blue',                       │
-│  legend_label='Velocity f(t)=12t')\ng += polygon([(0, 0), (10, 0), (10,     │
-│  v_end)], color='orange', alpha=0.35, legend_label='Area = distance')\ng    │
-│  += point((10, v_end), color='red', size=35, legend_label='Endpoint         │
-│  (10,120)')\ng.axes_labels(['Time t (seconds)', 'Velocity                   │
-│  (meters/second)'])\ng.set_xlim(0, 10)\ng.set_ylim(0, 130)\ng.show()",      │
-│      "outputs": "AttributeError: 'Graphics' object has no attribute         │
-│  'set_xlim'"                                                                │
+│  legend_label='$f(t)=12t$')\ng += plot(0, (t, 0, 10), color='black')\ng +=  │
+│  polygon([(0, 0), (10, 0), (10, 120)], color='skyblue', alpha=0.5,          │
+│  legend_label='area = distance')\ng += point((10, 120), color='blue',       │
+│  size=35)\ng.axes_labels(['Time, t (seconds)', 'Velocity, f(t)              │
+│  (m/s)'])\ng.set_axes_range(xmin=0, xmax=10, ymin=0, ymax=130)\ng.show()",  │
+│      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 15,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "The blue line rises from zero velocity to $120$ meters per  │
-│  second at $10$ seconds. The orange triangular region has base $10$ and     │
-│  height $120$, and its area is $600$ square units of                        │
-│  seconds-times-velocity, which is $600$ meters."                            │
+│      "source": "The graph shows a right triangle with base $10$ seconds     │
+│  and height $120$ meters per second. The shaded area has units              │
+│  $\\mathrm{m}$, matching distance."                                         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 16,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "FINAL_ANSWER = area\nANSWERS =                              │
-│  [FINAL_ANSWER]\nshow_step(r\"Distance traveled (meters)\",                 │
-│  FINAL_ANSWER)",                                                            │
-│      "outputs": ""                                                          │
+│      "source": "FINAL_ANSWER = distance_m\nANSWERS =                        │
+│  [distance_m]\nshow_step(r\"Distance traveled in meters\", FINAL_ANSWER)",  │
+│      "outputs": "**Distance traveled in meters**\n$\\displaystyle 600$"     │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 17,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\nThe exact distance traveled is **$600$        │
-│  meters**. Thus, in the problem statement,                                  │
-│  $\\text{distance}=[\\mathrm{ANS}]\\,\\mathrm{m}$ has                       │
-│  $[\\mathrm{ANS}]=600$.\n\n### What you learned\n- The graph of $f(t)=12t$  │
-│  is the line through $(0,0)$ and $(10,120)$.\n- Since velocity is           │
-│  nonnegative on this interval, distance is the area under the velocity      │
-│  graph.\n- The region is a triangle, so its area is                         │
-│  $\\frac12(10)(120)=600$ meters.\n- Integrating the velocity gives the      │
-│  same result.\n\n### Watch out for\nDo not use the rectangle area           │
-│  $10\\cdot120$. The region beneath the rising line is a triangle, so its    │
-│  area is half the rectangle's area."                                        │
+│      "source": "## Summary\n\nThe line runs from $(0,0)$ to $(10,120)$.     │
+│  Its shaded triangular area is $\\frac12(10)(120)=600$, so the answer       │
+│  blank is **$600$ meters**. The definite integral agrees.\n\n### What you   │
+│  learned\n- A nonnegative velocity graph accumulates distance as area       │
+│  beneath its curve.\n- A linear velocity graph with zero starting speed     │
+│  makes a triangular region whose area is $\\frac12 bh$.\n- Integrating      │
+│  velocity provides a useful check, and velocity-time area has units of      │
+│  distance.\n\n### Watch out for\nDo not forget the factor of $\\frac12$ in  │
+│  the triangle formula, and report the result in meters rather than meters   │
+│  per second."                                                               │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -2185,17 +1960,11 @@ Technical Iteration 1/1
 │  Agent: Evaluator and Technical QA Engineer                                 │
 │                                                                             │
 │  Final Answer:                                                              │
-│  {"status":"needs_technical_revision","execution_output":"Execution stops   │
-│  in cell 14 at `g.set_xlim(0, 10)` because SageMath `Graphics` has no       │
-│  `set_xlim` method. The notebook therefore does not run to completion. The  │
-│  displayed numeric results in cells 6, 8, 10, and 12 are mathematically     │
-│  correct.","revision_instructions":"In cell 14, replace `g.set_xlim(0,      │
-│  10)` and `g.set_ylim(0, 130)` with SageMath's `xmin` and `ymin` graphics   │
-│  options. For example, change the plot construction to `g = plot(f, (t, 0,  │
-│  10), color='blue', legend_label='Velocity f(t)=12t', xmin=0, xmax=10,      │
-│  ymin=0, ymax=130)` and remove both `g.set_xlim(...)` and                   │
-│  `g.set_ylim(...)` lines. Keep the remaining graphics additions and         │
-│  `g.show()`.","prose_fixes":null}                                           │
+│  {"status":"technical_approved","execution_output":"The notebook ran to     │
+│  the end. All displayed code results are correct: the endpoint velocities   │
+│  are 0 and 120 m/s, the triangular area and definite integral both give     │
+│  600 m, and the final answer is 600                                         │
+│  m.","revision_instructions":null,"prose_fixes":null}                       │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
@@ -2204,8 +1973,7 @@ Technical Iteration 1/1
 │  Task Completed                                                             │
 │  Name: Technical review of the SageMath notebook: its code and displayed    │
 │  outputs.                                                                   │
-│  The pipeline already ran it: the notebook did not run to the end:          │
-│  AttributeError: 'Graphics' object has no attribute 'set_xlim'.             │
+│  The pipeline already ran it: the notebook ran to the end.                  │
 │  Banned calls found by the pipeline: none.                                  │
 │                                                                             │
 │  The notebook as JSON cells (code cells carry their displayed outputs,      │
@@ -2217,11 +1985,12 @@ Technical Iteration 1/1
 │      "role": "purpose",                                                     │
 │      "locked": false,                                                       │
 │      "source": "# Finding distance from a velocity graph\n\n## What you     │
-│  will learn\n- You will be able to graph the velocity function over a       │
-│  given time interval.\n- You will be able to identify the area under a      │
-│  velocity graph as distance traveled.\n- You will be able to find the area  │
-│  of a triangle and check the result.\n\nA velocity graph shows how quickly  │
-│  something moves; its area over time tells us how far it travels."          │
+│  will learn\n- You will be able to graph a linear velocity function using   │
+│  its endpoint values.\n- You will be able to interpret distance traveled    │
+│  as area under a nonnegative velocity graph.\n- You will be able to find    │
+│  the area of a triangle and check the result with a definite                │
+│  integral.\n\nA velocity graph turns motion into geometry: the area         │
+│  accumulated over time gives the distance traveled."                        │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 1,                                                            │
@@ -2266,67 +2035,67 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "intuition",                                                   │
 │      "locked": false,                                                       │
-│      "source": "## The big idea\n\nLeo watches a car from the sidewalk as   │
-│  the dashboard clock goes from $0$ seconds to $10$ seconds. The car starts  │
-│  at rest and speeds up, with velocity $f(t)=12t$ meters per second.\n\nThe  │
-│  clock reading is the time $t$, the graph height $f(t)$ is the car's        │
-│  velocity, and the area under the graph represents distance traveled. We    │
-│  only use the graph on $0\\le t\\le10$; because $f(t)$ is nonnegative       │
-│  there, this area is also the distance."                                    │
+│      "source": "## The big idea\n\nImagine Maya watching a car's            │
+│  speedometer as its speed rises steadily from $0$ to $120$ meters per       │
+│  second over $10$ seconds. Each little slice of time adds some distance,    │
+│  and all those contributions appear as the area below the                   │
+│  speed-versus-time line.\n\nHere the car is the moving object, the          │
+│  speedometer reading is $f(t)=12t$, and elapsed time is $t$. We focus only  │
+│  on $0\\le t\\le10$ seconds; because $f(t)$ is nonnegative there, area      │
+│  beneath the graph equals distance."                                        │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 4,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "approach",                                                    │
 │      "locked": false,                                                       │
-│      "source": "## Our plan\n\nWe will plot the velocity, recognize the     │
-│  region under the line as a triangle, calculate its area, and check it      │
-│  with a definite integral. This fits because the velocity increases         │
-│  linearly from zero, making the region a simple triangle.\n\n| Step | What  │
-│  we do | In math |\n|---|---|---|\n| 1 | Find the two endpoint velocities   │
-│  and graph the line | $(0,f(0))$ to $(10,f(10))$ |\n| 2 | Identify the      │
-│  triangular region and its dimensions | $b=10$, $h=f(10)$ |\n| 3 | Use the  │
-│  triangle area formula for distance | $A=\\frac12 bh$ |\n| 4 | Check by     │
-│  integrating velocity | $\\int_0^{10}12t\\,dt$ |"                           │
+│      "source": "## Our plan\n\nWe graph the velocity using its endpoint     │
+│  values, identify the shaded region as a triangle, compute its area, and    │
+│  verify it by integration. This geometric approach fits because velocity    │
+│  is nonnegative throughout the interval.\n\n| Step | What we do | In math   │
+│  |\n|---|---|---|\n| 1 | Find and plot the endpoint values | $f(0)$ and     │
+│  $f(10)$ |\n| 2 | Identify the shaded shape and its dimensions | $b=10$,    │
+│  $h=120$ |\n| 3 | Find its area as distance | $A=\\frac12 bh$ |\n| 4 |      │
+│  Check using a definite integral | $\\int_0^{10}12t\\,dt$ |"                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 5,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 1: Graph the velocity\n\nEvaluate the velocity at  │
-│  both ends of the interval; these points determine the straight-line        │
-│  graph."                                                                    │
+│      "source": "### Step 1: Plot the velocity line\n\nEvaluate the          │
+│  velocity at the two ends of the interval; these points determine the       │
+│  straight line and the region beneath it."                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 6,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "var('t')\nf = 12*t\nv_start = f.subs(t=0)\nv_end =          │
-│  f.subs(t=10)\nshow_step(r\"Endpoint velocities $f(0)$ and $f(10)$\",       │
-│  v_start, v_end)",                                                          │
-│      "outputs": "**Endpoint velocities $f(0)$ and                           │
-│  $f(10)$**\n$\\displaystyle 0$\n$\\displaystyle 120$"                       │
+│      "source": "var('t')\nf = 12*t\nf_start = f.subs(t=0)\nf_end =          │
+│  f.subs(t=10)\nshow_step(r\"Endpoint values $f(0)$ and $f(10)$\", f_start,  │
+│  f_end)",                                                                   │
+│      "outputs": "**Endpoint values $f(0)$ and $f(10)$**\n$\\displaystyle    │
+│  0$\n$\\displaystyle 120$"                                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 7,                                                            │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 2: Identify the region and its dimensions\n\nThe   │
-│  line stays on or above the time axis, so the area beneath it is distance.  │
-│  The region is a triangle with base $10$ seconds and height equal to the    │
-│  ending velocity."                                                          │
+│      "source": "### Step 2: Read the shaded region\n\nThe region under the  │
+│  line and above the time axis is a right triangle. Its base is the elapsed  │
+│  time, and its height is the ending velocity."                              │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 8,                                                            │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "base = 10\nheight = v_end\nshow_step(r\"Triangle base $b$   │
-│  and height $h$\", base, height)",                                          │
-│      "outputs": "**Triangle base $b$ and height $h$**\n$\\displaystyle      │
+│      "source": "base_seconds = 10\nheight_m_per_s =                         │
+│  f_end\nshow_step(r\"Triangle base and height\", base_seconds,              │
+│  height_m_per_s)",                                                          │
+│      "outputs": "**Triangle base and height**\n$\\displaystyle              │
 │  10$\n$\\displaystyle 120$"                                                 │
 │    },                                                                       │
 │    {                                                                        │
@@ -2334,51 +2103,47 @@ Technical Iteration 1/1
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 3: Calculate the triangle's area\n\nUse            │
-│  $A=\\frac12 bh$. Since the velocity is nonnegative, this area is the       │
-│  distance traveled."                                                        │
+│      "source": "### Step 3: Calculate the triangle's area\n\nUse half the   │
+│  product of the base and height. Since velocity stays nonnegative, this     │
+│  area is the distance traveled."                                            │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 10,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "area = (QQ(1)/2) * base * height\nshow_step(r\"Triangle     │
-│  area $A=\\frac12 bh$ (distance in meters)\", area)",                       │
-│      "outputs": "**Triangle area $A=\\frac12 bh$ (distance in               │
-│  meters)**\n$\\displaystyle 600$"                                           │
+│      "source": "distance_m = QQ(1)/2 * base_seconds *                       │
+│  height_m_per_s\nshow_step(r\"Triangle area, hence distance in meters\",    │
+│  distance_m)",                                                              │
+│      "outputs": "**Triangle area, hence distance in                         │
+│  meters**\n$\\displaystyle 600$"                                            │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 11,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "### Step 4: Check with an integral\n\nThe definite          │
-│  integral of velocity adds its values over the time interval; it should     │
-│  agree with the triangle area. The units are seconds times meters per       │
-│  second, giving meters."                                                    │
+│      "source": "### Step 4: Check with an integral\n\nIntegrating velocity  │
+│  over time gives the same accumulated distance; the units                   │
+│  $(\\mathrm{m}/\\mathrm{s})\\mathrm{s}$ simplify to meters."                │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 12,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "distance_integral = integral(f, t, 0,                       │
-│  10)\ncheck_difference = distance_integral - area\nshow_step(r\"Integral    │
-│  check and difference from triangle area\", distance_integral,              │
-│  check_difference)",                                                        │
-│      "outputs": "**Integral check and difference from triangle              │
-│  area**\n$\\displaystyle 600$\n$\\displaystyle 0$"                          │
+│      "source": "integral_check = integral(f, t, 0,                          │
+│  10)\nshow_step(r\"Definite-integral check\", integral_check)",             │
+│      "outputs": "**Definite-integral check**\n$\\displaystyle 600$"         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 13,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "### Seeing it\n\nLook for the blue velocity line from       │
-│  $(0,0)$ to $(10,120)$ and the shaded triangular region down to the time    │
-│  axis. The marked endpoint shows the triangle's height; the shaded area     │
-│  represents the distance."                                                  │
+│      "source": "### Seeing the area\n\nLook for the blue velocity line      │
+│  from $(0,0)$ to $(10,120)$ and the light-blue shaded triangle between      │
+│  that line and the time axis. The triangle's area is the distance."         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 14,                                                           │
@@ -2386,50 +2151,46 @@ Technical Iteration 1/1
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
 │      "source": "g = plot(f, (t, 0, 10), color='blue',                       │
-│  legend_label='Velocity f(t)=12t')\ng += polygon([(0, 0), (10, 0), (10,     │
-│  v_end)], color='orange', alpha=0.35, legend_label='Area = distance')\ng    │
-│  += point((10, v_end), color='red', size=35, legend_label='Endpoint         │
-│  (10,120)')\ng.axes_labels(['Time t (seconds)', 'Velocity                   │
-│  (meters/second)'])\ng.set_xlim(0, 10)\ng.set_ylim(0, 130)\ng.show()",      │
-│      "outputs": "AttributeError: 'Graphics' object has no attribute         │
-│  'set_xlim'"                                                                │
+│  legend_label='$f(t)=12t$')\ng += plot(0, (t, 0, 10), color='black')\ng +=  │
+│  polygon([(0, 0), (10, 0), (10, 120)], color='skyblue', alpha=0.5,          │
+│  legend_label='area = distance')\ng += point((10, 120), color='blue',       │
+│  size=35)\ng.axes_labels(['Time, t (seconds)', 'Velocity, f(t)              │
+│  (m/s)'])\ng.set_axes_range(xmin=0, xmax=10, ymin=0, ymax=130)\ng.show()",  │
+│      "outputs": "[figure]"                                                  │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 15,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "visualization",                                               │
 │      "locked": false,                                                       │
-│      "source": "The blue line rises from zero velocity to $120$ meters per  │
-│  second at $10$ seconds. The orange triangular region has base $10$ and     │
-│  height $120$, and its area is $600$ square units of                        │
-│  seconds-times-velocity, which is $600$ meters."                            │
+│      "source": "The graph shows a right triangle with base $10$ seconds     │
+│  and height $120$ meters per second. The shaded area has units              │
+│  $\\mathrm{m}$, matching distance."                                         │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 16,                                                           │
 │      "type": "code",                                                        │
 │      "role": "step",                                                        │
 │      "locked": false,                                                       │
-│      "source": "FINAL_ANSWER = area\nANSWERS =                              │
-│  [FINAL_ANSWER]\nshow_step(r\"Distance traveled (meters)\",                 │
-│  FINAL_ANSWER)",                                                            │
-│      "outputs": ""                                                          │
+│      "source": "FINAL_ANSWER = distance_m\nANSWERS =                        │
+│  [distance_m]\nshow_step(r\"Distance traveled in meters\", FINAL_ANSWER)",  │
+│      "outputs": "**Distance traveled in meters**\n$\\displaystyle 600$"     │
 │    },                                                                       │
 │    {                                                                        │
 │      "index": 17,                                                           │
 │      "type": "markdown",                                                    │
 │      "role": "summary",                                                     │
 │      "locked": false,                                                       │
-│      "source": "## Summary\n\nThe exact distance traveled is **$600$        │
-│  meters**. Thus, in the problem statement,                                  │
-│  $\\text{distance}=[\\mathrm{ANS}]\\,\\mathrm{m}$ has                       │
-│  $[\\mathrm{ANS}]=600$.\n\n### What you learned\n- The graph of $f(t)=12t$  │
-│  is the line through $(0,0)$ and $(10,120)$.\n- Since velocity is           │
-│  nonnegative on this interval, distance is the area under the velocity      │
-│  graph.\n- The region is a triangle, so its area is                         │
-│  $\\frac12(10)(120)=600$ meters.\n- Integrating the velocity gives the      │
-│  same result.\n\n### Watch out for\nDo not use the rectangle area           │
-│  $10\\cdot120$. The region beneath the rising line is a triangle, so its    │
-│  area is half the rectangle's area."                                        │
+│      "source": "## Summary\n\nThe line runs from $(0,0)$ to $(10,120)$.     │
+│  Its shaded triangular area is $\\frac12(10)(120)=600$, so the answer       │
+│  blank is **$600$ meters**. The definite integral agrees.\n\n### What you   │
+│  learned\n- A nonnegative velocity graph accumulates distance as area       │
+│  beneath its curve.\n- A linear velocity graph with zero starting speed     │
+│  makes a triangular region whose area is $\\frac12 bh$.\n- Integrating      │
+│  velocity provides a useful check, and velocity-time area has units of      │
+│  distance.\n\n### Watch out for\nDo not forget the factor of $\\frac12$ in  │
+│  the triangle formula, and report the result in meters rather than meters   │
+│  per second."                                                               │
 │    }                                                                        │
 │  ]                                                                          │
 │                                                                             │
@@ -2463,21 +2224,45 @@ Technical Iteration 1/1
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-Technical loop exhausted — rejected; still failing: structure: notebook_did_not_run, answers: the notebook did not run to the end: AttributeError: 'Graphics' object has no attribute 'set_xlim', verifier: execution_error, evaluator: needs_technical_revision
-Stopping: the notebook failed the technical checks, so the pedagogical stage is skipped.
+┌────────────────────────────── Crew Completion ──────────────────────────────┐
+│                                                                             │
+│  Crew Execution Completed                                                   │
+│  Name: crew                                                                 │
+│  ID: 093651d0-0da3-4ef0-ade1-51ab6b9bfba6                                   │
+│  Final Output: {"status":"technical_approved","execution_output":"The       │
+│  notebook ran to the end. All displayed code results are correct: the       │
+│  endpoint velocities are 0 and 120 m/s, the triangular area and definite    │
+│  integral both give 600 m, and the final answer is 600                      │
+│  m.","revision_instructions":null,"prose_fixes":null}                       │
+│                                                                             │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌────────────────────────────── Tracing Status ───────────────────────────────┐
+│                                                                             │
+│  Info: Tracing is disabled.                                                 │
+│                                                                             │
+│  To enable tracing, do any one of these:                                    │
+│  • Set tracing=True in your Crew/Flow code                                  │
+│  • Set CREWAI_TRACING_ENABLED=true in your project's .env file              │
+│  • Run: crewai traces enable                                                │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+  Independent math review: approved - The velocity is nonnegative on the interval, and the graph forms a triangle with base 10 seconds and height 120 m/s. Its area, and hence the distance traveled, is exactly 600 m. The answer and code are correct.
+Technical loop cleared — technical_approved (iteration 1)
 
 ============================================================
-  MAS PIPELINE STOPPED (rejected)
-  Technical Status       : rejected (failing: structure: notebook_did_not_run, answers: the notebook did not run to the end: AttributeError: 'Graphics' object has no attribute 'set_xlim', verifier: execution_error, evaluator: needs_technical_revision)
-  Math Verification      : execution_error
+  MAS PIPELINE COMPLETE (v4 Step-by-Step Architecture)
+  Technical Status       : technical_approved
+  Math Verification      : unverifiable
   Stated Answer Check    : not_run
   Pedagogical Status     : skipped
   Technical Iterations   : 1
   Pedagogical Iterations : 0
-  Answers                : None (the notebook did not run to the end: AttributeError: 'Graphics' object has no attribute 'set_xlim')
-  Tokens                 : 13939 prompt, 5706 completion
-  Timings (s)            : modeler 7.2, architect 18.7, cell_writer 29.1, sagecell 9.3, evaluator 3.1, total 67.4
-  Output Notebook        : out/test150/A\Calculus_-_single_variable_0731_v1\notebook.ipynb
-                           (as last written; outputs not embedded)
+  Answers                : ['600']
+  Tokens                 : 16211 prompt, 5088 completion
+  Timings (s)            : modeler 9.6, spec_review 12.7, architect 29.2, cell_writer 18.8, sagecell 13.0, evaluator 2.2, math_review 4.5, total 90.1
+  Output Notebook        : out/test150/full_v6/A\Calculus_-_single_variable_0731_v1\notebook.ipynb
+                           (with pre-computed outputs embedded)
 ============================================================
 

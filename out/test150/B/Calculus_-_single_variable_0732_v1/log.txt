@@ -1,94 +1,92 @@
-# Estimating Distance from Velocity Measurements
+# Estimating Distance from Recorded Speeds
 
 ## What you will learn
 
-- You will be able to use velocity readings to make lower and upper estimates of distance.
-- You will be able to explain why the estimates use different endpoints when the car is slowing down.
-- You will be able to calculate and visualize the estimates in SageMath.
+- You will be able to estimate distance from speed readings taken at regular time intervals.
+- You will be able to choose lower and upper estimates when the speed is decreasing.
+- You will be able to use SageMath to calculate and display the estimates.
 
-These skills are useful when measurements are available at only a few times, but you still need to estimate a total distance.
+This skill is useful when measurements are available only at a few moments, but you still need to estimate a total distance.
 
 ## The big idea
 
-When you walk, your phone may show your speed at a few moments. If you are slowing down, an earlier reading stays higher than a later reading for that stretch. For example, a reading of 5 steps per second gives more steps in the next second than a reading of 3 steps per second.
+On a walk, you may move quickly at first and slow down near a crossing. A steady pace of $3\,\mathrm{ft/s}$ for $2\,\mathrm{s}$ takes you $6\,\mathrm{ft}$. The same length of time at a slower pace covers less ground.
 
-- Earlier speeds $95$, $48$, and $17$ are the heights of upper rectangles on the intervals $[0,2]$, $[2,4]$, and $[4,6]$.
-- Later speeds $48$, $17$, and $0$ are the heights of lower rectangles on those intervals. Each rectangle’s area estimates distance because $\mathrm{ft/s}\times\mathrm{s}=\mathrm{ft}$.
-- This story does not tell us the car’s exact speed between the recorded times.
+- A speed reading = the height of the speed-versus-time graph.
+- Distance traveled = the area under that graph.
+
+This idea does not tell us the exact speed between readings; the estimates use the recorded slowing trend.
 
 ## Approach
 
+Let $v_i$ denote the recorded velocity at time $t_i$, for $i=0,1,2,3$.
+
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Plot the recorded speeds and the endpoint rectangles. | $(0,95),(2,48),(4,17),(6,0)$ |
-| 2 | Left or right endpoint? Use the later speed for a lower estimate. | $2(48+17+0)$ |
-| 3 | Left or right endpoint? Use the earlier speed for an upper estimate. | $2(95+48+17)$ |
-| 4 | Report the two estimates in feet. | $\text{lower estimate},\ \text{upper estimate}$ |
+| 1 | Find the time between readings and organize the data. | $\Delta t=t_{i+1}-t_i$ |
+| 2 | Pace across each stretch: use the later, lower reading for a lower estimate. | $L=\Delta t(v_1+v_2+v_3)$ |
+| 3 | Use the earlier, higher reading for an upper estimate. | $U=\Delta t(v_0+v_1+v_2)$ |
+| 4 | Report the distance between the two estimates. | $L\leq D\leq U$ |
 
-## Step 1: Plot the measurements and estimate rectangles
+## Step 1: Organize the readings
 
-Look for the recorded data points and the two sets of rectangle outlines. The lower rectangles use later readings; the upper rectangles use earlier readings.
+The time gaps are equal, and the recorded speeds decrease. We will use the right-end readings for the lower estimate and the left-end readings for the upper estimate.
 
 ```sage
-var('t v')
+var('t v0 v1 v2 v3')
 times = [0, 2, 4, 6]
 speeds = [95, 48, 17, 0]
-lower_terms = [2*speed for speed in speeds[1:]]
-upper_terms = [2*speed for speed in speeds[:-1]]
-lower = sum(lower_terms)
-upper = sum(upper_terms)
-g = line([(0,95),(2,95),(2,48),(4,48),(4,17),(6,17)], color="red", legend_label="Upper rectangles") + line([(0,48),(2,48),(2,17),(4,17),(4,0),(6,0)], color="blue", legend_label="Lower rectangles") + list_plot(list(zip(times, speeds)), size=45, color="black", legend_label="Recorded data")
-g.axes_labels([r"$t\ (\mathrm{s})$", r"$v\ (\mathrm{ft/s})$"])
-g.show(xmin=0, xmax=6, ymin=0, ymax=105)
+dt = times[1] - times[0]
+show_step(r"Recorded readings $(t_i,v_i)$ and time gap $\Delta t$", list(zip(times, speeds)), dt)
 ```
-
-The upper outlines use the higher, earlier reading on each interval. The lower outlines use the lower, later reading.
 
 ## Step 2: Calculate the lower estimate
 
-Because the car is slowing down, use the later speed on each two-second interval for the lower estimate. Sage multiplies each of those speeds by the interval length and adds the results.
+For decreasing speed, the later reading in each time interval gives a lower estimate for the distance over that interval. Sage substitutes the recorded speeds into the right-endpoint sum.
 
 ```sage
-lower_terms = [2*speed for speed in speeds[1:]]
-lower = sum(lower_terms)
-show_step(r"Lower estimate: use later speeds", lower_terms, lower)
+lower_formula = dt * (v1 + v2 + v3)
+lower = lower_formula.subs({v1: speeds[1], v2: speeds[2], v3: speeds[3]})
+show_step(r"Lower estimate $L=\Delta t(v_1+v_2+v_3)$, in feet", lower_formula, lower)
 ```
-
-The resulting lower estimate is in feet.
 
 ## Step 3: Calculate the upper estimate
 
-Use the earlier speed on each interval for the upper estimate. Again, each speed is multiplied by two seconds, and the three distances are added.
+The earlier reading in each interval gives an upper estimate when speed is decreasing. Sage substitutes those readings into the left-endpoint sum.
 
 ```sage
-upper_terms = [2*speed for speed in speeds[:-1]]
-upper = sum(upper_terms)
-show_step(r"Upper estimate: use earlier speeds", upper_terms, upper)
+upper_formula = dt * (v0 + v1 + v2)
+upper = upper_formula.subs({v0: speeds[0], v1: speeds[1], v2: speeds[2]})
+show_step(r"Upper estimate $U=\Delta t(v_0+v_1+v_2)$, in feet", upper_formula, upper)
 ```
 
-The resulting upper estimate is in feet.
+## Step 4: Compare the estimates
 
-## Step 4: Record the answers
-
-The estimates use all four recorded speeds: each interval contributes one endpoint speed, and the two estimates use opposite endpoints.
+Before the figure, look for the recorded readings and the two sets of outlined rectangles. The lower rectangles use the later reading in each interval; the upper rectangles use the earlier reading.
 
 ```sage
-ANSWERS = [lower, upper]
-show_step(r"Lower and upper estimates, in feet", *ANSWERS)
+lower_rects = sum([line([(times[i], 0), (times[i], speeds[i+1]), (times[i+1], speeds[i+1]), (times[i+1], 0)], color='blue', thickness=2) for i in range(3)])
+upper_rects = sum([line([(times[i], 0), (times[i], speeds[i]), (times[i+1], speeds[i]), (times[i+1], 0)], color='red', thickness=2) for i in range(3)])
+g = lower_rects + upper_rects + point(list(zip(times, speeds)), size=35, color='black')
+g += text("lower estimate", (2.1, 10), color='blue') + text("upper estimate", (2.1, 85), color='red')
+g.axes_labels([r"$t\;(\mathrm{s})$", r"$v\;(\mathrm{ft/s})$"])
+g.show()
 ```
+
+The blue rectangles mark the lower estimate, and the red rectangles mark the upper estimate. The distance is between the two computed totals.
 
 ## Summary
 
-The lower estimate is $130\ \mathrm{ft}$, and the upper estimate is $320\ \mathrm{ft}$.
+The lower estimate is the Sage-computed value labeled $L$ above, in feet. The upper estimate is the Sage-computed value labeled $U$ above, in feet.
 
 ### What you learned
 
-- A speed reading multiplied by an interval’s length gives a rectangle’s distance estimate.
-- When speed is decreasing, later readings give a lower estimate and earlier readings give an upper estimate.
-- SageMath can calculate both estimates directly from the recorded data.
+- Distance can be estimated by adding the areas of rectangles under a speed-versus-time graph.
+- For decreasing speed, the later readings give a lower estimate.
+- For decreasing speed, the earlier readings give an upper estimate.
 
 ### Watch out for
 
-For a slowing car, do not swap the endpoints: the earlier speed is the higher one, so it gives the upper estimate.
+For decreasing speed, do not swap the endpoint choices: right-end readings give the lower estimate, and left-end readings give the upper estimate.
 
-baseline: accepted, verifier unverifiable, answers ['130', '320'], error None
+baseline: rejected, verifier unverifiable, answers None, error ANSWERS is not defined

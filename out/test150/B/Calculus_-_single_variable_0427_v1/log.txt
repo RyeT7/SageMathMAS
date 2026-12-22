@@ -2,104 +2,102 @@
 
 ## What you will learn
 
-- You will be able to use a derivative to locate a maximum.
-- You will be able to check that a critical point is a maximum and evaluate the function there.
-- You will be able to use SageMath to calculate and visualize the result.
+- You will be able to represent an object's height as a function of time.
+- You will be able to find and verify the maximum of a quadratic height model.
+- You will be able to evaluate the model at the time of maximum height.
 
-Finding a maximum is useful whenever a quantity changes over time and you want to know its greatest value, such as a ball’s height during a throw.
+Finding a maximum is useful whenever a quantity rises and then falls, such as a ball's height during a throw.
 
 ## The big idea
 
-When you toss a ball, it rises, reaches a highest point, and then falls. For example, if a ball reaches $8$ feet, that is its highest point before it comes back down.  
-The ball’s height at time $t$ is $h(t)=559t-\frac{13}{5}t^2$. The highest point on the ball’s height graph is the maximum of $h(t)$.  
-The story does not explain how the formula for the ball’s height was obtained.
+A tossed ball rises, slows, and then falls. The highest moment is where its upward trip ends. If its heights at three moments are $8$ feet, $12$ feet, and $9$ feet, the highest is $12$ feet.
 
-## Approach
+Height at time $t$ = $h(t)=559t-\frac{13}{5}t^2$  
+Top of the path = the maximum of $h(t)$ for $t\geq 0$
 
-| Step | What we do (plain words) | In math (LaTeX) |
+This picture does not explain how the moon's gravity determines the formula's coefficients.
+
+## The approach
+
+| Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Write the height function and its rate of change. | $h(t)=559t-\frac{13}{5}t^2$; find $h'(t)$. |
-| 2 | At the top, the ball momentarily stops rising. Find when its rate of change is zero. | Solve $h'(t)=0$ for $t$. |
-| 3 | Check that this is a maximum, then calculate the height. | Check $h''(t)<0$ and evaluate $h(t)$. |
-| 4 | Plot the height and mark its highest point. | Graph $h(t)$ and mark $(t_{\max},h_{\max})$. |
+| 1 | Write the height model and its rate of change. | $h(t)=559t-\frac{13}{5}t^2$ and $h'(t)$ |
+| 2 | Where does rising turn to falling? Find the time when the rate of change is zero, then check that the curve bends downward. | $h'(t)=0$ and $h''(t)<0$ |
+| 3 | Substitute that time into the height model. | $h(t_{\max})$ |
 
-First, set up the variable and a helper to display SageMath results as rendered math.
+### Step 1: Write the model and its rate of change
+
+The derivative tells us how the height is changing at each time. We will use it to find the top of the ball's path.
 
 ```sage
-def show_step(label, *values):
-    display(Math(label))
-    for value in values:
-        display(Math(latex(value)))
 var('t')
-show_step(r"\text{Variable}", t)
+def show_step(label, *values):
+    display(Markdown(label))
+    [display(Math(latex(value))) for value in values]
+def isolate(rel, x):
+    expr = rel.lhs() - rel.rhs()
+    return [x == -expr.subs(x=0)/expr.coefficient(x)]
+show_step(r"Symbol", t)
 ```
-
-## Step 1: Write the height function and its rate of change
-
-The derivative tells us how quickly the height changes. We will use it to locate the instant when the ball reaches the top.
 
 ```sage
 h = 559*t - QQ(13)/5*t^2
-dh = h.diff(t)
-show_step(r"\text{Height function and rate of change}", h, dh)
+dh = diff(h, t)
+show_step(r"Height model and rate of change", h, dh)
 ```
 
-## Step 2: Find the time at the top
+### Step 2: Find and check the time of maximum height
 
-At the highest point, the ball is momentarily neither rising nor falling. So we set the rate of change equal to zero and isolate $t$.
+At the top, the height stops increasing before it starts decreasing, so its rate of change is zero. A negative second derivative confirms that this point is a maximum.
 
 ```sage
-lines = isolate(dh == 0, t)
-show_step(r"\text{Set the rate to zero and isolate } t", *lines)
-t_star = lines[-1].rhs()
+critical_relation = dh == 0
+lines = isolate(critical_relation, t)
+show_step(r"Solve for the time", *lines)
 ```
-
-## Step 3: Check the maximum and calculate its height
-
-A negative second derivative means the graph bends downward, so the critical point is a maximum. We evaluate the height function at the time found in the previous step.
 
 ```sage
-d2h = h.diff(t, 2)
-h_star = h.subs(t=t_star)
-show_step(r"\text{Time, second derivative, and height at the maximum}", t_star, d2h, h_star)
+tmax = lines[-1].rhs()
+h_second = diff(h, t, 2)
+hmax = h.subs(t=tmax)
+show_step(r"Check concavity and evaluate the height", h_second, hmax)
 ```
 
-## Step 4: Plot the height and mark the maximum
+### Step 3: View the maximum on the graph
 
-Look for the curve’s highest point and the marked coordinates. The plot shows the ball rising to that point and then falling.
+Look for the curve's peak and the marked point on it. The graph shows the ball's height over time, with the maximum-height point labelled.
 
 ```sage
-curve = plot(h, (t, 0, 2*t_star), color="navy")
-mark = point((t_star, h_star), color="red", size=45)
-tag = text(r"$(t_{\max},h_{\max})$", (t_star, h_star), color="red")
-fig = curve + mark + tag
-fig.axes_labels([r"$t$ (seconds)", r"$h(t)$ (feet)"])
-fig.show()
+curve = plot(h, (t, 0, 2*tmax), color="navy")
+peak = point((tmax, hmax), color="red", size=45)
+tag = text(r"$(t_{\max},h_{\max})$", (tmax, hmax + hmax/10), color="red")
+g = curve + peak + tag
+g.axes_labels([r"$t\;(\mathrm{s})$", r"$h(t)\;(\mathrm{ft})$"])
+g.show()
 ```
 
-The marked point gives both the time when the ball reaches its maximum and the height it reaches. The final cell below records the answers in order and stores the maximum and its attaining time.
-
-```sage
-ANSWERS = [t_star, h_star]
-FINAL_ANSWER = {'value': h_star, 'points': [t_star]}
-show_step(r"\text{Time of maximum height}", ANSWERS[0])
-show_step(r"\text{Maximum height}", ANSWERS[1])
-show_step(r"\text{Maximum value and time where it is attained}", FINAL_ANSWER['value'], FINAL_ANSWER['points'])
-```
+The red point marks the ball's highest point. Its horizontal coordinate is the time of maximum height, and its vertical coordinate is the maximum height.
 
 ## Summary
 
-The time of maximum height and the maximal height are the two rendered values labeled in the final answer cell, in that order.
+The final cell displays the time of maximum height and the maximal height, in that order.
 
 ### What you learned
 
-- Use the derivative to find when a changing quantity reaches a turning point.
-- Use a negative second derivative to confirm that the turning point is a maximum.
-- Evaluate the original function at that time to find the maximum value.
-- Use a graph to visualize the result.
+- You can express height as a function of time.
+- You can find a maximum by setting the rate of change to zero and checking concavity.
+- You can find the height at the maximum by substituting the time into the height function.
 
 ### Watch out for
 
-The time and the height are different answers: the time is the input to the height function, while the maximal height is the function’s output.
+Do not set the height itself to zero to find the maximum. Set its rate of change to zero, then substitute that time into the height model.
 
-baseline: accepted, verifier verified, answers ['215/2', '120185/4'], error None
+```sage
+ANSWERS = [tmax, hmax]
+FINAL_ANSWER = {'value': hmax, 'points': [tmax]}
+show_step(r"Time at maximum", ANSWERS[0])
+show_step(r"Maximum height", ANSWERS[1])
+show_step(r"Maximum value and time where it is attained", FINAL_ANSWER['value'], FINAL_ANSWER['points'])
+```
+
+baseline: rejected, verifier execution_error, answers None, error the notebook did not run to the end: TypeError: unable to simplify to float approximation

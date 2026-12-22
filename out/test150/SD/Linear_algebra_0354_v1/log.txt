@@ -2,98 +2,98 @@
 
 ## What you will learn
 
-- You will be able to build $xI-A$ from a matrix $A$.
-- You will be able to calculate and expand $\det(xI-A)$ in SageMath.
-- You will be able to factor the polynomial and display its zeros on a graph.
+- You will be able to build \(xI-A\) from a matrix \(A\).
+- You will be able to use a determinant to find a characteristic polynomial.
+- You will be able to factor the polynomial and check its zeros with a plot.
 
-This skill matters because characteristic polynomials help describe important features of a matrix, including the values associated with its special directions.
+Characteristic polynomials help describe important properties of matrices, including the values for which a matrix loses an independent direction.
 
 ## The big idea
 
-A phone filter changes the three color settings of a pixel. Some starting colors come back in the same proportions, only brighter or dimmer. For example, $1$ red, $2$ green, and $0$ blue returning as $2$ red, $4$ green, and $0$ blue means that color mix doubled.
-
-- The phone filter’s rule = applying the matrix $A$ to a color vector.
-- A nonzero color mix scaled by $x$ = $A\mathbf{c}=x\mathbf{c}$, which is possible when $f(x)=\det(xI-A)=0$.
-
-The story does not show how to expand the determinant; SageMath will do that calculation.
+On graph paper, a square made from sides of length \(1\) can be pressed flat until it lies along a line. The square covers a patch, but the flattened shape has no width.  
+For a chosen \(x\), the “flattened direction” idea corresponds to \(\det(xI-A)=0\), with \(A=\begin{pmatrix}-5&-8&-1\\4&7&1\\-8&-10&0\end{pmatrix}\).  
+The story does not explain how to expand the determinant.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Build the matrix expression needed for the determinant. | $xI-A$ |
-| 2 | Calculate and expand the determinant. | $f(x)=\det(xI-A)$ |
-| 3 | Factor the polynomial and find its zeros. Same mix, new brightness? | $f(x)=0$ |
-| 4 | Graph the polynomial and mark its zeros. | $y=f(x)$ and $y=0$ |
+| 1 | Build the matrix we need for the determinant. | \(xI-A\) |
+| 2 | Expand its determinant to get the polynomial. | \(f(x)=\det(xI-A)\) |
+| 3 | Factor the polynomial and check its zeros. | \(f(x)\) and \(f(x)=0\) |
 
-## Step 1: Build $xI-A$
+The notebook setup below defines a small display helper for showing SageMath results as rendered mathematics.
 
-We first enter the matrix and form $xI-A$. This gives the expression whose determinant defines the characteristic polynomial.
+```sage
+def show_step(label, *values):
+    display(Math(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"\text{Setup ready}")
+```
+
+## Step 1: Build \(xI-A\)
+
+We form \(xI-A\), where \(I\) is the identity matrix. This is the matrix whose determinant defines the characteristic polynomial.
 
 ```sage
 var('x')
-A = matrix(ZZ, [[-5, -8, -1], [4, 7, 1], [-8, -10, 0]])
-M = identity_matrix(3, SR)*x - A
-show_step(r"Build $xI-A$", A, M)
+A = matrix(QQ, [[-5, -8, -1], [4, 7, 1], [-8, -10, 0]])
+B = x*identity_matrix(SR, 3) - A
+show_step(r"\text{Build }xI-A", A, B)
 ```
 
-## Step 2: Calculate and expand the determinant
+## Step 2: Expand the determinant
 
-The characteristic polynomial is the determinant of the matrix we just built. We expand it so the polynomial is easy to read.
+We expand the determinant of \(xI-A\). The expanded expression is the characteristic polynomial.
 
 ```sage
-det_expr = M.det()
-f = det_expr.expand()
-show_step(r"Calculate and expand $\det(xI-A)$", det_expr, f)
+det_unexpanded = B[0, 0]*(B[1, 1]*B[2, 2] - B[1, 2]*B[2, 1]) - B[0, 1]*(B[1, 0]*B[2, 2] - B[1, 2]*B[2, 0]) + B[0, 2]*(B[1, 0]*B[2, 1] - B[1, 1]*B[2, 0])
+p = det_unexpanded.expand()
+show_step(r"\text{Expand the determinant}", det_unexpanded, p)
 ```
 
-## Step 3: Factor the polynomial and find its zeros
+## Step 3: Factor and check the zeros
 
-Factoring gives another way to check the polynomial. Its zeros are the values that make the determinant zero.
+Factoring gives a convenient check on the polynomial. Its zeros are the points where its graph crosses the horizontal axis.
 
 ```sage
-factored_f = f.factor()
-root_data = f.roots(x)
-show_step(r"Factor $f(x)$ and find its zeros", factored_f, root_data)
+factorization = p.factor()
+roots = p.roots(x, ring=QQ)
+show_step(r"\text{Factor and find the zeros}", factorization, roots)
 ```
 
-## Step 4: Graph the polynomial and mark its zeros
-
-Look for where the polynomial crosses the horizontal axis. The marked points show the zeros of $f(x)$.
+Look for the graph’s horizontal-axis crossings. The marked points show the zeros found by SageMath.
 
 ```sage
-root_values = [entry[0] for entry in root_data]
-g = plot(f, (x, -4, 4), color="navy", legend_label=r"$f(x)$")
-g += plot(0, (x, -4, 4), color="gray", linestyle="--", legend_label=r"$y=0$")
-g += list_plot([(r, 0) for r in root_values], size=50, color="red", legend_label=r"Zeros of $f(x)=0$")
-g.axes_labels([r"$x$", r"$y$"])
+root_points = point([(root, 0) for root, multiplicity in roots], color="red", size=45, legend_label=r"zeros of $f(x)$")
+g = plot(p, (x, -2, 3), ymin=-5, ymax=5, color="navy", legend_label=r"$f(x)$") + root_points
+g.axes_labels([r"$x$", r"$f(x)$"])
 g.show()
 ```
 
-The red points lie where $f(x)=0$. Their locations agree with the zeros listed above.
+The crossings match the zeros listed above, providing a visual check of the factorization.
+
+```sage
+ANSWERS = [p]
+show_step(r"\text{Answer to blank }(1)", ANSWERS[0])
+```
 
 ## Summary
 
 The characteristic polynomial is
-$$
-f(x)=x^3-2x^2-x+2.
-$$
-Its factorization is $(x-2)(x-1)(x+1)$, so its zeros are $-1$, $1$, and $2$.
+\[
+f(x)=x^3-2x^2-x+2=(x+1)(x-1)(x-2).
+\]
 
 ### What you learned
 
-- You built $xI-A$ from the given matrix.
-- You used a determinant to calculate the characteristic polynomial.
-- You expanded and factored the polynomial in SageMath.
-- You graphed the polynomial and marked its zeros.
+- You built \(xI-A\) from the given matrix.
+- You found the characteristic polynomial by expanding \(\det(xI-A)\).
+- You factored the polynomial and checked its zeros on a graph.
 
 ### Watch out for
 
-Make sure to use $xI-A$ in the determinant. Using $A-xI$ instead can change the characteristic polynomial by a sign for a matrix of odd size.
-
-```sage
-ANSWERS = [f]
-show_step(r"Characteristic polynomial $f(x)$", ANSWERS[0])
-```
+For a \(3\times3\) matrix, using \(\det(A-xI)\) instead of \(\det(xI-A)\) changes the sign of the polynomial.
 
 repair: accepted, verifier unverifiable, answers ['x^3 - 2*x^2 - x + 2'], error None

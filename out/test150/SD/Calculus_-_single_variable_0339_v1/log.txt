@@ -2,118 +2,117 @@
 
 ## What you will learn
 
-- You will be able to find interior candidates for a minimum or maximum using derivatives.
-- You will be able to compare interior candidates with endpoint values.
-- You will be able to use SageMath to calculate and display exact answers.
+- You will be able to use a derivative to find where a function changes direction.
+- You will be able to compare endpoint values and interior critical values.
+- You will be able to use SageMath to check exact values and visualize an answer.
 
-These are useful skills whenever a quantity changes over a closed interval and you need to know its highest or lowest value.
+Finding extrema matters whenever you need to identify the highest or lowest value a quantity reaches over a restricted interval.
 
 ## The big idea
 
-Imagine checking your phone’s battery level during a walk. The lowest or highest reading might occur at the start, at the end, or where the reading changes direction. For example, a reading of 5 at the start or 5 at the end is the same level.
+On a familiar walking trail, you check the height at the start, the finish, and any spot where the path changes from uphill to downhill. If a trail rises from $2$ metres to $7$ metres and then falls to $4$ metres, its high point is $7$ metres.
 
-Reading during the walk $= f(\theta)$  
-Start and end of the walk $= \theta=0$ and $\theta=\frac{\pi}{3}$
-
-The story does not explain how to find where the reading changes direction.
+- The trail’s start and finish = the endpoint values $f(0)$ and $f\left(\frac{\pi}{3}\right)$.
+- A change from uphill to downhill = an interior point where $f'(\theta)=0$.
+- The trail story does not tell us where the given function changes direction; we use calculus to find that.
 
 ## Approach
 
-| Step | What we do (plain words) | In math |
+| Step | What we do (plain words) | In math (LaTeX) |
 |---|---|---|
-| 1 | Find how the function changes, and locate any interior point where its direction can change. | $f'(\theta)$ and $f'(\theta)=0$ |
-| 2 | Check the endpoints and the interior candidate. | $f(0)$, $f\left(\frac{\pi}{3}\right)$, and $f\left(\frac{\pi}{4}\right)$ |
-| 3 | Compare the candidate values to identify the minimum and maximum. | $\min f(\theta)$ and $\max f(\theta)$ on $\left[0,\frac{\pi}{3}\right]$ |
+| 1 | Differentiate to identify possible changes in direction. | Find $f'(\theta)$. |
+| 2 | Solve for the interior critical point. | Set $f'(\theta)=0$ and use $u=\sin\theta$. |
+| 3 | Start, finish, or switch? Evaluate the function at all candidates. | Compare $f(0)$, $f\left(\frac{\pi}{3}\right)$, and $f\left(\frac{\pi}{4}\right)$. |
+| 4 | Use the derivative’s sign and compare the endpoints. | Identify the minimum and maximum values. |
 
-## Step 1: Differentiate and check how the derivative changes
+## Step 1: Differentiate
 
-The derivative tells us whether the function is increasing or decreasing. We will also check that the expression controlling the derivative increases throughout the interval, so there is only one interior point where the derivative can be zero.
+The function is
+$$
+f(\theta)=\sqrt{12}\,\theta-\sqrt{6}\,\sec\theta.
+$$
+An interior maximum or minimum can occur where the derivative is zero. We will also use how the derivative changes across the interval.
 
 ```sage
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-show_step(r"Notebook setup", 1)
+var('theta')
+f = sqrt(12)*theta - sqrt(6)*sec(theta)
+df = diff(f, theta).simplify_full()
+h = sec(theta)*tan(theta)
+dh = diff(h, theta).simplify_full()
+show_step(r"Differentiate $f(\theta)$ and examine $\sec(\theta)\tan(\theta)$", f, df, dh)
 ```
 
+## Step 2: Find the interior critical point
+
+Setting the derivative to zero gives $\sec\theta\tan\theta=\sqrt{2}$. Since $\sec\theta\tan\theta=\frac{\sin\theta}{1-\sin^2\theta}$, substituting $u=\sin\theta$ turns the condition into a quadratic equation.
+
 ```sage
-var("theta")
-f = sqrt(12)*theta - sqrt(6)/cos(theta)
-show_step(r"Function used", f)
+var('u')
+u_relation = u/(1-u^2) == sqrt(2)
+polynomial = sqrt(2)*u^2 + u - sqrt(2)
+roots = polynomial.roots(u)
+theta_star = pi/4
+show_step(r"Convert the critical-point condition and identify the interval root", u_relation, polynomial == 0, roots, sin(theta_star))
 ```
 
-Write the derivative using $\frac{\sin(\theta)}{\cos^2(\theta)}$. Its derivative is positive on the interval because $\cos(\theta)>0$ there.
+The admissible root is $u=\frac{1}{\sqrt{2}}$, which corresponds to $\theta=\frac{\pi}{4}$ in the given interval. Also, $h'(\theta)=\sec\theta\tan^2\theta+\sec^3\theta$ is positive on the interval, so $\sec\theta\tan\theta$ increases there. Thus $f'(\theta)=\sqrt{6}\bigl(\sqrt{2}-\sec\theta\tan\theta\bigr)$ is positive before $\frac{\pi}{4}$ and negative after it: the function reaches its maximum at $\frac{\pi}{4}$.
+
+## Step 3: Evaluate the candidates
+
+For a closed interval, compare the two endpoint values with the value at the interior critical point. SageMath evaluates each exactly.
 
 ```sage
-df = f.diff(theta).simplify_full()
-q = sin(theta)/cos(theta)^2
-dq = q.diff(theta).simplify_full()
-show_step(r"Derivative of the function; derivative of the changing factor", df, dq)
+theta0 = 0
+theta_end = pi/3
+f0 = f.subs(theta=theta0).simplify_full()
+fend = f.subs(theta=theta_end).simplify_full()
+fstar = f.subs(theta=theta_star).simplify_full()
+show_step(r"Evaluate at $\theta=0$", f0)
+show_step(r"Evaluate at $\theta=\frac{\pi}{3}$", fend)
+show_step(r"Evaluate at $\theta=\frac{\pi}{4}$", fstar)
 ```
 
-## Step 2: Locate the interior candidate and evaluate the candidates
-
-Since the changing factor increases, the derivative can cross zero at most once. We check that it is zero at $\frac{\pi}{4}$ and has opposite signs at the two endpoints.
+The figure shows the function on the full interval and marks the endpoint candidate for the minimum and the interior candidate for the maximum.
 
 ```sage
-q_at_quarter = q.subs(theta=pi/4).simplify_full()
-df_at_start = df.subs(theta=0).simplify_full()
-df_at_end = df.subs(theta=pi/3).simplify_full()
-show_step(r"Changing factor at $\frac{\pi}{4}$; derivative at the endpoints", q_at_quarter, df_at_start, df_at_end)
-```
-
-The derivative is positive at the start and negative at the end. Together with the increasing changing factor, this shows that the function increases up to $\frac{\pi}{4}$ and decreases after it. Now calculate the function values at the two endpoints and at that interior point.
-
-```sage
-f_start = f.subs(theta=0).simplify_full()
-f_end = f.subs(theta=pi/3).simplify_full()
-f_quarter = f.subs(theta=pi/4).simplify_full()
-endpoint_difference = (f_end - f_start).simplify_full()
-show_step(r"Values at the start, end, and interior candidate; end minus start", f_start, f_end, f_quarter, endpoint_difference)
-```
-
-The endpoint difference is $\frac{2\sqrt{3}\pi}{3}-\sqrt{6}$, which is positive: since $\pi>3$, its first term is greater than $2\sqrt{3}$, and $2\sqrt{3}>\sqrt{6}$. Thus the start value is smaller than the end value. The interior candidate is the maximum because the function increases before it and decreases after it.
-
-## Step 3: View the function and its extrema
-
-Look for the marked points at the minimum and maximum. The graph shows the function rising from the left endpoint to the interior maximum, then falling to the right endpoint.
-
-```sage
-g = plot(f, (theta, 0, pi/3), color="navy")
-g += point((0, f_start), color="red", size=45)
-g += point((pi/4, f_quarter), color="green", size=45)
-g += text(r"$f_{\min}$", (QQ(1)/12, f_start - QQ(1)/8), color="red")
-g += text(r"$f_{\max}$", (pi/4, f_quarter + QQ(1)/8), color="green")
-g.axes_labels([r"$\theta$", r"$f(\theta)$"])
+curve = plot(f, (theta, theta0, theta_end), color="navy", thickness=2)
+marks = point([(theta0, f0), (theta_star, fstar)], size=45, color="red")
+g = curve + marks + text(r"$f_{\min}$", (QQ(1)/10, f0-QQ(1)/8), color="red") + text(r"$f_{\max}$", (theta_star+QQ(1)/10, fstar+QQ(1)/10), color="red")
+g.axes_labels([r"$\theta$", r"$y$"])
 g.show()
 ```
 
+## Step 4: Compare the endpoint values
+
+The derivative sign shows that the interior critical point is the maximum. The minimum must therefore be at an endpoint; comparing the endpoint values shows that the value at $\theta=0$ is smaller.
+
+```sage
+endpoint_gap = (fend - f0).simplify_full()
+show_step(r"Compare the endpoint values", endpoint_gap)
+```
+
+Indeed, the endpoint difference is $\sqrt{3}\left(\frac{2\pi}{3}-\sqrt{2}\right)>0$, so $f(0)<f\left(\frac{\pi}{3}\right)$. The minimum is attained at $\theta=0$, and the maximum is attained at $\theta=\frac{\pi}{4}$.
+
 ## Summary
 
-The minimum occurs at the left endpoint, and the maximum occurs at the interior candidate:
-$$
-f_{\min}=-\sqrt{6},
-\qquad
-f_{\max}=\frac{\sqrt{3}\pi}{2}-2\sqrt{3}.
-$$
+The minimum value is $-\sqrt{6}$, and the maximum value is $\frac{\sqrt{3}\pi}{2}-2\sqrt{3}$.
 
 ### What you learned
 
-- You will be able to use a derivative to find where a function changes direction.
-- You will be able to check endpoints as well as interior candidates.
-- You will be able to use SageMath to calculate exact function values and display a graph.
+- You can locate possible interior extrema by setting the derivative equal to zero.
+- You can use a substitution to solve the critical-point condition.
+- You can compare endpoints and critical points to find extrema on a closed interval.
 
 ### Watch out for
 
-Do not check only the interior point: on a closed interval, an endpoint can be where the minimum or maximum occurs.
+Do not check only where the derivative is zero: an absolute minimum or maximum can also occur at an endpoint.
 
 ```sage
-ANSWERS = [f_start, f_quarter]
-FINAL_ANSWER = {'value': f_start, 'points': [0]}
-show_step(r"Minimum", ANSWERS[0])
-show_step(r"Maximum", ANSWERS[1])
-show_step(r"Minimum value and point", FINAL_ANSWER["value"], FINAL_ANSWER["points"][0])
+minimum = f0
+maximum = fstar
+ANSWERS = [minimum, maximum]
+FINAL_ANSWER = {'value': minimum, 'points': [theta0]}
+show_step(r"Report the minimum and maximum, in that order", *ANSWERS)
 ```
 
 repair: accepted, verifier unverifiable, answers ['-sqrt(6)', '1/2*sqrt(3)*pi - sqrt(6)*sqrt(2)'], error None

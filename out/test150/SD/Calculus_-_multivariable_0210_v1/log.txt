@@ -1,198 +1,103 @@
-# Combining Change from Motion and Time
+# Tracking Pressure Changes from a Moving Ship
 
 ## What you will learn
 
-- You will be able to distinguish a change caused by moving through space from a change caused by time passing.
-- You will be able to use rates and units to combine those two effects.
-- You will be able to use SageMath to calculate and check a linear rate equation.
+- You will be able to separate a measurement change into a time effect and a movement effect.
+- You will be able to use SageMath to calculate an unknown rate from a rate equation.
+- You will be able to interpret the sign and units of a rate.
 
-This skill is useful whenever a moving observer records a change that has more than one cause.
+This skill matters whenever a measurement changes both because time passes and because the observer moves through different locations.
 
 ## The big idea
 
-On a bike ride, your phone’s temperature reading can fall because you ride into a cooler place, even while the whole area warms as time passes. If moving into cooler air accounts for a drop of $4$ degrees in an hour, while the phone reading drops only $1$ degree, the area itself must be warming by $3$ degrees in that hour.
+As you walk through a shopping area, a thermometer can change because the weather changes and because you walk into places with different temperatures. If the weather makes it 1 degree cooler each hour, while walking adds 3 degrees, the thermometer changes by 2 degrees warmer each hour.
 
-- The ship’s recorded pressure rate $= -\frac{60}{2}\ \mathrm{Pa/hr}$.
-- The pressure change from eastward travel $= (-2.25\ \mathrm{Pa/km})(12\ \mathrm{km/hr})$.
-- The ship’s recorded rate $=$ the island’s time rate $+$ the change from eastward travel.
+- Change seen by the moving ship = island time change + (eastward pressure change per kilometer)(ship speed).
+- In this problem, the observed change is $\frac{-60}{2}$, and the movement contribution is $(-2.25)(12)$.
 
-The story does not describe the island’s pressure specifically; it only explains how the ship’s two effects combine.
+The shopping-area scene does not explain how to infer the island's own time change from the ship's reading.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Find the pressure rate recorded by the ship. | $\frac{-60\ \mathrm{Pa}}{2\ \mathrm{hr}}$ |
-| 2 | Find the rate caused by eastward motion. | $(-2.25\ \mathrm{Pa/km})(12\ \mathrm{km/hr})$ |
-| 3 | Separate the travel effect from the recorded rate. | $r + (-2.25)(12) = -\frac{60}{2}$ |
+| 1 | Convert the pressure drop into an hourly change. | $\frac{-60\ \mathrm{Pa}}{2\ \mathrm{hr}}$ |
+| 2 | Find how much the ship's eastward motion changes the reading. | $(-2.25\ \mathrm{Pa/km})(12\ \mathrm{km/hr})$ |
+| 3 | Subtract the movement effect from the observed change. | $\text{island time change}=\text{observed change}-\text{movement effect}$ |
+| 4 | Check the rate equation in a graph. | $y=r+\text{movement effect}$ and $y=\text{observed change}$ |
 
-## Step 1: Find the ship’s recorded rate
+## Step 1: Find the observed hourly change
 
-A pressure drop is a negative change. Divide that change by the elapsed time to get the rate recorded aboard the ship.
+A drop is negative, so the ship's recorded pressure change is $-60$ pascals over $2$ hours. Divide the change by the elapsed time to get the observed hourly change.
 
 ```sage
-var('time_rate')
-def show_step(label, *values): display(Markdown(label)); display(Math(r"\begin{aligned}" + r"\\ ".join(map(latex, values)) + r"\end{aligned}"))
-isolate = lambda rel, x: [x == (rel.rhs() - rel.lhs().subs(x=0)) / rel.lhs().coefficient(x)]
-show_step(r"Unknown symbol", time_rate)
+var('r')
+observed_rate = -QQ(60)/2
+show_step(r"Observed pressure change per hour, in $\mathrm{Pa/hr}$", observed_rate)
 ```
 
+## Step 2: Find the movement contribution
+
+The ship moves east, where pressure decreases by $2.25$ pascals per kilometer. Multiply that spatial change by the ship's speed to get the movement contribution to the reading.
+
 ```sage
-pressure_change = -QQ(60)
-elapsed_time = QQ(2)
-observed_rate = pressure_change / elapsed_time
-show_step(r"Recorded pressure rate", pressure_change / elapsed_time, observed_rate)
+spatial_gradient = -QQ(9)/4
+ship_speed = QQ(12)
+movement_effect = spatial_gradient * ship_speed
+show_step(r"Movement contribution, in $\mathrm{Pa/hr}$", movement_effect)
 ```
 
-## Step 2: Find the change caused by eastward motion
-
-The ship moves east, in the direction where pressure decreases. Multiply the eastward pressure rate by the ship’s speed to find the travel contribution per hour.
+The ship's reading combines the island's time change with this movement contribution. We will use that relationship to find the time change at the island.
 
 ```sage
-east_gradient = -QQ(9) / 4
-east_speed = QQ(12)
-travel_contribution = east_gradient * east_speed
-show_step(r"Contribution from eastward motion", east_gradient * east_speed, travel_contribution)
+rate_equation = observed_rate == r + movement_effect
+show_step(r"Observed change = island time change + movement contribution", rate_equation)
 ```
 
-## Step 3: Isolate the island’s time rate
+## Step 3: Isolate the island's time change
 
-The recorded rate combines the time effect and the travel effect. Subtracting the travel effect leaves the time rate at the island.
+Subtract the movement contribution from the observed change. Since the movement contribution is negative, subtracting it increases the result.
 
 ```sage
-rate_relation = time_rate + travel_contribution == observed_rate
-lines = isolate(rate_relation, time_rate)
-time_rate_value = lines[-1].rhs()
-show_step(r"Isolate the time-only rate", rate_relation, *lines)
+island_rate = observed_rate - movement_effect
+rearranged_equation = r == observed_rate - movement_effect
+show_step(r"Isolate the island time change", rearranged_equation, island_rate)
 ```
 
-Look for where the horizontal recorded-rate line meets the sloping model line. The marked intersection shows the time rate that makes the two rates agree.
+## Step 4: Check the rates in a graph
+
+The two lines show the rate equation: the ship's observed rate is the island's time change plus the movement contribution. Look for their intersection; its horizontal coordinate is the island's time change.
+
+The intersection marks the rate that makes the observed and predicted ship readings agree.
 
 ```sage
-recorded_graph = plot(observed_rate, (time_rate, -10, 5), color='blue', legend_label=r"$\mathrm{recorded}$")
-model_graph = plot(time_rate + travel_contribution, (time_rate, -10, 5), color='red', legend_label=r"$\mathrm{model}$")
-answer_mark = point((time_rate_value, observed_rate), color='black', size=35, legend_label=r"$\mathrm{answer}$")
-rate_figure = recorded_graph + model_graph + answer_mark
-rate_figure.axes_labels([r"$r\ (\mathrm{Pa/hr})$", r"$\mathrm{pressure\ rate}\ (\mathrm{Pa/hr})$"])
-rate_figure.show()
-```
-
-The marked intersection is the value of the island’s time rate that matches the ship’s recorded rate.
-
-```sage
-ANSWERS = [time_rate_value]
-FINAL_ANSWER = [time_rate_value]
-show_step(r"State the answer in $\mathrm{Pa/hr}$", ANSWERS[0])
+g = plot(r + movement_effect, (r, -10, 5), legend_label="$y=r" + latex(movement_effect) + "$", color="navy")
+g += plot(observed_rate, (r, -10, 5), legend_label="$y=" + latex(observed_rate) + "$", color="darkorange")
+g += point((island_rate, observed_rate), color="red", size=45)
+g += text("$r=" + latex(island_rate) + "$", (island_rate + 1, observed_rate + 2), color="red")
+g.axes_labels([r"$r\;(\mathrm{Pa/hr})$", r"$\mathrm{ship\ reading\ change}\;(\mathrm{Pa/hr})$"])
+g.show()
 ```
 
 ## Summary
 
-The requested time rate is the value displayed in the final answer output, in $\mathrm{Pa/hr}$.
+The time rate of change of air pressure on the island is $\boxed{-3\ \mathrm{Pa/hr}}$. The negative sign means the pressure is decreasing.
 
 ### What you learned
 
-- You can calculate a rate from a change over elapsed time.
-- You can calculate a motion-related contribution by combining a spatial rate with a speed.
-- You can separate the motion contribution from the total recorded rate.
-- You can check a rate equation by plotting its two sides.
+- You can convert a measured change over a time interval into an hourly change.
+- You can calculate the movement contribution by multiplying a spatial rate by speed.
+- You can subtract that contribution to recover the time change at a fixed location.
+- You can check a rate equation by graphing its two sides.
 
 ### Watch out for
 
-The ship’s reading is decreasing, so its rate is negative. Also, the eastward travel contribution is negative because pressure decreases in the eastward direction.
-# Separating Motion from Time
-
-## What you will learn
-
-- You will be able to distinguish change caused by moving through space from change caused by time passing.
-- You will be able to combine rates while keeping track of their signs and units.
-- You will be able to use SageMath to solve and check a rate equation.
-
-This skill is useful whenever an observer moves while measuring something that is also changing over time.
-
-## The big idea
-
-On a bike ride, your phone’s temperature reading can fall because you ride into a cooler place, even while the whole area warms as time passes. If riding into cooler air accounts for a drop of $4$ degrees in an hour, but the reading drops by only $1$ degree, the area itself must be warming by $3$ degrees in that hour.
-
-- The pressure rate recorded by the ship $= \frac{-60\ \mathrm{Pa}}{2\ \mathrm{hr}}$.
-- The pressure change from eastward travel $= (-2.25\ \mathrm{Pa/km})(12\ \mathrm{km/hr})$.
-- Recorded pressure rate $=$ island time rate $+$ travel contribution.
-
-The story does not describe the pressure at the island itself; it only illustrates how the two effects combine.
-
-## Approach
-
-| Step | What we do (plain words) | In math |
-|---|---|---|
-| 1 | Find the pressure rate recorded by the ship. | $\frac{-60\ \mathrm{Pa}}{2\ \mathrm{hr}}$ |
-| 2 | Find the rate caused by eastward motion. | $(-2.25\ \mathrm{Pa/km})(12\ \mathrm{km/hr})$ |
-| 3 | Separate the travel effect from the recorded rate. | $r + (-2.25)(12) = \frac{-60}{2}$ |
-
-## Step 1: Find the ship’s recorded rate
-
-A pressure drop is a negative change. Divide it by the elapsed time to find the rate recorded aboard the ship.
+Do not forget the sign of the movement contribution: pressure decreases eastward, so the ship's eastward motion also contributes a negative change to its reading.
 
 ```sage
-pressure_change = -QQ(60)
-elapsed_time = QQ(2)
-observed_rate = pressure_change / elapsed_time
-show_step(r"Recorded pressure rate", pressure_change / elapsed_time, observed_rate)
+ANSWERS = [island_rate]
+FINAL_ANSWER = [island_rate]
+show_step(r"Answer, in $\mathrm{Pa/hr}$", ANSWERS[0])
 ```
-
-## Step 2: Find the contribution from eastward motion
-
-Pressure decreases in the eastward direction, so the spatial rate is negative. Multiply it by the ship’s eastward speed to get the travel contribution per hour.
-
-```sage
-east_gradient = -QQ(9) / 4
-east_speed = QQ(12)
-travel_contribution = east_gradient * east_speed
-show_step(r"Contribution from eastward motion", east_gradient * east_speed, travel_contribution)
-```
-
-## Step 3: Isolate the island’s time rate
-
-The ship’s recorded rate combines the island’s time rate and the travel contribution. Subtract the travel contribution to isolate the time rate.
-
-```sage
-var('time_rate')
-rate_relation = time_rate + travel_contribution == observed_rate
-lines = isolate(rate_relation, time_rate)
-time_rate_value = lines[-1].rhs()
-show_step(r"Isolate the time-only rate", rate_relation, *lines)
-```
-
-The figure shows the recorded rate and the combined-rate model. Look for their intersection: its horizontal coordinate is the time rate that makes the two rates agree.
-
-```sage
-recorded_graph = plot(observed_rate, (time_rate, -10, 5), color='blue', legend_label=r"$\mathrm{recorded}$")
-model_graph = plot(time_rate + travel_contribution, (time_rate, -10, 5), color='red', legend_label=r"$\mathrm{model}$")
-answer_mark = list_plot([(time_rate_value, observed_rate)], color='black', size=35, legend_label=r"$\mathrm{answer}$")
-rate_figure = recorded_graph + model_graph + answer_mark
-rate_figure.axes_labels([r"$r\ (\mathrm{Pa/hr})$", r"$\mathrm{pressure\ rate}\ (\mathrm{Pa/hr})$"])
-rate_figure.show()
-```
-
-The marked intersection shows the time rate that matches the ship’s recorded rate.
-
-```sage
-ANSWERS = [time_rate_value]
-FINAL_ANSWER = [time_rate_value]
-show_step(r"Time rate of change at the island, in $\mathrm{Pa/hr}$", ANSWERS[0])
-```
-
-## Summary
-
-The island’s time rate of change is the value shown in the final output, in $\mathrm{Pa/hr}$.
-
-### What you learned
-
-- You can find a rate by dividing a change by elapsed time.
-- You can find a motion-related contribution by multiplying a spatial rate by a speed.
-- You can separate the motion contribution from the total recorded rate.
-- You can check a rate equation using a graph.
-
-### Watch out for
-
-A pressure drop is negative. The eastward travel contribution is also negative because pressure decreases in the eastward direction.
 
 repair: accepted, verifier verified, answers ['-3'], error None

@@ -2,96 +2,97 @@
 
 ## What you will learn
 
-- You will be able to parametrize a circle using sine and cosine.
-- You will be able to substitute a parametrization into another surface equation.
-- You will be able to check that a parametrization satisfies the original equations.
+- You will be able to parametrize a circular constraint using sine and cosine.
+- You will be able to substitute a parametrization into a second surface equation.
+- You will be able to check a parametrization symbolically in SageMath.
 
-These skills are useful when a curve is described as the intersection of surfaces: a parameter can describe all its points with one formula.
+Parametrizations are useful when you want to describe every point on a curve using one changing parameter.
 
 ## The big idea
 
-On a round walking track, your position can be described by how far sideways and forward you are from its center. If the track has radius \(5\), those offsets can be \(5\cos(t)\) and \(5\sin(t)\), keeping you \(5\) units from the center.
+Imagine walking around a circular path around a fountain. If the path is 5 steps from the fountain, you are still 5 steps away whether you are on the left or the right.  
+The equation \(x^2+y^2=64\) describes points 8 units from the center.  
+This story explains the circular constraint, but not the height rule \(z=6x^3\).
 
-- Sideways and forward offsets: \(x=8\cos(t)\) and \(y=8\sin(t)\).
-- Staying on the track: \(x^2+y^2=64\).
-
-The track picture explains the circular condition, but it does not determine the height \(z\).
-
-## Approach
+## The approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Left or right around the track? Parametrize the circle. | \(x=8\cos(t),\quad y=8\sin(t)\) |
-| 2 | Use the other surface equation to find the height. | \(z=6x^3\) |
-| 3 | Check both equations and state the parametrization. | \(x^2+y^2=64,\quad z=6x^3\) |
+| 1 | Left or right of the center? Choose coordinates that travel around the circle. | \(x=8\cos(t),\quad y=8\sin(t)\) |
+| 2 | Use the chosen \(x\)-coordinate in the height rule. | \(z=6x^3\) |
+| 3 | Put the coordinates together and check both constraints. | \(\mathbf r(t)=\langle x(t),y(t),z(t)\rangle\) |
 
-## Step 1: Parametrize the circle
+## Step 1: Parametrize the circular constraint
 
-The equation \(x^2+y^2=64\) describes a circle with radius \(8\). Sine and cosine give coordinates that stay on this circle as \(t\) varies.
+Sine and cosine travel around a circle; multiplying them by the radius makes the circle have radius \(8\). SageMath will also check that the resulting coordinates satisfy \(x^2+y^2=64\).
 
 ```sage
-t = var('t')
-x_t = 8*cos(t)
-y_t = 8*sin(t)
-circle_check = (x_t^2 + y_t^2).trig_reduce()
-show_step(r"Parametrize the circle", x_t, y_t, circle_check)
+var('t x y z')
+radius = sqrt(64)
+x_curve = radius*cos(t)
+y_curve = radius*sin(t)
+circle_check = (x_curve^2 + y_curve^2).trig_reduce()
+show_step(r"Choose circular coordinates and check the constraint", x_curve, y_curve, circle_check)
 ```
 
 ## Step 2: Find the height
 
-Substitute the expression for \(x\) into \(z=6x^3\). This gives the height at each point around the circle.
+The height is determined by the \(x\)-coordinate, so substitute the expression for \(x\) into \(z=6x^3\). SageMath simplifies the resulting expression for \(z\).
 
 ```sage
-z_t = (6*x_t^3).expand()
-show_step(r"Substitute and simplify the height", 6*x_t^3, z_t)
+z_curve = 6*x_curve^3
+z_simplified = z_curve.simplify_full()
+show_step(r"Substitute into the height rule", z_curve, z_simplified)
 ```
 
-## Step 3: Check the parametrization
+## Step 3: Assemble and check the parametrization
 
-Check that the coordinates satisfy both surface equations. If both differences simplify to zero, the parametrization lies on both surfaces.
+Put the three coordinate expressions into one vector. The checks confirm that the parametrization satisfies both surface equations.
 
 ```sage
-xy_check = (x_t^2 + y_t^2 - 64).trig_reduce()
-height_check = (z_t - 6*x_t^3).simplify_full()
-show_step(r"Check both surface equations", xy_check, height_check)
+curve = vector([x_curve, y_curve, z_curve])
+cylinder_check = (x_curve^2 + y_curve^2).trig_reduce()
+height_check = (z_curve - 6*x_curve^3).simplify_full()
+show_step(r"Assemble the curve and check both constraints", curve, cylinder_check, height_check)
 ```
 
-## See the circular projection
+## See the parametrization in two projections
 
-Look for the full circle in the \(xy\)-plane and the marked point corresponding to \(t=\pi/4\). This is the projection of the intersection curve; its height is determined by \(z=6x^3\).
+The figure shows two views of the intersection: the circular constraint in the \(xy\)-plane and the height rule in the \(xz\)-plane. Look for the marked point, which is the point at \(t=0\).
 
 ```sage
-u = var('u')
-g = parametric_plot((8*cos(u), 8*sin(u)), (u, 0, 2*pi), color='navy', legend_label=r'$x^2+y^2=64$')
-g += point((8*cos(pi/4), 8*sin(pi/4)), color='red', size=55, legend_label=r'$t=\pi/4$')
-g.axes_labels([r'$x$', r'$y$'])
-g.show()
+anchor_xy = (x_curve.subs(t=0), y_curve.subs(t=0))
+anchor_xz = (x_curve.subs(t=0), z_curve.subs(t=0))
+gxy = parametric_plot((x_curve, y_curve), (t, 0, 2*pi)) + point(anchor_xy, color='red', size=35) + text(r"$t=0$", anchor_xy, color='red')
+gxz = plot(6*x^3, (x, -radius, radius)) + point(anchor_xz, color='red', size=35) + text(r"$t=0$", anchor_xz, color='red')
+gxy.axes_labels([r"$x$", r"$y$"])
+gxz.axes_labels([r"$x$", r"$z$"])
+graphics_array([[gxy, gxz]]).show()
 ```
 
-The circle shows all the possible \(xy\)-coordinates. As \(t\) varies, the height \(z\) changes according to the third coordinate in the parametrization.
+The left view shows the full circle traced by the \(x\)- and \(y\)-coordinates. The right view shows how the height changes with \(x\), with the same marked parameter value.
 
 ## Summary
 
-The intersection is parametrized by
+The three entries, in order, are the \(x\)-, \(y\)-, and \(z\)-coordinates:
 \[
-\mathbf{r}(t)=\left\langle 8\cos(t),\ 8\sin(t),\ 3072\cos^3(t)\right\rangle,
-\qquad t\in\mathbb{R}.
+\mathbf r(t)=\left\langle 8\cos(t),\,8\sin(t),\,3072\cos^3(t)\right\rangle,
+\qquad 0\le t<2\pi.
 \]
 
 ### What you learned
 
-- You can use \(8\cos(t)\) and \(8\sin(t)\) to parametrize the circle \(x^2+y^2=64\).
-- Substituting \(x=8\cos(t)\) into \(z=6x^3\) gives the height coordinate.
-- Checking the original equations verifies that the parametrization describes their intersection.
+- You can describe a circle of radius \(8\) using \(x=8\cos(t)\) and \(y=8\sin(t)\).
+- Substituting \(x=8\cos(t)\) into \(z=6x^3\) gives \(z=3072\cos^3(t)\).
+- Checking the coordinate expressions in SageMath confirms that they satisfy both surface equations.
 
 ### Watch out for
 
-Do not stop after parametrizing the circle: the \(z\)-coordinate must also satisfy the second surface equation.
+A common mistake is to use \(z=6x\) instead of substituting the full expression for \(x\) into \(z=6x^3\).
 
 ```sage
-ANSWERS = [x_t, y_t, z_t]
-FINAL_ANSWER = [tuple(ANSWERS)]
-show_step(r"Parametric answer", *ANSWERS)
+ANSWERS = [x_curve, y_curve, z_simplified]
+show_step(r"Parametrization coordinates", *ANSWERS)
 ```
 
-baseline: rejected, verifier format_error, answers ['8*cos(t)', '8*sin(t)', '3072*cos(t)^3'], error None
+baseline: accepted, verifier unverifiable, answers ['8*cos(t)', '8*sin(t)', '3072*cos(t)^3'], error None

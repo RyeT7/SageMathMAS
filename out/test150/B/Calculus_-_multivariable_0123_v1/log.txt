@@ -2,95 +2,88 @@
 
 ## What you will learn
 
-- You will be able to complete squares in an equation with three variables.
-- You will be able to rewrite a sphere equation in centered form.
-- You will be able to read the center and radius from that form.
+- You will be able to rewrite an equation by completing squares.
+- You will be able to read a sphere’s center and radius from its standard form.
+- You will be able to use SageMath to check the algebra and visualize a cross-section.
 
-This skill is useful whenever an equation describes a distance from a shifted starting point.
+These skills are useful whenever an equation hides a geometric object’s location or size.
 
 ## The big idea
 
-On a walking map, you can pin a starting spot and count how many blocks each place is from it. A café five blocks from the pin is still five blocks away whether you walk east or west.
+Imagine walking through a building from a marked spot: you can walk east or west, north or south, and up or down. If you go 3 steps east, 4 north, and 12 up, the straight trip from the marked spot is 13 steps.
 
-The map pin = the shifted center encoded by \(x^2-10x\), \(y^2-4y\), and \(z^2-6z\).  
-The offsets from the pin = \((x-5)^2\), \((y-2)^2\), and \((z-3)^2\), formed by completing those expressions.  
-The squared distance from the pin = the sum of those three squared offsets.
+- Walking offsets from the marked spot = the squared offsets encoded by \(x^2-10x\), \(y^2-4y\), and \(z^2-6z\) after completing squares.
+- A fixed distance from the marked spot = the fixed distance represented by the completed sphere equation.
 
-The map story does not explain how the constants in the equation combine to give the radius.
+The walking story does not explain the algebra that reveals the marked spot.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Where is the pin? Find the shifts in each coordinate. | \(x^2-10x,\quad y^2-4y,\quad z^2-6z\) |
-| 2 | Complete each square. | \((x-5)^2,\quad (y-2)^2,\quad (z-3)^2\) |
-| 3 | Move the constants and write the centered equation. | \((x-5)^2+(y-2)^2+(z-3)^2=64\) |
-| 4 | Read the center and radius. | \((5,2,3),\quad 8\) |
+| 1 | Complete a square for each variable. | Rewrite \(x^2-10x\), \(y^2-4y\), and \(z^2-6z\) as squared expressions plus constants. |
+| 2 | Move the constants to the right side. | Put the equation in the form \((x-h)^2+(y-k)^2+(z-\ell)^2=r^2\). |
+| 3 | Read the center and radius. | Center: \((h,k,\ell)\); radius: \(r\). |
 
-## Step 1: Find the coordinate shifts
+First, define a helper that displays SageMath results as rendered mathematics.
 
-For each variable, the shift is half the coefficient of its linear term, with the sign reversed. Sage can read those coefficients directly from the left-hand side.
+```sage
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+```
+
+## Step 1: Complete the squares
+
+Completing each square rewrites the variable terms as squared offsets, with constants left over. SageMath will show the original equation and the rewritten one.
 
 ```sage
 var('x y z')
 lhs = x^2 - 10*x + y^2 - 4*y + z^2 - 6*z
-eq = lhs == 26
-cx = -lhs.coefficient(x, 1)/2
-cy = -lhs.coefficient(y, 1)/2
-cz = -lhs.coefficient(z, 1)/2
-show_step(r"Find the coordinate shifts", cx, cy, cz)
+eq = (lhs == 26)
+hx, hy, hz = QQ(10)/2, QQ(4)/2, QQ(6)/2
+eq_rewrite = ((x-hx)^2-hx^2 + (y-hy)^2-hy^2 + (z-hz)^2-hz^2 == 26)
+show_step(r"Complete each square", eq, eq_rewrite)
 ```
 
-### First figure: a slice of the original equation
+## Step 2: Move the constants
 
-The figure shows the original equation sliced at the center’s \(z\)-coordinate. Look for the circle from that slice and the marked point \(C\), which is the center of the sphere.
+Add the constants from completing the squares to both sides. This gives the sphere’s squared-distance form.
 
 ```sage
-g = implicit_plot(lhs.subs(z=cz) - 26, (x, cx-9, cx+9), (y, cy-9, cy+9), color="navy")
-g += point((cx, cy), color="red", size=45)
-g += text(r"$C$", (cx, cy), color="red", vertical_alignment="bottom")
+rhs = 26 + hx^2 + hy^2 + hz^2
+eq_standard = ((x-hx)^2 + (y-hy)^2 + (z-hz)^2 == rhs)
+show_step(r"Move the constants to the right", eq_rewrite, eq_standard)
+```
+
+## Step 3: Read the center and radius
+
+In standard form, the center is given by the shifts inside the squared expressions. The radius is the square root of the right-hand side.
+
+```sage
+center = (hx, hy, hz)
+radius = sqrt(rhs)
+show_step(r"Read the center", center)
+show_step(r"Read the radius", radius)
+```
+
+## Visualize a cross-section
+
+Look for the circle where the sphere is cut by the plane through its center with \(z\) fixed at the center’s \(z\)-coordinate. The marked point is the center of that circular cross-section, so it also shows the projection of the sphere’s center.
+
+```sage
+section = lhs.subs(z=center[2]) - 26
+xmin, xmax = center[0]-radius-1, center[0]+radius+1
+ymin, ymax = center[1]-radius-1, center[1]+radius+1
+g = implicit_plot(section, (x, xmin, xmax), (y, ymin, ymax), color="navy")
+g += point((center[0], center[1]), color="red", size=45)
+g += text(r"$C$", (center[0], center[1]+radius/2), color="red", fontsize=14)
 g.axes_labels([r"$x$", r"$y$"])
-g.show(aspect_ratio=1)
+g.show()
 ```
 
-The plotted curve comes from the original equation with \(z\) fixed at the center’s \(z\)-coordinate. The marked point \(C\) is the center in this two-dimensional slice.
-
-## Step 2: Complete each square
-
-To complete a square, use half the linear coefficient as the shift. Sage displays each original coordinate expression beside its completed-square form.
-
-```sage
-x_term = x^2 - 10*x
-y_term = y^2 - 4*y
-z_term = z^2 - 6*z
-show_step(r"Complete each square", x_term, (x-cx)^2-cx^2, y_term, (y-cy)^2-cy^2, z_term, (z-cz)^2-cz^2)
-```
-
-## Step 3: Move the constants and write the centered equation
-
-Adding the three shift-squares to both sides gives the centered form. Its right-hand side is the radius squared.
-
-```sage
-shifted_eq = eq + cx^2 + cy^2 + cz^2
-radius_sq = shifted_eq.rhs()
-centered_eq = (x-cx)^2 + (y-cy)^2 + (z-cz)^2 == radius_sq
-show_step(r"Move the constants to the right", shifted_eq, centered_eq, radius_sq)
-```
-
-## Step 4: Read the center and radius
-
-In centered form, the center is given by the three shifts, and the radius is the square root of the right-hand side.
-
-```sage
-radius = sqrt(radius_sq)
-show_step(r"Read the center and radius", (cx, cy, cz), radius)
-```
-
-```sage
-ANSWERS = [cx, cy, cz, radius]
-FINAL_ANSWER = [(cx, cy, cz, radius)]
-show_step(r"Answers in blank order", *ANSWERS)
-```
+The circle is the sphere’s cross-section at \(z=3\), and \(C\) marks its center.
 
 ## Summary
 
@@ -98,12 +91,20 @@ The center is \((5,2,3)\), and the radius is \(8\).
 
 ### What you learned
 
-- You can find a coordinate shift from the linear coefficient in its expression.
-- Completing squares rewrites the equation in centered form.
-- In centered form, the shifts give the center and the square root of the right-hand side gives the radius.
+- Completing squares can reveal the offsets hidden in an equation.
+- The standard sphere form is \((x-h)^2+(y-k)^2+(z-\ell)^2=r^2\).
+- The center is \((h,k,\ell)\), and the radius is \(r\).
+- A two-dimensional cross-section can help visualize a sphere.
 
 ### Watch out for
 
-When completing a square, remember that the constant you add inside the square must also be accounted for on the other side of the equation.
+The right-hand side is the radius **squared**, not the radius. Take its square root to find the radius.
+
+```sage
+ANSWERS = [center[0], center[1], center[2], radius]
+FINAL_ANSWER = [(center[0], center[1], center[2], radius)]
+show_step(r"Record the center coordinates and radius", ANSWERS)
+show_step(r"Package the complete solution", FINAL_ANSWER)
+```
 
 baseline: accepted, verifier verified, answers ['5', '2', '3', '8'], error None

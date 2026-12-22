@@ -2,120 +2,114 @@
 
 ## What you will learn
 
-- You will be able to identify pivot variables and free variables in an augmented matrix.
-- You will be able to use back-substitution to express pivot variables in terms of free variables.
-- You will be able to represent and check an entire family of solutions in SageMath.
+- You will be able to use row reduction to identify pivot and free variables.
+- You will be able to write a system’s solutions using parameters.
+- You will be able to check a parametric solution with SageMath.
 
-This skill matters whenever a system has fewer independent equations than variables: instead of looking for one answer, you can describe every answer.
+These skills are useful whenever a system has fewer independent equations than variables: instead of looking for one answer, you can describe every solution.
 
 ## The big idea
 
-At a potluck, some people can choose their dishes freely, while other choices are determined by what everyone else brings. If two dishes must total $10$, choosing $3$ for one leaves $7$ for the other.  
-Choosing $x_2,x_3,x_4,x_7$ freely = the free variables.  
-The choices determined by those choices = the pivot variables $x_1,x_5,x_6,x_8$.  
-This story does not cover the row arithmetic used to find those relationships.
+At a booking desk, you can choose some entries on a form, while the desk’s rules determine other entries. For example, you might choose either \(2\) or \(5\) for one preference, and a linked entry is then fixed by the rules. Choosing an entry does not make every other entry optional.
+
+For this system, the freely chosen entries are \(x_2,x_3,x_4,x_7\), and the equations determine \(x_1,x_5,x_6,x_8\). The form story does not explain the particular coefficients or arithmetic in the equations.
 
 ## Approach
 
-| Step | What we do (plain words) | In math |
+| Step | What we do (plain words) | In math (LaTeX) |
 |---|---|---|
-| 1 | Find which columns contain pivots. | Pivot columns of $A$ |
-| 2 | Left or right of the shop? Choose the free variables, then work upward from the bottom rows. | Free variables $x_2,x_3,x_4,x_7$; determine $x_8,x_6,x_5$ |
-| 3 | Use the first row to determine the remaining pivot variable. | Determine $x_1$ |
-| 4 | Assemble the solution and check it in the original system. | Verify $A\mathbf{x}=\mathbf{b}$ |
+| 1 | Identify the dependent and freely chosen variables. | Pivot and free columns of the augmented matrix |
+| 2 | Use the reduced equations to express the pivot variables in terms of the free ones. | Solve for \(x_1,x_5,x_6,x_8\) using \(x_2,x_3,x_4,x_7\) |
+| 3 | Put all eight entries into one solution vector. | \(\mathbf{x}=(x_1,x_2,x_3,x_4,x_5,x_6,x_7,x_8)\) |
+| 4 | Check the vector and view a simple slice of the solutions. | \(A\mathbf{x}=\mathbf{b}\); set \(x_3=x_4=x_7=0\) |
 
-### Step 1: Enter the matrix and identify the pivots
+## Step 1: Enter the augmented matrix and row-reduce
 
-The leading entries in the rows show which variables are determined by the equations. The other columns correspond to free variables.
-
-```sage
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-```
+We enter the coefficient matrix and right-hand side separately, then form the augmented matrix. Row reduction reveals which variables have pivots.
 
 ```sage
+var('x1 x2 x3 x4 x5 x6 x7 x8')
 A = matrix(QQ, [[1,4,-4,-3,1,1,-2,0], [0,0,0,0,1,3,-4,0], [0,0,0,0,0,1,-1,-2], [0,0,0,0,0,0,0,1]])
 b = vector(QQ, [-1,0,-7,-6])
-M = A.augment(b.column())
-R = A.echelon_form()
-pivot_columns = [j + 1 for j in R.pivots()]
-free_columns = [j + 1 for j in range(A.ncols()) if j not in R.pivots()]
-show_step(r"Augmented matrix in echelon form; pivot and free columns", R.augment(b.column()), pivot_columns, free_columns)
+aug = A.augment(matrix(QQ, 4, 1, list(b)))
+show_step(r"Augmented matrix", aug)
 ```
 
-The pivot columns are the ones Sage identifies as leading columns. The remaining columns give the variables we can choose freely.
-
-### Step 2: Choose the free variables and work upward
-
-We use $x_2,x_3,x_4,x_7$ as parameters. Starting with the bottom row, determine $x_8$, then use the rows above it to determine $x_6$ and $x_5$.
+The reduced matrix gives the equations we will use. Pivot columns correspond to variables determined by the equations; the other columns correspond to free variables.
 
 ```sage
-x1, x2, x3, x4, x5, x6, x7, x8 = var('x1 x2 x3 x4 x5 x6 x7 x8')
-x8_value = b[3] / A[3,7]
-x6_value = (b[2] - A[2,6]*x7 - A[2,7]*x8_value) / A[2,5]
-x5_value = (b[1] - A[1,5]*x6_value - A[1,6]*x7) / A[1,4]
-show_step(r"Back-substitute to find $x_8$, $x_6$, and $x_5$", x8_value, x6_value, x5_value)
+R = aug.echelon_form()
+pivot_cols = [j for j in range(8) if any(R[i,j] != 0 for i in range(4))]
+free_cols = [j for j in range(8) if j not in pivot_cols]
+variables = [x1,x2,x3,x4,x5,x6,x7,x8]
+show_step(r"Reduced augmented matrix", R)
+show_step(r"Pivot variables and free variables", [variables[j] for j in pivot_cols], [variables[j] for j in free_cols])
 ```
 
-### Step 3: Use the first row to determine $x_1$
+## Step 2: Express the pivot variables using parameters
 
-Substitute the free variables and the pivot-variable expressions into the first row. This gives $x_1$ in terms of the free variables.
+The free variables can take any values, so call them \(s,t,u,v\), in the order \(x_2,x_3,x_4,x_7\). The pivot equations then determine the other four entries.
 
 ```sage
-known_values = [x2, x3, x4, x5_value, x6_value, x7, x8_value]
-x1_value = (b[0] - sum(A[0,j]*known_values[j-1] for j in range(1,8))) / A[0,0]
-show_step(r"Use the first row to find $x_1$", x1_value)
+var('s t u v')
+free = vector([s,t,u,v])
+pivot_coeffs = matrix(SR, [[R[i,j] for j in free_cols] for i in range(4)])
+rhs = vector(SR, [R[i,8] for i in range(4)])
+pivot_values = rhs - pivot_coeffs*free
+show_step(r"Pivot variables in terms of the free parameters", pivot_values)
 ```
 
-To visualize a slice of the solution family, set $x_3=x_4=x_7=0$ and plot $x_1$ against $x_2$. The marked point is one solution in that slice.
+## Step 3: Assemble the complete solution vector
+
+Place the four pivot expressions into their variable positions, and put the parameters in the free-variable positions. This vector describes every solution.
 
 ```sage
-slice_expr = x1_value.subs({x3:0, x4:0, x7:0})
-g = plot(slice_expr, (x2,-5,5), color="navy", legend_label="solution slice")
-sample = point((0, slice_expr.subs(x2=0)), color="red", size=45, legend_label="sample solution")
-g += sample
+solution = vector([pivot_values[0], s, t, u, pivot_values[1], pivot_values[2], v, pivot_values[3]])
+show_step(r"Parametric solution vector", solution)
+```
+
+## Step 4: Check the solution and view a slice
+
+First, check that multiplying the solution vector by the coefficient matrix gives the right-hand side for every choice of the parameters.
+
+```sage
+residual = A*solution - b
+show_step(r"Residual after substitution into the system", residual)
+```
+
+To make part of the solution set visible in a two-dimensional plot, consider the slice where \(x_3=x_4=x_7=0\). The plot shows the allowed pairs \((x_2,x_1)\) in this slice; the marked point is one sample solution from it.
+
+```sage
+slice_x1 = solution[0].subs({t:0, u:0, v:0})
+g = plot(slice_x1, (s,-10,10), ymin=-100, ymax=20, color='navy', legend_label=r"solution slice") + point((0,slice_x1.subs({s:0})), size=45, color='red', legend_label=r"sample solution")
 g.axes_labels([r"$x_2$", r"$x_1$"])
 g.show()
 ```
 
-The line shows the solutions in this particular slice, and the marked point is one of them. The full solution family also allows $x_3$, $x_4$, and $x_7$ to vary.
-
-### Step 4: Assemble the solution and check it
-
-Put the eight coordinates in order, then multiply by the original coefficient matrix. A zero residual confirms that the expressions satisfy every equation.
-
-```sage
-solution = vector([x1_value, x2, x3, x4, x5_value, x6_value, x7, x8_value])
-residual = A*solution - b
-show_step(r"Solution vector and verification residual", solution, residual)
-```
-
-```sage
-ANSWERS = list(solution)
-FINAL_ANSWER = solution
-show_step(r"Answer coordinates $(x_1,\ldots,x_8)$", *ANSWERS)
-```
+The line is the solution set within this slice, not the full solution set in eight dimensions. The sample point lies on that line.
 
 ## Summary
 
-The system has infinitely many solutions. With $x_2,x_3,x_4,x_7\in\mathbb{R}$ chosen freely, the full solution is
-$$
-(x_1,x_2,x_3,x_4,x_5,x_6,x_7,x_8)
-=
-(-39-4x_2+4x_3+3x_4,\ x_2,\ x_3,\ x_4,\ 57+x_7,\ -19+x_7,\ x_7,\ -6).
-$$
+The complete solution is
+\[
+\left(-39-4s+4t+3u,\ s,\ t,\ u,\ v+57,\ v-19,\ v,\ -6\right),
+\qquad s,t,u,v\in\mathbb{R}.
+\]
 
 ### What you learned
 
-- You will be able to identify pivot and free variables from the pivot columns.
-- You will be able to choose free variables to describe a family of solutions.
-- You will be able to use back-substitution to find the pivot variables.
-- You will be able to verify a solution vector by computing $A\mathbf{x}-\mathbf{b}$.
+- You will be able to use row reduction to identify pivot and free variables.
+- You will be able to express pivot variables using parameters for the free variables.
+- You will be able to assemble and verify a vector containing every solution.
 
 ### Watch out for
 
-A free variable is not automatically zero. Keep it as a parameter unless the problem gives an additional condition fixing its value.
+- Do not assign fixed values to free variables when asked for the full solution set; they can be any real numbers.
 
-baseline: accepted, verifier verified, answers ['-4*x2 + 4*x3 + 3*x4 - 39', 'x2', 'x3', 'x4', 'x7 + 57', 'x7 - 19', 'x7', '-6'], error None
+```sage
+ANSWERS = [solution[i] for i in range(8)]
+FINAL_ANSWER = vector(ANSWERS)
+show_step(r"Answer tuple", FINAL_ANSWER)
+```
+
+baseline: rejected, verifier execution_error, answers None, error the notebook did not run to the end: TypeError: unsupported operand parent(s) for *: 'Full MatrixSpace of 4 by 0 dense matrices over Symbolic Ring' and 'Vector space of dimension 4 over Symbolic Ring'

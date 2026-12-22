@@ -1,124 +1,129 @@
-# Gradients and Vector Operations in SageMath
+# Computing Vector-Calculus Expressions in SageMath
 
 ## What you will learn
 
-- You will be able to find a gradient by taking partial derivatives.
-- You will be able to calculate the curl of a vector field.
-- You will be able to compute cross and dot products in SageMath.
-- You will be able to organize symbolic results so they are easy to check.
+- You will be able to compute a gradient by differentiating a scalar function in each coordinate direction.
+- You will be able to compute a curl, a cross product, and a dot product in SageMath.
+- You will be able to check a vector field visually at a chosen point.
 
-These skills help describe how a quantity changes in space and how vector fields relate to one another.
+These skills are useful when studying how fields change across space and how vector fields interact with scalar functions.
 
 ## The big idea
 
-Imagine checking how a phone app’s estimate changes as you adjust its screen brightness while keeping its other settings fixed. If one brightness step changes the estimate by $5$ units, undoing that step changes it by $-5$ units.  
-Changing one setting at a time = taking a partial derivative of $f(x,y,z)=x^3y^2z$ with respect to one variable while holding the others fixed.  
-The three such changes together = $\nabla f$.  
-This story explains the gradient idea only; it does not explain curl, cross products, or dot products.
+Imagine walking through a multilevel food hall where the temperature changes as you move across the floor and between levels. You can check how it changes separately in each direction. For example, a temperature change of $2$ degrees per step east and $5$ degrees per step north are two separate local changes.
 
-## The approach
+- Temperature at a location = $f(x,y,z)=x^3y^2z$.
+- Separate changes along the coordinate directions = $\nabla f$.
+
+This story explains the gradient idea, but not how to compute $\nabla\times F$, $F\times\nabla f$, or $F\cdot\nabla f$.
+
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | One setting at a time: find how $f$ changes with each variable. | $\nabla f=\left(\frac{\partial f}{\partial x},\frac{\partial f}{\partial y},\frac{\partial f}{\partial z}\right)$ |
-| 2 | Differentiate the components of $F$ in the curl pattern. | $\nabla\times F=\left(\frac{\partial F_3}{\partial y}-\frac{\partial F_2}{\partial z},\frac{\partial F_1}{\partial z}-\frac{\partial F_3}{\partial x},\frac{\partial F_2}{\partial x}-\frac{\partial F_1}{\partial y}\right)$ |
-| 3 | Compute the cross product in the stated order. | $F\times\nabla f$ |
-| 4 | Multiply corresponding components and add them. | $F\cdot\nabla f$ |
-
-## Set up the symbols and display helper
-
-The helper below presents each result as rendered mathematics. We also declare the variables that SageMath will use.
-
-```sage
-var('x y z')
-def show_step(label, *values):
-    display(Markdown(label))
-    display(Math(r"\begin{aligned}" + r"\\ ".join(latex(v) for v in values) + r"\end{aligned}"))
-show_step(r"Variables", x, y, z)
-```
-
-## Define the function and vector field
-
-We store the vector field as a vector and the scalar function as a symbolic expression.
-
-```sage
-f = x^3*y^2*z
-F = vector([5*x*z^2, 2*x*y*z, 2*x*y^3*z])
-show_step(r"Given expressions", f, F)
-```
+| 1 | Left, right, or between levels? Find the three separate changes in $f$. | $\nabla f=\left(\frac{\partial f}{\partial x},\frac{\partial f}{\partial y},\frac{\partial f}{\partial z}\right)$ |
+| 2 | Differentiate the components of $F$ in the curl’s order. | $\nabla\times F=\left(\frac{\partial F_3}{\partial y}-\frac{\partial F_2}{\partial z},\frac{\partial F_1}{\partial z}-\frac{\partial F_3}{\partial x},\frac{\partial F_2}{\partial x}-\frac{\partial F_1}{\partial y}\right)$ |
+| 3 | Use the cross-product component rule on $F$ and $\nabla f$. | $F\times\nabla f$ |
+| 4 | Multiply matching components and add. | $F\cdot\nabla f$ |
 
 ## Step 1: Find the gradient
 
-We differentiate with respect to one variable at a time, treating the other variables as fixed. SageMath applies the partial derivatives to the given function.
+For the gradient, differentiate $f$ with respect to one variable at a time, keeping the other variables in the expression.
 
 ```sage
-gradf = vector([diff(f, x), diff(f, y), diff(f, z)])
-show_step(r"Function and its gradient", f, gradf)
+var("x y z")
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+F = vector([5*x*z^2, 2*x*y*z, 2*x*y^3*z])
+f = x^3*y^2*z
+show_step(r"Given $F$ and $f$", F, f)
 ```
 
-### A picture of the field and a sample gradient
-
-Before the figure, note that it shows the $xy$-components of the given field on the slice $z=1$. The marked sample is $(1,1)$, and the short green arrow shows the $xy$-projection of the gradient there.
+Now take the three partial derivatives of $f$.
 
 ```sage
-gx_sample = gradf[0].subs({x:1, y:1, z:1})
-gy_sample = gradf[1].subs({x:1, y:1, z:1})
-g = plot_vector_field([F[0].subs(z=1), F[1].subs(z=1)], (x,-1.5,1.5), (y,-1.5,1.5), plot_points=12)
-g += point((1,1), color='red', size=35)
-g += arrow((1,1), (1+0.12*gx_sample,1+0.12*gy_sample), color='green')
-g += text(r"$(1,1)$", (1.0,1.12), color='red')
-g += text(r"$\nabla f$", (1.28,1.22), color='green')
-g.axes_labels([r"$x$", r"$y$"])
-g.show()
+grad_f = vector([diff(f, x), diff(f, y), diff(f, z)])
+show_step(r"Differentiate $f$ with respect to each variable", f, grad_f)
 ```
-
-After the figure, look for the red sample point and the green gradient arrow. This is a two-dimensional view of the field and gradient; it does not display their full three-dimensional components.
 
 ## Step 2: Find the curl
 
-The curl uses a specific order of partial derivatives. We apply that pattern to the components of $F$.
+The curl uses particular pairs of derivatives, with the subtraction order shown in the approach table.
 
 ```sage
-curlF = vector([diff(F[2], y) - diff(F[1], z), diff(F[0], z) - diff(F[2], x), diff(F[1], x) - diff(F[0], y)])
-show_step(r"Curl of the vector field", curlF)
+curl_F = vector([diff(F[2], y) - diff(F[1], z), diff(F[0], z) - diff(F[2], x), diff(F[1], x) - diff(F[0], y)])
+show_step(r"Differentiate the components in the curl's order", F, curl_F)
 ```
 
 ## Step 3: Find the cross product
 
-The order matters: $F\times\nabla f$ is the cross product with $F$ first and $\nabla f$ second.
+For a cross product, each component combines two products of components, subtracting them in the correct order.
 
 ```sage
-crossFgrad = F.cross_product(gradf)
-show_step(r"Cross product in the requested order", crossFgrad)
+cross_F_grad = F.cross(grad_f)
+show_step(r"Take the cross product", F, grad_f, cross_F_grad)
 ```
 
 ## Step 4: Find the dot product
 
-The dot product multiplies corresponding components and adds the products. SageMath performs this operation directly.
+For a dot product, multiply the matching components and add the products.
 
 ```sage
-dotFgrad = F.dot_product(gradf)
-show_step(r"Dot product", dotFgrad)
+dot_F_grad = F.dot_product(grad_f)
+show_step(r"Take the dot product", F, grad_f, dot_F_grad)
 ```
+
+## Visual check
+
+Look at the arrows for the $xy$-projections of $F$ and $\nabla f$ on the slice $z=1$. The marked point $P$ shows one location where those projected fields can be compared; the calculations above give the symbolic results for all locations.
+
+```sage
+sample_x = QQ(1)
+sample_y = QQ(1)
+g = plot_vector_field((F[0].subs(z=1), F[1].subs(z=1)), (x, -1, 1.4), (y, -1, 1.4), color="blue", legend_label=r"$F_{xy}$")
+g += plot_vector_field((grad_f[0].subs(z=1), grad_f[1].subs(z=1)), (x, -1, 1.4), (y, -1, 1.4), color="red", legend_label=r"$\nabla f_{xy}$")
+g += point((sample_x, sample_y), size=45, color="black") + text(r"$P=(1,1)$", (sample_x + QQ(1)/10, sample_y + QQ(1)/10))
+g.axes_labels([r"$x$", r"$y$"])
+g.show(figsize=6, aspect_ratio=1)
+```
+
+The two arrow patterns show how the projected fields vary across the slice. The marked point identifies the chosen sample location, not a restriction on the symbolic answers.
 
 ## Summary
 
-The rendered results above give the gradient, curl, cross product, and dot product, in that order.
+The requested components are
+$$
+\nabla f=\left(3x^2y^2z,\;2x^3yz,\;x^3y^2\right),
+$$
+$$
+\nabla\times F=\left(6xy^2z-2xy,\;10xz-2y^3z,\;2yz\right),
+$$
+$$
+F\times\nabla f=\left(2x^4y^3z-4x^4y^4z^2,\;
+6x^3y^5z^2-5x^4y^2z^2,\;
+10x^4yz^2-6x^3y^3z^2\right),
+$$
+and
+$$
+F\cdot\nabla f=15x^3y^2z^3+4x^4y^2z^2+2x^4y^5z.
+$$
 
 ### What you learned
 
-- You can find a gradient by taking one partial derivative for each variable.
-- You can calculate curl by following its prescribed derivative pattern.
-- You can compute a cross product while preserving the requested order.
-- You can use SageMath vectors to calculate a dot product.
+- You learned to build a gradient by taking one partial derivative for each variable.
+- You learned to apply the component formula for the curl.
+- You learned to form cross and dot products from vector components.
+- You learned to visualize two-dimensional projections of vector fields on a fixed slice.
 
 ### Watch out for
 
-When finding a partial derivative, hold the other variables fixed. Also, reversing the order of a cross product changes its sign.
+For the curl and cross product, the order of subtraction matters. Reversing the order changes signs.
 
 ```sage
-ANSWERS = [gradf[0], gradf[1], gradf[2], curlF[0], curlF[1], curlF[2], crossFgrad[0], crossFgrad[1], crossFgrad[2], dotFgrad]
-show_step(r"Answers in blank order", ANSWERS)
+ANSWERS = [grad_f[0], grad_f[1], grad_f[2], curl_F[0], curl_F[1], curl_F[2], cross_F_grad[0], cross_F_grad[1], cross_F_grad[2], dot_F_grad]
+show_step(r"Answers in blank order", *ANSWERS)
 ```
 
-baseline: accepted, verifier unverifiable, answers ['3*x^2*y^2*z', '2*x^3*y*z', 'x^3*y^2', '6*x*y^2*z - 2*x*y', '-2*y^3*z + 10*x*z', '2*y*z', '-4*x^4*y^4*z^2 + 2*x^4*y^3*z', '6*x^3*y^5*z^2 - 5*x^4*y^2*z^2', '-6*x^3*y^3*z^2 + 10*x^4*y*z^3', '2*x^4*y^5*z + 4*x^4*y^2*z^2 + 15*x^3*y^2*z^3'], error None
+baseline: rejected, verifier unverifiable, answers None, error the notebook did not run to the end: AttributeError: 'FreeModule_ambient_field_with_category.element_class' object has no attribute 'cross'

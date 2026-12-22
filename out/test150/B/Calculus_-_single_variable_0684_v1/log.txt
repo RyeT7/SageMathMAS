@@ -1,110 +1,90 @@
-# Finding Cross-Section Areas and Volumes in SageMath
+# Finding Cross-Sectional Area and Volume
 
 ## What you will learn
 
-- You will be able to find the length of a chord in a circular base.
-- You will be able to use that chord to write a cross-sectional area.
-- You will be able to evaluate an area at a given position and integrate the areas to find volume.
+- You will be able to find a cross-sectional area from the dimensions of a shape.
+- You will be able to use cross-sectional areas to find a volume.
+- You will be able to check how a cross-sectional area changes across a base.
 
-These skills are useful when a solid is described by the shapes of its slices rather than by a single three-dimensional formula.
+These skills are useful whenever a solid is described by its slices rather than by a familiar three-dimensional formula.
 
 ## The big idea
 
-At a bakery, a triangular pastry has a bottom edge 4 centimeters long and rises 4 centimeters. That takes 8 square centimeters of dough. The same rule works for a triangle whose bottom edge and rise are any equal length.
+Imagine filling a lunch container with thin layers of sliced cheese. Each layer covers some space, and stacking all the layers fills the container. A layer covering $6$ square centimeters and $2$ centimeters thick adds $12$ cubic centimeters.
 
-- The circle's chord \(2\sqrt{64-x^2}\) = the triangle's base.
-- The triangle's height also equals \(2\sqrt{64-x^2}\), so its area is \(\frac{1}{2}\left(2\sqrt{64-x^2}\right)^2\).
+- The triangle’s area at position $x$ is $A(x)$.
+- Adding the slice areas across the circle gives $V=\int_{-8}^{8} A(x)\,dx$.
 
-This story captures the triangle's equal base and height, but not how the circle determines the chord length.
+The stacking picture does not tell us why each triangle’s base is the chord across the circle.
 
-## The approach
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Equal base and height: find the slice area. | \(A(x)=\frac{1}{2}\left(2\sqrt{64-x^2}\right)^2\) |
-| 2 | Evaluate the slice at the specified position. | \(A(5)\) |
-| 3 | Add the slice areas across the full base. | \(\displaystyle V=\int_{-8}^{8}A(x)\,dx\) |
-| 4 | Evaluate the integral exactly. | \(V\) |
-
-First, set up the variable and a helper to display SageMath results as rendered mathematics.
-
-```sage
-var('x')
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
-show_step(r"Set up the slice variable $x$", x)
-```
+| 1 | Find each triangle’s dimensions and area. | $b(x)=2\sqrt{64-x^2}$, $\quad A(x)=\frac{1}{2}b(x)^2$ |
+| 2 | Evaluate the area at the requested position. | $A(5)$ |
+| 3 | Stack the thin slices to find the volume. | $V=\int_{-8}^{8}A(x)\,dx$ |
 
 ## Step 1: Find the cross-sectional area
 
-At a fixed \(x\), the circle equation gives the top and bottom \(y\)-coordinates of the chord. Their difference is the chord length. Use that length for both the triangle's base and its height.
+At position $x$, the triangle’s base is the chord across the circle. Its height equals its base, so its area is half the square of that chord length.
 
 ```sage
-chord = 2*sqrt(64-x^2)
-section_area = (chord^2/2).simplify_full()
-show_step(r"Find the chord length and slice area", chord, section_area)
+var('x')
+base = 2*sqrt(64 - x^2)
+section_area = base^2/2
+show_step(r"Find the chord length and triangle area", base, section_area.simplify_full())
 ```
 
-## Step 2: Evaluate the area at \(x=5\)
+## Step 2: Evaluate the area at $x=5$
 
-Substitute \(x=5\) into the area formula. This gives the area of the vertical cross section at that level.
+Substitute the requested position into the cross-sectional area formula. This gives the area of that one triangle.
 
 ```sage
-A_val = section_area.subs(x=5).simplify_full()
-show_step(r"Evaluate the cross-sectional area at $x=5$", A_val)
+area_at_5 = section_area.subs(x=5).simplify_full()
+show_step(r"Evaluate the area at $x=5$", area_at_5)
 ```
 
-Before the figure, look for how the slice area changes across the circle and for the marked point at \(x=5\). The plotted curve shows the area of each slice; the marker identifies the requested cross section.
+Look for the graph of cross-sectional area across the circle, with the slice at $x=5$ marked. The marked point shows the requested area, and the shaded region represents the accumulation of slice areas used for the volume.
 
 ```sage
-g = plot(section_area, (x, -8, 8), color="navy")
-g += point((5, A_val), color="red", size=45)
-g += text(r"$A(5)$", (5, A_val+8), color="red")
+g = plot(section_area, (x, -8, 8), fill='axis', fillcolor='lightblue', ymin=0, ymax=140)
+g += line([(5, 0), (5, area_at_5)], color='red', linestyle='--')
+g += point((5, area_at_5), color='red', size=45)
+g += text(r"$A(5)$", (QQ(11)/2, area_at_5 + 10), color='red')
 g.axes_labels([r"$x$", r"$A(x)$"])
 g.show()
 ```
 
-The marker sits on the area curve at the requested position. The area is largest at the center of the circle and decreases toward its edges.
+The curve shows how the slice area changes from one end of the circular base to the other. The red point marks the area at $x=5$, while the shaded region represents the total volume.
 
-## Step 3: Set up the volume integral
+## Step 3: Add the slice areas
 
-The circular base extends from \(x=-8\) to \(x=8\), since its radius is \(8\). Add the areas of all the slices over that interval.
-
-```sage
-volume_integral = integral(section_area, x, -8, 8, hold=True)
-show_step(r"Set up the volume integral", volume_integral)
-```
-
-## Step 4: Evaluate the volume
-
-Now evaluate the definite integral to obtain the volume.
+The circular base extends from $x=-8$ to $x=8$. Integrating the cross-sectional area across that interval gives the volume.
 
 ```sage
-V = integral(section_area, x, -8, 8)
-show_step(r"Evaluate the volume integral", V)
+volume = integral(section_area, x, -8, 8)
+show_step(r"Add the slice areas from $x=-8$ to $x=8$", section_area, volume)
 ```
 
 ## Summary
 
-The requested cross-sectional area is \(A=78\). The volume is \(V=\frac{4096}{3}\).
+The final answer cell lists the requested cross-sectional area first and the volume second.
 
 ### What you learned
 
-- You found a circle's chord length from its equation.
-- You used the triangle's equal base and height to form its area.
-- You evaluated the area at the specified position.
-- You integrated the slice areas across the full base to find the volume.
+- A chord across the circular base gives the triangle’s base at each position.
+- Equal base and height make the triangle’s area half the square of the base.
+- Integrating cross-sectional area across the base gives the volume.
 
 ### Watch out for
 
-The chord is the full distance from the bottom of the circle to the top at a fixed \(x\). Using only the distance from the center to one edge would make the triangle's base—and therefore its area—too small.
+The chord is the full width of the circle at position $x$, so it must include both sides of the center.
 
 ```sage
-ANSWERS = [A_val, V]
-FINAL_ANSWER = V
-show_step(r"Final answers for the two blanks", *ANSWERS)
+ANSWERS = [area_at_5, volume]
+FINAL_ANSWER = volume
+show_step(r"Requested values, in order", *ANSWERS)
 ```
 
 baseline: accepted, verifier verified, answers ['78', '4096/3'], error None

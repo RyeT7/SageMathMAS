@@ -1,125 +1,130 @@
-# Solving a Separable Initial Value Problem
+# Solving a Separable Initial Value Problem with SageMath
 
 ## What you will learn
 
-- You will be able to find where an ODE’s coefficient prevents a solution from continuing.
-- You will be able to separate variables and use SageMath to check an antiderivative.
-- You will be able to apply an initial condition and find one-sided endpoint limits.
+- You will be able to separate variables and integrate a first-order differential equation.
+- You will be able to use an initial condition to determine the solution.
+- You will be able to identify the interval of validity and evaluate endpoint limits.
 
-These skills help you find not only a formula for a solution, but also the interval on which that formula is valid.
+These skills help you find not just a formula for a solution, but also where that formula is valid and how it behaves near the ends of its interval.
 
 ## The big idea
 
-When walking along a path, a locked gate can stop you from continuing along the same stretch. A gate at step $6$ and another at step $16$ leave a stretch between them; starting at step $11$ keeps you on that stretch.
+A park path has closed gates that split it into separate walkable stretches. If you start at marker $11$, you stay on the stretch between the nearby gates; for example, gates at $6$ and $16$ leave the stretch from $6$ to $16$.  
+The gates represent the zeros of $t^2-22t+96$, where the differential equation’s coefficient vanishes; the starting marker represents the initial time $t=11$.  
+The park story does not describe how the value of $y$ changes along the path.
 
-A locked gate = a zero of $t^2-22t+96$. The starting spot = $t=11$.
-
-This story helps identify the interval, but it does not explain the formula for $y$.
-
-## The approach
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Find the closed gates. | Factor $t^2-22t+96$ and locate its zeros. |
-| 2 | Separate variables and integrate. | $\frac{dy}{y}=\frac{dt}{t^2-22t+96}$ |
-| 3 | Use the initial condition. | $y(11)=1$ |
-| 4 | Find the valid interval and endpoint limits. | Choose the interval containing $11$; evaluate the one-sided limits. |
+| 1 | Separate the variables and decompose the coefficient. | $\dfrac{1}{t^2-22t+96}=\dfrac{1}{(t-6)(t-16)}$ |
+| 2 | Integrate and use the initial condition to determine the solution. | $\dfrac{y'}{y}=\dfrac{1}{(t-6)(t-16)}$, with $y(11)=1$ |
+| 3 | Which stretch contains $11$? Find where the coefficient vanishes to determine the interval. | $t^2-22t+96=0$ |
+| 4 | Evaluate the solution’s limits at the two ends of that interval. | $\lim_{t\to 6^+}y(t)$ and $\lim_{t\to 16^-}y(t)$ |
 
-## Step 1: Find where the coefficient is zero
+## Step 1: Separate the variables and decompose the coefficient
 
-The coefficient of $\frac{dy}{dt}$ is $t^2-22t+96$. Its zeros are the points where the differential equation’s coefficient vanishes, so they determine the interval boundaries to check.
+Dividing by $y$ and by the coefficient gives $\dfrac{y'}{y}=\dfrac{1}{t^2-22t+96}$. Factoring the denominator and using partial fractions makes the right-hand side straightforward to integrate.
 
 ```sage
-var('t')
+var('t y C')
 def show_step(label, *values):
-    display(Markdown(label))
+    display(Math(label))
     for value in values:
-        display(Math(latex(value)))
-show_step(r"Declare the independent variable", t)
+        if isinstance(value, str):
+            display(Math(r"\text{" + value + r"}"))
+        else:
+            display(Math(latex(value)))
+show_step(r"Symbols", t, y, C)
 ```
 
 ```sage
-q = t^2 - 22*t + 96
-root_list = sorted([entry[0] for entry in q.roots(t)])
-left, right = root_list
-show_step(r"Factor the coefficient and find its zeros", q.factor(), root_list)
+p = t^2 - 22*t + 96
+q = 1/p
+pf = q.partial_fraction(t)
+show_step(r"Factor and decompose the coefficient", p.factor(), pf)
 ```
 
-## Step 2: Separate variables and integrate
+The partial fractions express the right-hand side as a difference of terms whose antiderivatives are logarithms.
 
-Since the initial value is nonzero, separate the variables by dividing by $y$. On the interval between the two zeros, the ratio inside the logarithm below is positive.
+## Step 2: Integrate and use the initial condition
+
+On the interval containing $11$, we have $6<t<16$, so both $16-t$ and $t-6$ are positive. Integrating the separated equation gives a logarithmic expression for $y$; the initial condition determines its constant factor.
 
 ```sage
-pf = (1/q).partial_fraction(t)
-F = log((right - t)/(t - left))/(right - left)
-show_step(r"Find partial fractions and check an antiderivative", pf, F, F.diff(t).simplify_full())
+h = (log(16-t) - log(t-6))/10
+dh = diff(h, t)
+show_step(r"Integrate on the interval containing $11$", h, dh, q)
 ```
 
-The derivative check confirms that $F$ is an antiderivative of $\frac{1}{t^2-22t+96}$. Thus the separated equation gives $y=C e^{F(t)}$ for a constant $C$.
-
-## Step 3: Apply the initial condition
-
-Substitute $t=11$ and $y=1$ to determine the constant. Sage then checks that the resulting solution takes the required initial value.
-
 ```sage
-C0 = (1/exp(F.subs(t=11))).simplify_full()
-Y = (C0*exp(F)).simplify_full()
-show_step(r"Use the initial condition", C0, Y, Y.subs(t=11).simplify_full())
+constant = exp(-h.subs(t=11))
+ysol = constant*exp(h)
+show_step(r"Use the initial condition", h.subs(t=11), constant, ysol)
 ```
 
-## Step 4: Identify the interval and inspect the solution
+Thus, on the interval containing $11$, the solution is
+$\displaystyle y(t)=\exp\!\left(\frac{\log(16-t)-\log(t-6)}{10}\right)$.
 
-The valid interval must contain the initial time and avoid both coefficient zeros. The graph below shows the solution on that interval, its endpoint boundaries, and the initial point. Look for the curve rising near the left boundary and approaching zero near the right boundary.
+## Step 3: Find the interval of validity
+
+The differential equation’s coefficient is zero at the roots of $t^2-22t+96$. The solution interval containing the initial time cannot cross either of those points.
 
 ```sage
-curve = plot(Y, (t, left + QQ(1)/20, right - QQ(1)/20), color="navy")
-curve += line([(left, 0), (left, 2)], color="gray", linestyle="--")
-curve += line([(right, 0), (right, 2)], color="gray", linestyle="--")
-curve += point((11, 1), color="red", size=35)
-curve += text(latex(left), (left, -0.12))
-curve += text(latex(right), (right, -0.12))
-curve += text(r"$(11,1)$", (11, 1.25))
-curve.axes_labels([r"$t$", r"$y(t)$"])
-curve.show(ymin=-0.25, ymax=2.2)
+roots = p.roots(t)
+left_end = roots[0][0]
+right_end = roots[1][0]
+show_step(r"Find the singular times", roots, left_end, right_end)
 ```
 
-The plotted branch is the solution that starts at $(11,1)$. The dashed boundaries mark the endpoints of the interval containing the initial time.
-
-## Step 5: Find the endpoint limits
-
-Take the limit from inside the valid interval at each endpoint. Sage displays the left limit as positive infinity; the answer blank asks for the word “infinite.”
+The first figure shows the solution curve on the interval containing the initial time. Look for the marked initial point and the dashed boundary lines; the dashed lines indicate excluded endpoints.
 
 ```sage
-left_limit = limit(Y, t=left, dir='+')
-right_limit = limit(Y, t=right, dir='-')
-show_step(r"Take the one-sided endpoint limits", left_limit, right_limit)
+g = plot(ysol, (t, QQ(61)/10, QQ(159)/10), color='blue', thickness=2)
+g += line([(left_end, 0), (left_end, 2)], color='gray', linestyle='--')
+g += line([(right_end, 0), (right_end, 2)], color='gray', linestyle='--')
+g += point((11, 1), color='red', size=40)
+g += text(r"$y(11)=1$", (QQ(117)/10, QQ(112)/100), color='red')
+g += text(r"$6<t<16$", (11, QQ(18)/10), color='black')
+g.axes_labels([r"$t$", r"$y(t)$"])
+g.show()
+```
+
+The curve passes through the initial point, and the interval containing $11$ is bounded by the two excluded singular times. Therefore, the interval is $\displaystyle 6<t<16$.
+
+## Step 4: Find the endpoint limits
+
+Now evaluate the solution as $t$ approaches each endpoint from inside the interval.
+
+```sage
+left_lim = limit(ysol, t=left_end, dir='right')
+right_lim = limit(ysol, t=right_end, dir='left')
+show_step(r"Evaluate the endpoint limits", left_lim, right_lim)
+```
+
+```sage
+ANSWERS = [ysol, left_end, right_end, "infinite", right_lim]
+FINAL_ANSWER = ysol
+show_step(r"Answers in blank order", ANSWERS[0], ANSWERS[1], ANSWERS[2], ANSWERS[3], ANSWERS[4])
 ```
 
 ## Summary
 
 The solution is
-$$
-y(t)=\left(\frac{16-t}{t-6}\right)^{1/10},
-\qquad 6<t<16.
-$$
-As $t$ approaches the left endpoint from within the interval, the solution is infinite. As $t$ approaches the right endpoint from within the interval, the solution approaches $0$.
+$\displaystyle y(t)=\exp\!\left(\frac{\log(16-t)-\log(t-6)}{10}\right)$.
+
+The valid interval is $\displaystyle 6<t<16$. The limit at the left endpoint is $\displaystyle \infty$, and the limit at the right endpoint is $\displaystyle 0$.
 
 ### What you learned
 
-- You found the zeros of the coefficient to locate the interval boundaries.
-- You separated variables and checked an antiderivative with SageMath.
-- You used the initial value to determine the solution.
-- You evaluated the solution’s one-sided endpoint limits.
+- You can separate the variables in a first-order differential equation and integrate.
+- You can use an initial condition to determine the solution’s constant.
+- You can use the coefficient’s zeros to find the interval containing the initial time.
+- You can evaluate one-sided limits at the interval’s endpoints.
 
 ### Watch out for
 
-The interval must contain the initial time and must not include a point where the coefficient of $\frac{dy}{dt}$ is zero.
+Do not include a point where the differential equation’s coefficient is zero in the solution interval.
 
-```sage
-ANSWERS = [Y, left, right, "infinite", right_limit]
-FINAL_ANSWER = Y
-show_step(r"Collect the final expression and interval endpoints", FINAL_ANSWER, left, right)
-show_step(r"Collect the endpoint limits", left_limit, right_limit)
-```
-
-baseline: accepted, verifier verified, answers ['(-(t - 16)/(t - 6))^(1/10)', '6', '16', 'infinite', '0'], error None
+baseline: accepted, verifier verified, answers ['e^(-1/10*log(t - 6) + 1/10*log(-t + 16))', '6', '16', 'infinite', '0'], error None

@@ -1,92 +1,112 @@
-# Signed Flux Through an Oriented Disk
+# Signed Flux Through a Disk
 
 ## What you will learn
 
-- You will be able to find the component of a vector field in a surface’s chosen normal direction.
-- You will be able to use that component to calculate flux when it is constant across a surface.
-- You will be able to use SageMath to display the calculation and visualize the oriented surface.
+- You will be able to use a surface’s orientation to determine the sign of flux.
+- You will be able to find the field’s component in the direction of a surface normal.
+- You will be able to use a disk’s area to calculate its flux.
 
-Signed flux tells us how much of a field passes through a surface and whether it goes with or against the surface’s chosen orientation. This is useful in applications involving flow, such as tracking fluid or electric fields.
+Signed flux is useful whenever you need to distinguish flow going with a chosen direction from flow going against it.
 
 ## The big idea
 
-Air moves evenly through a round window. A little arrow on the window marks the direction counted as forward. If 3 buckets per square meter move against the arrow across 2 square meters, the reading is 6 buckets against the arrow.
+At an open doorway, wind can pass toward you or away from you. If the direction you face counts as positive, wind pushing toward you with strength $3$ counts as $+3$, while wind pushing away with strength $3$ counts as $-3$.
 
-- The breeze’s signed amount per unit area \(=\vec{F}(0,y,z)\cdot(-\vec{i})=-8\).
-- The whole window \(=\{(y,z):y^2+z^2\leq 7^2\}\), with area \(\pi 7^2\).
-- The story does not give the disk’s area; that comes from circle geometry.
+- The direction you face = the chosen normal $\vec{n}=-\vec{i}$.
+- The wind’s signed push through the surface = $\vec{F}\cdot\vec{n}$.
+- On the disk, this is $\vec{F}\cdot(-\vec{i})$.
+
+The doorway story explains the sign; it does not account for the disk’s area.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Left or right of the window? Find the field’s component in the chosen normal direction. | \(\vec{F}(0,y,z)\cdot(-\vec{i})\) |
-| 2 | Find the total signed flow using the disk’s area. | \(\bigl(\vec{F}(0,y,z)\cdot(-\vec{i})\bigr)\pi 7^2\) |
-| 3 | Check the surface and the sign in a diagram. | \(x=0,\quad y^2+z^2\leq 7^2\) |
+| 1 | Toward or away? Choose the disk’s oriented normal and restrict the field to the disk. | $x=0,\quad \vec{n}=-\vec{i}$ |
+| 2 | Find the signed field component in the normal direction. | $\vec{F}\cdot\vec{n}$ |
+| 3 | Find the disk’s area. | $\operatorname{Area}(D)=\pi r^2$ |
+| 4 | Multiply the constant signed component by the area. | $\Phi=\iint_D \vec{F}\cdot\vec{n}\,dA$ |
 
-## Step 1: Find the field’s normal component
+## Step 1: Restrict the field to the disk
 
-Left or right of the window? Set \(x=0\), then take the dot product with the oriented unit normal \(-\vec{i}\). The result is the signed amount of field passing through each unit of area.
+The disk lies in the plane $x=0$. Its unit normal points in the negative $x$-direction, so we use $\vec{n}=-\vec{i}$.
 
 ```sage
-var('x')
+var('x y z')
+radius = 7
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"Symbols and given radius", x, y, z, radius)
+```
+
+Substitute $x=0$ into the field, and record the oriented unit normal.
+
+```sage
 field = vector([7*x + 8, 0, 0])
+field_on_disk = field.subs({x: 0})
 normal = vector([-1, 0, 0])
-field_on_disk = field.subs(x=0)
-normal_component = field_on_disk.dot_product(normal)
-show_step(r"Restrict the field to the disk and take its normal component", field_on_disk, normal_component)
+show_step(r"Restrict the field to $x=0$", field, field_on_disk, normal)
 ```
 
-The field on the disk points in the positive \(x\)-direction, while the chosen normal points in the negative \(x\)-direction. That is why the normal component is negative.
+## Step 2: Find the signed component
 
-## Step 2: Multiply by the disk’s area
-
-The normal component is constant across the disk, so the flux is that component multiplied by the disk’s area. Sage computes both the area and the resulting signed flux.
+The signed flux density is the dot product of the field on the disk with the chosen normal. Its sign tells us whether the field points with or against the orientation.
 
 ```sage
-disk_area = pi * 7^2
-flux = normal_component * disk_area
-show_step(r"Multiply the signed normal component by the disk area", disk_area, flux)
+density = field_on_disk.dot_product(normal)
+show_step(r"Take the signed component along the chosen normal", density)
 ```
 
-## Step 3: Visualize the disk and its orientation
+## Step 3: Find the disk’s area
 
-Look for the disk in the \(yz\)-plane, the field and normal labels, and the flux marked on the disk.
+The disk has radius $7$, so its area is $\pi r^2$.
 
 ```sage
-var('y z')
-disk = region_plot(y^2 + z^2 <= 49, (y, -8, 8), (z, -8, 8), incol='lightblue', bordercol='navy')
-disk += text(r"$x=0,\ y^2+z^2\leq 7^2$", (0, 0), fontsize=10)
-disk += text(r"$\vec F(0,y,z)=8\vec i$", (-3, 6.5), fontsize=10)
-disk += text(r"$\vec n=-\vec i$", (4, 6.5), fontsize=10)
-disk += text("$\\Phi = " + latex(flux) + "$", (0, -2.5), fontsize=12, color='darkred')
-disk.axes_labels(['y', 'z'])
-disk.show(axes=True, aspect_ratio=1)
+disk_area = pi * radius^2
+show_step(r"Calculate the disk area", disk_area)
 ```
 
-The field points opposite the chosen normal, so the diagram’s flux label is negative.
+## Step 4: Calculate the flux
+
+The signed component is constant across the disk, so the surface integral is that component multiplied by the disk’s area.
 
 ```sage
-ANSWERS = [flux]
-FINAL_ANSWER = flux
-show_step(r"Record the computed flux", FINAL_ANSWER)
+flux = density * disk_area
+show_step(r"Multiply the signed component by the disk area", flux)
 ```
+
+Look for the shaded disk in the $yz$-plane and its flux label. The orientation is perpendicular to this view, in the negative $x$-direction.
+
+```sage
+g = region_plot(y^2 + z^2 <= radius^2, (y, -radius, radius), (z, -radius, radius), incol='lightblue', bordercol='navy')
+g += text("$\\Phi=" + latex(flux) + "$", (0, 0), color='black', fontsize=12)
+g += text(r"$-\vec{i}\ \mathrm{normal}$", (1, 5), color='black', fontsize=10)
+g.axes_labels([r"$y$", r"$z$"])
+g.show(aspect_ratio=1)
+```
+
+The shaded region is the disk through which the flux is measured. Its label gives the signed flux for the specified orientation.
 
 ## Summary
 
-The flux through the disk, with the stated orientation, is
-\[
-\boxed{-392\pi}.
-\]
+The answer to the blank is the rendered value in the final SageMath result below.
 
 ### What you learned
 
-- Restrict the vector field to the surface before evaluating its normal component.
-- Use the dot product with the oriented unit normal to determine the sign of flux.
-- When the normal component is constant, multiply it by the surface area to get the flux.
+- You can use the normal direction to determine the sign of flux.
+- You can find the normal component with a dot product.
+- You can calculate flux from a constant normal component and the disk’s area.
 
 ### Watch out for
 
-Do not replace the oriented normal with its opposite: doing so reverses the sign of the flux.
+The disk’s orientation matters: reversing its normal reverses the sign of the flux.
+
+```sage
+FINAL_ANSWER = flux
+ANSWERS = [FINAL_ANSWER]
+show_step(r"Flux", FINAL_ANSWER)
+```
 
 baseline: accepted, verifier verified, answers ['-392*pi'], error None

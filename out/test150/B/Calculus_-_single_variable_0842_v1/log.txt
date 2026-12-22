@@ -1,102 +1,132 @@
-# Taylor Polynomials Centered at a Point
+# Building Taylor Polynomials at a Center
 
 ## What you will learn
 
-- You will be able to find the derivatives needed for Taylor polynomials.
-- You will be able to use those derivatives to build the second- and third-degree polynomials centered at \(x=8\).
-- You will be able to check a Taylor approximation by plotting it near its center.
+- You will be able to find the derivatives needed for a Taylor polynomial.
+- You will be able to turn derivative values at a center into Taylor coefficients.
+- You will be able to build and compare Taylor polynomials of different degrees.
 
-Taylor polynomials are useful when you want a simpler expression that closely matches a function near a particular input.
+Taylor polynomials give useful local approximations to functions, which can make complicated expressions easier to work with near a chosen point.
 
 ## The big idea
 
-When you check a phone’s battery while it is charging, the reading and how quickly it is changing help you estimate the reading a little later. If it shows \(50\%\) and rises by \(2\) percentage points per minute, a nearby estimate one minute later is \(52\%\). This kind of estimate is most useful close to the time of the check.
+On a familiar bike path, you stop at one spot and describe the short stretch around it using what the path is doing right there. If the spot is 2 meters high and the path rises 3 centimeters per step, the nearby description starts at 2 meters and adds about 3 centimeters for each step. The description can also include how the path bends.
 
-- The reading at the check = \(f(8)\); the first local adjustment = \(f'(8)(x-8)\).
-- Further local adjustments = \(\dfrac{f''(8)}{2!}(x-8)^2\) and \(\dfrac{f'''(8)}{3!}(x-8)^3\).
+- Height at the marked spot = $f(8)=e^{-8}+e^{-16}$.
+- The first local change = $f'(8)(x-8)$; the next shape terms use $\frac{f''(8)}{2!}(x-8)^2$ and $\frac{f'''(8)}{3!}(x-8)^3$.
 
-The phone story does not explain how to differentiate the exponentials in \(f(x)=e^{-x}+e^{-2x}\).
+This story does not explain why the function contains both $e^{-x}$ and $e^{-2x}$.
 
-## Approach
+## The approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Find the derivatives at the center. | \(f(8), f'(8), f''(8), f'''(8)\) |
-| 2 | Turn those derivative values into Taylor coefficients. | \(\dfrac{f^{(k)}(8)}{k!}\) |
-| 3 | Build both polynomials using powers of the distance from the center. | \(\displaystyle T_n(x)=\sum_{k=0}^{n}\frac{f^{(k)}(8)}{k!}(x-8)^k\) |
-| 4 | Compare the function and the polynomials near the center. | \(f(x), T_2(x), T_3(x)\) |
+| 1 | Find derivatives and evaluate them at the center. This captures the nearby shape at the spot. | $f(8), f'(8), f''(8), f'''(8)$ |
+| 2 | Turn each derivative value into its Taylor coefficient. | $\frac{f^{(k)}(8)}{k!}$ |
+| 3 | Assemble the degree-two and degree-three polynomials. | $T_2(x)$ and $T_3(x)$ |
+| 4 | Compare the function and the polynomials near the center, then list the coefficients. | $x=8$ |
 
-## Step 1: Differentiate the function
+## Step 1: Find the derivatives at the center
 
-We need derivatives through order three to build both polynomials. SageMath can differentiate the function symbolically.
+We need the function and its first three derivatives. The output shows each derivative and then its value at the center.
 
 ```sage
 var('x')
+def show_step(label, *values):
+    display(Markdown(label))
+    for value in values:
+        display(Math(latex(value)))
 f = exp(-x) + exp(-2*x)
-f1 = diff(f, x)
-f2 = diff(f1, x)
-f3 = diff(f2, x)
-show_step(r"Function and its first three derivatives", f, f1, f2, f3)
+f1, f2, f3 = f.diff(x), f.diff(x, 2), f.diff(x, 3)
+show_step(r"Find the function and derivatives", f, f1, f1.subs(x=8), f2, f2.subs(x=8), f3, f3.subs(x=8))
 ```
 
-## Step 2: Evaluate at the center and find the coefficients
+## Step 2: Convert the derivative values into coefficients
 
-For each power of \(x-8\), the coefficient is the matching derivative at \(8\), divided by a factorial. The constant term uses \(0!=1\).
+For the term of degree $k$, divide the $k$th derivative at the center by $k!$. The output lines are $A,B,C,D,E,F,G$ in that order.
 
 ```sage
-A = f.subs(x=8)
-B = f1.subs(x=8)
-C = f2.subs(x=8) / factorial(2)
-D = A
-E = B
-F = C
-G = f3.subs(x=8) / factorial(3)
-show_step(r"Coefficients in answer order", A, B, C, D, E, F, G)
+A, B, C = f.subs(x=8), f1.subs(x=8), f2.subs(x=8)/factorial(2)
+D, E, F, G = A, B, C, f3.subs(x=8)/factorial(3)
+show_step(r"Convert center derivatives to coefficients", A, B, C, D, E, F, G)
 ```
 
-## Step 3: Build the two Taylor polynomials
+## Step 3: Assemble the Taylor polynomials
 
-Use the coefficients with the corresponding powers of \(x-8\). The third-degree polynomial includes the same terms as the second-degree polynomial, plus a cubic term.
+Use the coefficients with powers of $x-8$. The output displays both polynomials.
 
 ```sage
-T2 = A + B*(x-8) + C*(x-8)^2
-T3 = D + E*(x-8) + F*(x-8)^2 + G*(x-8)^3
-show_step(r"Taylor polynomials centered at $x=8$", T2, T3)
+t2 = A + B*(x-8) + C*(x-8)^2
+t3 = D + E*(x-8) + F*(x-8)^2 + G*(x-8)^3
+show_step(r"Build the two Taylor polynomials", t2, t3)
 ```
 
-## Step 4: Compare the curves near the center
+## Step 4: Compare the function and the polynomials
 
-Look for the marked center point and compare the three curves close to it. The plot shows the function and both Taylor polynomials agreeing at the center, with the approximations intended for nearby values.
+Look for the three curves nearly overlapping near $x=8$. The marked point is their shared center value; the graph shows that the Taylor polynomials track the function locally.
 
 ```sage
-g = plot(f, (x, 7.5, 8.5), color="black", legend_label=r"$f(x)$")
-g += plot(T2, (x, 7.5, 8.5), color="blue", legend_label=r"$T_2(x)$")
-g += plot(T3, (x, 7.5, 8.5), color="green", legend_label=r"$T_3(x)$")
-g += point((8, N(A)), color="red", size=35, legend_label=r"Center")
-g += text(r"$x=8$", (8.04, N(A) + 0.00002), color="red")
+g = plot(f, (x, 7, 9), color="black", legend_label=r"$f(x)$")
+g += plot(t2, (x, 7, 9), color="blue", legend_label=r"$T_2(x)$")
+g += plot(t3, (x, 7, 9), color="green", legend_label=r"$T_3(x)$")
+g += point((8, A), size=35, color="red")
+g += text(r"$(8,f(8))$", (8, A), color="red", vertical_alignment="bottom")
 g.axes_labels([r"$x$", r"$y$"])
-g.show(ymin=0.00018, ymax=0.00062, figsize=8)
-```
-
-The marked point is \((8,f(8))\). Near that point, the third-degree polynomial typically tracks the function more closely than the second-degree polynomial.
-
-```sage
-ANSWERS = [A, B, C, D, E, F, G]
-show_step(r"Answers for blanks $(1)$ through $(7)$, in order", *ANSWERS)
+g.show(ymin=0, ymax=0.001)
 ```
 
 ## Summary
 
-The final displayed answer list gives the blanks in order: entries \((1)\)–\((3)\) are \(A,B,C\), and entries \((4)\)–\((7)\) are \(D,E,F,G\).
+The coefficients, in blank order, are
+
+$$
+\begin{aligned}
+A&=e^{-8}+e^{-16},&
+B&=-e^{-8}-2e^{-16},&
+C&=\frac{1}{2}e^{-8}+2e^{-16},\\
+D&=e^{-8}+e^{-16},&
+E&=-e^{-8}-2e^{-16},&
+F&=\frac{1}{2}e^{-8}+2e^{-16},&
+G&=-\frac{1}{6}e^{-8}-\frac{4}{3}e^{-16}.
+\end{aligned}
+$$
+
+Thus the polynomials are
+
+$$
+T_2(x)
+=
+\left(e^{-8}+e^{-16}\right)
++\left(-e^{-8}-2e^{-16}\right)(x-8)
++\left(\frac{1}{2}e^{-8}+2e^{-16}\right)(x-8)^2
+$$
+
+and
+
+$$
+\begin{aligned}
+T_3(x)
+={}&\left(e^{-8}+e^{-16}\right)
++\left(-e^{-8}-2e^{-16}\right)(x-8)\\
+&+\left(\frac{1}{2}e^{-8}+2e^{-16}\right)(x-8)^2
++\left(-\frac{1}{6}e^{-8}-\frac{4}{3}e^{-16}\right)(x-8)^3.
+\end{aligned}
+$$
 
 ### What you learned
 
-- You will be able to find the derivatives needed for Taylor polynomials.
-- You will be able to convert derivative values at the center into coefficients using factorials.
-- You will be able to build and compare Taylor polynomials centered at \(x=8\).
+- You can find the derivatives needed for a Taylor polynomial.
+- You can evaluate those derivatives at the chosen center.
+- You can divide each derivative value by its factorial to get a coefficient.
+- You can assemble and compare Taylor polynomials of different degrees.
 
 ### Watch out for
 
-The coefficient of \((x-8)^k\) is \(\dfrac{f^{(k)}(8)}{k!}\), not just \(f^{(k)}(8)\).
+The coefficient of $(x-8)^k$ is $\frac{f^{(k)}(8)}{k!}$, not just $f^{(k)}(8)$.
+
+```sage
+ANSWERS = [A, B, C, D, E, F, G]
+show_step(r"Answers in blank order", *ANSWERS)
+```
 
 baseline: accepted, verifier unverifiable, answers ['e^(-8) + e^(-16)', '-e^(-8) - 2*e^(-16)', '1/2*e^(-8) + 2*e^(-16)', 'e^(-8) + e^(-16)', '-e^(-8) - 2*e^(-16)', '1/2*e^(-8) + 2*e^(-16)', '-1/6*e^(-8) - 4/3*e^(-16)'], error None

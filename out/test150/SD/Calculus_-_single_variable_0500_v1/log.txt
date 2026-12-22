@@ -1,106 +1,99 @@
-# Finding the Rate of Change of Power
+# Finding a Rate of Change with SageMath
 
 ## What you will learn
 
-- You will be able to represent a formula as a function in SageMath.
-- You will be able to differentiate a function to find its rate of change.
-- You will be able to interpret the sign and units of a derivative.
+- You will be able to use SageMath to differentiate a function.
+- You will be able to interpret the sign of a derivative as an increase or decrease.
+- You will be able to connect a derivative to the slope of a graph.
 
-Knowing how quickly a quantity changes helps describe how a system responds when one of its inputs changes.
+Rates of change help describe how one quantity responds when another quantity changes, a useful idea in physics and engineering.
 
 ## The big idea
 
-When you check a phone while it charges, its battery reading changes. If it rises from $40\%$ to $42\%$ in one minute, it has gone up by $2$ percentage points. That tells you how quickly the reading is changing at that moment.
+At a checkout, the running total changes as each item is added. If an item adds $3, the total rises by about $3 per item. For example, near a total of $20, adding an item that costs $3 brings the total to about $23.
 
-- The changing reading = $P=\frac{64}{R}$
-- How quickly it changes as resistance changes = $\frac{dP}{dR}$
-
-The phone story explains what a rate means; it does not explain why this circuit follows $P=\frac{64}{R}$.
+The total's change per added item corresponds to the slope of a graph. In this problem, the power reading is $P=\frac{64}{R}$, and its change per resistance change is $\frac{dP}{dR}$. The checkout story illustrates a rate of change, but it does not explain the electrical relationship between power and resistance.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Represent power as a function of resistance. | $P=\frac{64}{R}$ |
-| 2 | Find how power changes as resistance changes. | $\frac{dP}{dR}$ |
-| 3 | Check the direction and units of the change. | $\frac{dP}{dR}$ and its sign |
+| 1 | Write power as a function of resistance. | $P=\frac{64}{R}$ |
+| 2 | Find the local change in power per change in resistance. Checkout idea: how much per added item? | $\frac{dP}{dR}$ |
+| 3 | Interpret the sign and report the rate. | $R>0$; the sign of $\frac{dP}{dR}$ |
 
-### Step 1: Represent the power formula
-
-We enter the given formula as a function of $R$. This lets SageMath differentiate it in the next step.
+First, we set up a symbolic resistance variable and a helper that displays SageMath results as rendered mathematics.
 
 ```sage
-var("R")
 def show_step(label, *values):
     display(Markdown(label))
     for value in values:
         display(Math(latex(value)))
+var('R')
 show_step(r"Resistance variable", R)
 ```
 
-```sage
-power = QQ(64)/R
-show_step(r"Power as a function of resistance", power)
-```
+### Step 1: Differentiate the power function
 
-### Step 2: Differentiate with respect to resistance
-
-Differentiate the power function with respect to $R$. The derivative gives the rate of change of power as resistance changes.
+Write the given rule as a function of resistance. Rewriting the reciprocal as a power makes the differentiation rule clear.
 
 ```sage
-power_rate = diff(power, R)
-show_step(r"Differentiate the power function", power, power_rate)
+P = 64/R
+power_form = 64*R^(-1)
+rate = diff(power_form, R)
+show_step(r"Power rule, rewritten form, and derivative", P, power_form, rate)
 ```
 
-The derivative is negative for positive resistance. This means that increasing the resistance decreases the power.
+### Step 2: See what the rate means on a graph
 
-### Step 3: Check a sample value and graph
-
-At $R=4$ ohms, SageMath can evaluate both the power and its derivative. This sample helps us see what the derivative represents at one point.
+Look for the power curve, the marked point at $R=2$, and the tangent line there. The tangent's slope illustrates the rate of change at that resistance.
 
 ```sage
-sample_R = QQ(4)
-sample_P = power.subs(R=sample_R)
-sample_rate = power_rate.subs(R=sample_R)
-show_step(r"At $R=4$: power, then rate of change", sample_P, sample_rate)
+sample_R = QQ(2)
+sample_power = P.subs(R=sample_R)
+sample_rate = rate.subs(R=sample_R)
+tangent = sample_power + sample_rate*(R-sample_R)
+show_step(r"Power at $R=2$", sample_power)
+show_step(r"Rate at $R=2$", sample_rate)
+show_step(r"Tangent line at $R=2$", tangent)
 ```
 
-Look for the power curve, the marked sample point, and the tangent there. The tangent shows the local rate of change at $R=4$, while the label gives the derivative formula for general $R$.
+The black dot marks the point on the power curve. The red tangent shows the local slope there; the derivative formula applies for every positive resistance.
 
 ```sage
-tangent_expr = sample_P + sample_rate*(R-sample_R)
-curve = plot(power, (R, 1, 8), color="navy", legend_label=r"$P=64/R$")
-tangent_graph = plot(tangent_expr, (R, 1, 8), color="orange", legend_label=r"Tangent at $R=4$")
-marker = point((sample_R, sample_P), color="red", size=35)
-callout = text(r"$dP/dR=-64/R^2$", (6, 30), color="black")
-figure = curve + tangent_graph + marker + callout
-figure.axes_labels([r"$R$ (ohms)", r"$P$ (watts)"])
-figure.show()
+power_curve = plot(P, (R, 1, 6), color="blue", legend_label=r"$P=64/R$")
+tangent_curve = plot(tangent, (R, 1, 3), color="red", legend_label=r"Tangent at $R=2$")
+answer_dot = point((sample_R, sample_power), color="black", size=45)
+answer_note = text(r"$\mathrm{slope}=" + latex(sample_rate) + r"$", (2.5, 46), color="black")
+g = power_curve + tangent_curve + answer_dot + answer_note
+g.axes_labels([r"$R$ (ohms)", r"$P$ (watts)"])
+g.show()
 ```
 
-The curve shows the given relationship $P=\frac{64}{R}$. At the marked point, the tangent slopes downward, matching the negative derivative.
+### Step 3: Interpret the result and its units
 
-For the physical units, power per resistance has units $\mathrm{W}/\Omega$, equivalently $\mathrm{V}^2/\Omega^2$. The unit printed in the question, $\mathrm{V}/\Omega^2$, appears to be missing a square on $\mathrm{V}$.
+For positive resistance, the derivative is negative, so power decreases as resistance increases. The derivative gives the rate for any resistance, not just the example shown in the graph.
+
+The requested expression is $-\frac{64}{R^2}$. With power measured in watts and resistance in ohms, the usual units for this rate are $\mathrm{W}/\Omega$, equivalently $\mathrm{V}^2/\Omega^2$. Thus, the $\mathrm{V}/\Omega^2$ shown in the question appears to be missing a square on the volt unit.
 
 ## Summary
 
-The rate of change of power with respect to resistance is $\frac{dP}{dR}=-\frac{64}{R^2}$. Its physical units are $\mathrm{W}/\Omega$, equivalently $\mathrm{V}^2/\Omega^2$.
+The answer for the blank is $-\frac{64}{R^2}$. The rate is negative for every positive resistance, so increasing resistance decreases power.
 
 ### What you learned
 
-- You represented the given power formula as a SageMath function.
-- You differentiated the function with respect to resistance.
-- You interpreted the negative sign as power decreasing when resistance increases.
-- You checked the derivative at a sample resistance and viewed it on a graph.
+- You will be able to differentiate the power rule with SageMath.
+- You will be able to interpret the derivative as the slope of the power curve.
+- You will be able to use the sign of the derivative to describe how power changes.
 
 ### Watch out for
 
-The derivative is negative, so keep the minus sign. Also, the rate depends on $R$; it is not one fixed number for every resistance.
+- The derivative is a rate, not the power itself: report $\frac{dP}{dR}$, not $P$.
+- Check units carefully: for power measured in watts, the rate has units $\mathrm{W}/\Omega$.
 
 ```sage
-ANSWERS = [power_rate]
-FINAL_ANSWER = power_rate
-show_step(r"Answer for the blank", FINAL_ANSWER)
+ANSWERS = [rate]
+show_step(r"Answer", *ANSWERS)
 ```
 
-repair: accepted, verifier verified, answers ['-64/R^2'], error None
+repair: accepted, verifier unverifiable, answers ['-64/R^2'], error None

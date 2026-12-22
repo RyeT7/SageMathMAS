@@ -1,106 +1,138 @@
-# Finding Inputs That Make a Matrix Product Zero
+# Evaluating a Matrix Expression and Finding Its Roots
 
 ## What you will learn
 
-- You will be able to evaluate a matrix product with a symbolic input.
-- You will be able to turn the product into a polynomial equation.
-- You will be able to find and check every input that makes the product zero.
+- You will be able to evaluate a row–matrix–column product in a clear order.
+- You will be able to turn the resulting expression into a quadratic equation.
+- You will be able to distinguish real solutions from complex solutions and check the answers.
 
-This skill is useful whenever a complicated expression can be simplified before you look for the inputs that make it equal to zero.
+These skills help when a matrix expression depends on an unknown: simplifying it can reveal a familiar equation that you can solve and verify.
 
 ## The big idea
 
-A game app gives a score for each setting you choose. Different settings can sometimes give the same zero score. For example, if the score is $(s-1)(s-4)$, then settings $1$ and $4$ both give a score of zero.
+A wallet app combines credits and charges to show a balance. A $5 credit and a $5 charge leave a balance of $0.
 
-In this story, the matrix product is the score, and $[0]$ is a zero score. The setting is $x$.
+A final balance of zero = the scalar result of the given row–matrix–column product being $0$.
 
-The story explains what it means for the product to be zero, but it does not explain how to multiply the matrices.
+The wallet story does not explain how to evaluate the matrix product or find the values of $x$; we will do those with SageMath.
 
-## Approach
+## The approach
 
-| Step | What we do (plain words) | In math |
+| Step | What we do (plain words) | In math (LaTeX) |
 |---|---|---|
-| 1 | Multiply the matrix by the column, then combine with the row. | $M\begin{bmatrix}x\\-1\\2\end{bmatrix}$, then $\begin{bmatrix}x&2&1\end{bmatrix}\left(M\begin{bmatrix}x\\-1\\2\end{bmatrix}\right)$ |
-| 2 | Write the resulting scalar as an equation equal to zero. | $x^2-5x+6=0$ |
-| 3 | Which settings give zero score? Factor and read off the inputs. | $(x-2)(x-3)=0$ |
-
-The SageMath setup below defines a helper for displaying results as rendered mathematics.
+| 1 | Apply the matrix to the column, then combine the results with the row. | $\begin{bmatrix}x&2&1\end{bmatrix}M\begin{bmatrix}x\\-1\\2\end{bmatrix}$ |
+| 2 | Expand the scalar expression and set it equal to zero. | $x^2-x+6=0$ |
+| 3 | Use the discriminant and quadratic formula to find the complex roots. | $\Delta=b^2-4ac$ |
+| 4 | Check the roots and view them as intersections of two zero-contours. | $\operatorname{Re}(f(x))=0,\quad \operatorname{Im}(f(x))=0$ |
 
 ```sage
-var('x')
+var('x u v')
 def show_step(label, *values):
-    display(Markdown("**" + label + "**"))
+    display(Math(label))
     for value in values:
         display(Math(latex(value)))
-show_step(r"Symbol ready", x)
+show_step(r"\text{Setup}", x)
 ```
 
 ## Step 1: Evaluate the matrix product
 
-Matrix multiplication is done from right to left. First apply the matrix to the column, then multiply the result by the row.
+First, store the row, matrix, and column as SageMath objects. Keeping their order clear matters: the matrix acts on the column first.
 
 ```sage
-M = matrix(SR, 3, 3, [1, -2, -1, -2, 2, -1, -1, -16, -1])
 row = matrix(SR, 1, 3, [x, 2, 1])
-column = matrix(SR, 3, 1, [x, -1, 2])
-transformed = M * column
-raw = (row * transformed)[0, 0]
-show_step(r"Multiply the matrix by the column, then by the row", transformed, raw)
+mat = matrix(SR, 3, 3, [1, -2, -1, -2, 2, -1, -1, -16, -1])
+col = matrix(SR, 3, 1, [x, -1, 2])
+show_step(r"\text{Given factors}", row, mat, col)
 ```
 
-## Step 2: Write the scalar equation
-
-The product is a scalar. Expand it and set it equal to the zero on the right-hand side of the original equation.
+Now multiply the matrix by the column, then combine those entries using the row.
 
 ```sage
-polynomial = raw.expand()
-equation = polynomial == 0
-show_step(r"Expand the product and set it equal to zero", polynomial, equation)
+transformed = mat * col
+scalar = (row * transformed)[0, 0]
+show_step(r"\text{Matrix applied to the column, then combined}", transformed, scalar)
 ```
 
-## Step 3: Factor and find the inputs
+## Step 2: Form the quadratic equation
 
-A product is zero when at least one of its factors is zero. Factor the polynomial, then ask Sage for its roots.
+Expand the scalar result and set it equal to zero, as in the original equation.
 
 ```sage
-factorization = polynomial.factor()
-root_data = polynomial.roots(x)
-root_values = [entry[0] for entry in root_data]
-show_step(r"Factor the polynomial and find its roots", factorization, root_data)
+f = scalar.expand()
+equation = f == 0
+show_step(r"\text{Expanded expression and equation}", f, equation)
 ```
 
-The graph shows the two sides of the simplified equation: the curve $y=x^2-5x+6$ and the line $y=0$. Look for where they meet; those marked points are the inputs that make the product zero.
+## Step 3: Find the roots
+
+For a quadratic $ax^2+bx+c=0$, the discriminant is $\Delta=b^2-4ac$. A negative discriminant means there are no real roots, but there can still be complex roots.
 
 ```sage
-g = plot(polynomial, (x, -1, 5), color="navy", legend_label="$%s$" % latex(polynomial))
-g += plot(0, (x, -1, 5), color="black", legend_label="$0$")
-g += point([(r, 0) for r in root_values], color="red", size=45, legend_label="solutions")
-g += text("$x=%s$" % latex(root_values[0]), (root_values[0], 1), color="red")
-g += text("$x=%s$" % latex(root_values[1]), (root_values[1], 1), color="red")
-g.axes_labels(["$x$", "$y$"])
-g.show(ymin=-2, ymax=8, figsize=7)
+a = f.coefficient(x, 2)
+b = f.coefficient(x, 1)
+c = f.subs(x=0)
+discriminant = b^2 - 4*a*c
+roots_x = [(-b + sqrt(discriminant))/(2*a), (-b - sqrt(discriminant))/(2*a)]
+show_step(r"\text{Discriminant and roots}", discriminant, roots_x[0], roots_x[1])
 ```
 
-The marked intersections show the inputs where the polynomial, and therefore the original matrix product, is zero.
+The discriminant is negative, so the equation has no real solutions. The two complex roots are the values shown above.
+
+### Figure: where the solutions occur
+
+The figure plots the curves $\operatorname{Re}(f(x))=0$ and $\operatorname{Im}(f(x))=0$ in the complex plane. Their marked intersections are the solutions.
 
 ```sage
-ANSWERS = [", ".join(str(value) for value in root_values)]
-FINAL_ANSWER = root_values
-show_step(r"Solutions for $x$", FINAL_ANSWER)
+z = u + I*v
+complex_expr = f.subs(x=z).expand()
+real_eq = real_part(complex_expr)
+imag_eq = imag_part(complex_expr)
+coords = [(N(real_part(r)), N(imag_part(r))) for r in roots_x]
+g = implicit_plot(real_eq == 0, (u, -2, 3), (v, -4, 4), color="blue", legend_label=r"$\mathrm{Re}(f(x))=0$")
+g += implicit_plot(imag_eq == 0, (u, -2, 3), (v, -4, 4), color="orange", legend_label=r"$\mathrm{Im}(f(x))=0$")
+g += list_plot(coords, color="red", size=45, legend_label=r"$x_1,x_2$")
+g += text(r"$x_1$", (coords[0][0] + 0.2, coords[0][1]), color="black")
+g += text(r"$x_2$", (coords[1][0] + 0.2, coords[1][1]), color="black")
+g.axes_labels([r"$\mathrm{Re}(x)$", r"$\mathrm{Im}(x)$"])
+g.show()
+```
+
+The red points are where both zero-contours meet, so they mark the two complex solutions. There is no intersection on the real axis, consistent with the negative discriminant.
+
+## Step 4: Check the solutions
+
+Substitute each root into the expanded expression. Both results should be zero.
+
+```sage
+check_1 = f.subs(x=roots_x[0]).simplify_full()
+check_2 = f.subs(x=roots_x[1]).simplify_full()
+show_step(r"\text{Substitution checks}", check_1, check_2)
 ```
 
 ## Summary
 
-The matrix product simplifies to $x^2-5x+6$, and the inputs that make it zero are $x=2$ and $x=3$.
+There are no real solutions. Over the complex numbers, the solutions are
+$$
+x=\frac{1}{2}+\frac{\sqrt{23}}{2}i,\qquad
+x=\frac{1}{2}-\frac{\sqrt{23}}{2}i.
+$$
 
 ### What you learned
 
-- You evaluated a matrix product containing a symbolic input.
-- You rewrote the product as a scalar equation.
-- You factored the resulting polynomial and used its roots to find the solutions.
+- You can evaluate a row–matrix–column product by applying the matrix to the column first.
+- You can expand the scalar result and set it equal to zero.
+- You can use the discriminant to tell whether a quadratic has real roots.
+- You can verify proposed roots by substitution.
 
 ### Watch out for
 
-Matrix multiplication is order-sensitive: apply the matrix to the column first, then multiply by the row.
+A negative discriminant does not mean there are no solutions at all; it means there are no **real** solutions. Here, the equation has two complex solutions.
 
-repair: accepted, verifier verified, answers ['3, 2'], error None
+```sage
+answer_text = r",\ ".join(latex(root) for root in roots_x)
+ANSWERS = [answer_text]
+FINAL_ANSWER = roots_x
+show_step(r"\text{Final answers}", *FINAL_ANSWER)
+```
+
+repair: accepted, verifier verified, answers ['3,\\ 2'], error None

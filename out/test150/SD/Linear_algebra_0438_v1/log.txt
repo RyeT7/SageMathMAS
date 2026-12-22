@@ -1,102 +1,117 @@
-# Minimizing a Linear Expression over Unit Vectors
+# Minimizing a Linear Expression on the Unit Sphere
 
 ## What you will learn
 
-- You will be able to recognize how a linear expression scores a direction.
-- You will be able to find the unit direction that makes such a score smallest.
-- You will be able to check a proposed direction and display the result with SageMath.
+- You will be able to rewrite a linear expression as a dot product.
+- You will be able to identify which unit vector makes a dot product as small as possible.
+- You will be able to use SageMath to check the vector and display the result.
 
-This skill is useful whenever a score depends on direction but the allowed vectors must have a fixed length.
+This skill is useful whenever you need to choose a direction that makes a weighted score as small as possible.
 
 ## The big idea
 
-Imagine a game where the score changes depending on which way you take one step. The game pulls toward some directions, so the lowest score comes from stepping straight against the combined pull. For example, if the pull is $5$ points east and $12$ points north, the best direction for the lowest score points straight the other way.
+Imagine taking exactly one step while a steady push points in a fixed direction. Your score is lowest when you step directly against the push. If the push points $3$ units east and $4$ units north, the opposite one-step direction gives a score of $-5$.
 
-- The combined pull $(1,8,6)$ = the coefficients in $x+8y+6z$.
-- The one allowed step $\vec{u}=(x,y,z)$ = a vector with $x^2+y^2+z^2=1$.
+- Fixed push $= (1,8,6)$; one-step direction $= \vec{u}$.
+- Score $= x+8y+6z = (1,8,6)\cdot\vec{u}$.
 
-The scene explains how direction affects the score; it does not explain the one-step length constraint.
+This story does not calculate the exact unit vector; we will use its length to do that.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Identify the combined pull and its length. | $(1,8,6)$ and $\sqrt{1^2+8^2+6^2}$ |
-| 2 | Oppose the combined pull. | $x+8y+6z\geq-\sqrt{101}$ |
-| 3 | Normalize that direction and check the result. | $\vec{u}=-\dfrac{(1,8,6)}{\sqrt{101}}$ |
+| 1 | Rewrite the score as a dot product and find the coefficient vector’s length. | $x+8y+6z=(1,8,6)\cdot\vec{u}$ |
+| 2 | Opposite the push? Use the dot-product bound to find the least possible score. | $(1,8,6)\cdot\vec{u}\geq -\lVert(1,8,6)\rVert\lVert\vec{u}\rVert$ |
+| 3 | Form the equality-case vector and check its length and score. | $\vec{u}=-\dfrac{(1,8,6)}{\lVert(1,8,6)\rVert}$ |
 
-## Step 1: Identify the coefficient vector
+## Step 1: Represent the score with a vector
 
-The coefficients form a vector. Its length will determine the lowest possible score.
+The coefficients of $x$, $y$, and $z$ make the vector $(1,8,6)$. Since $\vec{u}$ is a unit vector, its length is $1$.
 
 ```sage
-var('x y z theta')
+var('x y z t')
+def show_step(label, *values):
+    display(Math(label))
+    for value in values:
+        display(Math(latex(value)))
+show_step(r"\text{SageMath setup}")
+```
+
+```sage
 c = vector(QQ, [1, 8, 6])
-length = sqrt(c.dot_product(c))
-show_step(r"Coefficient vector and its length", c, length)
+norm_sq = c.dot_product(c)
+norm_c = sqrt(norm_sq)
+show_step(r"\text{Coefficient vector, squared length, and length}", c, norm_sq, norm_c)
 ```
 
-## Step 2: Find a lower bound for the score
+## Step 2: Find the least possible score
 
-The Cauchy–Schwarz inequality says that the score cannot be less than the negative of the coefficient vector’s length, because $\vec{u}$ has length $1$. Equality is possible when $\vec{u}$ points directly opposite the coefficient vector.
+The dot product is smallest when the unit vector points exactly opposite the coefficient vector. The dot-product bound gives the minimum score as the negative of the coefficient vector’s length.
 
 ```sage
-score = c[0]*x + c[1]*y + c[2]*z
-bound = score >= -length
-show_step(r"Cauchy--Schwarz bound", score, bound)
+lower_bound = -norm_c
+show_step(r"\text{Least possible score}", lower_bound)
 ```
 
-## Step 3: Choose the opposite unit direction and check it
+## Step 3: Form and check the minimizing vector
 
-Dividing the opposite coefficient vector by its length makes it a unit vector. The checks below confirm both the unit-length condition and the score.
+Equality in the bound occurs when $\vec{u}$ points opposite $(1,8,6)$ and has length $1$. SageMath constructs that vector and checks both its length and its score.
 
 ```sage
-u_min = -c/length
+u_min = -c / norm_c
 unit_check = u_min.dot_product(u_min)
-minimum = c.dot_product(u_min)
-show_step(r"Opposite direction and checks", u_min, unit_check, minimum)
+minimum_value = c.dot_product(u_min)
+show_step(r"\text{Minimizing vector, squared length, and score}", u_min, unit_check, minimum_value)
 ```
 
-To see the original score, look at unit directions in a slice through the coefficient vector. As the angle $\theta$ varies, the score along this slice is $\sqrt{101}\cos(\theta)$. The marked point at $\theta=\pi$ corresponds to the minimizing direction.
+## See the possible scores
+
+The plot shows the score as the unit vector’s alignment with $(1,8,6)$ varies. Look for the marked minimum at the opposite alignment; it shows the score attained by the minimizing vector.
 
 ```sage
-g = plot(sqrt(101)*cos(theta), (theta, -pi, pi), color="blue")
-g += point((pi, -sqrt(101)), color="red", size=45)
-g += text(r"$\vec{u}=(-1,-8,-6)/\sqrt{101}$", (0.1, -8.6), color="red")
-g.axes_labels([r"$\theta$", r"$x+8y+6z$"])
+alignment_limit = u_min.norm()
+g = plot(norm_c*t, (t, -alignment_limit, alignment_limit), color="navy", legend_label=r"score")
+g += point((-alignment_limit, minimum_value), color="red", size=55, legend_label=r"minimum")
+g += text(r"$\vec{u}_{\min}$", (-alignment_limit, minimum_value + norm_c/QQ(8)), color="red")
+g.axes_labels([r"$t$", r"$x+8y+6z$"])
 g.show()
 ```
 
-The curve reaches its lowest score at the marked direction. The endpoints of the plotted angle interval describe the same direction.
+The marked endpoint is the least score. The direction label identifies the unit vector that attains it.
+
+## Record the answers
+
+The three entries of `ANSWERS` are in the order $x$, $y$, and $z$. `FINAL_ANSWER` records the minimum value and the vector where it is attained.
 
 ```sage
 ANSWERS = [u_min[0], u_min[1], u_min[2]]
-FINAL_ANSWER = {'value': minimum, 'points': [tuple(u_min)]}
-show_step(r"Answers and attained minimum", ANSWERS, minimum, FINAL_ANSWER['points'])
+FINAL_ANSWER = {'value': minimum_value, 'points': [tuple(u_min)]}
+show_step(r"\text{Answer vector and minimum value}", vector(ANSWERS), FINAL_ANSWER['value'])
 ```
 
 ## Summary
 
-The entries for the three blanks, in order, are
+The minimizing vector is
 $$
--\frac{1}{\sqrt{101}},\qquad
--\frac{8}{\sqrt{101}},\qquad
--\frac{6}{\sqrt{101}}.
+\vec{u}
+=
+\begin{bmatrix}
+-\dfrac{1}{\sqrt{101}}\\[2pt]
+-\dfrac{8}{\sqrt{101}}\\[2pt]
+-\dfrac{6}{\sqrt{101}}
+\end{bmatrix}.
 $$
-The minimum value is $-\sqrt{101}$, attained at
-$$
-\left(-\frac{1}{\sqrt{101}},-\frac{8}{\sqrt{101}},-\frac{6}{\sqrt{101}}\right).
-$$
+The minimum value of $x+8y+6z$ is $-\sqrt{101}$, attained at this vector.
 
 ### What you learned
 
-- A linear expression assigns a score to each direction.
-- The lowest score comes from the unit direction opposite the coefficient vector.
-- Normalizing a vector makes its length equal to $1$.
-- SageMath can check the unit-length condition and compute the score.
+- You will be able to rewrite a linear expression as a dot product.
+- You will be able to use the dot-product bound to find a least value.
+- You will be able to construct and check the unit vector that attains that value.
 
 ### Watch out for
 
-The opposite coefficient vector is not automatically a unit vector. Divide it by its length before using it as the answer.
+A common mistake is to choose the coefficient vector’s direction instead of the opposite direction. That gives the largest score, not the smallest.
 
 repair: accepted, verifier unverifiable, answers ['-1/101*sqrt(101)', '-8/101*sqrt(101)', '-6/101*sqrt(101)'], error None

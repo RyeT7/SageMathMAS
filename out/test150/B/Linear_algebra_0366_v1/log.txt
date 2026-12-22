@@ -2,101 +2,118 @@
 
 ## What you will learn
 
-- You will be able to find the eigenvalues of a parameterized matrix from its characteristic polynomial.
-- You will be able to identify parameter values where eigenvalues repeat.
-- You will be able to check whether a repeated eigenvalue has enough independent eigenvectors to diagonalize the matrix.
+- You will be able to find a matrix’s characteristic polynomial with SageMath.
+- You will be able to identify when eigenvalues repeat.
+- You will be able to compare eigenvalue multiplicities with eigenspace dimensions to test diagonalizability.
 
-This skill matters because repeated eigenvalues are exactly where diagonalizability can fail, and checking the eigenspace tells us whether it actually does.
+These skills help you tell whether a matrix can be represented using independent eigenvector directions, which is useful in many applications of linear algebra.
 
 ## The big idea
 
-At a bus stop, two buses can display the same route number. If both travel along exactly the same path, they do not give you two different ways to get across town. For example, two buses marked $4$ on the same route still offer one route.
+When a phone route is saved twice, it still gives only one way to head out of the station. For example, two saved routes that both send you $5$ blocks east still give one direction.
 
-A repeated value among $0$, $1$, and $7-k$ means two eigenvalues coincide. Having enough independent directions for a repeated eigenvalue corresponds to having enough independent eigenvectors.
+- Different usable directions $=$ linearly independent eigenvectors.
+- A repeated value among $\lambda=0$, $\lambda=1$, and $\lambda=7-k$ means we should check whether there are enough independent eigenvectors.
 
-This story does not cover how to calculate the eigenvalues of the given matrix.
+The story does not tell us the eigenvalues or the eigenspaces; we will compute them.
 
-## The approach
+## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Find and factor the characteristic polynomial. | $\det(\lambda I-A)$ |
-| 2 | Same label? Find when two eigenvalue expressions coincide. | $7-k=0$ and $7-k=1$ |
-| 3 | Check the eigenspace at each collision. | Compare its dimension with the repeated root's multiplicity. |
+| 1 | Find the characteristic polynomial. | $\det(\lambda I-M)$ |
+| 2 | Find the parameter values where eigenvalues collide. | $7-k=0$ or $7-k=1$ |
+| 3 | Check the eigenspace sizes at those values. | Compare algebraic multiplicity with eigenspace dimension |
+| 4 | Decide which values make the matrix not diagonalizable. | Repeated eigenvalue with too few independent eigenvectors |
 
-## Step 1: Find the characteristic polynomial
-
-The characteristic polynomial gives the eigenvalues as its roots. We compute it and factor it to read off the eigenvalue expressions.
+First, define the matrix and a helper to display SageMath results as rendered mathematics.
 
 ```sage
 var('k lam')
-A = matrix(SR, [[0, 1, 0], [0, 0, 1], [0, k - 7, -k + 8]])
-cp = A.charpoly('lam').factor()
-show_step(r"Compute and factor the characteristic polynomial", cp)
+def show_step(label, *values):
+    display(Math(label))
+    for value in values:
+        display(Math(latex(value)))
+A = matrix([[0, 1, 0], [0, 0, 1], [0, k-7, -k+8]])
+show_step(r"Given matrix", A)
 ```
 
-The factors give the eigenvalues $\lambda=0$, $\lambda=1$, and $\lambda=7-k$. The matrix can fail to be diagonalizable when two of these eigenvalues coincide.
+## Step 1: Find the characteristic polynomial
 
-## Step 2: Find the collision values
-
-The constant eigenvalues $0$ and $1$ are already distinct. So we find when $7-k$ matches each of them.
+The characteristic polynomial gives the eigenvalues. Factor it so that repeated eigenvalues are easy to spot.
 
 ```sage
-collision0 = isolate(7 - k == 0, k)
-collision1 = isolate(7 - k == 1, k)
-k0 = collision0[-1].rhs()
-k1 = collision1[-1].rhs()
-show_step(r"Isolate $k$ in each collision equation", *collision0, *collision1)
+p = A.charpoly(lam).factor()
+show_step(r"Characteristic polynomial", p)
 ```
 
-The eigenvalue branches and their collision points are shown below. Look for where the sloping branch meets either horizontal branch.
+## Step 2: Find when eigenvalues collide
+
+From the factors, the eigenvalues are $0$, $1$, and $7-k$. A collision happens if $7-k$ equals either of the other two eigenvalues.
 
 ```sage
-g = plot(0, (k, 4, 9), color="blue") + plot(1, (k, 4, 9), color="green") + plot(7 - k, (k, 4, 9), color="orange")
-g += point((k0, 7 - k0), color="red", size=50) + point((k1, 7 - k1), color="red", size=50)
-g += text(r"$k=" + latex(k0) + r"$", (k0, -QQ(1)/3), color="red")
-g += text(r"$k=" + latex(k1) + r"$", (k1, -QQ(1)/3), color="red")
+candidate_zero = (7-k).roots(k)[0][0]
+candidate_one = (7-k-1).roots(k)[0][0]
+show_step(r"Set $7-k=0$", candidate_zero)
+show_step(r"Set $7-k=1$", candidate_one)
+```
+
+The candidate values are $k=7$ and $k=6$. A repeated eigenvalue alone does not settle the question, so next we check the corresponding eigenspaces.
+
+## Step 3: Check the eigenspaces
+
+For each candidate, Sage substitutes the value into the characteristic polynomial and finds a basis for the repeated eigenvalue’s eigenspace. The dimension of that eigenspace is the number of independent eigenvectors available for that eigenvalue.
+
+```sage
+A_zero = A.subs(k=candidate_zero)
+A_one = A.subs(k=candidate_one)
+poly_zero = p.subs(k=candidate_zero).factor()
+basis_zero = A_zero.right_kernel().basis()
+show_step(r"At $k=7$: characteristic polynomial and eigenspace basis", poly_zero, basis_zero)
+```
+
+```sage
+poly_one = p.subs(k=candidate_one).factor()
+basis_one = (A_one - identity_matrix(3)).right_kernel().basis()
+show_step(r"At $k=6$: characteristic polynomial and eigenspace basis", poly_one, basis_one)
+```
+
+At each candidate, the repeated eigenvalue has algebraic multiplicity $2$, while its eigenspace has dimension $1$. Thus, there are not enough independent eigenvectors, and the matrix is not diagonalizable at either value. For every other $k$, the three eigenvalues are distinct, so the matrix is diagonalizable over $\mathbb{C}$.
+
+## Step 4: View the eigenvalue collisions
+
+Before the figure, look for the points where the sloping eigenvalue branch meets one of the horizontal branches. The marked points show the two parameter values where eigenvalues collide.
+
+```sage
+g = plot(0, (k, 4, 9), color="navy", legend_label=r"$\lambda=0$")
+g += plot(1, (k, 4, 9), color="darkgreen", legend_label=r"$\lambda=1$")
+g += plot(7-k, (k, 4, 9), color="orange", legend_label=r"$\lambda=7-k$")
+g += point([(candidate_one, 1), (candidate_zero, 0)], color="red", size=50)
+g += text(r"$k=" + latex(candidate_one) + r"$", (candidate_one, QQ(6)/5), color="red")
+g += text(r"$k=" + latex(candidate_zero) + r"$", (candidate_zero, QQ(1)/4), color="red")
 g.axes_labels([r"$k$", r"$\lambda$"])
 g.show()
 ```
 
-The two marked intersections are the parameter values where eigenvalues repeat. A repeated eigenvalue makes diagonalizability uncertain, so we now check the eigenspace dimensions.
-
-## Step 3: Check the eigenspaces at the collisions
-
-For an eigenvalue to repeat without preventing diagonalization, its eigenspace must have enough independent eigenvectors. Here, each repeated eigenvalue has multiplicity $2$, so its eigenspace would need dimension $2$.
+The intersections occur at $k=6$ and $k=7$. The eigenspace checks show that both collisions make the matrix not diagonalizable.
 
 ```sage
-lam0 = 7 - k0
-lam1 = 7 - k1
-A0 = matrix(QQ, [[0, 1, 0], [0, 0, 1], [0, k0 - 7, -k0 + 8]])
-A1 = matrix(QQ, [[0, 1, 0], [0, 0, 1], [0, k1 - 7, -k1 + 8]])
-dim0 = (A0 - lam0 * identity_matrix(QQ, 3)).right_kernel().dimension()
-dim1 = (A1 - lam1 * identity_matrix(QQ, 3)).right_kernel().dimension()
-cp0 = cp.subs(k=k0).factor()
-cp1 = cp.subs(k=k1).factor()
-show_step(r"Check each repeated root and its eigenspace dimension", cp0, dim0, cp1, dim1)
+ANSWERS = [str(candidate_one) + ", " + str(candidate_zero)]
+show_step(r"Comma-separated answer for $k$", candidate_one, candidate_zero)
 ```
-
-In order, the displayed values are the specialized characteristic polynomial and eigenspace dimension for the first collision, followed by those for the second. In both cases the repeated root has multiplicity $2$, but the eigenspace has dimension $1$. Therefore, neither matrix is diagonalizable.
 
 ## Summary
 
-The matrix is not diagonalizable at exactly the parameter values where an eigenvalue repeats and its eigenspace is too small.
+The matrix is not diagonalizable for $k=6$ and $k=7$.
 
 ### What you learned
 
-- The characteristic polynomial factors into eigenvalue expressions.
-- A repeated eigenvalue occurs when two eigenvalue expressions coincide.
-- Comparing the eigenspace dimension with the repeated root's multiplicity determines whether diagonalizability fails.
+- You found a characteristic polynomial by using SageMath.
+- You located parameter values where eigenvalues repeat.
+- You tested diagonalizability by comparing a repeated eigenvalue’s multiplicity with its eigenspace dimension.
 
 ### Watch out for
 
-A repeated eigenvalue does not automatically mean a matrix is not diagonalizable. Check the dimension of its eigenspace.
-
-```sage
-ANSWERS = [", ".join(map(str, sorted([k0, k1])))]
-show_step(r"Answer for the blank", ANSWERS[0])
-```
+A repeated eigenvalue does not automatically mean a matrix is not diagonalizable. Check whether its eigenspace has enough independent eigenvectors.
 
 baseline: rejected, verifier unverifiable, answers None, error the notebook did not run to the end: NotImplementedError:

@@ -1,107 +1,95 @@
-# Swapping Rows in a Matrix with SageMath
+# Swapping Rows in a Matrix
 
 ## What you will learn
 
-- You will be able to identify which rows a row-swap instruction affects.
-- You will be able to carry out a row swap in SageMath.
-- You will be able to check the resulting matrix and read off its entries.
+- You will be able to interpret a row-swap operation.
+- You will be able to apply a row swap to a SageMath matrix.
+- You will be able to read the resulting matrix entries in order.
 
-Row swaps are a basic tool for organizing and simplifying matrices, so it is useful to know how to perform and verify one accurately.
+Row swaps are useful in matrix calculations because they change the order of rows without changing the entries within each row.
 
 ## The big idea
 
-At a cafeteria, three trays sit in a line. The first tray has $3$ apples and the third has $1$; switching those trays puts $1$ first and $3$ third, while the middle tray stays put.
+At a student club, two cards sit in different slots on a board. You swap the cards in slots one and three, while the card in slot two stays where it is. For example, if the cards show 3 and 1, swapping them puts 1 in slot one and 3 in slot three.
 
-- The first tray's contents correspond to the first row, $\begin{bmatrix}3&1&1\end{bmatrix}$.
-- The third tray's contents correspond to the third row, $\begin{bmatrix}1&1&-1\end{bmatrix}$.
+- Card in slot one \(= R_1=(3,1,1)\)
+- Card in slot three \(= R_3=(1,1,-1)\)
+- Swapping those slots \(= R_1\leftrightarrow R_3\)
 
-The scene explains exchanging rows; it does not explain other row operations.
+The story describes the row positions, not what the matrix entries mean.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | Record the matrix and identify its rows. | $\begin{bmatrix}3&1&1\\2&-2&-2\\1&1&-1\end{bmatrix}$ |
-| 2 | Swap the complete first and third rows. | $R_1\leftrightarrow R_3$ |
-| 3 | Check that the middle row stayed in place and the other rows exchanged positions. | $R_1^{\mathrm{new}}=R_3^{\mathrm{old}},\quad R_2^{\mathrm{new}}=R_2^{\mathrm{old}},\quad R_3^{\mathrm{new}}=R_1^{\mathrm{old}}$ |
+| 1 | Identify the rows involved. | \(R_1=(3,1,1),\quad R_3=(1,1,-1)\) |
+| 2 | Swap the two slots. | \(R_1\leftrightarrow R_3\) |
+| 3 | Read the entries across each row. | Read the resulting matrix from left to right and top to bottom. |
 
-## Step 1: Record the matrix
+## Step 1: Identify the rows
 
-We store the given matrix in SageMath. We also display its rows so it is clear which two rows will be exchanged.
+We record the given matrix so we can compare it with the result. The row operation will affect the first and third rows.
 
 ```sage
-def show_step(label, *values):
-    display(Markdown(label))
-    for value in values:
-        display(Math(latex(value)))
 M = matrix(ZZ, [[3, 1, 1], [2, -2, -2], [1, 1, -1]])
-show_step(r"Input matrix and its rows", M, M.row(0), M.row(1), M.row(2))
+show_step(r"Starting matrix", M)
 ```
 
 ## Step 2: Swap the first and third rows
 
-In SageMath, row indexing starts at $0$: the first row is `M.row(0)` and the third row is `M.row(2)`. Build a new matrix with those rows exchanged, leaving the middle row unchanged.
+Left or right of the board? Here, the first and third rows exchange places, while the middle row stays where it is.
 
 ```sage
-N = matrix(M.base_ring(), [M.row(2), M.row(1), M.row(0)])
-show_step(r"Matrix after $R_1\leftrightarrow R_3$", N)
+N = M.copy()
+N.swap_rows(0, 2)
+show_step(r"Matrix after the row swap", N)
 ```
 
-Look for the first and third rows changing places in the figure; the middle row should remain where it is. The green entries mark the exchanged rows in the result.
+The figure shows the original matrix and the resulting matrix. Look for the first and third rows changing places; the middle row remains unchanged.
 
 ```sage
 g = Graphics()
-for i in range(3):
-    for j in range(3):
-        g += text("$" + latex(M[i, j]) + "$", (j, 2-i), fontsize=16)
-        g += text("$" + latex(N[i, j]) + "$", (j+5, 2-i), fontsize=16, color=("darkgreen" if i in [0, 2] else "black"))
-    g += text("$R_{%s}$" % (i+1), (-0.8, 2-i), fontsize=12)
-    g += text("$R_{%s}$" % (i+1), (4.2, 2-i), fontsize=12)
-g += text(r"$\text{Input}$", (1, 3), fontsize=12)
-g += text(r"$\text{Result}$", (6, 3), fontsize=12)
-g += arrow((3.1, 1), (4.6, 1))
-g.axes_labels([r"$\text{column}$", r"$\text{row}$"])
+for base, A in [(0, M), (5, N)]:
+    for i in range(4): g += line([(base, i), (base + 3, i)])
+    for j in range(4): g += line([(base + j, 0), (base + j, 3)])
+    for i in range(3):
+        g += text(r"$R_{%s}$" % (i + 1), (base - 0.35, 2.5 - i))
+        for j in range(3): g += text(latex(A[i, j]), (base + j + 0.5, 2.5 - i))
+    g += text("Before" if base == 0 else "After (answer)", (base + 1.5, 3.35))
+g += arrow((3.5, 1.5), (4.5, 1.5))
+g.axes_labels(["column position", "row position"])
 g.show()
 ```
 
-The figure shows the original matrix on the left and the resulting matrix on the right. The unchanged middle row helps confirm that only the first and third rows were swapped.
+## Step 3: Read the entries in order
 
-## Step 3: Check the row positions
-
-Compare the rows of the result with the original rows. The first and third rows should have exchanged places, and the middle row should match the original middle row.
-
-```sage
-show_step(r"Check the row positions", N.row(0), M.row(2), N.row(1), M.row(1), N.row(2), M.row(0))
-```
-
-The nine entries, in row-by-row order, are:
+The blanks go across the first row, then the second row, then the third row. SageMath lists those entries in that same order.
 
 ```sage
 ANSWERS = [N[i, j] for i in range(3) for j in range(3)]
-show_step(r"Entries in row-by-row order", *ANSWERS)
+show_step(r"Blank values, from left to right and top to bottom", *ANSWERS)
 ```
 
 ## Summary
 
-The resulting matrix is
+The completed matrix is
+
 $$
 \begin{bmatrix}
-1&1&-1\\
-2&-2&-2\\
-3&1&1
+1 & 1 & -1\\
+2 & -2 & -2\\
+3 & 1 & 1
 \end{bmatrix}.
 $$
-Thus, the nine blanks from left to right and top to bottom are $1,\ 1,\ -1,\ 2,\ -2,\ -2,\ 3,\ 1,\ 1$.
 
 ### What you learned
 
-- A row-swap operation exchanges two entire rows.
-- SageMath rows are indexed starting at $0$.
-- Checking each row against the original matrix verifies the swap.
-- Matrix entries can be read off in row-by-row order.
+- A row-swap operation exchanges the positions of two rows.
+- The entries within each row stay in their original order.
+- You can use SageMath to swap rows and read the resulting entries.
 
 ### Watch out for
 
-Do not swap just one entry from each row: the entire rows move, and every entry in those rows moves with them.
+The operation swaps whole rows, not individual entries. The middle row stays unchanged because it is not part of the swap.
 
-baseline: accepted, verifier unverifiable, answers ['1', '1', '-1', '2', '-2', '-2', '3', '1', '1'], error None
+baseline: rejected, verifier unverifiable, answers None, error the notebook did not run to the end: AttributeError: 'sage.matrix.matrix_integer_dense.Matrix_integer_dense' object has no attribute 'copy'

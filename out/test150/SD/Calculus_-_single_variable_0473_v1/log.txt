@@ -1,332 +1,202 @@
-# Related Rates: A Ladder Sliding Down a Wall
+# Related Rates: A Sliding Ladder
 
 ## What you will learn
 
-- You will be able to model a fixed-length ladder with an equation.
-- You will be able to relate the ladder’s horizontal and vertical speeds.
-- You will be able to use SageMath to find the downward speed at specified positions.
+- You will be able to model a changing situation with a fixed-length constraint.
+- You will be able to differentiate that constraint with respect to time.
+- You will be able to find and interpret the requested rates.
 
-Related-rates reasoning is useful whenever two changing quantities are connected by a fixed geometric constraint.
+Related-rates skills are useful whenever one changing measurement affects another, such as tracking how the height of a moving object changes as its distance changes.
 
 ## The big idea
 
-A ladder rests against a wall while someone pulls its bottom away. Its length stays fixed, so the top has to move as the bottom moves. A five-foot ladder can reach three feet out and four feet up.
+Picture a ladder leaning against a wall while its foot slides along the ground. The ladder stays the same length as its two ends move. For example, when the foot is $12$ feet from the wall, the top is $16$ feet up.
 
-- The bottom’s horizontal distance from the house = \(x(t)\); the top’s height = \(y(t)\).
-- The fixed ladder length = \(x(t)^2+y(t)^2=20^2\).
-- The bottom’s pulling rate = \(\frac{dx}{dt}=2\ \mathrm{ft/s}\).
+Story thing = math thing: the foot’s distance is $x(t)$, the top’s height is $y(t)$, and the fixed ladder gives $x(t)^2+y(t)^2=20^2$.
 
-This picture captures the fixed length, but does not by itself tell us how fast the top moves.
+The story explains the fixed length, but not how quickly the top moves; differentiation will give that rate.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | The ladder stays the same length. Write an equation for its position. | \(x(t)^2+y(t)^2=20^2\) |
-| 2 | Differentiate the position equation and use the given pulling rate. | \(2x\frac{dx}{dt}+2y\frac{dy}{dt}=0,\quad \frac{dx}{dt}=2\) |
-| 3 | Find the downward speed at each requested distance. | \(-\frac{dy}{dt}=\frac{2x}{\sqrt{20^2-x^2}}\) |
+| 1 | Write the fixed-length relation. Left or right of the wall? | $x^2+y^2=20^2$ |
+| 2 | Differentiate with respect to time and isolate the height rate. | $\dfrac{dy}{dt}=-\dfrac{x}{y}\dfrac{dx}{dt}$ |
+| 3 | Find the height and downward speed at each requested distance. | $y=\sqrt{20^2-x^2}$; downward speed $=-\dfrac{dy}{dt}$ |
 
-## Step 1: Model the ladder’s position
+## Step 1: Model the ladder
 
-Let \(x(t)\) be the base’s distance from the house and \(y(t)\) be the top’s height. The ladder length is fixed, so the horizontal and vertical distances must satisfy the Pythagorean relation.
+Let $x$ be the base’s distance from the house, and let $y$ be the top’s height above the ground. The ladder has fixed length, so the Pythagorean relation connects these two distances.
 
 ```sage
-t = var('t')
-u = var('u')
-x = function('x')
-y = function('y')
-constraint = x(t)^2 + y(t)^2 == 20^2
-show_step(r"Fixed ladder length", constraint)
+ladder_eq = x^2 + y^2 == 20^2
+show_step(r"Fixed ladder length", ladder_eq)
 ```
 
-## Step 2: Relate the two speeds
+## Step 2: Differentiate with respect to time
 
-Differentiate the fixed-length equation with respect to time. The base moves away from the house at \(2\ \mathrm{ft/s}\). Since the top moves down, its vertical velocity is negative; the requested downward speed is the positive opposite of that velocity.
+Both distances change with time, so use the chain rule. The base moves away from the house at $\dfrac{dx}{dt}=2$ feet per second.
 
 ```sage
-dx = diff(x(t), t)
-dy = diff(y(t), t)
-dconstraint = diff(constraint.lhs(), t) == diff(constraint.rhs(), t)
-horizontal_rate = 2
-dconstraint_given = dconstraint.subs({dx: horizontal_rate})
-show_step(r"Differentiate and use the base rate", constraint, dconstraint, dconstraint_given)
+xf = function('xf')
+yf = function('yf')
+time_eq = xf(t)^2 + yf(t)^2 == 20^2
+drel = diff(time_eq.lhs(), t) == 0
+converted = drel.subs({xf(t): x, yf(t): y, diff(xf(t), t): dx, diff(yf(t), t): dy})
+lines = isolate(converted, dy)
+show_step(r"Differentiate the fixed-length relation", time_eq, drel, converted)
+show_step(r"Isolate the height rate", *lines)
 ```
 
-From the differentiated equation, isolate the top’s vertical velocity. Then take its opposite to express the positive downward speed.
+The isolated equation gives the signed rate of change of the height. Since the top is sliding down, this rate is negative; the requested positive downward speed is its opposite.
+
+## Step 3: Evaluate the three requested positions
+
+At each base distance, first find the positive height from the fixed-length relation. Then use the isolated rate equation and report the positive downward speed.
 
 ```sage
-vertical_rate = -x(t)*horizontal_rate/y(t)
-downward_rate = -vertical_rate
-down_formula = downward_rate.subs({x(t): u, y(t): sqrt(20^2 - u^2)})
-show_step(r"Vertical velocity, downward speed, and position formula", vertical_rate, downward_rate, down_formula)
-```
-
-## Step 3: Evaluate the three positions
-
-Substitute each requested base distance into the downward-speed formula. Each result is a positive speed, measured in feet per second.
-
-```sage
-positions = [1, 5, 19]
-speeds = [down_formula.subs(u=a).simplify_full() for a in positions]
-show_step(r"At $x=1\ \mathrm{ft}$; downward speed in $\mathrm{ft/s}$", speeds[0])
-show_step(r"At $x=5\ \mathrm{ft}$; downward speed in $\mathrm{ft/s}$", speeds[1])
-show_step(r"At $x=19\ \mathrm{ft}$; downward speed in $\mathrm{ft/s}$", speeds[2])
-```
-
-Before the figure, look for the three marked ladder positions on the curve. The curve shows the possible top positions, and each slanted segment shows one ladder configuration.
-
-```sage
+positions = [QQ(1), QQ(5), QQ(19)]
 heights = [sqrt(20^2 - a^2) for a in positions]
-g = plot(sqrt(20^2 - u^2), (u, 0, 20), color="gray")
-g += line([(0, heights[0]), (1, 0)]) + line([(0, heights[1]), (5, 0)]) + line([(0, heights[2]), (19, 0)])
-g += point([(1, heights[0]), (5, heights[1]), (19, heights[2])], color="red", size=40)
-g += text(r"$x=1$", (1.5, heights[0] + 1)) + text(r"$x=5$", (6, heights[1] + 1)) + text(r"$x=19$", (15, heights[2] + 1))
-g.axes_labels([r"$x\ (\mathrm{ft})$", r"$y\ (\mathrm{ft})$"])
-g.show()
+down_rates = [(2*a/b).simplify_full() for a, b in zip(positions, heights)]
+show_step(r"At $x=1$: height, downward speed", h == heights[0], v == down_rates[0])
+show_step(r"At $x=5$: height, downward speed", h == heights[1], v == down_rates[1])
+show_step(r"At $x=19$: height, downward speed", h == heights[2], v == down_rates[2])
 ```
 
-The marked points correspond to the three base distances. As the base gets close to the ladder’s full length, the top is low and its downward speed is much greater.
+## Figure: ladder positions and requested speeds
+
+Look for the three marked positions on the curve of possible base and top locations. Each label gives the downward speed at that base distance.
+
+```sage
+g = plot(sqrt(20^2 - x^2), (x, 0, 20), color="blue", thickness=2)
+g += list_plot(list(zip(positions, heights)), color="red", size=40)
+g += text(r"$x=1,\ v_{\mathrm{down}}=" + latex(down_rates[0]) + r"$", (positions[0] + 1, heights[0] - 2), fontsize=9)
+g += text(r"$x=5,\ v_{\mathrm{down}}=" + latex(down_rates[1]) + r"$", (positions[1] + 2, heights[1] - 2), fontsize=9)
+g += text(r"$x=19,\ v_{\mathrm{down}}=" + latex(down_rates[2]) + r"$", (positions[2] - 5, heights[2] + 2), fontsize=9)
+g.axes_labels([r"$x\;(\mathrm{ft})$", r"$y\;(\mathrm{ft})$"])
+g.show(figsize=7)
+```
+
+The curve shows how the top’s height depends on the base’s distance. The marked labels show that the downward speed is different at the three requested positions.
 
 ## Summary
 
-The three requested downward speeds are displayed above, in order: first at \(x=1\ \mathrm{ft}\), then at \(x=5\ \mathrm{ft}\), and finally at \(x=19\ \mathrm{ft}\).
+The three requested positive downward speeds, in order, are displayed in the final cell.
 
 ### What you learned
 
-- You modeled the fixed ladder length with \(x(t)^2+y(t)^2=20^2\).
-- You differentiated the constraint to connect the horizontal and vertical velocities.
-- You evaluated the positive downward speed at all three base distances.
+- A fixed length gives a relation between two changing distances.
+- Differentiating that relation connects their rates of change.
+- A negative height rate means the top is moving down.
+- The requested downward speed is the positive magnitude of that rate.
 
 ### Watch out for
 
-The top’s vertical velocity is negative because it moves down. The problem asks for a positive downward speed, so use the opposite of that velocity.
+The rate $\dfrac{dy}{dt}$ is negative while the ladder’s top slides down. Since the problem asks for positive answers, report $-\dfrac{dy}{dt}$.
 
 ```sage
-ANSWERS = [speeds[0], speeds[1], speeds[2]]
+ANSWERS = [down_rates[0], down_rates[1], down_rates[2]]
 FINAL_ANSWER = ANSWERS
-show_step(r"Answer at $x=1\ \mathrm{ft}$", ANSWERS[0])
-show_step(r"Answer at $x=5\ \mathrm{ft}$", ANSWERS[1])
-show_step(r"Answer at $x=19\ \mathrm{ft}$", ANSWERS[2])
+show_step(r"Downward speeds in order $x=1,5,19$", ANSWERS)
 ```
-# Related Rates: A Ladder Sliding Down a Wall
+# Related Rates: A Sliding Ladder
 
 ## What you will learn
 
-- You will be able to model a fixed-length ladder with an equation.
-- You will be able to relate the ladder’s horizontal and vertical speeds.
-- You will be able to use SageMath to find the downward speed at specified positions.
+- You will be able to model a changing situation with a fixed-length constraint.
+- You will be able to differentiate that constraint with respect to time.
+- You will be able to find and interpret the requested rates.
 
-Related-rates reasoning is useful whenever two changing quantities are connected by a fixed geometric constraint.
+Related-rates skills are useful whenever one changing measurement affects another, such as tracking how the height of a moving object changes as its distance changes.
 
 ## The big idea
 
-A ladder rests against a wall while someone pulls its bottom away. Its length stays fixed, so the top has to move as the bottom moves. A five-foot ladder can reach three feet out and four feet up.
+Picture a ladder leaning against a wall while its foot slides along the ground. The ladder stays the same length as its two ends move. For example, when the foot is $12$ feet from the wall, the top is $16$ feet up.
 
-- The bottom’s distance from the house = \(x(t)\); the top’s height = \(y(t)\).
-- The fixed ladder length = \(x(t)^2+y(t)^2=20^2\).
-- The bottom’s pulling rate = \(\frac{dx}{dt}=2\ \mathrm{ft/s}\).
+Story thing = the foot’s distance is $x(t)$, the top’s height is $y(t)$, and the fixed ladder gives $x(t)^2+y(t)^2=20^2$.
 
-This picture captures the fixed length, but does not by itself tell us how fast the top moves.
+The story explains the fixed length, but not how quickly the top moves; differentiation will give that rate.
 
 ## Approach
 
 | Step | What we do (plain words) | In math |
 |---|---|---|
-| 1 | The ladder stays the same length. Write an equation for its position. | \(x(t)^2+y(t)^2=20^2\) |
-| 2 | Differentiate the position equation and use the given pulling rate. | \(2x\frac{dx}{dt}+2y\frac{dy}{dt}=0,\quad \frac{dx}{dt}=2\) |
-| 3 | Find the downward speed at each requested distance. | \(-\frac{dy}{dt}=\frac{2x}{\sqrt{20^2-x^2}}\) |
+| 1 | Write the fixed-length relation. Left or right of the wall? | $x^2+y^2=20^2$ |
+| 2 | Differentiate with respect to time and isolate the height rate. | $\dfrac{dy}{dt}=-\dfrac{x}{y}\dfrac{dx}{dt}$ |
+| 3 | Find the height and downward speed at each requested distance. | $y=\sqrt{20^2-x^2}$; downward speed $=-\dfrac{dy}{dt}$ |
 
-## Step 1: Model the ladder’s position
+## Step 1: Model the ladder
 
-Let \(x(t)\) be the base’s distance from the house and \(y(t)\) be the top’s height. The ladder length stays fixed, so the horizontal and vertical distances satisfy the Pythagorean relation.
+Let $x$ be the base’s distance from the house and $y$ be the top’s height above the ground. The ladder has fixed length, so the Pythagorean relation connects these distances.
 
 ```sage
-t = var('t')
-u = var('u')
-x = function('x')
-y = function('y')
-constraint = x(t)^2 + y(t)^2 == 20^2
-show_step(r"Fixed ladder length", constraint)
+var('x y dx dy s')
+ladder_eq = x^2 + y^2 == 20^2
+show_step(r"Fixed ladder length", ladder_eq)
 ```
 
-## Step 2: Relate the two speeds
+## Step 2: Differentiate with respect to time
 
-Differentiate the fixed-length equation with respect to time. Then substitute the given rate for the base moving away from the house.
+Both distances change with time, so the chain rule gives a relation between their rates. The base moves away from the house at $\dfrac{dx}{dt}=2$ feet per second.
 
 ```sage
-dx = diff(x(t), t)
-dy = diff(y(t), t)
-dconstraint = diff(constraint.lhs(), t) == diff(constraint.rhs(), t)
-horizontal_rate = 2
-rate_relation = 2*x(t)*horizontal_rate + 2*y(t)*dy == 0
-show_step(r"Differentiate, then use the base rate", constraint, dconstraint, rate_relation)
+rate_relation = 2*x*dx + 2*y*dy == 0
+lines = isolate(rate_relation, dy)
+show_step(r"Differentiate the fixed-length relation", rate_relation)
+show_step(r"Isolate the height rate", *lines)
 ```
 
-Rearrange the differentiated equation to isolate the top’s vertical velocity. Since the top moves down, its vertical velocity is negative; the downward speed is the positive opposite.
+The isolated equation gives the signed rate of change of the height. Since the top slides down, this rate is negative; the requested positive downward speed is its opposite.
+
+## Step 3: Evaluate the three requested positions
+
+At each base distance, find the positive height from the fixed-length relation. Then use the isolated rate equation to find the positive downward speed.
 
 ```sage
-vertical_rate = -x(t)*horizontal_rate/y(t)
-downward_rate = -vertical_rate
-down_formula = downward_rate.subs({x(t): u, y(t): sqrt(20^2 - u^2)})
-show_step(r"Vertical velocity, downward speed, and position formula", vertical_rate, downward_rate, down_formula)
-```
-
-## Step 3: Evaluate the three positions
-
-Substitute each requested base distance into the downward-speed formula. The results are positive speeds, measured in feet per second.
-
-```sage
-positions = [1, 5, 19]
-speeds = [down_formula.subs(u=a).simplify_full() for a in positions]
-show_step(r"Downward speed at $x=1\ \mathrm{ft}$, in $\mathrm{ft/s}$", speeds[0])
-show_step(r"Downward speed at $x=5\ \mathrm{ft}$, in $\mathrm{ft/s}$", speeds[1])
-show_step(r"Downward speed at $x=19\ \mathrm{ft}$, in $\mathrm{ft/s}$", speeds[2])
-```
-
-Before the figure, look for the three marked base positions and their corresponding ladder configurations. The curve shows possible positions of the ladder’s top; each slanted segment shows the ladder at one of the requested distances.
-
-```sage
+positions = [QQ(1), QQ(5), QQ(19)]
 heights = [sqrt(20^2 - a^2) for a in positions]
-g = plot(sqrt(20^2 - u^2), (u, 0, 20), color="gray")
-g += line([(0, heights[0]), (1, 0)]) + line([(0, heights[1]), (5, 0)]) + line([(0, heights[2]), (19, 0)])
-g += point([(1, heights[0]), (5, heights[1]), (19, heights[2])], color="red", size=40)
-g += text(r"$x=1$", (1.5, heights[0] + 1)) + text(r"$x=5$", (6, heights[1] + 1)) + text(r"$x=19$", (15, heights[2] + 1))
-g.axes_labels([r"$x\ (\mathrm{ft})$", r"$y\ (\mathrm{ft})$"])
-g.show()
+down_expr = -lines[-1].rhs()
+down_rates = [down_expr.subs({x: a, y: b, dx: 2}).simplify_full() for a, b in zip(positions, heights)]
+show_step(r"At $x=1$: height, downward speed", y == heights[0], s == down_rates[0])
+show_step(r"At $x=5$: height, downward speed", y == heights[1], s == down_rates[1])
+show_step(r"At $x=19$: height, downward speed", y == heights[2], s == down_rates[2])
 ```
 
-The marked points correspond to the three base distances. As the base approaches the ladder’s full length, the top is low and its downward speed is much greater.
+## Figure: ladder positions and requested speeds
+
+Look for the three marked positions on the curve of possible base and top locations. Each label gives the downward speed at that base distance.
+
+```sage
+g = plot(sqrt(20^2 - x^2), (x, 0, 20), color="blue", thickness=2)
+g += list_plot(list(zip(positions, heights)), color="red", size=40)
+g += text(r"$x=1,\ v_{\mathrm{down}}=" + latex(down_rates[0]) + r"$", (positions[0] + 1, heights[0] - 2), fontsize=9)
+g += text(r"$x=5,\ v_{\mathrm{down}}=" + latex(down_rates[1]) + r"$", (positions[1] + 2, heights[1] - 2), fontsize=9)
+g += text(r"$x=19,\ v_{\mathrm{down}}=" + latex(down_rates[2]) + r"$", (positions[2] - 5, heights[2] + 2), fontsize=9)
+g.axes_labels([r"$x\;(\mathrm{ft})$", r"$y\;(\mathrm{ft})$"])
+g.show(figsize=7)
+```
+
+The curve shows how the top’s height depends on the base’s distance. The marked labels show that the downward speed differs at the three requested positions.
 
 ## Summary
 
-The requested downward speeds are:
-
-- At \(1\ \mathrm{ft}\) from the house: \(\frac{2\sqrt{399}}{399}\ \mathrm{ft/s}\).
-- At \(5\ \mathrm{ft}\) from the house: \(\frac{2\sqrt{15}}{15}\ \mathrm{ft/s}\).
-- At \(19\ \mathrm{ft}\) from the house: \(\frac{38\sqrt{39}}{39}\ \mathrm{ft/s}\).
+The three requested positive downward speeds, in order, are displayed below.
 
 ### What you learned
 
-- You modeled the fixed ladder length with \(x(t)^2+y(t)^2=20^2\).
-- You differentiated the constraint to connect the horizontal and vertical velocities.
-- You found the positive downward speed at each requested base distance.
+- A fixed length gives a relation between two changing distances.
+- Differentiating that relation connects their rates of change.
+- A negative height rate means the top is moving down.
+- The requested downward speed is the positive magnitude of that rate.
 
 ### Watch out for
 
-The top’s vertical velocity is negative because it moves down. The problem asks for a positive downward speed, so use the opposite of that velocity.
+The rate $\dfrac{dy}{dt}$ is negative while the ladder’s top slides down. Since the problem asks for positive answers, report $-\dfrac{dy}{dt}$.
 
 ```sage
-ANSWERS = [speeds[0], speeds[1], speeds[2]]
-FINAL_ANSWER = [(1, speeds[0], 5, speeds[1], 19, speeds[2])]
-show_step(r"Requested downward speeds, in order", *ANSWERS)
-```
-# Related Rates: A Ladder Sliding Down a Wall
-
-## What you will learn
-
-- You will be able to model a fixed-length ladder with an equation.
-- You will be able to relate the ladder’s horizontal and vertical speeds.
-- You will be able to use SageMath to find the downward speed at specified positions.
-
-Related-rates reasoning is useful whenever two changing quantities are connected by a fixed geometric constraint.
-
-## The big idea
-
-A ladder rests against a wall while someone pulls its bottom away. Its length stays fixed, so the top has to move as the bottom moves. A five-foot ladder can reach three feet out and four feet up.
-
-- The bottom’s distance from the house = \(x(t)\); the top’s height = \(y(t)\).
-- The fixed ladder length = \(x(t)^2+y(t)^2=20^2\).
-- The bottom’s pulling rate = \(\frac{dx}{dt}=2\ \mathrm{ft/s}\).
-
-This picture captures the fixed length, but does not by itself tell us how fast the top moves.
-
-## Approach
-
-| Step | What we do (plain words) | In math |
-|---|---|---|
-| 1 | The ladder stays the same length. Write an equation for its position. | \(x(t)^2+y(t)^2=20^2\) |
-| 2 | Differentiate the position equation and use the given pulling rate. | \(2x\frac{dx}{dt}+2y\frac{dy}{dt}=0,\quad \frac{dx}{dt}=2\) |
-| 3 | Find the downward speed at each requested distance. | \(-\frac{dy}{dt}=\frac{2x}{\sqrt{20^2-x^2}}\) |
-
-## Step 1: Model the ladder’s position
-
-Let \(x(t)\) be the base’s distance from the house and \(y(t)\) be the top’s height. The ladder length stays fixed, so the horizontal and vertical distances satisfy the Pythagorean relation.
-
-```sage
-t = var('t')
-u = var('u')
-x = function('x')
-y = function('y')
-constraint = x(t)^2 + y(t)^2 == 20^2
-show_step(r"Fixed ladder length", constraint)
-```
-
-## Step 2: Relate the two speeds
-
-Differentiate the fixed-length equation with respect to time. Then substitute the given rate for the base moving away from the house.
-
-```sage
-dx = diff(x(t), t)
-dy = diff(y(t), t)
-dconstraint = diff(constraint.lhs(), t) == diff(constraint.rhs(), t)
-horizontal_rate = 2
-rate_relation = 2*x(t)*horizontal_rate + 2*y(t)*dy == 0
-show_step(r"Differentiate, then use the base rate", constraint, dconstraint, rate_relation)
-```
-
-Rearrange the differentiated equation to isolate the top’s vertical velocity. Since the top moves down, its vertical velocity is negative; the downward speed is the positive opposite.
-
-```sage
-vertical_rate = -x(t)*horizontal_rate/y(t)
-downward_rate = -vertical_rate
-down_formula = downward_rate.subs({x(t): u, y(t): sqrt(20^2 - u^2)})
-show_step(r"Vertical velocity, downward speed, and position formula", vertical_rate, downward_rate, down_formula)
-```
-
-## Step 3: Evaluate the three positions
-
-Substitute each requested base distance into the downward-speed formula. The results are positive speeds, measured in feet per second.
-
-```sage
-positions = [1, 5, 19]
-speeds = [down_formula.subs(u=a).simplify_full() for a in positions]
-show_step(r"Downward speed at $x=1\ \mathrm{ft}$, in $\mathrm{ft/s}$", speeds[0])
-show_step(r"Downward speed at $x=5\ \mathrm{ft}$, in $\mathrm{ft/s}$", speeds[1])
-show_step(r"Downward speed at $x=19\ \mathrm{ft}$, in $\mathrm{ft/s}$", speeds[2])
-```
-
-Before the figure, look for the three marked base positions and their corresponding ladder configurations. The curve shows possible positions of the ladder’s top; each slanted segment shows the ladder at one of the requested distances.
-
-```sage
-heights = [sqrt(20^2 - a^2) for a in positions]
-g = plot(sqrt(20^2 - u^2), (u, 0, 20), color="gray")
-g += line([(0, heights[0]), (1, 0)]) + line([(0, heights[1]), (5, 0)]) + line([(0, heights[2]), (19, 0)])
-g += point([(1, heights[0]), (5, heights[1]), (19, heights[2])], color="red", size=40)
-g += text(r"$x=1$", (1.5, heights[0] + 1)) + text(r"$x=5$", (6, heights[1] + 1)) + text(r"$x=19$", (15, heights[2] + 1))
-g.axes_labels([r"$x\ (\mathrm{ft})$", r"$y\ (\mathrm{ft})$"])
-g.show()
-```
-
-The marked points correspond to the three base distances. As the base approaches the ladder’s full length, the top is low and its downward speed is much greater.
-
-## Summary
-
-The answers, in the requested order, are the downward speeds displayed for \(x=1\ \mathrm{ft}\), \(x=5\ \mathrm{ft}\), and \(x=19\ \mathrm{ft}\).
-
-### What you learned
-
-- You modeled the fixed ladder length with \(x(t)^2+y(t)^2=20^2\).
-- You differentiated the constraint to connect the horizontal and vertical velocities.
-- You found the positive downward speed at each requested base distance.
-
-### Watch out for
-
-The top’s vertical velocity is negative because it moves down. The problem asks for a positive downward speed, so use the opposite of that velocity.
-
-```sage
-ANSWERS = [speeds[0], speeds[1], speeds[2]]
-FINAL_ANSWER = [(heights[0], speeds[0], heights[1], speeds[1], heights[2], speeds[2])]
-show_step(r"Requested downward speeds, in order", *ANSWERS)
+ANSWERS = [down_rates[0], down_rates[1], down_rates[2]]
+FINAL_ANSWER = ANSWERS
+show_step(r"Downward speeds in order $x=1,5,19$", *ANSWERS)
 ```
 
 repair: accepted, verifier verified, answers ['2/399*sqrt(399)', '2/15*sqrt(15)', '38/39*sqrt(39)'], error None
