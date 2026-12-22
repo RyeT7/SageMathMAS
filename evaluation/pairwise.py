@@ -8,7 +8,7 @@ from evaluation.retry import with_backoff
 
 
 def pairwise_prompt(problem, first, second):
-    from main_v4 import AUDIENCE
+    from main import AUDIENCE
     criteria = "\n".join(f"- {name}: {what}" for name, (what, _) in judge.CRITERIA.items())
     return f"""Decide which of two tutorial notebooks better teaches the problem to the student below.
 
@@ -34,7 +34,7 @@ Return ONLY valid JSON:
 
 
 def parse_winner(raw):
-    from main_v4 import _parse_json
+    from main import _parse_json
     data = _parse_json(raw)
     winner = str(data.get("winner", "")).strip().lower() if isinstance(data, dict) else ""
     if winner not in ("1", "2", "tie"):

@@ -226,7 +226,7 @@ def main(argv=None, pipeline=None):
     elif pipeline is None and args.system == "repair":
         from evaluation.baseline import run_repair as pipeline
     elif pipeline is None:
-        from main_v4 import run_pipeline as pipeline
+        from main import run_pipeline as pipeline
     os.makedirs(args.out, exist_ok=True)
     skipped = []
     queue = in_claim_order(todo, args.claims_from, skipped) if uses_claims and args.wait_claims else todo

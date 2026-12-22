@@ -7,7 +7,7 @@ import pytest
 from nbformat.v4 import new_markdown_cell, new_notebook
 
 from evaluation import judge, stats
-from evaluation.grade_answers import SAGECELL_DOWN
+from evaluation.grade_tolerant import SAGECELL_DOWN
 
 CRASH = "the notebook did not run to the end: NameError: x"
 
@@ -50,7 +50,7 @@ def _condition(root, labels, score, tags=("g", "h"), tokens=100):
                        "blanks": [{"verdict": "correct"}, {"verdict": "correct" if ok else "unparsed"}]})
         for tag in tags:
             _json(root / uid / f"judge_{tag}.json", _scores(score - (i % 2)))
-    _jsonl(root / "grades.jsonl", grades)
+    _jsonl(root / "grades_tolerant.jsonl", grades)
 
 
 def _table(out, name):
@@ -134,7 +134,7 @@ def test_gate_sagecell_down(tmp_path):
 
 def test_gate_missing_grade(tmp_path):
     _condition(tmp_path / "p", ["correct", "correct"], 4)
-    (tmp_path / "p" / "grades.jsonl").unlink()
+    (tmp_path / "p" / "grades_tolerant.jsonl").unlink()
     _gap(tmp_path, "not graded: u0, u1")
 
 
@@ -190,14 +190,14 @@ def test_agreement_needs_two_judges(tmp_path):
 
 
 def test_structure_pass_rate(tmp_path, monkeypatch):
-    import main_v4
+    import main
     for name in ("p", "b"):
         _condition(tmp_path / name, ["correct", "correct"], 4)
         for uid, source in (("u0", "good"), ("u1", "bad")):
             nbformat.write(new_notebook(cells=[new_markdown_cell(source)]), str(tmp_path / name / uid / "notebook.ipynb"))
     for uid in ("u0", "u1"):
         _edit_result(tmp_path / "b", uid, system="baseline_k5")
-    monkeypatch.setattr(main_v4, "check_structure",
+    monkeypatch.setattr(main, "check_structure",
                         lambda nb, outputs_embedded=True: [] if nb.cells[0].source == "good" else ["summary_missing"])
     out, _ = _run(tmp_path, "p", "b")
     assert [r["structure_pass_rate"] for r in _table(out, "efficiency")] == ["0.500", "-"]

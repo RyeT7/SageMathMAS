@@ -6,7 +6,7 @@ import json, os, shutil, sys
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.getcwd())
 from sagecell_client import run_sagecell
-from evaluation import grade_answers, grade_tolerant
+from evaluation import grade_tolerant
 
 ROOT = sys.argv[1]
 MARK = "__SKIP_ANSWERS__"
@@ -61,9 +61,9 @@ json.dump(log, open(os.path.join(ROOT, "rerun_log.json"), "w", encoding="utf-8")
 summary = {}
 for cond in "PBA":
     dst = os.path.join(ROOT, cond)
-    runs = grade_answers.load_runs(dst)
-    grade_answers.write_grades(grade_answers.grade(runs, adjudications={}), os.path.join(dst, "grades.jsonl"))
-    rows = grade_tolerant.regrade(dst)
+    runs = grade_tolerant.load_runs(dst)
+    rows = grade_tolerant.regrade(grade_tolerant.grade(runs, adjudications={}), runs, label=dst)
+    grade_tolerant.write_grades(rows, os.path.join(dst, "grades_tolerant.jsonl"))
     summary[cond] = {"crashed": len(rows), "recovered_correct": sum(r["all_correct"] for r in rows),
                      "correct_uids": [r["uid"] for r in rows if r["all_correct"]]}
 json.dump(summary, open(os.path.join(ROOT, "summary.json"), "w", encoding="utf-8"), indent=1)

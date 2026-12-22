@@ -26,8 +26,8 @@ def _batch_process(argv):
 
 
 def _default_steps():
-    from evaluation import grade_answers, judge, stats
-    return {"run_batch": _batch_process, "grade_answers": grade_answers.main, "judge": judge.main,
+    from evaluation import grade_tolerant, judge, stats
+    return {"run_batch": _batch_process, "grade_tolerant": grade_tolerant.main, "judge": judge.main,
             "stats": stats.main}
 
 
@@ -121,7 +121,7 @@ def main(argv=None, steps=None, sleep=time.sleep):
     if failures:
         raise SystemExit("\n".join(failures) + "\nRerun the same command to resume; finished work is skipped.")
     for name in "PBA":
-        run_step(f"grade_answers {name}", "grade_answers", ["--out", dirs[name]], dirs[name])
+        run_step(f"grade_tolerant {name}", "grade_tolerant", ["--out", dirs[name]], dirs[name])
     for tag in tags:
         if tag.upper() in JUDGE_EXTRA_BODY:
             os.environ.setdefault(f"JUDGE_{tag.upper()}_EXTRA_BODY", JUDGE_EXTRA_BODY[tag.upper()])

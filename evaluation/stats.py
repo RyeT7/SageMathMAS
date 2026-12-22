@@ -10,7 +10,7 @@ import nbformat
 import numpy as np
 
 from evaluation import judge, run_batch
-from evaluation.grade_answers import SAGECELL_DOWN
+from evaluation.grade_tolerant import SAGECELL_DOWN
 
 CRITERIA = list(judge.CRITERIA)
 DEFAULT_PROBLEMS = os.path.join("test_data", "test_data_sample", "problems.jsonl")
@@ -42,7 +42,7 @@ def _seen_uids(path):
     if not os.path.isdir(path):
         return set()
     dirs = {d for d in os.listdir(path) if os.path.isdir(os.path.join(path, d))}
-    return dirs | {r["uid"] for r in read_jsonl(os.path.join(path, "grades.jsonl"))}
+    return dirs | {r["uid"] for r in read_jsonl(os.path.join(path, "grades_tolerant.jsonl"))}
 
 
 def _gaps(path, uid, run, grades, judges):
@@ -57,7 +57,7 @@ def _gaps(path, uid, run, grades, judges):
 
 
 def load_condition(path, judges, problems):
-    grades = {r["uid"]: r for r in read_jsonl(os.path.join(path, "grades.jsonl"))}
+    grades = {r["uid"]: r for r in read_jsonl(os.path.join(path, "grades_tolerant.jsonl"))}
     runs = {uid: run_batch.load_result(path, uid) for uid in problems}
     gaps = collections.defaultdict(list)
     for uid, run in runs.items():
@@ -145,7 +145,7 @@ def _quartiles(values):
 def _structure_ok(path):
     if not os.path.exists(path):
         return False
-    from main_v4 import check_structure
+    from main import check_structure
     nb = nbformat.read(path, as_version=4)
     ran = not any(o.get("output_type") == "error" for c in nb.cells for o in c.get("outputs", []))
     return not check_structure(nb, outputs_embedded=ran)
@@ -263,7 +263,7 @@ def main(argv=None):
                  "judge_by_judge shows whether the ranking holds for each judge; within_1 is the share of lessons "
                  "where the judges' scores differ by at most 1.")
     section("Efficiency and process", [("efficiency", efficiency_table(conditions))],
-            note="structure_pass_rate reruns main_v4.check_structure on each notebook; '-' for baseline "
+            note="structure_pass_rate reruns main.check_structure on each notebook; '-' for baseline "
                  "conditions, whose notebooks carry no cell roles.")
     section("Verifier confusion", [("verifier_confusion", verifier_tables(conditions))],
             note="Verifier verdict against the SageCell grade; a verifier pass is 'verified'.")

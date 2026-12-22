@@ -130,7 +130,7 @@ def user_content(prompt, images, max_images):
 
 
 def judge_prompt(problem, notebook_text):
-    from main_v4 import AUDIENCE
+    from main import AUDIENCE
     rubric = "\n".join(f"- {name}: {what}\n  Scale: {scale}" for name, (what, scale) in CRITERIA.items())
     fields = ",\n".join(f'    "{name}": {{"score": <1-5>, "reason": "<one or two sentences>"}}' for name in CRITERIA)
     return f"""Grade this tutorial notebook as a lesson for the student below.
@@ -166,7 +166,7 @@ Notebook:
 
 
 def parse_scores(raw):
-    from main_v4 import _parse_json
+    from main import _parse_json
     data = _parse_json(raw)
     scores = data.get("scores") if isinstance(data, dict) else None
     if not isinstance(scores, dict):

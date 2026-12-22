@@ -24,7 +24,7 @@ def _fakes(rcs=None):
             return queue.pop(0) if queue else 0
         return step
 
-    return calls, {n: make(n) for n in ("run_batch", "grade_answers", "judge", "stats")}
+    return calls, {n: make(n) for n in ("run_batch", "grade_tolerant", "judge", "stats")}
 
 
 def test_order_argv_and_subset(tmp_path, monkeypatch):
@@ -37,7 +37,7 @@ def test_order_argv_and_subset(tmp_path, monkeypatch):
     rows = [json.loads(line) for line in open(subset, encoding="utf-8")]
     assert [r["uid"] for r in rows] == ["P_0_v1", "P_1_v1", "P_2_v1"]
     P, B, A = (os.path.join(root, x) for x in "PBA")
-    assert [c[0] for c in calls] == ["run_batch"] * 3 + ["grade_answers"] * 3 + ["judge"] * 6 + ["stats"]
+    assert [c[0] for c in calls] == ["run_batch"] * 3 + ["grade_tolerant"] * 3 + ["judge"] * 6 + ["stats"]
     rb = sorted((c[1] for c in calls[:3]), key=lambda a: a[a.index("--system") + 1], reverse=True)
     assert all(a[a.index("--shard") + 1] == "0/1" for a in rb)
     assert all(a[a.index("--problems") + 1] == subset for a in rb)
@@ -59,12 +59,12 @@ def test_order_argv_and_subset(tmp_path, monkeypatch):
 
 
 def test_transient_is_retried_with_backoff(tmp_path):
-    calls, steps = _fakes({"grade_answers": [1, 1]})
+    calls, steps = _fakes({"grade_tolerant": [1, 1]})
     sleeps = []
     assert run_eval.main(["--problems", str(_problems(tmp_path)), "--out-root", str(tmp_path / "r"),
                           "--judges", "grok"], steps=steps, sleep=sleeps.append) == 0
     names = [c[0] for c in calls]
-    assert names.count("grade_answers") == 5 and names[-1] == "stats"
+    assert names.count("grade_tolerant") == 5 and names[-1] == "stats"
     assert len(sleeps) == 2 and sleeps[1] > sleeps[0] > 0
     assert "--retry-errors" in calls[0][1]
 
@@ -77,7 +77,7 @@ def test_non_transient_stops_after_max_passes(tmp_path):
         run_eval.main(["--problems", str(_problems(tmp_path)), "--out-root", str(tmp_path / "r"),
                        "--max-passes", "2", "--workers", "1"], steps=steps, sleep=lambda s: None)
     assert "run_batch P 1/1" in str(exc.value) and "Rerun" in str(exc.value)
-    assert [c[0] for c in calls] == ["run_batch"] * 2 and "grade_answers" not in [c[0] for c in calls]
+    assert [c[0] for c in calls] == ["run_batch"] * 2 and "grade_tolerant" not in [c[0] for c in calls]
 
 
 def test_system_exit_from_step_counts_as_non_transient(tmp_path):

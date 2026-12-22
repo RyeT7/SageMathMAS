@@ -6,7 +6,7 @@ def is_rate_limit(exc):
     return getattr(exc, "status_code", None) == 429 or type(exc).__name__ == "RateLimitError"
 
 
-TRANSIENT = ("APIConnectionError", "APITimeoutError", "InternalServerError")
+TRANSIENT = ("APIConnectionError", "APITimeoutError", "InternalServerError", "TimeoutError")
 
 
 def is_transient(exc):
