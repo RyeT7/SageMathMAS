@@ -160,26 +160,6 @@ def test_hidden_dropdown_options_are_shown_with_the_problem():
     assert run_batch.problem_text(shown) == shown["problem"]
 
 
-def test_repair_system_gets_claims_like_baseline(tmp_path, monkeypatch):
-    calls = []
-    monkeypatch.setattr(run_batch, "DEFAULT_OUT", {k: str(tmp_path / k) for k in run_batch.DEFAULT_OUT})
-    assert "repair" in run_batch.DEFAULT_OUT
-    claims = tmp_path / "claims" / "P_0000_v1"
-    claims.mkdir(parents=True)
-    (claims / "result.json").write_text(json.dumps({"formal_claim": {"kind": "k"}}), encoding="utf-8")
-
-    def fake(question, notebook_path, n_blanks, **extra):
-        calls.append(extra)
-        return {}
-
-    args = ["--problems", str(_problems(tmp_path)), "--limit", "1", "--system", "repair",
-            "--claims-from", str(tmp_path / "claims")]
-    run_batch.main(args, pipeline=fake)
-    assert calls == [{"claim": {"kind": "k"}}]
-    rec = json.loads((tmp_path / "repair" / "P_0000_v1" / "result.json").read_text(encoding="utf-8"))
-    assert rec["system"] == "repair"
-
-
 def test_retry_removes_stale_notebook_and_keeps_attempt_history(tmp_path):
     seen = []
     state = {"fail": True}

@@ -1,4 +1,3 @@
-import collections
 import json
 import os
 import re
@@ -10,7 +9,6 @@ import nbformat
 from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
 
 import main
-from attempt_budget import MAX_REPAIRS
 from evaluation.retry import with_backoff
 
 CODE_LANGS = ("", "sage", "sagemath", "python", "py", "python3")
@@ -197,47 +195,3 @@ def run_baseline(question: str, notebook_path: Optional[str] = None, n_blanks: O
     model = main.OPENAI_MODEL.removeprefix("openai/")
     a = _attempt(_client(), model, messages, question, notebook_path, n_blanks, claim)
     return _result(a, "baseline", model, question, notebook_path, n_blanks, claim, a["usage"])
-
-
-def _problems(a, notebook_path, n_blanks):
-    """What a single agent with execution feedback would see: a crashed cell, missing answers, a failed check.
-    Never includes the expected answers."""
-    problems = []
-    for i, cell in enumerate(nbformat.read(notebook_path, as_version=4).cells):
-        err = next((o for o in cell.get("outputs", []) if o.get("output_type") == "error"), None) \
-            if cell.cell_type == "code" else None
-        if err:
-            problems.append(f"Code cell {i} crashed with {err.get('ename')}: {err.get('evalue')}\n"
-                            f"Cell source:\n{cell.source}")
-            break
-    if n_blanks and a["answers"].get("error"):
-        problems.append(f"The notebook did not produce the ANSWERS list: {a['answers']['error']}")
-    verdict = a["verdict"]
-    if verdict and verdict.status in main.MATH_FAILURES:
-        problems.append(f"The check of the final answer failed ({verdict.status}). "
-                        + (getattr(verdict, "revision_instruction", None) or ""))
-    return [p.strip() for p in problems]
-
-
-def run_repair(question: str, notebook_path: Optional[str] = None, n_blanks: Optional[int] = None,
-               claim: Optional[dict] = None, max_repairs: int = MAX_REPAIRS, client=None) -> Dict[str, Any]:
-    """Compute-matched baseline: one agent that sees execution feedback and rewrites the whole tutorial."""
-    notebook_path, n_blanks, messages = _start(question, notebook_path, n_blanks, claim)
-    model = main.OPENAI_MODEL.removeprefix("openai/")
-    client = client or _client()
-    usage, history = collections.Counter(), []
-    while True:
-        a = _attempt(client, model, messages, question, notebook_path, n_blanks, claim)
-        usage.update(a["usage"])
-        problems = _problems(a, notebook_path, n_blanks)
-        if not problems or len(history) >= min(max_repairs, MAX_REPAIRS):
-            break
-        history.append({"round": len(history) + 1, "problems": problems})
-        messages += [
-            {"role": "assistant", "content": a["reply"]},
-            {"role": "user", "content": "Running your tutorial showed these problems:\n\n" + "\n\n".join(problems)
-             + "\n\nWrite the complete corrected tutorial in the same Markdown format."},
-        ]
-    result = _result(a, "repair", model, question, notebook_path, n_blanks, claim, dict(usage))
-    result.update(repair_rounds=len(history), repair_history=history)
-    return result

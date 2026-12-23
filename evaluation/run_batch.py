@@ -16,7 +16,6 @@ DEFAULT_OUT = {
     "pipeline": os.path.join("out", "batch", "sample100"),
     "baseline": os.path.join("out", "batch", "baseline100"),
     "ablation": os.path.join("out", "batch", "ablation100"),
-    "repair": os.path.join("out", "batch", "SD"),
 }
 PROBLEM_FIELDS = ("uid", "id", "variant", "subject", "topic", "subtopic", "level", "keywords",
                   "keywords_specific", "n_blanks", "answers", "answer_types", "options", "warnings")
@@ -200,7 +199,7 @@ def main(argv=None, pipeline=None):
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--shard", help="I/N: run only problems whose position mod N is I, so N processes share one folder")
     ap.add_argument("--wait-claims", action="store_true",
-                    help="baseline and repair only: wait for each problem's pipeline claim in --claims-from instead of requiring it up front")
+                    help="baseline only: wait for each problem's pipeline claim in --claims-from instead of requiring it up front")
     args = ap.parse_args(argv)
     suffix = f"_{args.tag}" if args.tag else ""
     args.out = args.out or DEFAULT_OUT[args.system] + suffix
@@ -218,13 +217,11 @@ def main(argv=None, pipeline=None):
             print(f"  {p['uid']}  ({p['subject']} | {p['topic']}, {p['n_blanks']} blank(s))")
         return 0
 
-    uses_claims = args.system in ("baseline", "repair")
+    uses_claims = args.system == "baseline"
     if uses_claims:
         from evaluation.baseline import load_claim
     if pipeline is None and args.system == "baseline":
         from evaluation.baseline import run_baseline as pipeline
-    elif pipeline is None and args.system == "repair":
-        from evaluation.baseline import run_repair as pipeline
     elif pipeline is None:
         from main import run_pipeline as pipeline
     os.makedirs(args.out, exist_ok=True)

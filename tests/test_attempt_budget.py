@@ -4,26 +4,6 @@ import nbformat
 import pytest
 
 import main
-from evaluation import baseline
-
-
-@pytest.mark.parametrize("run, options, expected", [
-    (baseline.run_baseline, {}, 1),
-    (baseline.run_repair, {}, 4),
-    (baseline.run_repair, {"max_repairs": 10}, 4),
-])
-def test_failed_attempts(tmp_path, monkeypatch, run, options, expected):
-    attempt = Mock(return_value={
-        "reply": "", "usage": {}, "answers": {"error": "missing"}, "verdict": None,
-        "nb": nbformat.v4.new_notebook(), "embedded": False,
-    })
-    monkeypatch.setattr(baseline, "_client", object)
-    monkeypatch.setattr(baseline, "_attempt", attempt)
-    monkeypatch.setattr(baseline, "_problems", lambda *args: ["missing"])
-    result = run("[ANS]", str(tmp_path / "nb.ipynb"), **options)
-    assert attempt.call_count == expected
-    if run is baseline.run_repair:
-        assert result["repair_rounds"] == expected - 1
 
 
 @pytest.mark.parametrize("options, expected", [({}, 4), ({"max_tech": 1}, 1)])

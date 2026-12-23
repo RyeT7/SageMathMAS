@@ -75,54 +75,6 @@ def test_prompt_includes_sagemath_rules():
     assert baseline.main.SAGEMATH_RULES in baseline.baseline_prompt("x=[ANS]", 1)
 
 
-def _repair_setup(monkeypatch, crashes):
-    """Fake client replying once per call; round i crashes in cell 1 when crashes[i] is true."""
-    sent, state = [], {"calls": 0}
-    usage = types.SimpleNamespace(prompt_tokens=10, completion_tokens=5, total_tokens=15)
-
-    def create(model, messages):
-        sent.append([dict(m) for m in messages])
-        state["calls"] += 1
-        return types.SimpleNamespace(usage=usage, choices=[types.SimpleNamespace(
-            message=types.SimpleNamespace(content=f"Try {state['calls']}.\n\n```sage\nANSWERS = [1]\n```\n"))])
-
-    def embed(path):
-        if crashes[state["calls"] - 1]:
-            nb = nbformat.read(path, as_version=4)
-            nb.cells[-1].outputs = [nbformat.v4.new_output(
-                "error", ename="NameError", evalue="name 'q' is not defined", traceback=[])]
-            nbformat.write(nb, path)
-        return "embedded"
-
-    client = types.SimpleNamespace(chat=types.SimpleNamespace(completions=types.SimpleNamespace(create=create)))
-    mv = baseline.main
-    monkeypatch.setattr(mv, "embed_notebook_outputs", embed)
-    monkeypatch.setattr(mv, "capture_answers", lambda path: {"answers": ["1"], "error": None})
-    monkeypatch.setattr(mv, "select_runner", lambda: "runner")
-    monkeypatch.setattr(mv, "notebook_code", lambda path: "code")
-    monkeypatch.setattr(mv, "verify", lambda claim, code, runner: types.SimpleNamespace(
-        status="verified", p_correct=0.9))
-    return client, sent
-
-
-def test_run_repair_stops_once_clean(tmp_path, monkeypatch):
-    client, sent = _repair_setup(monkeypatch, [True, False])
-    result = baseline.run_repair("x=[ANS]", str(tmp_path / "nb.ipynb"), 1, claim={"kind": "k"}, client=client)
-    assert len(sent) == 2 and result["repair_rounds"] == 1 and result["system"] == "repair"
-    assert [m["role"] for m in sent[1]] == ["system", "user", "assistant", "user"]
-    fix = sent[1][-1]["content"]
-    assert "Code cell 3 crashed with NameError: name 'q' is not defined" in fix and "ANSWERS = [1]" in fix
-    assert result["repair_history"][0]["round"] == 1 and result["technical_status"] == "accepted"
-    assert result["usage"]["successful_requests"] == 2 and result["usage"]["total_tokens"] == 30
-
-
-def test_run_repair_gives_up_after_max_repairs(tmp_path, monkeypatch):
-    client, sent = _repair_setup(monkeypatch, [True] * 10)
-    result = baseline.run_repair("x=[ANS]", str(tmp_path / "nb.ipynb"), 1, max_repairs=2, client=client)
-    assert len(sent) == 3 and result["repair_rounds"] == 2 and len(result["repair_history"]) == 2
-    assert result["usage"]["successful_requests"] == 3
-
-
 def test_streamed_completion_joins_chunks_and_keeps_usage(monkeypatch):
     usage = types.SimpleNamespace(prompt_tokens=7, completion_tokens=3, total_tokens=10)
     seen = {}
